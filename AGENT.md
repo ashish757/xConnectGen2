@@ -60,7 +60,7 @@ If a task conflicts with either file, stop and ask instead of choosing silently.
 - Every task ends with: run `npx turbo build`, and report the exact result and anything you could not verify. Do not claim something works unless you ran it.
 
 ## Current status
-Phase 0 (skeleton) in progress. Done: root workspace, `config`, `contracts`, `common`. Next: user-service, auth-service, quiz-service, gateway with aggregate `/health`, web app skeleton, root dev command.
+Phase 0 is complete. Next: Phase 1 (database, Auth and User services, identity).
 
 ## Out of scope for now
 Database and Prisma, authentication logic, Redis, WebSockets, file uploads, anti-cheating measures, admin gateway and admin web app.
