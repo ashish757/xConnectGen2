@@ -1,0 +1,7 @@
+{
+  "extends": "@xconnect/config/tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "./dist",
+    "baseUrl": "./"
+  }
+}
