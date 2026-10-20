@@ -50,6 +50,10 @@ export const USER_ADMIN_PATTERNS = {
     CANCEL: 'user.admin.import.cancel',
     RETRIEVE_CREDENTIALS: 'user.admin.import.retrieve-credentials',
   },
+  AUDIT: {
+    LIST: 'user.admin.audit.list',
+    GET: 'user.admin.audit.get',
+  },
 } as const;
 
 export const USER_ADMIN_MESSAGES = USER_ADMIN_PATTERNS;
@@ -467,4 +471,82 @@ export interface TeacherCredentialItem {
 export interface RetrieveImportCredentialsResponse {
   alreadyRetrieved: boolean;
   credentials: TeacherCredentialItem[];
+}
+
+// Audit Contracts
+export enum AuditAction {
+  // Departments, Clusters, Batches
+  DEPARTMENT_CREATED = 'DEPARTMENT_CREATED',
+  DEPARTMENT_UPDATED = 'DEPARTMENT_UPDATED',
+  DEPARTMENT_STATUS_CHANGED = 'DEPARTMENT_STATUS_CHANGED',
+  CLUSTER_CREATED = 'CLUSTER_CREATED',
+  CLUSTER_UPDATED = 'CLUSTER_UPDATED',
+  CLUSTER_STATUS_CHANGED = 'CLUSTER_STATUS_CHANGED',
+  BATCH_CREATED = 'BATCH_CREATED',
+  BATCH_UPDATED = 'BATCH_UPDATED',
+  BATCH_STATUS_CHANGED = 'BATCH_STATUS_CHANGED',
+
+  // Students & Teachers
+  STUDENT_CREATED = 'STUDENT_CREATED',
+  STUDENT_UPDATED = 'STUDENT_UPDATED',
+  STUDENT_STATUS_CHANGED = 'STUDENT_STATUS_CHANGED',
+  STUDENT_PROVISIONED = 'STUDENT_PROVISIONED',
+  STUDENT_CREDENTIALS_RESET = 'STUDENT_CREDENTIALS_RESET',
+  TEACHER_CREATED = 'TEACHER_CREATED',
+  TEACHER_UPDATED = 'TEACHER_UPDATED',
+  TEACHER_STATUS_CHANGED = 'TEACHER_STATUS_CHANGED',
+  TEACHER_PROVISIONED = 'TEACHER_PROVISIONED',
+  TEACHER_CREDENTIALS_RESET = 'TEACHER_CREDENTIALS_RESET',
+
+  // Imports
+  IMPORT_STAGED = 'IMPORT_STAGED',
+  IMPORT_COMMIT_STARTED = 'IMPORT_COMMIT_STARTED',
+  IMPORT_COMMIT_COMPLETED = 'IMPORT_COMMIT_COMPLETED',
+  IMPORT_CANCELLED = 'IMPORT_CANCELLED',
+  IMPORT_CREDENTIALS_RETRIEVED = 'IMPORT_CREDENTIALS_RETRIEVED',
+}
+
+export interface AuditChange {
+  field: string;
+  from?: any;
+  to?: any;
+}
+
+export interface AuditEntryItem {
+  id: string;
+  occurredAt: string;
+  actorId: string;
+  actorRole: string;
+  action: AuditAction | string;
+  entityType: string;
+  entityId?: string | null;
+  summary: string;
+  changes?: AuditChange[] | null;
+}
+
+export interface ListAuditEntriesQuery {
+  actorId?: string;
+  entityType?: string;
+  entityId?: string;
+  action?: string;
+  from?: string; // ISO timestamp
+  to?: string;   // ISO timestamp
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ListAuditEntriesInput extends ListAuditEntriesQuery {
+  actor: ActorContext;
+}
+
+export interface ListAuditEntriesResponse {
+  items: AuditEntryItem[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface GetAuditEntryInput {
+  actor: ActorContext;
+  id: string;
 }

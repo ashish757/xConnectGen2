@@ -74,3 +74,8 @@ export type ImportJob = Prisma.ImportJobModel
  * 
  */
 export type ImportRow = Prisma.ImportRowModel
+/**
+ * Model AuditEntry
+ * 
+ */
+export type AuditEntry = Prisma.AuditEntryModel

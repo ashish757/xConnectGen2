@@ -58,7 +58,7 @@ export class TeacherController {
     @Payload() dto: SetTeacherStatusDto,
     @Actor() actor: ActorContext,
   ): Promise<TeacherResponse> {
-    return this.teacherService.setStatus(dto.id, dto.status);
+    return this.teacherService.setStatus(dto.id, dto.status, actor);
   }
 
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.PROVISION)
@@ -66,7 +66,7 @@ export class TeacherController {
     @Payload() dto: GetByIdDto,
     @Actor() actor: ActorContext,
   ): Promise<CreateTeacherResponse> {
-    return this.teacherService.provision(dto.id);
+    return this.teacherService.provision(dto.id, actor);
   }
 
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.RESET_CREDENTIALS)
@@ -74,6 +74,6 @@ export class TeacherController {
     @Payload() dto: GetByIdDto,
     @Actor() actor: ActorContext,
   ): Promise<ResetTeacherCredentialsResponse> {
-    return this.teacherService.resetCredentials(dto.id);
+    return this.teacherService.resetCredentials(dto.id, actor);
   }
 }

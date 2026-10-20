@@ -1,6 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import {
+  ActorContext,
+  AuditAction,
+  AuditChange,
   AUTH_PATTERNS,
   CreateTeacherInput,
   CreateTeacherResponse,
@@ -20,6 +23,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { generateTemporaryPassword } from '../common/auth.util';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class TeacherService {
@@ -29,10 +33,18 @@ export class TeacherService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(SERVICES.AUTH) private readonly authClient: ClientProxy,
+    private readonly auditService?: AuditService,
   ) {
     this.authTimeoutMs = process.env.AUTH_TIMEOUT_MS
       ? parseInt(process.env.AUTH_TIMEOUT_MS, 10)
       : 5000;
+  }
+
+  private async executeInTx<T>(fn: (tx: any) => Promise<T>): Promise<T> {
+    if (typeof this.prisma.$transaction === 'function') {
+      return this.prisma.$transaction(fn);
+    }
+    return fn(this.prisma);
   }
 
   private mapResponse(teacher: {
@@ -135,10 +147,33 @@ export class TeacherService {
       });
     }
 
-    // Step 3: On success mark PROVISIONED
-    const provisioned = await this.prisma.teacher.update({
-      where: { id: created.id },
-      data: { provisioningStatus: ProvisioningStatus.PROVISIONED },
+    // Step 3: On success mark PROVISIONED inside transaction with audit
+    const provisioned = await this.executeInTx(async (tx) => {
+      const updated = await tx.teacher.update({
+        where: { id: created.id },
+        data: { provisioningStatus: ProvisioningStatus.PROVISIONED },
+      });
+
+      if (this.auditService && !(data as any).skipAudit) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.TEACHER_CREATED,
+            entityType: 'Teacher',
+            entityId: updated.id,
+            summary: `Created teacher ${updated.name} (${updated.email})`,
+            changes: [
+              { field: 'name', to: updated.name },
+              { field: 'email', to: updated.email },
+              { field: 'employeeId', to: updated.employeeId },
+              { field: 'phone', to: updated.phone },
+              { field: 'status', to: updated.status },
+            ],
+          },
+          tx,
+        );
+      }
+      return updated;
     });
 
     this.logger.log(
@@ -151,7 +186,10 @@ export class TeacherService {
     };
   }
 
-  async provision(id: string): Promise<CreateTeacherResponse> {
+  async provision(
+    id: string,
+    actor?: ActorContext,
+  ): Promise<CreateTeacherResponse> {
     const teacher = await this.prisma.teacher.findUnique({
       where: { id },
     });
@@ -201,9 +239,32 @@ export class TeacherService {
       });
     }
 
-    const provisioned = await this.prisma.teacher.update({
-      where: { id: teacher.id },
-      data: { provisioningStatus: ProvisioningStatus.PROVISIONED },
+    const provisioned = await this.executeInTx(async (tx) => {
+      const updated = await tx.teacher.update({
+        where: { id: teacher.id },
+        data: { provisioningStatus: ProvisioningStatus.PROVISIONED },
+      });
+
+      if (this.auditService && actor) {
+        await this.auditService.record(
+          {
+            actor,
+            action: AuditAction.TEACHER_PROVISIONED,
+            entityType: 'Teacher',
+            entityId: updated.id,
+            summary: `Provisioned teacher credentials for ${updated.name}`,
+            changes: [
+              {
+                field: 'provisioningStatus',
+                from: teacher.provisioningStatus,
+                to: ProvisioningStatus.PROVISIONED,
+              },
+            ],
+          },
+          tx,
+        );
+      }
+      return updated;
     });
 
     this.logger.log(
@@ -281,17 +342,51 @@ export class TeacherService {
       );
     }
 
-    const updated = await this.prisma.teacher.update({
-      where: { id: data.id },
-      data: {
-        ...(data.name ? { name: data.name } : {}),
-        ...(data.email ? { email: data.email } : {}),
-        ...(data.employeeId !== undefined
-          ? { employeeId: data.employeeId }
-          : {}),
-        ...(data.phone !== undefined ? { phone: data.phone } : {}),
-        ...(data.status ? { status: data.status as any } : {}),
-      },
+    const changes: AuditChange[] = [];
+    if (data.name && data.name !== existing.name) {
+      changes.push({ field: 'name', from: existing.name, to: data.name });
+    }
+    if (data.email && data.email !== existing.email) {
+      changes.push({ field: 'email', from: existing.email, to: data.email });
+    }
+    if (data.employeeId !== undefined && data.employeeId !== existing.employeeId) {
+      changes.push({ field: 'employeeId', from: existing.employeeId, to: data.employeeId });
+    }
+    if (data.phone !== undefined && data.phone !== existing.phone) {
+      changes.push({ field: 'phone', from: existing.phone, to: data.phone });
+    }
+    if (data.status && data.status !== existing.status) {
+      changes.push({ field: 'status', from: existing.status, to: data.status });
+    }
+
+    const updated = await this.executeInTx(async (tx) => {
+      const teacher = await tx.teacher.update({
+        where: { id: data.id },
+        data: {
+          ...(data.name ? { name: data.name } : {}),
+          ...(data.email ? { email: data.email } : {}),
+          ...(data.employeeId !== undefined
+            ? { employeeId: data.employeeId }
+            : {}),
+          ...(data.phone !== undefined ? { phone: data.phone } : {}),
+          ...(data.status ? { status: data.status as any } : {}),
+        },
+      });
+
+      if (this.auditService && !(data as any).skipAudit && changes.length > 0) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.TEACHER_UPDATED,
+            entityType: 'Teacher',
+            entityId: teacher.id,
+            summary: `Updated teacher ${teacher.name}`,
+            changes,
+          },
+          tx,
+        );
+      }
+      return teacher;
     });
 
     this.logger.log(
@@ -300,7 +395,11 @@ export class TeacherService {
     return this.mapResponse(updated);
   }
 
-  async setStatus(id: string, status: UserStatus): Promise<TeacherResponse> {
+  async setStatus(
+    id: string,
+    status: UserStatus,
+    actor?: ActorContext,
+  ): Promise<TeacherResponse> {
     const existing = await this.prisma.teacher.findUnique({
       where: { id },
     });
@@ -323,9 +422,26 @@ export class TeacherService {
       );
     }
 
-    const updated = await this.prisma.teacher.update({
-      where: { id },
-      data: { status: status as any },
+    const updated = await this.executeInTx(async (tx) => {
+      const teacher = await tx.teacher.update({
+        where: { id },
+        data: { status: status as any },
+      });
+
+      if (this.auditService && actor) {
+        await this.auditService.record(
+          {
+            actor,
+            action: AuditAction.TEACHER_STATUS_CHANGED,
+            entityType: 'Teacher',
+            entityId: teacher.id,
+            summary: `Changed status of teacher ${teacher.name} to ${status}`,
+            changes: [{ field: 'status', from: existing.status, to: status }],
+          },
+          tx,
+        );
+      }
+      return teacher;
     });
 
     this.logger.log(
@@ -336,6 +452,7 @@ export class TeacherService {
 
   async resetCredentials(
     id: string,
+    actor?: ActorContext,
   ): Promise<ResetTeacherCredentialsResponse> {
     const existing = await this.prisma.teacher.findUnique({
       where: { id },
@@ -357,6 +474,22 @@ export class TeacherService {
         })
         .pipe(timeout(this.authTimeoutMs)),
     );
+
+    if (this.auditService && actor) {
+      try {
+        await this.auditService.record({
+          actor,
+          action: AuditAction.TEACHER_CREDENTIALS_RESET,
+          entityType: 'Teacher',
+          entityId: existing.id,
+          summary: `Reset credentials for teacher ${existing.name}`,
+        });
+      } catch (err: any) {
+        this.logger.error(
+          `Failed to record audit entry for teacher credentials reset: ${existing.id}`,
+        );
+      }
+    }
 
     this.logger.log(
       `Operation: ${USER_ADMIN_PATTERNS.TEACHER.RESET_CREDENTIALS}, entityId: ${existing.id}`,

@@ -25,11 +25,13 @@ import {
   TeacherCredentialItem,
   TeacherImportRowFields,
   UpdateImportRowInput,
+  AuditAction,
 } from '@xconnect/contracts';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StudentService } from '../student/student.service';
 import { TeacherService } from '../teacher/teacher.service';
+import { AuditService } from '../audit/audit.service';
 import { ImportCryptoService } from './import-crypto.service';
 import { ImportParserService } from './import-parser.service';
 import { ImportValidatorService } from './import-validator.service';
@@ -45,7 +47,15 @@ export class ImportService {
     private readonly studentService: StudentService,
     private readonly teacherService: TeacherService,
     private readonly cryptoService: ImportCryptoService,
+    private readonly auditService?: AuditService,
   ) {}
+
+  private async executeInTx<T>(fn: (tx: any) => Promise<T>): Promise<T> {
+    if (typeof this.prisma.$transaction === 'function') {
+      return this.prisma.$transaction(fn);
+    }
+    return fn(this.prisma);
+  }
 
   private mapJobResponse(job: {
     id: string;
@@ -134,37 +144,61 @@ export class ImportService {
       if (r.status === ImportRowStatus.ERROR) errorRows++;
     });
 
-    const job = await this.prisma.importJob.create({
-      data: {
-        type: dto.type,
-        status: ImportJobStatus.STAGED,
-        fileName: dto.fileName,
-        uploadedBy: dto.actor.userId,
-        totalRows: validatedRows.length,
-        validRows,
-        errorRows,
-        removedRows: 0,
-        insertedRows: 0,
-        updatedRows: 0,
-        failedRows: 0,
-      },
-    });
+    const job = await this.executeInTx(async (tx) => {
+      const createdJob = await tx.importJob.create({
+        data: {
+          type: dto.type,
+          status: ImportJobStatus.STAGED,
+          fileName: dto.fileName,
+          uploadedBy: dto.actor.userId,
+          totalRows: validatedRows.length,
+          validRows,
+          errorRows,
+          removedRows: 0,
+          insertedRows: 0,
+          updatedRows: 0,
+          failedRows: 0,
+        },
+      });
 
-    // Write rows in chunks
-    const CHUNK_SIZE = 500;
-    for (let i = 0; i < validatedRows.length; i += CHUNK_SIZE) {
-      const chunk = validatedRows.slice(i, i + CHUNK_SIZE).map((r) => ({
-        jobId: job.id,
-        rowNumber: r.rowNumber,
-        raw: r.raw as Prisma.InputJsonValue,
-        normalized: (r.normalized as any) as Prisma.InputJsonValue,
-        status: r.status,
-        plannedAction: r.plannedAction,
-        errors: (r.errors as any) as Prisma.InputJsonValue,
-        outcome: ImportRowOutcome.PENDING,
-      }));
-      await this.prisma.importRow.createMany({ data: chunk });
-    }
+      // Write rows in chunks
+      const CHUNK_SIZE = 500;
+      for (let i = 0; i < validatedRows.length; i += CHUNK_SIZE) {
+        const chunk = validatedRows.slice(i, i + CHUNK_SIZE).map((r) => ({
+          jobId: createdJob.id,
+          rowNumber: r.rowNumber,
+          raw: r.raw as Prisma.InputJsonValue,
+          normalized: (r.normalized as any) as Prisma.InputJsonValue,
+          status: r.status,
+          plannedAction: r.plannedAction,
+          errors: (r.errors as any) as Prisma.InputJsonValue,
+          outcome: ImportRowOutcome.PENDING,
+        }));
+        await tx.importRow.createMany({ data: chunk });
+      }
+
+      if (this.auditService) {
+        await this.auditService.record(
+          {
+            actor: dto.actor,
+            action: AuditAction.IMPORT_STAGED,
+            entityType: 'ImportJob',
+            entityId: createdJob.id,
+            summary: `Staged import job ${createdJob.id} (${createdJob.type}) with ${createdJob.totalRows} total, ${validRows} valid, ${errorRows} errors`,
+            changes: [
+              { field: 'type', to: createdJob.type },
+              { field: 'fileName', to: createdJob.fileName },
+              { field: 'totalRows', to: createdJob.totalRows },
+              { field: 'validRows', to: validRows },
+              { field: 'errorRows', to: errorRows },
+            ],
+          },
+          tx,
+        );
+      }
+
+      return createdJob;
+    });
 
     this.logger.log(
       `Import staged: jobId=${job.id}, total=${job.totalRows}, valid=${validRows}, error=${errorRows}, actor=${dto.actor.userId}`,
@@ -413,9 +447,28 @@ export class ImportService {
       });
     }
 
-    const cancelled = await this.prisma.importJob.update({
-      where: { id: dto.jobId },
-      data: { status: ImportJobStatus.CANCELLED },
+    const cancelled = await this.executeInTx(async (tx) => {
+      const jobUpdated = await tx.importJob.update({
+        where: { id: dto.jobId },
+        data: { status: ImportJobStatus.CANCELLED },
+      });
+
+      if (this.auditService) {
+        await this.auditService.record(
+          {
+            actor: dto.actor,
+            action: AuditAction.IMPORT_CANCELLED,
+            entityType: 'ImportJob',
+            entityId: job.id,
+            summary: `Cancelled import job ${job.id}`,
+            changes: [
+              { field: 'status', from: job.status, to: ImportJobStatus.CANCELLED },
+            ],
+          },
+          tx,
+        );
+      }
+      return jobUpdated;
     });
 
     this.logger.log(`Import job cancelled: jobId=${job.id}, actor=${dto.actor.userId}`);
@@ -463,25 +516,45 @@ export class ImportService {
     }
 
     // Atomically claim the job
-    const updatedJob = await this.prisma.importJob.update({
-      where: { id: dto.jobId },
-      data: {
-        status: ImportJobStatus.COMMITTING,
-        lockedAt: now,
-      },
-    });
-
-    // If skipErrorRows, mark any ERROR rows with outcome SKIPPED
-    if (dto.skipErrorRows) {
-      await this.prisma.importRow.updateMany({
-        where: {
-          jobId: dto.jobId,
-          status: ImportRowStatus.ERROR,
-          outcome: ImportRowOutcome.PENDING,
+    const updatedJob = await this.executeInTx(async (tx) => {
+      const jobUpdated = await tx.importJob.update({
+        where: { id: dto.jobId },
+        data: {
+          status: ImportJobStatus.COMMITTING,
+          lockedAt: now,
         },
-        data: { outcome: ImportRowOutcome.SKIPPED },
       });
-    }
+
+      // If skipErrorRows, mark any ERROR rows with outcome SKIPPED
+      if (dto.skipErrorRows) {
+        await tx.importRow.updateMany({
+          where: {
+            jobId: dto.jobId,
+            status: ImportRowStatus.ERROR,
+            outcome: ImportRowOutcome.PENDING,
+          },
+          data: { outcome: ImportRowOutcome.SKIPPED },
+        });
+      }
+
+      if (this.auditService) {
+        await this.auditService.record(
+          {
+            actor: dto.actor,
+            action: AuditAction.IMPORT_COMMIT_STARTED,
+            entityType: 'ImportJob',
+            entityId: job.id,
+            summary: `Started commit for import job ${job.id} (${job.validRows} valid rows, skipErrorRows: ${!!dto.skipErrorRows})`,
+            changes: [
+              { field: 'status', from: job.status, to: ImportJobStatus.COMMITTING },
+            ],
+          },
+          tx,
+        );
+      }
+
+      return jobUpdated;
+    });
 
     this.logger.log(
       `Commit initiated: jobId=${job.id}, actor=${dto.actor.userId}, skipErrorRows=${!!dto.skipErrorRows}`,
@@ -568,6 +641,27 @@ export class ImportService {
       },
     });
 
+    if (this.auditService) {
+      try {
+        await this.auditService.record({
+          actor,
+          action: AuditAction.IMPORT_COMMIT_COMPLETED,
+          entityType: 'ImportJob',
+          entityId: jobId,
+          summary: `Completed import job ${jobId}: inserted ${inserted}, updated ${updated}, failed ${failed}`,
+          changes: [
+            { field: 'insertedRows', to: inserted },
+            { field: 'updatedRows', to: updated },
+            { field: 'failedRows', to: failed },
+          ],
+        });
+      } catch (err: any) {
+        this.logger.error(
+          `Failed to record audit entry for completed job ${jobId}: ${err?.message || err}`,
+        );
+      }
+    }
+
     this.logger.log(
       `Import job completed: jobId=${jobId}, inserted=${inserted}, updated=${updated}, failed=${failed}`,
     );
@@ -612,7 +706,8 @@ export class ImportService {
           collegeEmail: fields.collegeEmail,
           batchId,
           subGroup: fields.subGroup || null,
-        });
+          skipAudit: true,
+        } as any);
 
         await this.prisma.importRow.update({
           where: { id: row.id },
@@ -653,7 +748,8 @@ export class ImportService {
           collegeEmail: fields.collegeEmail,
           batchId,
           subGroup: fields.subGroup || null,
-        });
+          skipAudit: true,
+        } as any);
 
         await this.prisma.importRow.update({
           where: { id: row.id },
@@ -710,7 +806,8 @@ export class ImportService {
           email: fields.email,
           employeeId: fields.employeeId || undefined,
           phone: fields.phone || undefined,
-        });
+          skipAudit: true,
+        } as any);
 
         let encryptedSecret: string | null = null;
         if (res.temporaryPassword) {
@@ -755,7 +852,8 @@ export class ImportService {
           email: fields.email,
           employeeId: fields.employeeId !== undefined ? fields.employeeId : undefined,
           phone: fields.phone !== undefined ? fields.phone : undefined,
-        });
+          skipAudit: true,
+        } as any);
 
         await this.prisma.importRow.update({
           where: { id: row.id },
@@ -901,6 +999,22 @@ export class ImportService {
         where: { id: dto.jobId },
         data: { credentialsRetrievedAt: new Date() },
       });
+
+      if (this.auditService) {
+        await this.auditService.record(
+          {
+            actor: dto.actor,
+            action: AuditAction.IMPORT_CREDENTIALS_RETRIEVED,
+            entityType: 'ImportJob',
+            entityId: dto.jobId,
+            summary: `Credentials retrieved for import job ${dto.jobId} (count: ${credentials.length})`,
+            changes: [
+              { field: 'credentialsRetrievedCount', to: credentials.length },
+            ],
+          },
+          tx,
+        );
+      }
 
       this.logger.log(
         `Credentials retrieved: jobId=${dto.jobId}, count=${credentials.length}, actor=${dto.actor.userId}`,

@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import {
+  AuditAction,
+  AuditChange,
   ClusterResponse,
   CreateClusterInput,
   ErrorCode,
@@ -11,12 +13,23 @@ import {
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class ClusterService {
   private readonly logger = new Logger(ClusterService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditService?: AuditService,
+  ) {}
+
+  private async executeInTx<T>(fn: (tx: any) => Promise<T>): Promise<T> {
+    if (typeof this.prisma.$transaction === 'function') {
+      return this.prisma.$transaction(fn);
+    }
+    return fn(this.prisma);
+  }
 
   private mapResponse(cluster: {
     id: string;
@@ -49,11 +62,31 @@ export class ClusterService {
       });
     }
 
-    const created = await this.prisma.cluster.create({
-      data: {
-        year: data.year,
-        name: data.name,
-      },
+    const created = await this.executeInTx(async (tx) => {
+      const cls = await tx.cluster.create({
+        data: {
+          year: data.year,
+          name: data.name,
+        },
+      });
+
+      if (this.auditService) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.CLUSTER_CREATED,
+            entityType: 'Cluster',
+            entityId: cls.id,
+            summary: `Created cluster ${cls.name} (${cls.year})`,
+            changes: [
+              { field: 'name', to: cls.name },
+              { field: 'year', to: cls.year },
+            ],
+          },
+          tx,
+        );
+      }
+      return cls;
     });
 
     this.logger.log(
@@ -94,12 +127,37 @@ export class ClusterService {
       }
     }
 
-    const updated = await this.prisma.cluster.update({
-      where: { id: data.id },
-      data: {
-        ...(data.year !== undefined ? { year: data.year } : {}),
-        ...(data.name !== undefined ? { name: data.name } : {}),
-      },
+    const changes: AuditChange[] = [];
+    if (data.name !== undefined && data.name !== existing.name) {
+      changes.push({ field: 'name', from: existing.name, to: data.name });
+    }
+    if (data.year !== undefined && data.year !== existing.year) {
+      changes.push({ field: 'year', from: existing.year, to: data.year });
+    }
+
+    const updated = await this.executeInTx(async (tx) => {
+      const cls = await tx.cluster.update({
+        where: { id: data.id },
+        data: {
+          ...(data.year !== undefined ? { year: data.year } : {}),
+          ...(data.name !== undefined ? { name: data.name } : {}),
+        },
+      });
+
+      if (this.auditService && changes.length > 0) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.CLUSTER_UPDATED,
+            entityType: 'Cluster',
+            entityId: cls.id,
+            summary: `Updated cluster ${cls.name}`,
+            changes,
+          },
+          tx,
+        );
+      }
+      return cls;
     });
 
     this.logger.log(

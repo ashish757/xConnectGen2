@@ -1,6 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import {
+  ActorContext,
+  AuditAction,
+  AuditChange,
   BatchResponse,
   BatchStatus,
   CreateBatchInput,
@@ -12,12 +15,23 @@ import {
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class BatchService {
   private readonly logger = new Logger(BatchService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditService?: AuditService,
+  ) {}
+
+  private async executeInTx<T>(fn: (tx: any) => Promise<T>): Promise<T> {
+    if (typeof this.prisma.$transaction === 'function') {
+      return this.prisma.$transaction(fn);
+    }
+    return fn(this.prisma);
+  }
 
   private mapResponse(batch: {
     id: string;
@@ -74,15 +88,39 @@ export class BatchService {
       });
     }
 
-    const created = await this.prisma.batch.create({
-      data: {
-        code: data.code,
-        year: data.year,
-        clusterId: data.clusterId,
-        departmentId: data.departmentId,
-        batchGroup: data.batchGroup ?? null,
-        status: (data.status as any) ?? BatchStatus.ACTIVE,
-      },
+    const created = await this.executeInTx(async (tx) => {
+      const batch = await tx.batch.create({
+        data: {
+          code: data.code,
+          year: data.year,
+          clusterId: data.clusterId,
+          departmentId: data.departmentId,
+          batchGroup: data.batchGroup ?? null,
+          status: (data.status as any) ?? BatchStatus.ACTIVE,
+        },
+      });
+
+      if (this.auditService) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.BATCH_CREATED,
+            entityType: 'Batch',
+            entityId: batch.id,
+            summary: `Created batch ${batch.code} (${batch.year})`,
+            changes: [
+              { field: 'code', to: batch.code },
+              { field: 'year', to: batch.year },
+              { field: 'clusterId', to: batch.clusterId },
+              { field: 'departmentId', to: batch.departmentId },
+              { field: 'batchGroup', to: batch.batchGroup },
+              { field: 'status', to: batch.status },
+            ],
+          },
+          tx,
+        );
+      }
+      return batch;
     });
 
     this.logger.log(
@@ -139,16 +177,53 @@ export class BatchService {
       }
     }
 
-    const updated = await this.prisma.batch.update({
-      where: { id: data.id },
-      data: {
-        ...(data.code ? { code: data.code } : {}),
-        ...(data.year !== undefined ? { year: data.year } : {}),
-        ...(data.clusterId ? { clusterId: data.clusterId } : {}),
-        ...(data.departmentId ? { departmentId: data.departmentId } : {}),
-        ...(data.batchGroup !== undefined ? { batchGroup: data.batchGroup } : {}),
-        ...(data.status ? { status: data.status as any } : {}),
-      },
+    const changes: AuditChange[] = [];
+    if (data.code && data.code !== existing.code) {
+      changes.push({ field: 'code', from: existing.code, to: data.code });
+    }
+    if (data.year !== undefined && data.year !== existing.year) {
+      changes.push({ field: 'year', from: existing.year, to: data.year });
+    }
+    if (data.clusterId && data.clusterId !== existing.clusterId) {
+      changes.push({ field: 'clusterId', from: existing.clusterId, to: data.clusterId });
+    }
+    if (data.departmentId && data.departmentId !== existing.departmentId) {
+      changes.push({ field: 'departmentId', from: existing.departmentId, to: data.departmentId });
+    }
+    if (data.batchGroup !== undefined && data.batchGroup !== existing.batchGroup) {
+      changes.push({ field: 'batchGroup', from: existing.batchGroup, to: data.batchGroup });
+    }
+    if (data.status && data.status !== existing.status) {
+      changes.push({ field: 'status', from: existing.status, to: data.status });
+    }
+
+    const updated = await this.executeInTx(async (tx) => {
+      const batch = await tx.batch.update({
+        where: { id: data.id },
+        data: {
+          ...(data.code ? { code: data.code } : {}),
+          ...(data.year !== undefined ? { year: data.year } : {}),
+          ...(data.clusterId ? { clusterId: data.clusterId } : {}),
+          ...(data.departmentId ? { departmentId: data.departmentId } : {}),
+          ...(data.batchGroup !== undefined ? { batchGroup: data.batchGroup } : {}),
+          ...(data.status ? { status: data.status as any } : {}),
+        },
+      });
+
+      if (this.auditService && changes.length > 0) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.BATCH_UPDATED,
+            entityType: 'Batch',
+            entityId: batch.id,
+            summary: `Updated batch ${batch.code}`,
+            changes,
+          },
+          tx,
+        );
+      }
+      return batch;
     });
 
     this.logger.log(
@@ -157,7 +232,11 @@ export class BatchService {
     return this.mapResponse(updated);
   }
 
-  async setStatus(id: string, status: BatchStatus): Promise<BatchResponse> {
+  async setStatus(
+    id: string,
+    status: BatchStatus,
+    actor?: ActorContext,
+  ): Promise<BatchResponse> {
     const existing = await this.prisma.batch.findUnique({
       where: { id },
     });
@@ -169,9 +248,28 @@ export class BatchService {
       });
     }
 
-    const updated = await this.prisma.batch.update({
-      where: { id },
-      data: { status: status as any },
+    const updated = await this.executeInTx(async (tx) => {
+      const batch = await tx.batch.update({
+        where: { id },
+        data: { status: status as any },
+      });
+
+      if (this.auditService && actor) {
+        await this.auditService.record(
+          {
+            actor,
+            action: AuditAction.BATCH_STATUS_CHANGED,
+            entityType: 'Batch',
+            entityId: batch.id,
+            summary: `Changed status of batch ${batch.code} to ${status}`,
+            changes: [
+              { field: 'status', from: existing.status, to: status },
+            ],
+          },
+          tx,
+        );
+      }
+      return batch;
     });
 
     this.logger.log(

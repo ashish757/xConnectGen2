@@ -56,6 +56,6 @@ export class BatchController {
     @Payload() dto: SetBatchStatusDto,
     @Actor() actor: ActorContext,
   ): Promise<BatchResponse> {
-    return this.batchService.setStatus(dto.id, dto.status);
+    return this.batchService.setStatus(dto.id, dto.status, actor);
   }
 }

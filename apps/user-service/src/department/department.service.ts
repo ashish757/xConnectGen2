@@ -1,6 +1,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import {
+  AuditAction,
+  AuditChange,
   CreateDepartmentInput,
   DepartmentResponse,
   ErrorCode,
@@ -11,12 +13,23 @@ import {
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class DepartmentService {
   private readonly logger = new Logger(DepartmentService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditService?: AuditService,
+  ) {}
+
+  private async executeInTx<T>(fn: (tx: any) => Promise<T>): Promise<T> {
+    if (typeof this.prisma.$transaction === 'function') {
+      return this.prisma.$transaction(fn);
+    }
+    return fn(this.prisma);
+  }
 
   private mapResponse(department: {
     id: string;
@@ -51,11 +64,31 @@ export class DepartmentService {
       });
     }
 
-    const created = await this.prisma.department.create({
-      data: {
-        name: data.name,
-        code: data.code,
-      },
+    const created = await this.executeInTx(async (tx) => {
+      const dept = await tx.department.create({
+        data: {
+          name: data.name,
+          code: data.code,
+        },
+      });
+
+      if (this.auditService) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.DEPARTMENT_CREATED,
+            entityType: 'Department',
+            entityId: dept.id,
+            summary: `Created department ${dept.name} (${dept.code})`,
+            changes: [
+              { field: 'name', to: dept.name },
+              { field: 'code', to: dept.code },
+            ],
+          },
+          tx,
+        );
+      }
+      return dept;
     });
 
     this.logger.log(
@@ -98,12 +131,37 @@ export class DepartmentService {
       }
     }
 
-    const updated = await this.prisma.department.update({
-      where: { id: data.id },
-      data: {
-        ...(data.name ? { name: data.name } : {}),
-        ...(data.code ? { code: data.code } : {}),
-      },
+    const changes: AuditChange[] = [];
+    if (data.name && data.name !== existing.name) {
+      changes.push({ field: 'name', from: existing.name, to: data.name });
+    }
+    if (data.code && data.code !== existing.code) {
+      changes.push({ field: 'code', from: existing.code, to: data.code });
+    }
+
+    const updated = await this.executeInTx(async (tx) => {
+      const dept = await tx.department.update({
+        where: { id: data.id },
+        data: {
+          ...(data.name ? { name: data.name } : {}),
+          ...(data.code ? { code: data.code } : {}),
+        },
+      });
+
+      if (this.auditService && changes.length > 0) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.DEPARTMENT_UPDATED,
+            entityType: 'Department',
+            entityId: dept.id,
+            summary: `Updated department ${dept.name}`,
+            changes,
+          },
+          tx,
+        );
+      }
+      return dept;
     });
 
     this.logger.log(

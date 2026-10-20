@@ -3,6 +3,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 import { PrismaModule } from '../prisma/prisma.module';
 import { StudentModule } from '../student/student.module';
 import { TeacherModule } from '../teacher/teacher.module';
+import { AuditModule } from '../audit/audit.module';
 import { ImportCleanupService } from './import-cleanup.service';
 import { ImportCryptoService } from './import-crypto.service';
 import { ImportParserService } from './import-parser.service';
@@ -15,6 +16,7 @@ import { ImportService } from './import.service';
     PrismaModule,
     StudentModule,
     TeacherModule,
+    AuditModule,
     ScheduleModule.forRoot(),
   ],
   controllers: [ImportController],

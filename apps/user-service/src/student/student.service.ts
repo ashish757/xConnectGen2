@@ -1,6 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import {
+  ActorContext,
+  AuditAction,
+  AuditChange,
   AUTH_PATTERNS,
   BatchStatus,
   CreateStudentInput,
@@ -20,6 +23,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 import { extractLast10Digits } from '../common/auth.util';
+import { AuditService } from '../audit/audit.service';
 
 @Injectable()
 export class StudentService {
@@ -29,10 +33,18 @@ export class StudentService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(SERVICES.AUTH) private readonly authClient: ClientProxy,
+    private readonly auditService?: AuditService,
   ) {
     this.authTimeoutMs = process.env.AUTH_TIMEOUT_MS
       ? parseInt(process.env.AUTH_TIMEOUT_MS, 10)
       : 5000;
+  }
+
+  private async executeInTx<T>(fn: (tx: any) => Promise<T>): Promise<T> {
+    if (typeof this.prisma.$transaction === 'function') {
+      return this.prisma.$transaction(fn);
+    }
+    return fn(this.prisma);
   }
 
   private mapResponse(student: {
@@ -156,10 +168,35 @@ export class StudentService {
       });
     }
 
-    // Step 3: On success mark PROVISIONED
-    const provisioned = await this.prisma.student.update({
-      where: { id: created.id },
-      data: { provisioningStatus: ProvisioningStatus.PROVISIONED },
+    // Step 3: On success mark PROVISIONED inside transaction with audit
+    const provisioned = await this.executeInTx(async (tx) => {
+      const updated = await tx.student.update({
+        where: { id: created.id },
+        data: { provisioningStatus: ProvisioningStatus.PROVISIONED },
+      });
+
+      if (this.auditService && !(data as any).skipAudit) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.STUDENT_CREATED,
+            entityType: 'Student',
+            entityId: updated.id,
+            summary: `Created student ${updated.name} (${updated.admissionNumber})`,
+            changes: [
+              { field: 'admissionNumber', to: updated.admissionNumber },
+              { field: 'name', to: updated.name },
+              { field: 'phone', to: updated.phone },
+              { field: 'collegeEmail', to: updated.collegeEmail },
+              { field: 'batchId', to: updated.batchId },
+              { field: 'subGroup', to: updated.subGroup },
+              { field: 'status', to: updated.status },
+            ],
+          },
+          tx,
+        );
+      }
+      return updated;
     });
 
     this.logger.log(
@@ -168,7 +205,10 @@ export class StudentService {
     return this.mapResponse(provisioned);
   }
 
-  async provision(id: string): Promise<StudentResponse> {
+  async provision(
+    id: string,
+    actor?: ActorContext,
+  ): Promise<StudentResponse> {
     const student = await this.prisma.student.findUnique({
       where: { id },
     });
@@ -218,9 +258,32 @@ export class StudentService {
       });
     }
 
-    const provisioned = await this.prisma.student.update({
-      where: { id: student.id },
-      data: { provisioningStatus: ProvisioningStatus.PROVISIONED },
+    const provisioned = await this.executeInTx(async (tx) => {
+      const updated = await tx.student.update({
+        where: { id: student.id },
+        data: { provisioningStatus: ProvisioningStatus.PROVISIONED },
+      });
+
+      if (this.auditService && actor) {
+        await this.auditService.record(
+          {
+            actor,
+            action: AuditAction.STUDENT_PROVISIONED,
+            entityType: 'Student',
+            entityId: updated.id,
+            summary: `Provisioned student credentials for ${updated.name}`,
+            changes: [
+              {
+                field: 'provisioningStatus',
+                from: student.provisioningStatus,
+                to: ProvisioningStatus.PROVISIONED,
+              },
+            ],
+          },
+          tx,
+        );
+      }
+      return updated;
     });
 
     this.logger.log(
@@ -322,21 +385,61 @@ export class StudentService {
       );
     }
 
-    const updated = await this.prisma.student.update({
-      where: { id: data.id },
-      data: {
-        ...(data.admissionNumber
-          ? { admissionNumber: data.admissionNumber }
-          : {}),
-        ...(data.name ? { name: data.name } : {}),
-        ...(data.phone ? { phone: data.phone } : {}),
-        ...(data.collegeEmail ? { collegeEmail: data.collegeEmail } : {}),
-        ...(data.batchId ? { batchId: data.batchId } : {}),
-        ...(data.subGroup !== undefined
-          ? { subGroup: data.subGroup as any }
-          : {}),
-        ...(data.status ? { status: data.status as any } : {}),
-      },
+    const changes: AuditChange[] = [];
+    if (data.admissionNumber && data.admissionNumber !== existing.admissionNumber) {
+      changes.push({ field: 'admissionNumber', from: existing.admissionNumber, to: data.admissionNumber });
+    }
+    if (data.name && data.name !== existing.name) {
+      changes.push({ field: 'name', from: existing.name, to: data.name });
+    }
+    if (data.phone && data.phone !== existing.phone) {
+      changes.push({ field: 'phone', from: existing.phone, to: data.phone });
+    }
+    if (data.collegeEmail && data.collegeEmail !== existing.collegeEmail) {
+      changes.push({ field: 'collegeEmail', from: existing.collegeEmail, to: data.collegeEmail });
+    }
+    if (data.batchId && data.batchId !== existing.batchId) {
+      changes.push({ field: 'batchId', from: existing.batchId, to: data.batchId });
+    }
+    if (data.subGroup !== undefined && data.subGroup !== existing.subGroup) {
+      changes.push({ field: 'subGroup', from: existing.subGroup, to: data.subGroup });
+    }
+    if (data.status && data.status !== existing.status) {
+      changes.push({ field: 'status', from: existing.status, to: data.status });
+    }
+
+    const updated = await this.executeInTx(async (tx) => {
+      const student = await tx.student.update({
+        where: { id: data.id },
+        data: {
+          ...(data.admissionNumber
+            ? { admissionNumber: data.admissionNumber }
+            : {}),
+          ...(data.name ? { name: data.name } : {}),
+          ...(data.phone ? { phone: data.phone } : {}),
+          ...(data.collegeEmail ? { collegeEmail: data.collegeEmail } : {}),
+          ...(data.batchId ? { batchId: data.batchId } : {}),
+          ...(data.subGroup !== undefined
+            ? { subGroup: data.subGroup as any }
+            : {}),
+          ...(data.status ? { status: data.status as any } : {}),
+        },
+      });
+
+      if (this.auditService && !(data as any).skipAudit && changes.length > 0) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.STUDENT_UPDATED,
+            entityType: 'Student',
+            entityId: student.id,
+            summary: `Updated student ${student.name}`,
+            changes,
+          },
+          tx,
+        );
+      }
+      return student;
     });
 
     this.logger.log(
@@ -345,7 +448,11 @@ export class StudentService {
     return this.mapResponse(updated);
   }
 
-  async setStatus(id: string, status: UserStatus): Promise<StudentResponse> {
+  async setStatus(
+    id: string,
+    status: UserStatus,
+    actor?: ActorContext,
+  ): Promise<StudentResponse> {
     const existing = await this.prisma.student.findUnique({
       where: { id },
     });
@@ -368,9 +475,26 @@ export class StudentService {
       );
     }
 
-    const updated = await this.prisma.student.update({
-      where: { id },
-      data: { status: status as any },
+    const updated = await this.executeInTx(async (tx) => {
+      const student = await tx.student.update({
+        where: { id },
+        data: { status: status as any },
+      });
+
+      if (this.auditService && actor) {
+        await this.auditService.record(
+          {
+            actor,
+            action: AuditAction.STUDENT_STATUS_CHANGED,
+            entityType: 'Student',
+            entityId: student.id,
+            summary: `Changed status of student ${student.name} to ${status}`,
+            changes: [{ field: 'status', from: existing.status, to: status }],
+          },
+          tx,
+        );
+      }
+      return student;
     });
 
     this.logger.log(
@@ -379,7 +503,10 @@ export class StudentService {
     return this.mapResponse(updated);
   }
 
-  async resetCredentials(id: string): Promise<StudentResponse> {
+  async resetCredentials(
+    id: string,
+    actor?: ActorContext,
+  ): Promise<StudentResponse> {
     const existing = await this.prisma.student.findUnique({
       where: { id },
     });
@@ -400,6 +527,22 @@ export class StudentService {
         })
         .pipe(timeout(this.authTimeoutMs)),
     );
+
+    if (this.auditService && actor) {
+      try {
+        await this.auditService.record({
+          actor,
+          action: AuditAction.STUDENT_CREDENTIALS_RESET,
+          entityType: 'Student',
+          entityId: existing.id,
+          summary: `Reset credentials for student ${existing.name}`,
+        });
+      } catch (err: any) {
+        this.logger.error(
+          `Failed to record audit entry for student credentials reset: ${existing.id}`,
+        );
+      }
+    }
 
     this.logger.log(
       `Operation: ${USER_ADMIN_PATTERNS.STUDENT.RESET_CREDENTIALS}, entityId: ${existing.id}`,
