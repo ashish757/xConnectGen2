@@ -308,5 +308,53 @@ describe('Shared Guards', () => {
 
       expect(() => guard.canActivate(ctx)).toThrow(ForbiddenException);
     });
+
+    describe('with defaultRoles configured', () => {
+      let defaultRoleGuard: RolesGuard;
+
+      beforeEach(() => {
+        defaultRoleGuard = new RolesGuard(reflector, {
+          defaultRoles: [Role.SUPER_ADMIN],
+        });
+      });
+
+      it('should allow routes marked @Public() even with defaultRoles', () => {
+        const ctx = createMockContext({
+          handlerMeta: { [IS_PUBLIC_KEY]: true },
+        });
+
+        expect(defaultRoleGuard.canActivate(ctx)).toBe(true);
+      });
+
+      it('should enforce defaultRoles on routes without explicit @Roles()', () => {
+        const allowedCtx = createMockContext({
+          user: { userId: 'admin-1', role: Role.SUPER_ADMIN, scope: TokenScope.FULL },
+        });
+        expect(defaultRoleGuard.canActivate(allowedCtx)).toBe(true);
+
+        const deniedCtx = createMockContext({
+          user: { userId: 'student-1', role: Role.STUDENT, scope: TokenScope.FULL },
+        });
+        expect(() => defaultRoleGuard.canActivate(deniedCtx)).toThrow(ForbiddenException);
+
+        const noUserCtx = createMockContext({});
+        expect(() => defaultRoleGuard.canActivate(noUserCtx)).toThrow(ForbiddenException);
+      });
+
+      it('should let explicit @Roles() override defaultRoles', () => {
+        const ctx = createMockContext({
+          handlerMeta: { [ROLES_KEY]: [Role.TEACHER] },
+          user: { userId: 'teacher-1', role: Role.TEACHER, scope: TokenScope.FULL },
+        });
+        expect(defaultRoleGuard.canActivate(ctx)).toBe(true);
+
+        const adminCtx = createMockContext({
+          handlerMeta: { [ROLES_KEY]: [Role.TEACHER] },
+          user: { userId: 'admin-1', role: Role.SUPER_ADMIN, scope: TokenScope.FULL },
+        });
+        expect(() => defaultRoleGuard.canActivate(adminCtx)).toThrow(ForbiddenException);
+      });
+    });
   });
 });
+

@@ -20,11 +20,11 @@ import {
 import { ErrorCode } from '@xconnect/contracts';
 import { Request, Response } from 'express';
 import {
+  CsrfGuard,
   getClearCookieOptions,
   getRefreshCookieName,
   getRefreshCookieOptions,
-} from '../common/cookie.util';
-import { CsrfGuard } from '../common/guards/csrf.guard';
+} from '@xconnect/common';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';

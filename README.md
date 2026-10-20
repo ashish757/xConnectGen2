@@ -18,10 +18,13 @@ npm install
 | Application | Port | Type | Description |
 | --- | --- | --- | --- |
 | `web` | `5173` | HTTP | React + Vite client application |
-| `gateway` | `3000` | HTTP | NestJS API Gateway |
+| `gateway` | `3000` | HTTP | NestJS Public API Gateway (Students & Teachers) |
+| `admin-gateway` | `3100` | HTTP | NestJS Admin API Gateway (Super Admin only) |
 | `auth-service` | `4001` | TCP | NestJS Authentication Microservice |
 | `user-service` | `4002` | TCP | NestJS User & Batch Management Microservice |
 | `quiz-service` | `4003` | TCP | NestJS Quiz & Attempt Microservice |
+
+> **Note on Tokens & Cookies:** Admin authentication tokens (audience claim `xconnect-admin`) and cookies (`xc_admin_refresh`) are strictly isolated from the public gateway tokens (audience `xconnect`) and cookies (`xc_refresh`). A public gateway session cannot access `admin-gateway`, and admin sessions cannot be used on the public gateway.
 
 ## Environment Variables
 Copy the `.env.example` file in each app workspace to `.env`:
@@ -30,13 +33,14 @@ cp apps/auth-service/.env.example apps/auth-service/.env
 cp apps/user-service/.env.example apps/user-service/.env
 cp apps/quiz-service/.env.example apps/quiz-service/.env
 cp apps/gateway/.env.example apps/gateway/.env
+cp apps/admin-gateway/.env.example apps/admin-gateway/.env
 cp apps/web/.env.example apps/web/.env
 ```
 
 ## Running the Project
 
 ### Development (Start All Services)
-Start all microservices, API gateway, and web client concurrently:
+Start all microservices, API gateways (public & admin), and web client concurrently:
 ```bash
 npm run dev
 ```
@@ -48,10 +52,14 @@ npm run build
 ```
 
 ## Health Checks
-- **API Gateway Endpoint**: [http://localhost:3000/health](http://localhost:3000/health)
+- **Public API Gateway Endpoint**: [http://localhost:3000/health](http://localhost:3000/health)
   ```bash
   curl -i http://localhost:3000/health
   ```
-  Returns `200 OK` with JSON `{ status: "ok", services: ... }` when all services are healthy, or `503 Service Unavailable` with `{ status: "degraded", services: ... }` if any service is down.
+- **Admin API Gateway Endpoint**: [http://localhost:3100/health](http://localhost:3100/health)
+  ```bash
+  curl -i http://localhost:3100/health
+  ```
+  Both return `200 OK` with JSON `{ status: "ok", services: ... }` when all microservices are healthy, or `503 Service Unavailable` with `{ status: "degraded", services: ... }` if any service is down.
 - **Web App Dashboard**: [http://localhost:5173/](http://localhost:5173/)
   Displays overall status and individual microservice health cards with live refresh.

@@ -16,18 +16,20 @@ export abstract class ClientProxy {
 }
 
 export class ClientsModule {
-  static register(options: { isGlobal?: boolean; clients: any[] }) {
+  static register(options: { isGlobal?: boolean; clients: any[] } | any[]) {
+    const clients = Array.isArray(options) ? options : options?.clients || [];
+    const isGlobal = Array.isArray(options) ? false : options?.isGlobal;
     return {
       module: ClientsModule,
-      global: options.isGlobal,
-      providers: options.clients.map((c: any) => ({
+      global: isGlobal,
+      providers: clients.map((c: any) => ({
         provide: c.name,
         useValue: {
           send: () => of({}),
           emit: () => of({}),
         },
       })),
-      exports: options.clients.map((c: any) => c.name),
+      exports: clients.map((c: any) => c.name),
     };
   }
 }

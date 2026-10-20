@@ -1,0 +1,33 @@
+import { Module } from '@nestjs/common';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { SERVICES } from '@xconnect/contracts';
+import { BatchController } from './batch.controller';
+import { ClusterController } from './cluster.controller';
+import { DepartmentController } from './department.controller';
+import { StudentController } from './student.controller';
+import { TeacherController } from './teacher.controller';
+
+@Module({
+  imports: [
+    ClientsModule.register([
+      {
+        name: SERVICES.USER,
+        transport: Transport.TCP,
+        options: {
+          host: process.env.USER_HOST || '127.0.0.1',
+          port: process.env.USER_PORT
+            ? parseInt(process.env.USER_PORT, 10)
+            : 4002,
+        },
+      },
+    ]),
+  ],
+  controllers: [
+    DepartmentController,
+    ClusterController,
+    BatchController,
+    StudentController,
+    TeacherController,
+  ],
+})
+export class AdminModule {}
