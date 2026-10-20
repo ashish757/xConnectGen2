@@ -39,3 +39,50 @@ export const ProvisioningStatus = {
 } as const
 
 export type ProvisioningStatus = (typeof ProvisioningStatus)[keyof typeof ProvisioningStatus]
+
+
+export const ImportJobType = {
+  STUDENTS: 'STUDENTS',
+  TEACHERS: 'TEACHERS'
+} as const
+
+export type ImportJobType = (typeof ImportJobType)[keyof typeof ImportJobType]
+
+
+export const ImportJobStatus = {
+  UPLOADED: 'UPLOADED',
+  STAGED: 'STAGED',
+  COMMITTING: 'COMMITTING',
+  COMPLETED: 'COMPLETED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type ImportJobStatus = (typeof ImportJobStatus)[keyof typeof ImportJobStatus]
+
+
+export const ImportRowStatus = {
+  VALID: 'VALID',
+  ERROR: 'ERROR',
+  REMOVED: 'REMOVED'
+} as const
+
+export type ImportRowStatus = (typeof ImportRowStatus)[keyof typeof ImportRowStatus]
+
+
+export const ImportPlannedAction = {
+  INSERT: 'INSERT',
+  UPDATE: 'UPDATE'
+} as const
+
+export type ImportPlannedAction = (typeof ImportPlannedAction)[keyof typeof ImportPlannedAction]
+
+
+export const ImportRowOutcome = {
+  PENDING: 'PENDING',
+  INSERTED: 'INSERTED',
+  UPDATED: 'UPDATED',
+  FAILED: 'FAILED',
+  SKIPPED: 'SKIPPED'
+} as const
+
+export type ImportRowOutcome = (typeof ImportRowOutcome)[keyof typeof ImportRowOutcome]

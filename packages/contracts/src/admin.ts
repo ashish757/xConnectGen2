@@ -39,6 +39,16 @@ export const USER_ADMIN_PATTERNS = {
     PROVISION: 'user.admin.teacher.provision',
     RESET_CREDENTIALS: 'user.admin.teacher.reset-credentials',
   },
+  IMPORT: {
+    STAGE: 'user.admin.import.stage',
+    LIST_JOBS: 'user.admin.import.list-jobs',
+    GET_JOB: 'user.admin.import.get-job',
+    LIST_ROWS: 'user.admin.import.list-rows',
+    UPDATE_ROW: 'user.admin.import.update-row',
+    REMOVE_ROW: 'user.admin.import.remove-row',
+    COMMIT: 'user.admin.import.commit',
+    CANCEL: 'user.admin.import.cancel',
+  },
 } as const;
 
 export const USER_ADMIN_MESSAGES = USER_ADMIN_PATTERNS;
@@ -301,4 +311,134 @@ export interface ListTeachersQuery extends PaginationQuery {
   status?: UserStatus;
   provisioningStatus?: ProvisioningStatus;
   search?: string;
+}
+
+// Import Enums
+export enum ImportJobType {
+  STUDENTS = 'STUDENTS',
+  TEACHERS = 'TEACHERS',
+}
+
+export enum ImportJobStatus {
+  UPLOADED = 'UPLOADED',
+  STAGED = 'STAGED',
+  COMMITTING = 'COMMITTING',
+  COMPLETED = 'COMPLETED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum ImportRowStatus {
+  VALID = 'VALID',
+  ERROR = 'ERROR',
+  REMOVED = 'REMOVED',
+}
+
+export enum ImportPlannedAction {
+  INSERT = 'INSERT',
+  UPDATE = 'UPDATE',
+}
+
+export enum ImportRowOutcome {
+  PENDING = 'PENDING',
+  INSERTED = 'INSERTED',
+  UPDATED = 'UPDATED',
+  FAILED = 'FAILED',
+  SKIPPED = 'SKIPPED',
+}
+
+// Import Data Structures
+export interface ImportRowError {
+  field: string;
+  code: string;
+  message: string;
+}
+
+export interface StudentImportRowFields {
+  admissionNumber: string;
+  name: string;
+  phone: string;
+  collegeEmail: string;
+  batchCode: string;
+  subGroup?: SubGroup | null;
+}
+
+export interface ImportJobResponse {
+  id: string;
+  type: ImportJobType;
+  status: ImportJobStatus;
+  fileName: string;
+  uploadedBy: string;
+  totalRows: number;
+  validRows: number;
+  errorRows: number;
+  removedRows: number;
+  insertedRows: number;
+  updatedRows: number;
+  failedRows: number;
+  lockedAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string | null;
+}
+
+export interface ImportRowResponse {
+  id: string;
+  jobId: string;
+  rowNumber: number;
+  raw?: Record<string, unknown> | null;
+  normalized?: StudentImportRowFields | Record<string, unknown> | null;
+  status: ImportRowStatus;
+  plannedAction?: ImportPlannedAction | null;
+  errors: ImportRowError[];
+  outcome: ImportRowOutcome;
+  outcomeMessage?: string | null;
+}
+
+// Import Message Inputs & Queries
+export interface StageImportInput {
+  actor: ActorContext;
+  type: ImportJobType;
+  fileName: string;
+  fileContentBase64: string;
+}
+
+export interface ListImportJobsQuery extends PaginationQuery {
+  actor: ActorContext;
+  type?: ImportJobType;
+  status?: ImportJobStatus;
+}
+
+export interface GetImportJobQuery {
+  actor: ActorContext;
+  id: string;
+}
+
+export interface ListImportRowsQuery extends PaginationQuery {
+  actor: ActorContext;
+  jobId: string;
+  status?: ImportRowStatus;
+}
+
+export interface UpdateImportRowInput {
+  actor: ActorContext;
+  jobId: string;
+  rowId: string;
+  fields: Partial<StudentImportRowFields>;
+}
+
+export interface RemoveImportRowInput {
+  actor: ActorContext;
+  jobId: string;
+  rowId: string;
+}
+
+export interface CommitImportInput {
+  actor: ActorContext;
+  jobId: string;
+  skipErrorRows?: boolean;
+}
+
+export interface CancelImportInput {
+  actor: ActorContext;
+  jobId: string;
 }

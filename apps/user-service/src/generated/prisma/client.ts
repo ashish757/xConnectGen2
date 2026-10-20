@@ -64,3 +64,13 @@ export type Student = Prisma.StudentModel
  * 
  */
 export type Teacher = Prisma.TeacherModel
+/**
+ * Model ImportJob
+ * 
+ */
+export type ImportJob = Prisma.ImportJobModel
+/**
+ * Model ImportRow
+ * 
+ */
+export type ImportRow = Prisma.ImportRowModel

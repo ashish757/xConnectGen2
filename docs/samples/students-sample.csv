@@ -1,0 +1,6 @@
+admission_number,name,phone,college_email,batch_code,sub_group
+ZZIMP01,Fake Student One,9000000001,zzimp01@example.org,ME202,G1
+ZZIMP02,Fake Student Two,9000000002,zzimp02@example.org,ME202,G2
+ZZIMP03,Fake Student Three,9000000003,zzimp03@example.org,ME202,
+ZZIMP04,Fake Student Four,9000000004,zzimp04@example.org,ME202,G1
+ZZIMP05,Fake Student Five,9000000005,zzimp05@example.org,ME202,G2

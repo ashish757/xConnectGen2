@@ -9,6 +9,7 @@ import { ClusterModule } from './cluster/cluster.module';
 import { BatchModule } from './batch/batch.module';
 import { StudentModule } from './student/student.module';
 import { TeacherModule } from './teacher/teacher.module';
+import { ImportModule } from './import/import.module';
 import { AdminOnlyGuard } from './common/guards';
 
 @Module({
@@ -34,6 +35,7 @@ import { AdminOnlyGuard } from './common/guards';
     BatchModule,
     StudentModule,
     TeacherModule,
+    ImportModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -1,0 +1,217 @@
+import { RpcException } from '@nestjs/microservices';
+import { ErrorCode, ImportJobType } from '@xconnect/contracts';
+import * as ExcelJS from 'exceljs';
+import {
+  ImportParserService,
+  normalizeHeader,
+} from './import-parser.service';
+
+describe('ImportParserService', () => {
+  let parser: ImportParserService;
+
+  beforeEach(() => {
+    parser = new ImportParserService();
+  });
+
+  describe('normalizeHeader', () => {
+    it('normalizes headers with spaces, hyphens, underscores and mixed case', () => {
+      expect(normalizeHeader('Admission Number')).toBe('admission_number');
+      expect(normalizeHeader('admission-number')).toBe('admission_number');
+      expect(normalizeHeader('ADMISSION_NUMBER')).toBe('admission_number');
+      expect(normalizeHeader('  College - Email  ')).toBe('college_email');
+      expect(normalizeHeader('Batch_Code')).toBe('batch_code');
+      expect(normalizeHeader('sub group')).toBe('sub_group');
+    });
+  });
+
+  describe('CSV parsing', () => {
+    it('parses valid CSV with headers and data', async () => {
+      const csv =
+        'admission_number,name,phone,college_email,batch_code,sub_group\n' +
+        'ADM001,John Doe,9876543210,john@example.com,ME202,G1\n' +
+        'ADM002,Jane Smith,9876543211,jane@example.com,ME202,G2\n';
+      const buffer = Buffer.from(csv, 'utf-8');
+
+      const result = await parser.parseFile(
+        ImportJobType.STUDENTS,
+        'students.csv',
+        buffer,
+      );
+
+      expect(result.rows).toHaveLength(2);
+      expect(result.rows[0].raw['admission_number']).toBe('ADM001');
+      expect(result.rows[0].raw['name']).toBe('John Doe');
+      expect(result.rows[0].raw['batch_code']).toBe('ME202');
+      expect(result.rows[0].raw['sub_group']).toBe('G1');
+    });
+
+    it('handles header variants in CSV', async () => {
+      const csv =
+        'Admission Number, Full Name , Phone - Number , College Email , Batch Code\n' +
+        'ADM001,John Doe,9876543210,john@example.com,ME202\n';
+      // Map 'phone-number' or test accepted variants
+      const csvValid =
+        'Admission Number,Name,Phone,College-Email,Batch_Code\n' +
+        'ADM001,John Doe,9876543210,john@example.com,ME202\n';
+      const buffer = Buffer.from(csvValid, 'utf-8');
+
+      const result = await parser.parseFile(
+        ImportJobType.STUDENTS,
+        'students.csv',
+        buffer,
+      );
+
+      expect(result.rows).toHaveLength(1);
+      expect(result.rows[0].raw['admission_number']).toBe('ADM001');
+      expect(result.rows[0].raw['name']).toBe('John Doe');
+      expect(result.rows[0].raw['college_email']).toBe('john@example.com');
+      expect(result.rows[0].raw['batch_code']).toBe('ME202');
+    });
+
+    it('fails when required headers are missing', async () => {
+      const csv =
+        'admission_number,name,phone\n' +
+        'ADM001,John Doe,9876543210\n';
+      const buffer = Buffer.from(csv, 'utf-8');
+
+      await expect(
+        parser.parseFile(ImportJobType.STUDENTS, 'students.csv', buffer),
+      ).rejects.toThrow(RpcException);
+
+      try {
+        await parser.parseFile(ImportJobType.STUDENTS, 'students.csv', buffer);
+      } catch (err: any) {
+        expect(err.error.code).toBe(ErrorCode.VALIDATION_FAILED);
+        expect(err.error.message).toContain('college_email');
+        expect(err.error.message).toContain('batch_code');
+      }
+    });
+
+    it('skips completely empty rows', async () => {
+      const csv =
+        'admission_number,name,phone,college_email,batch_code\n' +
+        'ADM001,John Doe,9876543210,john@example.com,ME202\n' +
+        ',,,,\n' +
+        '   ,   ,   ,   ,   \n' +
+        'ADM002,Jane Smith,9876543211,jane@example.com,ME202\n';
+      const buffer = Buffer.from(csv, 'utf-8');
+
+      const result = await parser.parseFile(
+        ImportJobType.STUDENTS,
+        'students.csv',
+        buffer,
+      );
+
+      expect(result.rows).toHaveLength(2);
+      expect(result.rows[0].rowNumber).toBe(2);
+      expect(result.rows[1].rowNumber).toBe(5);
+    });
+
+    it('rejects CSV containing NUL bytes', async () => {
+      const buffer = Buffer.from('admission_number,name\0,phone', 'utf-8');
+
+      await expect(
+        parser.parseFile(ImportJobType.STUDENTS, 'students.csv', buffer),
+      ).rejects.toThrow(RpcException);
+
+      try {
+        await parser.parseFile(ImportJobType.STUDENTS, 'students.csv', buffer);
+      } catch (err: any) {
+        expect(err.error.code).toBe(ErrorCode.VALIDATION_FAILED);
+        expect(err.error.message).toContain('NUL');
+      }
+    });
+
+    it('rejects teacher import type', async () => {
+      const csv = 'admission_number,name,phone,college_email,batch_code\n';
+      const buffer = Buffer.from(csv, 'utf-8');
+
+      await expect(
+        parser.parseFile(ImportJobType.TEACHERS, 'teachers.csv', buffer),
+      ).rejects.toThrow(RpcException);
+    });
+  });
+
+  describe('XLSX parsing', () => {
+    it('parses a valid generated XLSX file', async () => {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('Students');
+      sheet.addRow(['Admission-Number', 'Name', 'Phone', 'College_Email', 'Batch Code', 'Sub-Group']);
+      sheet.addRow(['ADM001', 'Alice Bob', '9876543210', 'alice@example.com', 'ME202', 'G1']);
+      sheet.addRow(['ADM002', 'Charlie Brown', '9876543211', 'charlie@example.com', 'ME202', 'G2']);
+
+      const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+
+      const result = await parser.parseFile(
+        ImportJobType.STUDENTS,
+        'students.xlsx',
+        buffer,
+      );
+
+      expect(result.rows).toHaveLength(2);
+      expect(result.rows[0].raw['admission_number']).toBe('ADM001');
+      expect(result.rows[0].raw['name']).toBe('Alice Bob');
+      expect(result.rows[0].raw['college_email']).toBe('alice@example.com');
+      expect(result.rows[0].raw['sub_group']).toBe('G1');
+    });
+
+    it('rejects XLSX file missing zip header signature', async () => {
+      const fakeBuffer = Buffer.from('Not a zip file, plain text content', 'utf-8');
+
+      await expect(
+        parser.parseFile(ImportJobType.STUDENTS, 'students.xlsx', fakeBuffer),
+      ).rejects.toThrow(RpcException);
+
+      try {
+        await parser.parseFile(ImportJobType.STUDENTS, 'students.xlsx', fakeBuffer);
+      } catch (err: any) {
+        expect(err.error.code).toBe(ErrorCode.VALIDATION_FAILED);
+        expect(err.error.message).toContain('signature');
+      }
+    });
+
+    it('detects scientific notation in phone column from XLSX', async () => {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('Students');
+      sheet.addRow(['admission_number', 'name', 'phone', 'college_email', 'batch_code']);
+      sheet.addRow(['ADM001', 'Alice', '9.87654E+09', 'alice@example.com', 'ME202']);
+
+      const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+
+      const result = await parser.parseFile(
+        ImportJobType.STUDENTS,
+        'students.xlsx',
+        buffer,
+      );
+
+      expect(result.rows).toHaveLength(1);
+      expect(result.rows[0].hasScientificPhone).toBe(true);
+    });
+  });
+
+  describe('File limits', () => {
+    it('rejects files larger than limit', async () => {
+      // Mock tiny max file size
+      (parser as any).maxFileSizeBytes = 100;
+      const buffer = Buffer.alloc(200);
+
+      await expect(
+        parser.parseFile(ImportJobType.STUDENTS, 'students.csv', buffer),
+      ).rejects.toThrow(RpcException);
+    });
+
+    it('rejects files with row count exceeding limit', async () => {
+      (parser as any).maxRows = 2;
+      const csv =
+        'admission_number,name,phone,college_email,batch_code\n' +
+        'ADM001,User 1,9876543210,u1@example.com,ME202\n' +
+        'ADM002,User 2,9876543211,u2@example.com,ME202\n' +
+        'ADM003,User 3,9876543212,u3@example.com,ME202\n';
+      const buffer = Buffer.from(csv, 'utf-8');
+
+      await expect(
+        parser.parseFile(ImportJobType.STUDENTS, 'students.csv', buffer),
+      ).rejects.toThrow(RpcException);
+    });
+  });
+});
