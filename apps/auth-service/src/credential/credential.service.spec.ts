@@ -20,6 +20,9 @@ describe('CredentialService', () => {
         update: jest.fn(),
         deleteMany: jest.fn(),
       },
+      refreshSession: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
     };
     service = new CredentialService(mockPrisma as unknown as PrismaService);
   });

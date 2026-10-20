@@ -19,6 +19,14 @@ enum UserStatus {
   INACTIVE
 }
 
+enum RevokeReason {
+  LOGOUT
+  ROTATED_REUSE_DETECTED
+  PASSWORD_CHANGED
+  ADMIN
+  EXPIRED
+}
+
 model Credential {
   id                String     @id @default(uuid())
   userId            String     @unique
@@ -33,4 +41,22 @@ model Credential {
   lastLoginAt       DateTime?
   createdAt         DateTime   @default(now())
   updatedAt         DateTime   @updatedAt
+}
+
+model RefreshSession {
+  id                String        @id @default(uuid())
+  userId            String
+  familyId          String
+  tokenHash         String        @unique
+  createdAt         DateTime      @default(now())
+  expiresAt         DateTime
+  absoluteExpiresAt DateTime
+  rotatedAt         DateTime?
+  replacedById      String?
+  revokedAt         DateTime?
+  revokedReason     RevokeReason?
+  userAgent         String?
+
+  @@index([userId])
+  @@index([familyId])
 }

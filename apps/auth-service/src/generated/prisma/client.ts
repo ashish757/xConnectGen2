@@ -44,3 +44,8 @@ export { Prisma }
  * 
  */
 export type Credential = Prisma.CredentialModel
+/**
+ * Model RefreshSession
+ * 
+ */
+export type RefreshSession = Prisma.RefreshSessionModel

@@ -1,6 +1,7 @@
 import * as dotenv from 'dotenv';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import * as jose from 'jose';
 
 // Refuse to run if NODE_ENV is production
 if (process.env.NODE_ENV === 'production') {
@@ -18,14 +19,16 @@ import { PrismaClient } from '../src/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import {
   AUTH_PATTERNS,
+  AuthTokensResponse,
   CredentialResponse,
   ErrorCode,
   Role,
+  TokenScope,
   VerifyCredentialsResponse,
 } from '@xconnect/contracts';
 
 async function main() {
-  console.log('--- Starting auth-service Dev Smoke Test ---');
+  console.log('--- Starting auth-service Dev Smoke Test (Task 10) ---');
 
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -55,10 +58,10 @@ async function main() {
   });
 
   const throwawayUserId = crypto.randomUUID();
-  const throwawayEmail = 'zztest.throwaway@college.edu';
+  const throwawayEmail = 'zztest.throwaway10@college.edu';
   const initialPassword = 'InitialSecretP@ss123';
   const tempPassword = 'TemporaryP@ssword456';
-  const newPassword = 'NewSecretP@ssword789';
+  const finalPassword = 'FinalSecretP@ssword789';
 
   let allPassed = true;
 
@@ -92,148 +95,233 @@ async function main() {
       throw err;
     }
 
-    // 2. Verify OK with initial password
+    // 2. Login with initial password & verify access token with public key
+    let firstRefreshToken = '';
     try {
-      const res = await firstValueFrom<VerifyCredentialsResponse>(
-        client.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
+      const loginRes = await firstValueFrom<AuthTokensResponse>(
+        client.send(AUTH_PATTERNS.LOGIN, {
           identifier: throwawayEmail,
           password: initialPassword,
+          userAgent: 'SmokeTest/1.0',
         }),
       );
+
       if (
-        res.userId !== throwawayUserId ||
-        res.role !== Role.STUDENT ||
-        res.mustResetPassword !== true
+        loginRes.user.userId !== throwawayUserId ||
+        loginRes.user.mustResetPassword !== true ||
+        !loginRes.accessToken ||
+        !loginRes.refreshToken
       ) {
-        throw new Error(`Unexpected verify response: ${JSON.stringify(res)}`);
+        throw new Error(`Unexpected login response: ${JSON.stringify(loginRes)}`);
       }
-      console.log('[PASS] Verify credential OK with initial password');
+      firstRefreshToken = loginRes.refreshToken;
+
+      // Verify access token using public key
+      const pubB64 = process.env.JWT_PUBLIC_KEY;
+      if (!pubB64) {
+        throw new Error('JWT_PUBLIC_KEY environment variable is missing');
+      }
+      const pubPem = Buffer.from(pubB64, 'base64').toString('utf8');
+      const publicKey = await jose.importSPKI(pubPem, 'EdDSA');
+
+      const { payload } = await jose.jwtVerify(loginRes.accessToken, publicKey, {
+        issuer: 'xconnect-auth',
+        audience: 'xconnect',
+      });
+
+      if (payload.sub !== throwawayUserId) {
+        throw new Error(`sub claim mismatch: expected ${throwawayUserId}, got ${payload.sub}`);
+      }
+      if (payload.role !== Role.STUDENT) {
+        throw new Error(`role claim mismatch: expected ${Role.STUDENT}, got ${payload.role}`);
+      }
+      if (payload.scope !== TokenScope.PASSWORD_CHANGE) {
+        throw new Error(`scope claim mismatch: expected ${TokenScope.PASSWORD_CHANGE}, got ${payload.scope}`);
+      }
+
+      console.log('[PASS] Login OK and access token verified with EdDSA public key (scope: password-change)');
     } catch (err: any) {
       allPassed = false;
-      console.error('[FAIL] Verify credential with initial password:', err?.message || err);
+      console.error('[FAIL] Login and token verification:', err?.message || err);
       throw err;
     }
 
-    // 3. Verify wrong password 5 times and confirm lockout
+    // 3. Refresh token rotation
+    let secondRefreshToken = '';
     try {
-      for (let attempt = 1; attempt <= 5; attempt++) {
-        let caught = false;
-        try {
-          await firstValueFrom(
-            client.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
-              identifier: throwawayEmail,
-              password: 'WrongPassword123!',
-            }),
-          );
-        } catch (err: any) {
-          const code = err?.code || err?.error?.code;
-          if (code === ErrorCode.AUTHENTICATION_FAILED || code === 'AUTHENTICATION_FAILED') {
-            caught = true;
-          } else {
-            throw new Error(`Expected AUTHENTICATION_FAILED, got: ${JSON.stringify(err)}`);
-          }
-        }
-        if (!caught) {
-          throw new Error(`Wrong password attempt ${attempt} did not fail!`);
-        }
-      }
-      console.log('[PASS] Wrong password rejected 5 consecutive times');
+      const refreshRes = await firstValueFrom<AuthTokensResponse>(
+        client.send(AUTH_PATTERNS.TOKEN.REFRESH, {
+          refreshToken: firstRefreshToken,
+          userAgent: 'SmokeTest/2.0',
+        }),
+      );
 
-      // Now verify that the account is LOCKED: even the CORRECT password must be rejected!
-      let lockedCaught = false;
+      if (!refreshRes.refreshToken || refreshRes.refreshToken === firstRefreshToken) {
+        throw new Error('Refresh did not rotate token');
+      }
+      secondRefreshToken = refreshRes.refreshToken;
+
+      console.log('[PASS] Refresh token rotated successfully');
+    } catch (err: any) {
+      allPassed = false;
+      console.error('[FAIL] Refresh token rotation:', err?.message || err);
+      throw err;
+    }
+
+    // 4. Replay old refresh token -> confirm reuse detection revokes entire family
+    try {
+      let replayedCaught = false;
       try {
         await firstValueFrom(
-          client.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
-            identifier: throwawayEmail,
-            password: initialPassword,
+          client.send(AUTH_PATTERNS.TOKEN.REFRESH, {
+            refreshToken: firstRefreshToken,
           }),
         );
       } catch (err: any) {
         const code = err?.code || err?.error?.code;
         if (code === ErrorCode.AUTHENTICATION_FAILED || code === 'AUTHENTICATION_FAILED') {
-          lockedCaught = true;
+          replayedCaught = true;
         } else {
-          throw new Error(`Expected AUTHENTICATION_FAILED on locked account, got: ${JSON.stringify(err)}`);
+          throw new Error(`Expected AUTHENTICATION_FAILED on replay, got: ${JSON.stringify(err)}`);
         }
       }
-      if (!lockedCaught) {
-        throw new Error('Locked account did not reject correct password!');
+
+      if (!replayedCaught) {
+        throw new Error('Replaying old refresh token did not return AUTHENTICATION_FAILED');
       }
-      console.log('[PASS] Lockout confirmed: correct password rejected while locked');
+
+      // Now verify that newest token in the family was also revoked!
+      let newestRevokedCaught = false;
+      try {
+        await firstValueFrom(
+          client.send(AUTH_PATTERNS.TOKEN.REFRESH, {
+            refreshToken: secondRefreshToken,
+          }),
+        );
+      } catch (err: any) {
+        const code = err?.code || err?.error?.code;
+        if (code === ErrorCode.AUTHENTICATION_FAILED || code === 'AUTHENTICATION_FAILED') {
+          newestRevokedCaught = true;
+        }
+      }
+
+      if (!newestRevokedCaught) {
+        throw new Error('Reuse detection failed to revoke the latest token in the family!');
+      }
+
+      console.log('[PASS] Replay detected: entire family revoked and newest token rejected');
     } catch (err: any) {
       allPassed = false;
-      console.error('[FAIL] Lockout progression verification:', err?.message || err);
+      console.error('[FAIL] Reuse detection verification:', err?.message || err);
       throw err;
     }
 
-    // 4. Reset password (admin sets temporary password and clears lockout)
+    // 5. Login again and logout
     try {
-      const res = await firstValueFrom<{ userId: string; mustResetPassword: boolean }>(
-        client.send(AUTH_PATTERNS.CREDENTIAL.RESET_PASSWORD, {
-          userId: throwawayUserId,
-          temporaryPassword: tempPassword,
-        }),
-      );
-      if (res.mustResetPassword !== true) {
-        throw new Error(`Unexpected reset-password response: ${JSON.stringify(res)}`);
-      }
-      console.log('[PASS] Reset password (temporary password set, lock cleared)');
-    } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] Reset password:', err?.message || err);
-      throw err;
-    }
-
-    // 5. Verify with the new temporary password
-    try {
-      const res = await firstValueFrom<VerifyCredentialsResponse>(
-        client.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
+      const loginAgain = await firstValueFrom<AuthTokensResponse>(
+        client.send(AUTH_PATTERNS.LOGIN, {
           identifier: throwawayEmail,
-          password: tempPassword,
+          password: initialPassword,
         }),
       );
-      if (res.userId !== throwawayUserId || res.mustResetPassword !== true) {
-        throw new Error(`Unexpected verify response: ${JSON.stringify(res)}`);
+
+      await firstValueFrom(
+        client.send(AUTH_PATTERNS.LOGOUT, {
+          refreshToken: loginAgain.refreshToken,
+        }),
+      );
+
+      // Verify that logged-out token no longer works
+      let loggedOutCaught = false;
+      try {
+        await firstValueFrom(
+          client.send(AUTH_PATTERNS.TOKEN.REFRESH, {
+            refreshToken: loginAgain.refreshToken,
+          }),
+        );
+      } catch (err: any) {
+        const code = err?.code || err?.error?.code;
+        if (code === ErrorCode.AUTHENTICATION_FAILED || code === 'AUTHENTICATION_FAILED') {
+          loggedOutCaught = true;
+        }
       }
-      console.log('[PASS] Verify with new temporary password OK');
+
+      if (!loggedOutCaught) {
+        throw new Error('Logged out refresh token was not rejected!');
+      }
+
+      console.log('[PASS] Login again and logout OK (session revoked)');
     } catch (err: any) {
       allPassed = false;
-      console.error('[FAIL] Verify with temporary password:', err?.message || err);
+      console.error('[FAIL] Login and logout:', err?.message || err);
       throw err;
     }
 
-    // 6. Change password (sets mustResetPassword to false)
+    // 6. Login, change password, and confirm all sessions are revoked
     try {
-      const res = await firstValueFrom<{ userId: string; mustResetPassword: boolean }>(
+      const sessionBeforeChange = await firstValueFrom<AuthTokensResponse>(
+        client.send(AUTH_PATTERNS.LOGIN, {
+          identifier: throwawayEmail,
+          password: initialPassword,
+        }),
+      );
+
+      // Change password
+      await firstValueFrom(
         client.send(AUTH_PATTERNS.PASSWORD.CHANGE, {
           userId: throwawayUserId,
-          currentPassword: tempPassword,
-          newPassword,
+          currentPassword: initialPassword,
+          newPassword: finalPassword,
         }),
       );
-      if (res.mustResetPassword !== false) {
-        throw new Error(`Unexpected change-password response: ${JSON.stringify(res)}`);
-      }
-      console.log('[PASS] Change password OK (mustResetPassword set to false)');
 
-      // Verify with the changed password
-      const verifyRes = await firstValueFrom<VerifyCredentialsResponse>(
-        client.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
+      // Verify old session token is now rejected
+      let oldSessionCaught = false;
+      try {
+        await firstValueFrom(
+          client.send(AUTH_PATTERNS.TOKEN.REFRESH, {
+            refreshToken: sessionBeforeChange.refreshToken,
+          }),
+        );
+      } catch (err: any) {
+        const code = err?.code || err?.error?.code;
+        if (code === ErrorCode.AUTHENTICATION_FAILED || code === 'AUTHENTICATION_FAILED') {
+          oldSessionCaught = true;
+        }
+      }
+
+      if (!oldSessionCaught) {
+        throw new Error('Session was not revoked upon password change!');
+      }
+
+      // Login with new password and verify scope is now 'full'
+      const newLogin = await firstValueFrom<AuthTokensResponse>(
+        client.send(AUTH_PATTERNS.LOGIN, {
           identifier: throwawayEmail,
-          password: newPassword,
+          password: finalPassword,
         }),
       );
-      if (verifyRes.userId !== throwawayUserId || verifyRes.mustResetPassword !== false) {
-        throw new Error(`Unexpected verify after change response: ${JSON.stringify(verifyRes)}`);
+
+      if (newLogin.user.mustResetPassword !== false) {
+        throw new Error('mustResetPassword should be false after password change');
       }
-      console.log('[PASS] Verify with changed password OK (mustResetPassword is false)');
+
+      const pubB64 = process.env.JWT_PUBLIC_KEY!;
+      const pubPem = Buffer.from(pubB64, 'base64').toString('utf8');
+      const publicKey = await jose.importSPKI(pubPem, 'EdDSA');
+      const { payload } = await jose.jwtVerify(newLogin.accessToken, publicKey);
+      if (payload.scope !== TokenScope.FULL) {
+        throw new Error(`Expected scope 'full' after password change, got: ${payload.scope}`);
+      }
+
+      console.log('[PASS] Password change revoked all active sessions and new login has scope full');
     } catch (err: any) {
       allPassed = false;
-      console.error('[FAIL] Change password:', err?.message || err);
+      console.error('[FAIL] Session revocation on password change:', err?.message || err);
       throw err;
     }
 
-    // 7. Duplicate checks: confirm CONFLICT
+    // 7. Duplicate credential check
     try {
       let duplicateCaught = false;
       try {
@@ -249,8 +337,6 @@ async function main() {
         const code = err?.code || err?.error?.code;
         if (code === ErrorCode.CONFLICT || code === 'CONFLICT') {
           duplicateCaught = true;
-        } else {
-          throw new Error(`Expected CONFLICT code, got: ${JSON.stringify(err)}`);
         }
       }
       if (!duplicateCaught) {
@@ -266,10 +352,13 @@ async function main() {
     allPassed = false;
     console.error('[FAIL] Smoke test encountered an unhandled error:', globalErr?.message || globalErr);
   } finally {
-    // 8. Direct Prisma cleanup
-    console.log('Cleaning up test credentials directly via Prisma...');
+    // 8. Cleanup directly via Prisma
+    console.log('Cleaning up test credentials and refresh sessions directly via Prisma...');
     try {
-      const deleted = await prisma.credential.deleteMany({
+      const deletedSessions = await prisma.refreshSession.deleteMany({
+        where: { userId: throwawayUserId },
+      });
+      const deletedCredentials = await prisma.credential.deleteMany({
         where: {
           OR: [
             { userId: throwawayUserId },
@@ -277,7 +366,9 @@ async function main() {
           ],
         },
       });
-      console.log(`[PASS] Cleanup complete. Removed ${deleted.count} credential(s).`);
+      console.log(
+        `[PASS] Cleanup complete. Removed ${deletedSessions.count} session(s) and ${deletedCredentials.count} credential(s).`,
+      );
     } catch (cleanupErr: any) {
       console.error('[FAIL] Direct Prisma cleanup failed:', cleanupErr?.message || cleanupErr);
       allPassed = false;

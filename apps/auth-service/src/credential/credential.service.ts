@@ -94,6 +94,13 @@ export class CredentialService {
       data: { status: dto.status },
     });
 
+    if (dto.status === CredentialStatus.INACTIVE) {
+      await this.prisma.refreshSession.updateMany({
+        where: { userId: dto.userId, revokedAt: null },
+        data: { revokedAt: new Date(), revokedReason: 'ADMIN' },
+      });
+    }
+
     this.logger.log(
       `Operation: ${AUTH_PATTERNS.CREDENTIAL.SET_STATUS}, userId: ${updated.userId}`,
     );
@@ -152,6 +159,12 @@ export class CredentialService {
         failedAttempts: 0,
         lockedUntil: null,
       },
+    });
+
+    // Revoke all active sessions on admin reset
+    await this.prisma.refreshSession.updateMany({
+      where: { userId: dto.userId, revokedAt: null },
+      data: { revokedAt: new Date(), revokedReason: 'ADMIN' },
     });
 
     this.logger.log(
@@ -326,6 +339,12 @@ export class CredentialService {
         failedAttempts: 0,
         lockedUntil: null,
       },
+    });
+
+    // Revoke all active sessions on password change
+    await this.prisma.refreshSession.updateMany({
+      where: { userId: dto.userId, revokedAt: null },
+      data: { revokedAt: new Date(), revokedReason: 'PASSWORD_CHANGED' },
     });
 
     this.logger.log(

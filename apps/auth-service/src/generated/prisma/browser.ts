@@ -22,3 +22,8 @@ export * from './enums';
  * 
  */
 export type Credential = Prisma.CredentialModel
+/**
+ * Model RefreshSession
+ * 
+ */
+export type RefreshSession = Prisma.RefreshSessionModel

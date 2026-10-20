@@ -1,5 +1,11 @@
 // Message Patterns
 export const AUTH_PATTERNS = {
+  LOGIN: 'auth.login',
+  TOKEN: {
+    REFRESH: 'auth.token.refresh',
+  },
+  LOGOUT: 'auth.logout',
+  LOGOUT_ALL: 'auth.logout-all',
   CREDENTIAL: {
     CREATE: 'auth.credential.create',
     SET_STATUS: 'auth.credential.set-status',
@@ -28,7 +34,67 @@ export enum CredentialStatus {
   INACTIVE = 'INACTIVE',
 }
 
+export enum RevokeReason {
+  LOGOUT = 'LOGOUT',
+  ROTATED_REUSE_DETECTED = 'ROTATED_REUSE_DETECTED',
+  PASSWORD_CHANGED = 'PASSWORD_CHANGED',
+  ADMIN = 'ADMIN',
+  EXPIRED = 'EXPIRED',
+}
+
+export enum TokenScope {
+  FULL = 'full',
+  PASSWORD_CHANGE = 'password-change',
+}
+
+// Token Claims Interface
+export interface AccessTokenClaims {
+  iss: string;
+  aud: string;
+  sub: string;
+  role: Role;
+  scope: 'full' | 'password-change' | TokenScope;
+  iat: number;
+  exp: number;
+  jti: string;
+}
+
+// User object inside token responses
+export interface AuthUser {
+  userId: string;
+  role: Role;
+  mustResetPassword: boolean;
+}
+
+// Token Response shape
+export interface AuthTokensResponse {
+  accessToken: string;
+  accessExpiresAt: string;
+  refreshToken: string;
+  refreshExpiresAt: string;
+  user: AuthUser;
+}
+
 // Payload & Response Interfaces
+export interface LoginInput {
+  identifier: string;
+  password: string;
+  userAgent?: string;
+}
+
+export interface RefreshTokenInput {
+  refreshToken: string;
+  userAgent?: string;
+}
+
+export interface LogoutInput {
+  refreshToken: string;
+}
+
+export interface LogoutAllInput {
+  userId: string;
+}
+
 export interface CreateCredentialInput {
   userId: string;
   loginIdentifier: string;

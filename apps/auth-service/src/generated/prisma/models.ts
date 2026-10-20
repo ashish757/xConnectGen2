@@ -9,4 +9,5 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/Credential'
+export type * from './models/RefreshSession'
 export type * from './commonInputTypes'

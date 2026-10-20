@@ -24,3 +24,14 @@ export const UserStatus = {
 } as const
 
 export type UserStatus = (typeof UserStatus)[keyof typeof UserStatus]
+
+
+export const RevokeReason = {
+  LOGOUT: 'LOGOUT',
+  ROTATED_REUSE_DETECTED: 'ROTATED_REUSE_DETECTED',
+  PASSWORD_CHANGED: 'PASSWORD_CHANGED',
+  ADMIN: 'ADMIN',
+  EXPIRED: 'EXPIRED'
+} as const
+
+export type RevokeReason = (typeof RevokeReason)[keyof typeof RevokeReason]
