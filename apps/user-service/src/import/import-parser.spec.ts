@@ -122,14 +122,43 @@ describe('ImportParserService', () => {
       }
     });
 
-    it('rejects teacher import type', async () => {
-      const csv = 'admission_number,name,phone,college_email,batch_code\n';
+    it('parses valid CSV for teachers', async () => {
+      const csv =
+        'name,email,employee_id,phone\n' +
+        'Prof. Xavier,xavier@example.org,EMP001,9876543210\n' +
+        'Dr. Grey,grey@example.org,,9876543211\n';
+      const buffer = Buffer.from(csv, 'utf-8');
+
+      const result = await parser.parseFile(
+        ImportJobType.TEACHERS,
+        'teachers.csv',
+        buffer,
+      );
+
+      expect(result.rows).toHaveLength(2);
+      expect(result.rows[0].raw['name']).toBe('Prof. Xavier');
+      expect(result.rows[0].raw['email']).toBe('xavier@example.org');
+      expect(result.rows[0].raw['employee_id']).toBe('EMP001');
+      expect(result.rows[1].raw['name']).toBe('Dr. Grey');
+      expect(result.rows[1].raw['employee_id']).toBe('');
+    });
+
+    it('fails teacher import when required headers are missing', async () => {
+      const csv = 'name,phone\nTeacher One,9876543210\n';
       const buffer = Buffer.from(csv, 'utf-8');
 
       await expect(
         parser.parseFile(ImportJobType.TEACHERS, 'teachers.csv', buffer),
       ).rejects.toThrow(RpcException);
+
+      try {
+        await parser.parseFile(ImportJobType.TEACHERS, 'teachers.csv', buffer);
+      } catch (err: any) {
+        expect(err.error.code).toBe(ErrorCode.VALIDATION_FAILED);
+        expect(err.error.message).toContain('email');
+      }
     });
+
   });
 
   describe('XLSX parsing', () => {

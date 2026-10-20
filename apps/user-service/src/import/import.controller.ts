@@ -5,6 +5,7 @@ import {
   ImportJobResponse,
   ImportRowResponse,
   PaginatedResult,
+  RetrieveImportCredentialsResponse,
   USER_ADMIN_PATTERNS,
 } from '@xconnect/contracts';
 import { Actor, AdminOnly } from '../common/decorators';
@@ -14,6 +15,7 @@ import { GetImportJobDto } from './dto/get-import-job.dto';
 import { ListImportJobsDto } from './dto/list-import-jobs.dto';
 import { ListImportRowsDto } from './dto/list-import-rows.dto';
 import { RemoveImportRowDto } from './dto/remove-import-row.dto';
+import { RetrieveImportCredentialsDto } from './dto/retrieve-import-credentials.dto';
 import { StageImportDto } from './dto/stage-import.dto';
 import { UpdateImportRowDto } from './dto/update-import-row.dto';
 import { ImportService } from './import.service';
@@ -85,5 +87,13 @@ export class ImportController {
     @Actor() actor: ActorContext,
   ): Promise<ImportJobResponse> {
     return this.importService.cancel({ ...dto, actor });
+  }
+
+  @MessagePattern(USER_ADMIN_PATTERNS.IMPORT.RETRIEVE_CREDENTIALS)
+  async retrieveCredentials(
+    @Payload() dto: RetrieveImportCredentialsDto,
+    @Actor() actor: ActorContext,
+  ): Promise<RetrieveImportCredentialsResponse> {
+    return this.importService.retrieveCredentials({ ...dto, actor });
   }
 }

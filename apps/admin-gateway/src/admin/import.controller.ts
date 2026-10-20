@@ -4,6 +4,7 @@ import {
   Body,
   Controller,
   Get,
+  Header,
   Inject,
   Param,
   ParseUUIDPipe,
@@ -23,6 +24,7 @@ import {
   ImportJobType,
   ImportRowResponse,
   PaginatedResult,
+  RetrieveImportCredentialsResponse,
   SERVICES,
   USER_ADMIN_PATTERNS,
 } from '@xconnect/contracts';
@@ -128,6 +130,35 @@ export class ImportController {
         .send<ImportJobResponse>(USER_ADMIN_PATTERNS.IMPORT.STAGE, {
           actor,
           type: ImportJobType.STUDENTS,
+          fileName: file.originalname,
+          fileContentBase64,
+        })
+        .pipe(timeout(this.stageTimeoutMs)),
+    );
+  }
+
+  @Post('teachers')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: defaultMaxFileSize,
+      },
+    }),
+  )
+  async stageTeachers(
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() file: Express.Multer.File,
+  ): Promise<ImportJobResponse> {
+    validateImportFile(file);
+
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    const fileContentBase64 = file.buffer.toString('base64');
+
+    return firstValueFrom(
+      this.userClient
+        .send<ImportJobResponse>(USER_ADMIN_PATTERNS.IMPORT.STAGE, {
+          actor,
+          type: ImportJobType.TEACHERS,
           fileName: file.originalname,
           fileContentBase64,
         })
@@ -259,6 +290,26 @@ export class ImportController {
           jobId: id,
           actor,
         })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  @Post(':id/credentials/retrieve')
+  @Header('Cache-Control', 'no-store')
+  async retrieveCredentials(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<RetrieveImportCredentialsResponse> {
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    return firstValueFrom(
+      this.userClient
+        .send<RetrieveImportCredentialsResponse>(
+          USER_ADMIN_PATTERNS.IMPORT.RETRIEVE_CREDENTIALS,
+          {
+            jobId: id,
+            actor,
+          },
+        )
         .pipe(timeout(this.defaultTimeoutMs)),
     );
   }

@@ -159,6 +159,7 @@ export const ImportJobScalarFieldEnum = {
   updatedRows: 'updatedRows',
   failedRows: 'failedRows',
   lockedAt: 'lockedAt',
+  credentialsRetrievedAt: 'credentialsRetrievedAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
   completedAt: 'completedAt'
@@ -177,7 +178,8 @@ export const ImportRowScalarFieldEnum = {
   plannedAction: 'plannedAction',
   errors: 'errors',
   outcome: 'outcome',
-  outcomeMessage: 'outcomeMessage'
+  outcomeMessage: 'outcomeMessage',
+  secret: 'secret'
 } as const
 
 export type ImportRowScalarFieldEnum = (typeof ImportRowScalarFieldEnum)[keyof typeof ImportRowScalarFieldEnum]

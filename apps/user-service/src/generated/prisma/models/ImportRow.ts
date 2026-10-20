@@ -42,6 +42,7 @@ export type ImportRowMinAggregateOutputType = {
   plannedAction: $Enums.ImportPlannedAction | null
   outcome: $Enums.ImportRowOutcome | null
   outcomeMessage: string | null
+  secret: string | null
 }
 
 export type ImportRowMaxAggregateOutputType = {
@@ -52,6 +53,7 @@ export type ImportRowMaxAggregateOutputType = {
   plannedAction: $Enums.ImportPlannedAction | null
   outcome: $Enums.ImportRowOutcome | null
   outcomeMessage: string | null
+  secret: string | null
 }
 
 export type ImportRowCountAggregateOutputType = {
@@ -65,6 +67,7 @@ export type ImportRowCountAggregateOutputType = {
   errors: number
   outcome: number
   outcomeMessage: number
+  secret: number
   _all: number
 }
 
@@ -85,6 +88,7 @@ export type ImportRowMinAggregateInputType = {
   plannedAction?: true
   outcome?: true
   outcomeMessage?: true
+  secret?: true
 }
 
 export type ImportRowMaxAggregateInputType = {
@@ -95,6 +99,7 @@ export type ImportRowMaxAggregateInputType = {
   plannedAction?: true
   outcome?: true
   outcomeMessage?: true
+  secret?: true
 }
 
 export type ImportRowCountAggregateInputType = {
@@ -108,6 +113,7 @@ export type ImportRowCountAggregateInputType = {
   errors?: true
   outcome?: true
   outcomeMessage?: true
+  secret?: true
   _all?: true
 }
 
@@ -208,6 +214,7 @@ export type ImportRowGroupByOutputType = {
   errors: runtime.JsonValue
   outcome: $Enums.ImportRowOutcome
   outcomeMessage: string | null
+  secret: string | null
   _count: ImportRowCountAggregateOutputType | null
   _avg: ImportRowAvgAggregateOutputType | null
   _sum: ImportRowSumAggregateOutputType | null
@@ -244,6 +251,7 @@ export type ImportRowWhereInput = {
   errors?: Prisma.JsonFilter<"ImportRow">
   outcome?: Prisma.EnumImportRowOutcomeFilter<"ImportRow"> | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.StringNullableFilter<"ImportRow"> | string | null
+  secret?: Prisma.StringNullableFilter<"ImportRow"> | string | null
   job?: Prisma.XOR<Prisma.ImportJobScalarRelationFilter, Prisma.ImportJobWhereInput>
 }
 
@@ -258,6 +266,7 @@ export type ImportRowOrderByWithRelationInput = {
   errors?: Prisma.SortOrder
   outcome?: Prisma.SortOrder
   outcomeMessage?: Prisma.SortOrderInput | Prisma.SortOrder
+  secret?: Prisma.SortOrderInput | Prisma.SortOrder
   job?: Prisma.ImportJobOrderByWithRelationInput
 }
 
@@ -276,6 +285,7 @@ export type ImportRowWhereUniqueInput = Prisma.AtLeast<{
   errors?: Prisma.JsonFilter<"ImportRow">
   outcome?: Prisma.EnumImportRowOutcomeFilter<"ImportRow"> | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.StringNullableFilter<"ImportRow"> | string | null
+  secret?: Prisma.StringNullableFilter<"ImportRow"> | string | null
   job?: Prisma.XOR<Prisma.ImportJobScalarRelationFilter, Prisma.ImportJobWhereInput>
 }, "id" | "jobId_rowNumber">
 
@@ -290,6 +300,7 @@ export type ImportRowOrderByWithAggregationInput = {
   errors?: Prisma.SortOrder
   outcome?: Prisma.SortOrder
   outcomeMessage?: Prisma.SortOrderInput | Prisma.SortOrder
+  secret?: Prisma.SortOrderInput | Prisma.SortOrder
   _count?: Prisma.ImportRowCountOrderByAggregateInput
   _avg?: Prisma.ImportRowAvgOrderByAggregateInput
   _max?: Prisma.ImportRowMaxOrderByAggregateInput
@@ -311,6 +322,7 @@ export type ImportRowScalarWhereWithAggregatesInput = {
   errors?: Prisma.JsonWithAggregatesFilter<"ImportRow">
   outcome?: Prisma.EnumImportRowOutcomeWithAggregatesFilter<"ImportRow"> | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.StringNullableWithAggregatesFilter<"ImportRow"> | string | null
+  secret?: Prisma.StringNullableWithAggregatesFilter<"ImportRow"> | string | null
 }
 
 export type ImportRowCreateInput = {
@@ -323,6 +335,7 @@ export type ImportRowCreateInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: $Enums.ImportRowOutcome
   outcomeMessage?: string | null
+  secret?: string | null
   job: Prisma.ImportJobCreateNestedOneWithoutRowsInput
 }
 
@@ -337,6 +350,7 @@ export type ImportRowUncheckedCreateInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: $Enums.ImportRowOutcome
   outcomeMessage?: string | null
+  secret?: string | null
 }
 
 export type ImportRowUpdateInput = {
@@ -349,6 +363,7 @@ export type ImportRowUpdateInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: Prisma.EnumImportRowOutcomeFieldUpdateOperationsInput | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   job?: Prisma.ImportJobUpdateOneRequiredWithoutRowsNestedInput
 }
 
@@ -363,6 +378,7 @@ export type ImportRowUncheckedUpdateInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: Prisma.EnumImportRowOutcomeFieldUpdateOperationsInput | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ImportRowCreateManyInput = {
@@ -376,6 +392,7 @@ export type ImportRowCreateManyInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: $Enums.ImportRowOutcome
   outcomeMessage?: string | null
+  secret?: string | null
 }
 
 export type ImportRowUpdateManyMutationInput = {
@@ -388,6 +405,7 @@ export type ImportRowUpdateManyMutationInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: Prisma.EnumImportRowOutcomeFieldUpdateOperationsInput | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ImportRowUncheckedUpdateManyInput = {
@@ -401,6 +419,7 @@ export type ImportRowUncheckedUpdateManyInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: Prisma.EnumImportRowOutcomeFieldUpdateOperationsInput | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ImportRowListRelationFilter = {
@@ -429,6 +448,7 @@ export type ImportRowCountOrderByAggregateInput = {
   errors?: Prisma.SortOrder
   outcome?: Prisma.SortOrder
   outcomeMessage?: Prisma.SortOrder
+  secret?: Prisma.SortOrder
 }
 
 export type ImportRowAvgOrderByAggregateInput = {
@@ -443,6 +463,7 @@ export type ImportRowMaxOrderByAggregateInput = {
   plannedAction?: Prisma.SortOrder
   outcome?: Prisma.SortOrder
   outcomeMessage?: Prisma.SortOrder
+  secret?: Prisma.SortOrder
 }
 
 export type ImportRowMinOrderByAggregateInput = {
@@ -453,6 +474,7 @@ export type ImportRowMinOrderByAggregateInput = {
   plannedAction?: Prisma.SortOrder
   outcome?: Prisma.SortOrder
   outcomeMessage?: Prisma.SortOrder
+  secret?: Prisma.SortOrder
 }
 
 export type ImportRowSumOrderByAggregateInput = {
@@ -523,6 +545,7 @@ export type ImportRowCreateWithoutJobInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: $Enums.ImportRowOutcome
   outcomeMessage?: string | null
+  secret?: string | null
 }
 
 export type ImportRowUncheckedCreateWithoutJobInput = {
@@ -535,6 +558,7 @@ export type ImportRowUncheckedCreateWithoutJobInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: $Enums.ImportRowOutcome
   outcomeMessage?: string | null
+  secret?: string | null
 }
 
 export type ImportRowCreateOrConnectWithoutJobInput = {
@@ -577,6 +601,7 @@ export type ImportRowScalarWhereInput = {
   errors?: Prisma.JsonFilter<"ImportRow">
   outcome?: Prisma.EnumImportRowOutcomeFilter<"ImportRow"> | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.StringNullableFilter<"ImportRow"> | string | null
+  secret?: Prisma.StringNullableFilter<"ImportRow"> | string | null
 }
 
 export type ImportRowCreateManyJobInput = {
@@ -589,6 +614,7 @@ export type ImportRowCreateManyJobInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: $Enums.ImportRowOutcome
   outcomeMessage?: string | null
+  secret?: string | null
 }
 
 export type ImportRowUpdateWithoutJobInput = {
@@ -601,6 +627,7 @@ export type ImportRowUpdateWithoutJobInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: Prisma.EnumImportRowOutcomeFieldUpdateOperationsInput | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ImportRowUncheckedUpdateWithoutJobInput = {
@@ -613,6 +640,7 @@ export type ImportRowUncheckedUpdateWithoutJobInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: Prisma.EnumImportRowOutcomeFieldUpdateOperationsInput | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 export type ImportRowUncheckedUpdateManyWithoutJobInput = {
@@ -625,6 +653,7 @@ export type ImportRowUncheckedUpdateManyWithoutJobInput = {
   errors?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   outcome?: Prisma.EnumImportRowOutcomeFieldUpdateOperationsInput | $Enums.ImportRowOutcome
   outcomeMessage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  secret?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
 }
 
 
@@ -640,6 +669,7 @@ export type ImportRowSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   errors?: boolean
   outcome?: boolean
   outcomeMessage?: boolean
+  secret?: boolean
   job?: boolean | Prisma.ImportJobDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["importRow"]>
 
@@ -654,6 +684,7 @@ export type ImportRowSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   errors?: boolean
   outcome?: boolean
   outcomeMessage?: boolean
+  secret?: boolean
   job?: boolean | Prisma.ImportJobDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["importRow"]>
 
@@ -668,6 +699,7 @@ export type ImportRowSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   errors?: boolean
   outcome?: boolean
   outcomeMessage?: boolean
+  secret?: boolean
   job?: boolean | Prisma.ImportJobDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["importRow"]>
 
@@ -682,9 +714,10 @@ export type ImportRowSelectScalar = {
   errors?: boolean
   outcome?: boolean
   outcomeMessage?: boolean
+  secret?: boolean
 }
 
-export type ImportRowOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "jobId" | "rowNumber" | "raw" | "normalized" | "status" | "plannedAction" | "errors" | "outcome" | "outcomeMessage", ExtArgs["result"]["importRow"]>
+export type ImportRowOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "jobId" | "rowNumber" | "raw" | "normalized" | "status" | "plannedAction" | "errors" | "outcome" | "outcomeMessage" | "secret", ExtArgs["result"]["importRow"]>
 export type ImportRowInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   job?: boolean | Prisma.ImportJobDefaultArgs<ExtArgs>
 }
@@ -711,6 +744,7 @@ export type $ImportRowPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     errors: runtime.JsonValue
     outcome: $Enums.ImportRowOutcome
     outcomeMessage: string | null
+    secret: string | null
   }, ExtArgs["result"]["importRow"]>
   composites: {}
 }
@@ -1145,6 +1179,7 @@ export interface ImportRowFieldRefs {
   readonly errors: Prisma.FieldRef<"ImportRow", 'Json'>
   readonly outcome: Prisma.FieldRef<"ImportRow", 'ImportRowOutcome'>
   readonly outcomeMessage: Prisma.FieldRef<"ImportRow", 'String'>
+  readonly secret: Prisma.FieldRef<"ImportRow", 'String'>
 }
     
 

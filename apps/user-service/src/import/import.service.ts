@@ -17,14 +17,20 @@ import {
   ListImportRowsQuery,
   PaginatedResult,
   RemoveImportRowInput,
+  RetrieveImportCredentialsInput,
+  RetrieveImportCredentialsResponse,
   Role,
   StageImportInput,
   StudentImportRowFields,
+  TeacherCredentialItem,
+  TeacherImportRowFields,
   UpdateImportRowInput,
 } from '@xconnect/contracts';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { StudentService } from '../student/student.service';
+import { TeacherService } from '../teacher/teacher.service';
+import { ImportCryptoService } from './import-crypto.service';
 import { ImportParserService } from './import-parser.service';
 import { ImportValidatorService } from './import-validator.service';
 
@@ -37,6 +43,8 @@ export class ImportService {
     private readonly parser: ImportParserService,
     private readonly validator: ImportValidatorService,
     private readonly studentService: StudentService,
+    private readonly teacherService: TeacherService,
+    private readonly cryptoService: ImportCryptoService,
   ) {}
 
   private mapJobResponse(job: {
@@ -53,6 +61,7 @@ export class ImportService {
     updatedRows: number;
     failedRows: number;
     lockedAt: Date | null;
+    credentialsRetrievedAt?: Date | null;
     createdAt: Date;
     updatedAt: Date;
     completedAt: Date | null;
@@ -71,6 +80,9 @@ export class ImportService {
       updatedRows: job.updatedRows,
       failedRows: job.failedRows,
       lockedAt: job.lockedAt ? job.lockedAt.toISOString() : null,
+      credentialsRetrievedAt: job.credentialsRetrievedAt
+        ? job.credentialsRetrievedAt.toISOString()
+        : null,
       createdAt: job.createdAt.toISOString(),
       updatedAt: job.updatedAt.toISOString(),
       completedAt: job.completedAt ? job.completedAt.toISOString() : null,
@@ -104,16 +116,16 @@ export class ImportService {
   }
 
   async stage(dto: StageImportInput): Promise<ImportJobResponse> {
-    if (dto.type !== ImportJobType.STUDENTS) {
-      throw new RpcException({
-        code: ErrorCode.VALIDATION_FAILED,
-        message: 'Teacher import is not supported yet',
-      });
+    if (dto.type === ImportJobType.TEACHERS) {
+      this.cryptoService.validateKey();
     }
 
     const buffer = Buffer.from(dto.fileContentBase64, 'base64');
     const parsed = await this.parser.parseFile(dto.type, dto.fileName, buffer);
-    const validatedRows = await this.validator.validateStudentRows(parsed.rows);
+    const validatedRows =
+      dto.type === ImportJobType.STUDENTS
+        ? await this.validator.validateStudentRows(parsed.rows)
+        : await this.validator.validateTeacherRows(parsed.rows);
 
     let validRows = 0;
     let errorRows = 0;
@@ -493,13 +505,16 @@ export class ImportService {
     });
     if (!job) return;
 
-    // Load active batches to resolve batchCode to batchId
-    const activeBatches = await this.prisma.batch.findMany({
-      where: { status: BatchStatus.ACTIVE },
-      select: { id: true, code: true },
-    });
-    const batchMap = new Map<string, string>();
-    activeBatches.forEach((b) => batchMap.set(b.code.toLowerCase(), b.id));
+    let batchMap: Map<string, string> | null = null;
+    if (job.type === ImportJobType.STUDENTS) {
+      // Load active batches to resolve batchCode to batchId
+      const activeBatches = await this.prisma.batch.findMany({
+        where: { status: BatchStatus.ACTIVE },
+        select: { id: true, code: true },
+      });
+      batchMap = new Map<string, string>();
+      activeBatches.forEach((b) => batchMap!.set(b.code.toLowerCase(), b.id));
+    }
 
     // Process only VALID rows with outcome PENDING, ordered by rowNumber
     const rows = await this.prisma.importRow.findMany({
@@ -522,123 +537,16 @@ export class ImportService {
         data: { lockedAt: new Date() },
       });
 
-      const fields = row.normalized as any as StudentImportRowFields;
-      if (!fields) {
-        await this.prisma.importRow.update({
-          where: { id: row.id },
-          data: {
-            outcome: ImportRowOutcome.FAILED,
-            outcomeMessage: 'MISSING_NORMALIZED_DATA',
-          },
-        });
-        failed++;
-        await this.prisma.importJob.update({
-          where: { id: jobId },
-          data: { failedRows: failed },
-        });
-        continue;
-      }
-
-      const batchId = batchMap.get(fields.batchCode.toLowerCase());
-      if (!batchId) {
-        await this.prisma.importRow.update({
-          where: { id: row.id },
-          data: {
-            outcome: ImportRowOutcome.FAILED,
-            outcomeMessage: 'BATCH_NOT_FOUND',
-          },
-        });
-        failed++;
-        await this.prisma.importJob.update({
-          where: { id: jobId },
-          data: { failedRows: failed },
-        });
-        continue;
-      }
-
-      if (row.plannedAction === ImportPlannedAction.INSERT) {
-        try {
-          await this.studentService.create({
-            actor,
-            admissionNumber: fields.admissionNumber,
-            name: fields.name,
-            phone: fields.phone,
-            collegeEmail: fields.collegeEmail,
-            batchId,
-            subGroup: fields.subGroup || null,
-          });
-
-          await this.prisma.importRow.update({
-            where: { id: row.id },
-            data: {
-              outcome: ImportRowOutcome.INSERTED,
-              outcomeMessage: null,
-            },
-          });
-          inserted++;
-        } catch (err: any) {
-          const errMsg = err?.message || err?.error?.message || 'INSERT_FAILED';
-          await this.prisma.importRow.update({
-            where: { id: row.id },
-            data: {
-              outcome: ImportRowOutcome.FAILED,
-              outcomeMessage: errMsg.slice(0, 100),
-            },
-          });
-          failed++;
-        }
-      } else if (row.plannedAction === ImportPlannedAction.UPDATE) {
-        try {
-          const existing = await this.prisma.student.findUnique({
-            where: { admissionNumber: fields.admissionNumber },
-            select: { id: true },
-          });
-
-          if (!existing) {
-            throw new Error('STUDENT_NOT_FOUND');
-          }
-
-          await this.studentService.update({
-            actor,
-            id: existing.id,
-            admissionNumber: fields.admissionNumber,
-            name: fields.name,
-            phone: fields.phone,
-            collegeEmail: fields.collegeEmail,
-            batchId,
-            subGroup: fields.subGroup || null,
-          });
-
-          await this.prisma.importRow.update({
-            where: { id: row.id },
-            data: {
-              outcome: ImportRowOutcome.UPDATED,
-              outcomeMessage: null,
-            },
-          });
-          updated++;
-        } catch (err: any) {
-          const errMsg = err?.message || err?.error?.message || 'UPDATE_FAILED';
-          await this.prisma.importRow.update({
-            where: { id: row.id },
-            data: {
-              outcome: ImportRowOutcome.FAILED,
-              outcomeMessage: errMsg.slice(0, 100),
-            },
-          });
-          failed++;
-        }
+      let outcomeResult: 'INSERTED' | 'UPDATED' | 'FAILED';
+      if (job.type === ImportJobType.TEACHERS) {
+        outcomeResult = await this.processTeacherRow(row, actor);
       } else {
-        // Unknown action
-        await this.prisma.importRow.update({
-          where: { id: row.id },
-          data: {
-            outcome: ImportRowOutcome.FAILED,
-            outcomeMessage: 'UNKNOWN_PLANNED_ACTION',
-          },
-        });
-        failed++;
+        outcomeResult = await this.processStudentRow(row, batchMap || new Map(), actor);
       }
+
+      if (outcomeResult === 'INSERTED') inserted++;
+      else if (outcomeResult === 'UPDATED') updated++;
+      else failed++;
 
       await this.prisma.importJob.update({
         where: { id: jobId },
@@ -663,5 +571,345 @@ export class ImportService {
     this.logger.log(
       `Import job completed: jobId=${jobId}, inserted=${inserted}, updated=${updated}, failed=${failed}`,
     );
+  }
+
+  private async processStudentRow(
+    row: any,
+    batchMap: Map<string, string>,
+    actor: ActorContext,
+  ): Promise<'INSERTED' | 'UPDATED' | 'FAILED'> {
+    const fields = row.normalized as any as StudentImportRowFields;
+    if (!fields) {
+      await this.prisma.importRow.update({
+        where: { id: row.id },
+        data: {
+          outcome: ImportRowOutcome.FAILED,
+          outcomeMessage: 'MISSING_NORMALIZED_DATA',
+        },
+      });
+      return 'FAILED';
+    }
+
+    const batchId = batchMap.get(fields.batchCode.toLowerCase());
+    if (!batchId) {
+      await this.prisma.importRow.update({
+        where: { id: row.id },
+        data: {
+          outcome: ImportRowOutcome.FAILED,
+          outcomeMessage: 'BATCH_NOT_FOUND',
+        },
+      });
+      return 'FAILED';
+    }
+
+    if (row.plannedAction === ImportPlannedAction.INSERT) {
+      try {
+        await this.studentService.create({
+          actor,
+          admissionNumber: fields.admissionNumber,
+          name: fields.name,
+          phone: fields.phone,
+          collegeEmail: fields.collegeEmail,
+          batchId,
+          subGroup: fields.subGroup || null,
+        });
+
+        await this.prisma.importRow.update({
+          where: { id: row.id },
+          data: {
+            outcome: ImportRowOutcome.INSERTED,
+            outcomeMessage: null,
+          },
+        });
+        return 'INSERTED';
+      } catch (err: any) {
+        const errMsg = err?.message || err?.error?.message || 'INSERT_FAILED';
+        await this.prisma.importRow.update({
+          where: { id: row.id },
+          data: {
+            outcome: ImportRowOutcome.FAILED,
+            outcomeMessage: errMsg.slice(0, 100),
+          },
+        });
+        return 'FAILED';
+      }
+    } else if (row.plannedAction === ImportPlannedAction.UPDATE) {
+      try {
+        const existing = await this.prisma.student.findUnique({
+          where: { admissionNumber: fields.admissionNumber },
+          select: { id: true },
+        });
+
+        if (!existing) {
+          throw new Error('STUDENT_NOT_FOUND');
+        }
+
+        await this.studentService.update({
+          actor,
+          id: existing.id,
+          admissionNumber: fields.admissionNumber,
+          name: fields.name,
+          phone: fields.phone,
+          collegeEmail: fields.collegeEmail,
+          batchId,
+          subGroup: fields.subGroup || null,
+        });
+
+        await this.prisma.importRow.update({
+          where: { id: row.id },
+          data: {
+            outcome: ImportRowOutcome.UPDATED,
+            outcomeMessage: null,
+          },
+        });
+        return 'UPDATED';
+      } catch (err: any) {
+        const errMsg = err?.message || err?.error?.message || 'UPDATE_FAILED';
+        await this.prisma.importRow.update({
+          where: { id: row.id },
+          data: {
+            outcome: ImportRowOutcome.FAILED,
+            outcomeMessage: errMsg.slice(0, 100),
+          },
+        });
+        return 'FAILED';
+      }
+    } else {
+      await this.prisma.importRow.update({
+        where: { id: row.id },
+        data: {
+          outcome: ImportRowOutcome.FAILED,
+          outcomeMessage: 'UNKNOWN_PLANNED_ACTION',
+        },
+      });
+      return 'FAILED';
+    }
+  }
+
+  private async processTeacherRow(
+    row: any,
+    actor: ActorContext,
+  ): Promise<'INSERTED' | 'UPDATED' | 'FAILED'> {
+    const fields = row.normalized as any as TeacherImportRowFields;
+    if (!fields) {
+      await this.prisma.importRow.update({
+        where: { id: row.id },
+        data: {
+          outcome: ImportRowOutcome.FAILED,
+          outcomeMessage: 'MISSING_NORMALIZED_DATA',
+        },
+      });
+      return 'FAILED';
+    }
+
+    if (row.plannedAction === ImportPlannedAction.INSERT) {
+      try {
+        const res = await this.teacherService.create({
+          actor,
+          name: fields.name,
+          email: fields.email,
+          employeeId: fields.employeeId || undefined,
+          phone: fields.phone || undefined,
+        });
+
+        let encryptedSecret: string | null = null;
+        if (res.temporaryPassword) {
+          encryptedSecret = this.cryptoService.encrypt(res.temporaryPassword);
+        }
+
+        await this.prisma.importRow.update({
+          where: { id: row.id },
+          data: {
+            secret: encryptedSecret,
+            outcome: ImportRowOutcome.INSERTED,
+            outcomeMessage: null,
+          },
+        });
+        return 'INSERTED';
+      } catch (err: any) {
+        const errMsg = err?.message || err?.error?.message || 'INSERT_FAILED';
+        await this.prisma.importRow.update({
+          where: { id: row.id },
+          data: {
+            outcome: ImportRowOutcome.FAILED,
+            outcomeMessage: errMsg.slice(0, 100),
+          },
+        });
+        return 'FAILED';
+      }
+    } else if (row.plannedAction === ImportPlannedAction.UPDATE) {
+      try {
+        const existing = await this.prisma.teacher.findUnique({
+          where: { email: fields.email },
+          select: { id: true },
+        });
+
+        if (!existing) {
+          throw new Error('TEACHER_NOT_FOUND');
+        }
+
+        await this.teacherService.update({
+          actor,
+          id: existing.id,
+          name: fields.name,
+          email: fields.email,
+          employeeId: fields.employeeId !== undefined ? fields.employeeId : undefined,
+          phone: fields.phone !== undefined ? fields.phone : undefined,
+        });
+
+        await this.prisma.importRow.update({
+          where: { id: row.id },
+          data: {
+            outcome: ImportRowOutcome.UPDATED,
+            outcomeMessage: null,
+          },
+        });
+        return 'UPDATED';
+      } catch (err: any) {
+        const errMsg = err?.message || err?.error?.message || 'UPDATE_FAILED';
+        await this.prisma.importRow.update({
+          where: { id: row.id },
+          data: {
+            outcome: ImportRowOutcome.FAILED,
+            outcomeMessage: errMsg.slice(0, 100),
+          },
+        });
+        return 'FAILED';
+      }
+    } else {
+      await this.prisma.importRow.update({
+        where: { id: row.id },
+        data: {
+          outcome: ImportRowOutcome.FAILED,
+          outcomeMessage: 'UNKNOWN_PLANNED_ACTION',
+        },
+      });
+      return 'FAILED';
+    }
+  }
+
+  async retrieveCredentials(
+    dto: RetrieveImportCredentialsInput,
+  ): Promise<RetrieveImportCredentialsResponse> {
+    const job = await this.prisma.importJob.findUnique({
+      where: { id: dto.jobId },
+    });
+
+    if (!job) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import job '${dto.jobId}' not found`,
+      });
+    }
+
+    if (job.status !== ImportJobStatus.COMPLETED) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Credentials can only be retrieved for COMPLETED jobs; current status is ${job.status}`,
+      });
+    }
+
+    if (job.type !== ImportJobType.TEACHERS) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Credentials retrieval is only applicable to TEACHERS import jobs',
+      });
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // Row-level lock on the job row using FOR UPDATE
+      let isAlreadyRetrieved = false;
+      try {
+        const lockedJobRows = await tx.$queryRaw<
+          Array<{ id: string; credentialsRetrievedAt: Date | null }>
+        >`
+          SELECT id, "credentialsRetrievedAt"
+          FROM users."ImportJob"
+          WHERE id = ${dto.jobId}
+          FOR UPDATE
+        `;
+        if (
+          Array.isArray(lockedJobRows) &&
+          lockedJobRows.length > 0 &&
+          lockedJobRows[0].credentialsRetrievedAt
+        ) {
+          isAlreadyRetrieved = true;
+        }
+      } catch {
+        // Fallback for mock environments without raw SQL
+        const lockedJob = await tx.importJob.findUnique({
+          where: { id: dto.jobId },
+        });
+        if (lockedJob?.credentialsRetrievedAt) {
+          isAlreadyRetrieved = true;
+        }
+      }
+
+      if (isAlreadyRetrieved) {
+        return {
+          alreadyRetrieved: true,
+          credentials: [],
+        };
+      }
+
+      // Read all rows of the job with a non-null secret
+      const rowsWithSecret = await tx.importRow.findMany({
+        where: {
+          jobId: dto.jobId,
+          secret: { not: null },
+        },
+        orderBy: { rowNumber: 'asc' },
+      });
+
+      if (rowsWithSecret.length === 0) {
+        // Nothing left: already retrieved, expired, or no inserted teachers
+        await tx.importJob.update({
+          where: { id: dto.jobId },
+          data: { credentialsRetrievedAt: new Date() },
+        });
+
+        return {
+          alreadyRetrieved: true,
+          credentials: [],
+        };
+      }
+
+      const credentials: TeacherCredentialItem[] = [];
+      for (const row of rowsWithSecret) {
+        const decryptedPassword = this.cryptoService.decrypt(row.secret!);
+        const norm = (row.normalized as any) || {};
+        credentials.push({
+          rowNumber: row.rowNumber,
+          name: norm.name || '',
+          email: norm.email || '',
+          temporaryPassword: decryptedPassword,
+        });
+      }
+
+      // Set those secrets to null and set credentialsRetrievedAt
+      await tx.importRow.updateMany({
+        where: {
+          jobId: dto.jobId,
+          secret: { not: null },
+        },
+        data: {
+          secret: null,
+        },
+      });
+
+      await tx.importJob.update({
+        where: { id: dto.jobId },
+        data: { credentialsRetrievedAt: new Date() },
+      });
+
+      this.logger.log(
+        `Credentials retrieved: jobId=${dto.jobId}, count=${credentials.length}, actor=${dto.actor.userId}`,
+      );
+
+      return {
+        alreadyRetrieved: false,
+        credentials,
+      };
+    });
   }
 }

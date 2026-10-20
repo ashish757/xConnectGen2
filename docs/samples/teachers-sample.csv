@@ -1,0 +1,5 @@
+name,email,employee_id,phone
+ZZ Import Alice,zzimp-teacher1@example.org,ZZEMP01,9000000011
+ZZ Import Bob,zzimp-teacher2@example.org,ZZEMP02,9000000012
+ZZ Import Charlie,zzimp-teacher3@example.org,ZZEMP03,9000000013
+ZZ Import Diana,zzimp-teacher4@example.org,,9000000014

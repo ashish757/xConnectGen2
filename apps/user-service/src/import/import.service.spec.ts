@@ -18,6 +18,8 @@ describe('ImportService', () => {
   let mockParser: any;
   let mockValidator: any;
   let mockStudentService: any;
+  let mockTeacherService: any;
+  let mockCryptoService: any;
 
   const sampleActor: ActorContext = {
     userId: '11111111-1111-4111-8111-111111111111',
@@ -26,6 +28,8 @@ describe('ImportService', () => {
 
   beforeEach(() => {
     mockPrisma = {
+      $transaction: jest.fn((cb: any) => cb(mockPrisma)),
+      $queryRaw: jest.fn(),
       importJob: {
         create: jest.fn(),
         findUnique: jest.fn(),
@@ -50,6 +54,9 @@ describe('ImportService', () => {
       student: {
         findUnique: jest.fn(),
       },
+      teacher: {
+        findUnique: jest.fn(),
+      },
     };
 
     mockParser = {
@@ -58,6 +65,7 @@ describe('ImportService', () => {
 
     mockValidator = {
       validateStudentRows: jest.fn(),
+      validateTeacherRows: jest.fn(),
       validateSingleRow: jest.fn(),
     };
 
@@ -66,11 +74,24 @@ describe('ImportService', () => {
       update: jest.fn(),
     };
 
+    mockTeacherService = {
+      create: jest.fn(),
+      update: jest.fn(),
+    };
+
+    mockCryptoService = {
+      encrypt: jest.fn().mockImplementation((val: string) => `enc_${val}`),
+      decrypt: jest.fn().mockImplementation((val: string) => val.replace('enc_', '')),
+      validateKey: jest.fn(),
+    };
+
     service = new ImportService(
       mockPrisma,
       mockParser,
       mockValidator,
       mockStudentService,
+      mockTeacherService,
+      mockCryptoService,
     );
   });
 
@@ -134,7 +155,64 @@ describe('ImportService', () => {
       expect(mockPrisma.importRow.createMany).toHaveBeenCalledTimes(1);
     });
 
-    it('rejects teacher import', async () => {
+    it('stages teacher import successfully and validates key', async () => {
+      mockParser.parseFile.mockResolvedValue({
+        headers: ['name', 'email', 'employee_id', 'phone'],
+        rows: [{ rowNumber: 2, raw: {} }],
+      });
+
+      mockValidator.validateTeacherRows.mockResolvedValue([
+        {
+          rowNumber: 2,
+          raw: { name: 'Prof. X', email: 'x@example.org' },
+          normalized: { name: 'Prof. X', email: 'x@example.org', employeeId: null, phone: null },
+          status: ImportRowStatus.VALID,
+          plannedAction: ImportPlannedAction.INSERT,
+          errors: [],
+        },
+      ]);
+
+      mockPrisma.importJob.create.mockResolvedValue({
+        id: 'job-teacher-1',
+        type: ImportJobType.TEACHERS,
+        status: ImportJobStatus.STAGED,
+        fileName: 'teachers.csv',
+        uploadedBy: sampleActor.userId,
+        totalRows: 1,
+        validRows: 1,
+        errorRows: 0,
+        removedRows: 0,
+        insertedRows: 0,
+        updatedRows: 0,
+        failedRows: 0,
+        lockedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        completedAt: null,
+      });
+
+      mockPrisma.importRow.createMany.mockResolvedValue({ count: 1 });
+
+      const res = await service.stage({
+        actor: sampleActor,
+        type: ImportJobType.TEACHERS,
+        fileName: 'teachers.csv',
+        fileContentBase64: 'abc',
+      });
+
+      expect(mockCryptoService.validateKey).toHaveBeenCalled();
+      expect(res.id).toBe('job-teacher-1');
+      expect(res.type).toBe(ImportJobType.TEACHERS);
+    });
+
+    it('fails teacher stage if encryption key is missing or invalid', async () => {
+      mockCryptoService.validateKey.mockImplementationOnce(() => {
+        throw new RpcException({
+          code: ErrorCode.INTERNAL,
+          message: 'Encryption key is missing or not configured',
+        });
+      });
+
       await expect(
         service.stage({
           actor: sampleActor,
@@ -373,6 +451,7 @@ describe('ImportService', () => {
     it('processes rows, calls student create/update, and handles individual failures gracefully', async () => {
       mockPrisma.importJob.findUnique.mockResolvedValue({
         id: 'job-1',
+        type: ImportJobType.STUDENTS,
         insertedRows: 0,
         updatedRows: 0,
         failedRows: 0,
@@ -442,6 +521,185 @@ describe('ImportService', () => {
           }),
         }),
       );
+    });
+
+    it('processes teacher rows, stores encrypted secrets for INSERT, and updates without touching passwords', async () => {
+      mockPrisma.importJob.findUnique.mockResolvedValue({
+        id: 'job-t-1',
+        type: ImportJobType.TEACHERS,
+        insertedRows: 0,
+        updatedRows: 0,
+        failedRows: 0,
+        totalRows: 2,
+      });
+
+      mockPrisma.importRow.findMany.mockResolvedValue([
+        {
+          id: 'row-t-1',
+          rowNumber: 2,
+          plannedAction: ImportPlannedAction.INSERT,
+          normalized: {
+            name: 'Prof. X',
+            email: 'x@example.org',
+            employeeId: 'EMP_X',
+            phone: '9000000001',
+          },
+        },
+        {
+          id: 'row-t-2',
+          rowNumber: 3,
+          plannedAction: ImportPlannedAction.UPDATE,
+          normalized: {
+            name: 'Dr. Grey',
+            email: 'grey@example.org',
+            employeeId: 'EMP_GREY',
+            phone: '9000000002',
+          },
+        },
+      ]);
+
+      mockTeacherService.create.mockResolvedValue({
+        teacher: { id: 'teacher-1', email: 'x@example.org' },
+        temporaryPassword: 'TempPassword123!',
+      });
+
+      mockPrisma.teacher.findUnique.mockResolvedValue({
+        id: 'teacher-2',
+        email: 'grey@example.org',
+      });
+      mockTeacherService.update.mockResolvedValue({
+        id: 'teacher-2',
+        email: 'grey@example.org',
+      });
+
+      await service.processJobRows('job-t-1', sampleActor);
+
+      // Verify row 1 stored encrypted secret in the same update as INSERTED
+      expect(mockCryptoService.encrypt).toHaveBeenCalledWith('TempPassword123!');
+      expect(mockPrisma.importRow.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'row-t-1' },
+          data: expect.objectContaining({
+            secret: 'enc_TempPassword123!',
+            outcome: ImportRowOutcome.INSERTED,
+          }),
+        }),
+      );
+
+      // Verify row 2 was updated without touching passwords
+      expect(mockTeacherService.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: 'teacher-2',
+          email: 'grey@example.org',
+        }),
+      );
+      expect(mockPrisma.importRow.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'row-t-2' },
+          data: expect.objectContaining({
+            outcome: ImportRowOutcome.UPDATED,
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('retrieveCredentials', () => {
+    it('retrieves credentials once, decrypts them, nulls secrets, and sets credentialsRetrievedAt', async () => {
+      mockPrisma.importJob.findUnique.mockResolvedValue({
+        id: 'job-t-1',
+        type: ImportJobType.TEACHERS,
+        status: ImportJobStatus.COMPLETED,
+        credentialsRetrievedAt: null,
+      });
+
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { id: 'job-t-1', credentialsRetrievedAt: null },
+      ]);
+
+      mockPrisma.importRow.findMany.mockResolvedValue([
+        {
+          id: 'row-t-1',
+          rowNumber: 2,
+          secret: 'enc_SecretPass1',
+          normalized: {
+            name: 'Prof. X',
+            email: 'x@example.org',
+          },
+        },
+      ]);
+
+      const res = await service.retrieveCredentials({
+        actor: sampleActor,
+        jobId: 'job-t-1',
+      });
+
+      expect(res.alreadyRetrieved).toBe(false);
+      expect(res.credentials).toHaveLength(1);
+      expect(res.credentials[0]).toEqual({
+        rowNumber: 2,
+        name: 'Prof. X',
+        email: 'x@example.org',
+        temporaryPassword: 'SecretPass1',
+      });
+
+      // Verify secrets nulled in DB
+      expect(mockPrisma.importRow.updateMany).toHaveBeenCalledWith({
+        where: {
+          jobId: 'job-t-1',
+          secret: { not: null },
+        },
+        data: {
+          secret: null,
+        },
+      });
+
+      // Verify credentialsRetrievedAt set
+      expect(mockPrisma.importJob.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'job-t-1' },
+          data: expect.objectContaining({
+            credentialsRetrievedAt: expect.any(Date),
+          }),
+        }),
+      );
+    });
+
+    it('returns alreadyRetrieved true on second call', async () => {
+      mockPrisma.importJob.findUnique.mockResolvedValue({
+        id: 'job-t-1',
+        type: ImportJobType.TEACHERS,
+        status: ImportJobStatus.COMPLETED,
+        credentialsRetrievedAt: new Date(),
+      });
+
+      mockPrisma.$queryRaw.mockResolvedValue([
+        { id: 'job-t-1', credentialsRetrievedAt: new Date() },
+      ]);
+
+      const res = await service.retrieveCredentials({
+        actor: sampleActor,
+        jobId: 'job-t-1',
+      });
+
+      expect(res.alreadyRetrieved).toBe(true);
+      expect(res.credentials).toEqual([]);
+      expect(mockPrisma.importRow.findMany).not.toHaveBeenCalled();
+    });
+
+    it('rejects credential retrieval for non-COMPLETED jobs', async () => {
+      mockPrisma.importJob.findUnique.mockResolvedValue({
+        id: 'job-t-1',
+        type: ImportJobType.TEACHERS,
+        status: ImportJobStatus.COMMITTING,
+      });
+
+      await expect(
+        service.retrieveCredentials({
+          actor: sampleActor,
+          jobId: 'job-t-1',
+        }),
+      ).rejects.toThrow(RpcException);
     });
   });
 });

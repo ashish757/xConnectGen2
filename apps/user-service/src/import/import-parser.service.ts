@@ -15,6 +15,11 @@ export const REQUIRED_STUDENT_HEADERS = [
 
 export const OPTIONAL_STUDENT_HEADERS = ['sub_group'];
 
+export const REQUIRED_TEACHER_HEADERS = ['name', 'email'];
+
+export const OPTIONAL_TEACHER_HEADERS = ['employee_id', 'phone'];
+
+
 export function normalizeHeader(header: string): string {
   return header
     .toLowerCase()
@@ -91,10 +96,20 @@ export class ImportParserService {
           message: `Missing required header(s): ${missingHeaders.join(', ')}`,
         });
       }
+    } else if (type === ImportJobType.TEACHERS) {
+      const missingHeaders = REQUIRED_TEACHER_HEADERS.filter(
+        (rh) => !headerIndexMap.has(rh),
+      );
+      if (missingHeaders.length > 0) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Missing required header(s): ${missingHeaders.join(', ')}`,
+        });
+      }
     } else {
       throw new RpcException({
         code: ErrorCode.VALIDATION_FAILED,
-        message: 'Teacher import is not supported yet',
+        message: `Unsupported import type '${type}'`,
       });
     }
 

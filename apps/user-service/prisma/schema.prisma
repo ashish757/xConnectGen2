@@ -128,23 +128,24 @@ enum ImportRowOutcome {
 }
 
 model ImportJob {
-  id           String          @id @default(uuid())
-  type         ImportJobType
-  status       ImportJobStatus
-  fileName     String
-  uploadedBy   String
-  totalRows    Int             @default(0)
-  validRows    Int             @default(0)
-  errorRows    Int             @default(0)
-  removedRows  Int             @default(0)
-  insertedRows Int             @default(0)
-  updatedRows  Int             @default(0)
-  failedRows   Int             @default(0)
-  lockedAt     DateTime?
-  createdAt    DateTime        @default(now())
-  updatedAt    DateTime        @updatedAt
-  completedAt  DateTime?
-  rows         ImportRow[]
+  id                     String          @id @default(uuid())
+  type                   ImportJobType
+  status                 ImportJobStatus
+  fileName               String
+  uploadedBy             String
+  totalRows              Int             @default(0)
+  validRows              Int             @default(0)
+  errorRows              Int             @default(0)
+  removedRows            Int             @default(0)
+  insertedRows           Int             @default(0)
+  updatedRows            Int             @default(0)
+  failedRows             Int             @default(0)
+  lockedAt               DateTime?
+  credentialsRetrievedAt DateTime?
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
+  completedAt            DateTime?
+  rows                   ImportRow[]
 }
 
 model ImportRow {
@@ -159,7 +160,9 @@ model ImportRow {
   errors         Json                 @default("[]")
   outcome        ImportRowOutcome     @default(PENDING)
   outcomeMessage String?
+  secret         String?
 
   @@unique([jobId, rowNumber])
   @@index([jobId])
 }
+

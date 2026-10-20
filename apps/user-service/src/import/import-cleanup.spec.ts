@@ -42,4 +42,26 @@ describe('ImportCleanupService', () => {
 
     expect(mockPrisma.importJob.deleteMany).toHaveBeenCalled();
   });
+
+  it('nulls secrets for rows older than 24 hours even if never retrieved', async () => {
+    mockPrisma.importJob.findMany
+      .mockResolvedValueOnce([{ id: 'job-with-expired-secrets' }]) // for expired secrets
+      .mockResolvedValueOnce([]); // for eligible jobs (raw/normalized)
+
+    mockPrisma.importRow.updateMany.mockResolvedValueOnce({ count: 5 }); // for secrets
+    mockPrisma.importJob.deleteMany.mockResolvedValue({ count: 0 });
+
+    const result = await service.runCleanup();
+
+    expect(result.expiredSecrets).toBe(5);
+    expect(mockPrisma.importRow.updateMany).toHaveBeenCalledWith({
+      where: {
+        jobId: { in: ['job-with-expired-secrets'] },
+        secret: { not: null },
+      },
+      data: {
+        secret: null,
+      },
+    });
+  });
 });

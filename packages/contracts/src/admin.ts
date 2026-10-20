@@ -48,6 +48,7 @@ export const USER_ADMIN_PATTERNS = {
     REMOVE_ROW: 'user.admin.import.remove-row',
     COMMIT: 'user.admin.import.commit',
     CANCEL: 'user.admin.import.cancel',
+    RETRIEVE_CREDENTIALS: 'user.admin.import.retrieve-credentials',
   },
 } as const;
 
@@ -362,6 +363,13 @@ export interface StudentImportRowFields {
   subGroup?: SubGroup | null;
 }
 
+export interface TeacherImportRowFields {
+  name: string;
+  email: string;
+  employeeId?: string | null;
+  phone?: string | null;
+}
+
 export interface ImportJobResponse {
   id: string;
   type: ImportJobType;
@@ -376,6 +384,7 @@ export interface ImportJobResponse {
   updatedRows: number;
   failedRows: number;
   lockedAt?: string | null;
+  credentialsRetrievedAt?: string | null;
   createdAt: string;
   updatedAt: string;
   completedAt?: string | null;
@@ -386,7 +395,7 @@ export interface ImportRowResponse {
   jobId: string;
   rowNumber: number;
   raw?: Record<string, unknown> | null;
-  normalized?: StudentImportRowFields | Record<string, unknown> | null;
+  normalized?: StudentImportRowFields | TeacherImportRowFields | Record<string, unknown> | null;
   status: ImportRowStatus;
   plannedAction?: ImportPlannedAction | null;
   errors: ImportRowError[];
@@ -423,7 +432,7 @@ export interface UpdateImportRowInput {
   actor: ActorContext;
   jobId: string;
   rowId: string;
-  fields: Partial<StudentImportRowFields>;
+  fields: Partial<StudentImportRowFields> | Partial<TeacherImportRowFields> | Record<string, unknown>;
 }
 
 export interface RemoveImportRowInput {
@@ -441,4 +450,21 @@ export interface CommitImportInput {
 export interface CancelImportInput {
   actor: ActorContext;
   jobId: string;
+}
+
+export interface RetrieveImportCredentialsInput {
+  actor: ActorContext;
+  jobId: string;
+}
+
+export interface TeacherCredentialItem {
+  rowNumber: number;
+  name: string;
+  email: string;
+  temporaryPassword: string;
+}
+
+export interface RetrieveImportCredentialsResponse {
+  alreadyRetrieved: boolean;
+  credentials: TeacherCredentialItem[];
 }

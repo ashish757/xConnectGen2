@@ -60,6 +60,7 @@ export type ImportJobMinAggregateOutputType = {
   updatedRows: number | null
   failedRows: number | null
   lockedAt: Date | null
+  credentialsRetrievedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
   completedAt: Date | null
@@ -79,6 +80,7 @@ export type ImportJobMaxAggregateOutputType = {
   updatedRows: number | null
   failedRows: number | null
   lockedAt: Date | null
+  credentialsRetrievedAt: Date | null
   createdAt: Date | null
   updatedAt: Date | null
   completedAt: Date | null
@@ -98,6 +100,7 @@ export type ImportJobCountAggregateOutputType = {
   updatedRows: number
   failedRows: number
   lockedAt: number
+  credentialsRetrievedAt: number
   createdAt: number
   updatedAt: number
   completedAt: number
@@ -139,6 +142,7 @@ export type ImportJobMinAggregateInputType = {
   updatedRows?: true
   failedRows?: true
   lockedAt?: true
+  credentialsRetrievedAt?: true
   createdAt?: true
   updatedAt?: true
   completedAt?: true
@@ -158,6 +162,7 @@ export type ImportJobMaxAggregateInputType = {
   updatedRows?: true
   failedRows?: true
   lockedAt?: true
+  credentialsRetrievedAt?: true
   createdAt?: true
   updatedAt?: true
   completedAt?: true
@@ -177,6 +182,7 @@ export type ImportJobCountAggregateInputType = {
   updatedRows?: true
   failedRows?: true
   lockedAt?: true
+  credentialsRetrievedAt?: true
   createdAt?: true
   updatedAt?: true
   completedAt?: true
@@ -283,6 +289,7 @@ export type ImportJobGroupByOutputType = {
   updatedRows: number
   failedRows: number
   lockedAt: Date | null
+  credentialsRetrievedAt: Date | null
   createdAt: Date
   updatedAt: Date
   completedAt: Date | null
@@ -325,6 +332,7 @@ export type ImportJobWhereInput = {
   updatedRows?: Prisma.IntFilter<"ImportJob"> | number
   failedRows?: Prisma.IntFilter<"ImportJob"> | number
   lockedAt?: Prisma.DateTimeNullableFilter<"ImportJob"> | Date | string | null
+  credentialsRetrievedAt?: Prisma.DateTimeNullableFilter<"ImportJob"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ImportJob"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ImportJob"> | Date | string
   completedAt?: Prisma.DateTimeNullableFilter<"ImportJob"> | Date | string | null
@@ -345,6 +353,7 @@ export type ImportJobOrderByWithRelationInput = {
   updatedRows?: Prisma.SortOrder
   failedRows?: Prisma.SortOrder
   lockedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  credentialsRetrievedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   completedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -368,6 +377,7 @@ export type ImportJobWhereUniqueInput = Prisma.AtLeast<{
   updatedRows?: Prisma.IntFilter<"ImportJob"> | number
   failedRows?: Prisma.IntFilter<"ImportJob"> | number
   lockedAt?: Prisma.DateTimeNullableFilter<"ImportJob"> | Date | string | null
+  credentialsRetrievedAt?: Prisma.DateTimeNullableFilter<"ImportJob"> | Date | string | null
   createdAt?: Prisma.DateTimeFilter<"ImportJob"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"ImportJob"> | Date | string
   completedAt?: Prisma.DateTimeNullableFilter<"ImportJob"> | Date | string | null
@@ -388,6 +398,7 @@ export type ImportJobOrderByWithAggregationInput = {
   updatedRows?: Prisma.SortOrder
   failedRows?: Prisma.SortOrder
   lockedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  credentialsRetrievedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   completedAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -415,6 +426,7 @@ export type ImportJobScalarWhereWithAggregatesInput = {
   updatedRows?: Prisma.IntWithAggregatesFilter<"ImportJob"> | number
   failedRows?: Prisma.IntWithAggregatesFilter<"ImportJob"> | number
   lockedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ImportJob"> | Date | string | null
+  credentialsRetrievedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ImportJob"> | Date | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"ImportJob"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"ImportJob"> | Date | string
   completedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"ImportJob"> | Date | string | null
@@ -434,6 +446,7 @@ export type ImportJobCreateInput = {
   updatedRows?: number
   failedRows?: number
   lockedAt?: Date | string | null
+  credentialsRetrievedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   completedAt?: Date | string | null
@@ -454,6 +467,7 @@ export type ImportJobUncheckedCreateInput = {
   updatedRows?: number
   failedRows?: number
   lockedAt?: Date | string | null
+  credentialsRetrievedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   completedAt?: Date | string | null
@@ -474,6 +488,7 @@ export type ImportJobUpdateInput = {
   updatedRows?: Prisma.IntFieldUpdateOperationsInput | number
   failedRows?: Prisma.IntFieldUpdateOperationsInput | number
   lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  credentialsRetrievedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -494,6 +509,7 @@ export type ImportJobUncheckedUpdateInput = {
   updatedRows?: Prisma.IntFieldUpdateOperationsInput | number
   failedRows?: Prisma.IntFieldUpdateOperationsInput | number
   lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  credentialsRetrievedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -514,6 +530,7 @@ export type ImportJobCreateManyInput = {
   updatedRows?: number
   failedRows?: number
   lockedAt?: Date | string | null
+  credentialsRetrievedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   completedAt?: Date | string | null
@@ -533,6 +550,7 @@ export type ImportJobUpdateManyMutationInput = {
   updatedRows?: Prisma.IntFieldUpdateOperationsInput | number
   failedRows?: Prisma.IntFieldUpdateOperationsInput | number
   lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  credentialsRetrievedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -552,6 +570,7 @@ export type ImportJobUncheckedUpdateManyInput = {
   updatedRows?: Prisma.IntFieldUpdateOperationsInput | number
   failedRows?: Prisma.IntFieldUpdateOperationsInput | number
   lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  credentialsRetrievedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -571,6 +590,7 @@ export type ImportJobCountOrderByAggregateInput = {
   updatedRows?: Prisma.SortOrder
   failedRows?: Prisma.SortOrder
   lockedAt?: Prisma.SortOrder
+  credentialsRetrievedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   completedAt?: Prisma.SortOrder
@@ -600,6 +620,7 @@ export type ImportJobMaxOrderByAggregateInput = {
   updatedRows?: Prisma.SortOrder
   failedRows?: Prisma.SortOrder
   lockedAt?: Prisma.SortOrder
+  credentialsRetrievedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   completedAt?: Prisma.SortOrder
@@ -619,6 +640,7 @@ export type ImportJobMinOrderByAggregateInput = {
   updatedRows?: Prisma.SortOrder
   failedRows?: Prisma.SortOrder
   lockedAt?: Prisma.SortOrder
+  credentialsRetrievedAt?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   completedAt?: Prisma.SortOrder
@@ -679,6 +701,7 @@ export type ImportJobCreateWithoutRowsInput = {
   updatedRows?: number
   failedRows?: number
   lockedAt?: Date | string | null
+  credentialsRetrievedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   completedAt?: Date | string | null
@@ -698,6 +721,7 @@ export type ImportJobUncheckedCreateWithoutRowsInput = {
   updatedRows?: number
   failedRows?: number
   lockedAt?: Date | string | null
+  credentialsRetrievedAt?: Date | string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   completedAt?: Date | string | null
@@ -733,6 +757,7 @@ export type ImportJobUpdateWithoutRowsInput = {
   updatedRows?: Prisma.IntFieldUpdateOperationsInput | number
   failedRows?: Prisma.IntFieldUpdateOperationsInput | number
   lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  credentialsRetrievedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -752,6 +777,7 @@ export type ImportJobUncheckedUpdateWithoutRowsInput = {
   updatedRows?: Prisma.IntFieldUpdateOperationsInput | number
   failedRows?: Prisma.IntFieldUpdateOperationsInput | number
   lockedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  credentialsRetrievedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   completedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -802,6 +828,7 @@ export type ImportJobSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   updatedRows?: boolean
   failedRows?: boolean
   lockedAt?: boolean
+  credentialsRetrievedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   completedAt?: boolean
@@ -823,6 +850,7 @@ export type ImportJobSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   updatedRows?: boolean
   failedRows?: boolean
   lockedAt?: boolean
+  credentialsRetrievedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   completedAt?: boolean
@@ -842,6 +870,7 @@ export type ImportJobSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   updatedRows?: boolean
   failedRows?: boolean
   lockedAt?: boolean
+  credentialsRetrievedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   completedAt?: boolean
@@ -861,12 +890,13 @@ export type ImportJobSelectScalar = {
   updatedRows?: boolean
   failedRows?: boolean
   lockedAt?: boolean
+  credentialsRetrievedAt?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   completedAt?: boolean
 }
 
-export type ImportJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "type" | "status" | "fileName" | "uploadedBy" | "totalRows" | "validRows" | "errorRows" | "removedRows" | "insertedRows" | "updatedRows" | "failedRows" | "lockedAt" | "createdAt" | "updatedAt" | "completedAt", ExtArgs["result"]["importJob"]>
+export type ImportJobOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "type" | "status" | "fileName" | "uploadedBy" | "totalRows" | "validRows" | "errorRows" | "removedRows" | "insertedRows" | "updatedRows" | "failedRows" | "lockedAt" | "credentialsRetrievedAt" | "createdAt" | "updatedAt" | "completedAt", ExtArgs["result"]["importJob"]>
 export type ImportJobInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   rows?: boolean | Prisma.ImportJob$rowsArgs<ExtArgs>
   _count?: boolean | Prisma.ImportJobCountOutputTypeDefaultArgs<ExtArgs>
@@ -893,6 +923,7 @@ export type $ImportJobPayload<ExtArgs extends runtime.Types.Extensions.InternalA
     updatedRows: number
     failedRows: number
     lockedAt: Date | null
+    credentialsRetrievedAt: Date | null
     createdAt: Date
     updatedAt: Date
     completedAt: Date | null
@@ -1333,6 +1364,7 @@ export interface ImportJobFieldRefs {
   readonly updatedRows: Prisma.FieldRef<"ImportJob", 'Int'>
   readonly failedRows: Prisma.FieldRef<"ImportJob", 'Int'>
   readonly lockedAt: Prisma.FieldRef<"ImportJob", 'DateTime'>
+  readonly credentialsRetrievedAt: Prisma.FieldRef<"ImportJob", 'DateTime'>
   readonly createdAt: Prisma.FieldRef<"ImportJob", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"ImportJob", 'DateTime'>
   readonly completedAt: Prisma.FieldRef<"ImportJob", 'DateTime'>

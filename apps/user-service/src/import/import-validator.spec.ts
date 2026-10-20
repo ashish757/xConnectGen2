@@ -57,6 +57,52 @@ describe('ImportValidatorService', () => {
           return null;
         }),
       },
+      teacher: {
+        findMany: jest.fn().mockImplementation((args: any) => {
+          if (args.where?.email) {
+            const inList = args.where.email.in || [];
+            return inList.includes('exist_teacher@example.org')
+              ? [
+                  {
+                    id: 'teacher-uuid-1',
+                    email: 'exist_teacher@example.org',
+                    employeeId: 'EMP_EXIST',
+                  },
+                ]
+              : [];
+          }
+          if (args.where?.employeeId) {
+            const inList = args.where.employeeId.in || [];
+            return inList.includes('EMP_TAKEN')
+              ? [
+                  {
+                    id: 'teacher-uuid-2',
+                    email: 'other_teacher@example.org',
+                    employeeId: 'EMP_TAKEN',
+                  },
+                ]
+              : [];
+          }
+          return [];
+        }),
+        findUnique: jest.fn().mockImplementation((args: any) => {
+          if (args.where?.email === 'exist_teacher@example.org') {
+            return {
+              id: 'teacher-uuid-1',
+              email: 'exist_teacher@example.org',
+              employeeId: 'EMP_EXIST',
+            };
+          }
+          if (args.where?.employeeId === 'EMP_TAKEN') {
+            return {
+              id: 'teacher-uuid-2',
+              email: 'other_teacher@example.org',
+              employeeId: 'EMP_TAKEN',
+            };
+          }
+          return null;
+        }),
+      },
       importRow: {
         findUnique: jest.fn(),
         findMany: jest.fn(),
@@ -230,6 +276,7 @@ describe('ImportValidatorService', () => {
       mockPrisma.importRow.findUnique.mockResolvedValue({
         id: 'row-1',
         jobId: 'job-1',
+        job: { type: 'STUDENTS' },
         normalized: {
           admissionNumber: 'ADM_BAD',
           name: 'Old Name',
@@ -259,13 +306,51 @@ describe('ImportValidatorService', () => {
       expect(result.status).toBe(ImportRowStatus.VALID);
       expect(result.plannedAction).toBe(ImportPlannedAction.INSERT);
       expect(result.normalized.name).toBe('Fixed Name');
-      expect(result.normalized.batchCode).toBe('ME202');
+      expect((result.normalized as any).batchCode).toBe('ME202');
     });
 
     it('detects duplicate admission number with another row in the same job', async () => {
       mockPrisma.importRow.findUnique.mockResolvedValue({
         id: 'row-1',
         jobId: 'job-1',
+        job: { type: 'STUDENTS' },
+        normalized: {
+          admissionNumber: 'ADM_BAD',
+          name: 'Old Name',
+          phone: '9000000001',
+          collegeEmail: 'old@example.com',
+          batchCode: 'ME202',
+        },
+      });
+
+      mockPrisma.importRow.findMany.mockResolvedValue([
+        {
+          normalized: {
+            admissionNumber: 'OTHER_IN_JOB',
+            collegeEmail: 'other@example.com',
+          },
+        },
+      ]);
+
+      const result = await validator.validateSingleRow('job-1', 'row-1', {
+        admissionNumber: 'NEW_ADM',
+        name: 'Fixed Name',
+        phone: '9000000005',
+        collegeEmail: 'fixed@example.com',
+        batchCode: 'me202',
+      });
+
+      expect(result.status).toBe(ImportRowStatus.VALID);
+      expect(result.plannedAction).toBe(ImportPlannedAction.INSERT);
+      expect(result.normalized.name).toBe('Fixed Name');
+      expect((result.normalized as any).batchCode).toBe('ME202');
+    });
+
+    it('detects duplicate admission number with another row in the same job', async () => {
+      mockPrisma.importRow.findUnique.mockResolvedValue({
+        id: 'row-1',
+        jobId: 'job-1',
+        job: { type: 'STUDENTS' },
         normalized: {
           admissionNumber: 'OLD',
           name: 'Old Name',
@@ -291,5 +376,175 @@ describe('ImportValidatorService', () => {
       expect(result.status).toBe(ImportRowStatus.ERROR);
       expect(result.errors.some((e) => e.code === 'DUPLICATE_IN_FILE')).toBe(true);
     });
+
+    it('re-validates single teacher row correctly', async () => {
+      mockPrisma.importRow.findUnique.mockResolvedValue({
+        id: 'row-teacher-1',
+        jobId: 'job-t-1',
+        job: { type: 'TEACHERS' },
+        normalized: {
+          name: 'Old Name',
+          email: 'new_teacher@example.org',
+          employeeId: null,
+          phone: null,
+        },
+      });
+
+      mockPrisma.importRow.findMany.mockResolvedValue([]);
+
+      const result = await validator.validateSingleRow('job-t-1', 'row-teacher-1', {
+        name: 'Updated Prof',
+        employeeId: 'EMP_NEW',
+        phone: '9000000099',
+      });
+
+      expect(result.status).toBe(ImportRowStatus.VALID);
+      expect(result.plannedAction).toBe(ImportPlannedAction.INSERT);
+      expect(result.normalized.name).toBe('Updated Prof');
+      expect((result.normalized as any).employeeId).toBe('EMP_NEW');
+    });
+  });
+
+  describe('validateTeacherRows', () => {
+    it('cleans fields and assigns INSERT when teacher does not exist in DB', async () => {
+      const rows = [
+        {
+          rowNumber: 2,
+          raw: {
+            name: '  Prof.   Charles   Xavier  ',
+            email: '  XAVIER@example.org  ',
+            employee_id: '  EMP001  ',
+            phone: '  9000-000-011  ',
+          },
+        },
+      ];
+
+      const [result] = await validator.validateTeacherRows(rows);
+
+      expect(result.status).toBe(ImportRowStatus.VALID);
+      expect(result.plannedAction).toBe(ImportPlannedAction.INSERT);
+      expect(result.errors).toHaveLength(0);
+      expect(result.normalized).toEqual({
+        name: 'Prof. Charles Xavier',
+        email: 'xavier@example.org',
+        employeeId: 'EMP001',
+        phone: '9000000011',
+      });
+    });
+
+    it('assigns UPDATE when teacher email exists in DB', async () => {
+      const rows = [
+        {
+          rowNumber: 2,
+          raw: {
+            name: 'Existing Teacher',
+            email: 'exist_teacher@example.org',
+            employee_id: 'EMP_EXIST',
+          },
+        },
+      ];
+
+      const [result] = await validator.validateTeacherRows(rows);
+
+      expect(result.status).toBe(ImportRowStatus.VALID);
+      expect(result.plannedAction).toBe(ImportPlannedAction.UPDATE);
+      expect(result.errors).toHaveLength(0);
+    });
+
+    it('detects duplicate email and duplicate employee_id inside file', async () => {
+      const rows = [
+        {
+          rowNumber: 2,
+          raw: {
+            name: 'Teacher One',
+            email: 'dup@example.org',
+            employee_id: 'DUP_EMP',
+          },
+        },
+        {
+          rowNumber: 3,
+          raw: {
+            name: 'Teacher Two',
+            email: 'dup@example.org',
+            employee_id: 'DUP_EMP',
+          },
+        },
+      ];
+
+      const results = await validator.validateTeacherRows(rows);
+
+      expect(results[0].status).toBe(ImportRowStatus.ERROR);
+      expect(results[1].status).toBe(ImportRowStatus.ERROR);
+      expect(results[0].errors.some((e) => e.field === 'email' && e.code === 'DUPLICATE_IN_FILE')).toBe(true);
+      expect(results[0].errors.some((e) => e.field === 'employeeId' && e.code === 'DUPLICATE_IN_FILE')).toBe(true);
+    });
+
+    it('detects employee_id already used by a different teacher in DB', async () => {
+      const rows = [
+        {
+          rowNumber: 2,
+          raw: {
+            name: 'Teacher With Taken EmpId',
+            email: 'new_teacher@example.org',
+            employee_id: 'EMP_TAKEN', // belongs to other_teacher@example.org
+          },
+        },
+      ];
+
+      const [result] = await validator.validateTeacherRows(rows);
+
+      expect(result.status).toBe(ImportRowStatus.ERROR);
+      const empErr = result.errors.find((e) => e.field === 'employeeId');
+      expect(empErr?.code).toBe('EMPLOYEE_ID_EXISTS');
+    });
+
+    it('detects missing name, missing email, and bad email format', async () => {
+      const rows = [
+        {
+          rowNumber: 2,
+          raw: {
+            name: '',
+            email: 'not-an-email',
+          },
+        },
+      ];
+
+      const [result] = await validator.validateTeacherRows(rows);
+
+      expect(result.status).toBe(ImportRowStatus.ERROR);
+      expect(result.errors.some((e) => e.field === 'name' && e.code === 'MISSING_FIELD')).toBe(true);
+      expect(result.errors.some((e) => e.field === 'email' && e.code === 'BAD_FORMAT')).toBe(true);
+    });
+
+    it('detects bad phone format and scientific notation phone', async () => {
+      const rows = [
+        {
+          rowNumber: 2,
+          raw: {
+            name: 'Teacher Phone',
+            email: 'tp@example.org',
+            phone: '12345',
+          },
+        },
+        {
+          rowNumber: 3,
+          hasScientificPhone: true,
+          raw: {
+            name: 'Teacher Phone 2',
+            email: 'tp2@example.org',
+            phone: '9.0E+09',
+          },
+        },
+      ];
+
+      const results = await validator.validateTeacherRows(rows);
+
+      expect(results[0].status).toBe(ImportRowStatus.ERROR);
+      expect(results[0].errors.some((e) => e.field === 'phone' && e.code === 'BAD_FORMAT')).toBe(true);
+
+      expect(results[1].status).toBe(ImportRowStatus.ERROR);
+      expect(results[1].errors.some((e) => e.field === 'phone' && e.code === 'BAD_FORMAT')).toBe(true);
+    });
   });
 });
+

@@ -299,5 +299,73 @@ describe('Admin Gateway ImportController Tests', () => {
         }),
       );
     });
+
+    it('POST /admin/imports/teachers accepts a valid file upload and forwards with type TEACHERS', async () => {
+      const token = await signAdminToken();
+      const csvContent = 'name,email\nProf. X,x@example.org\n';
+
+      mockUserClient.send.mockReturnValue(
+        of({
+          id: 'job-uuid-t1',
+          type: ImportJobType.TEACHERS,
+          status: ImportJobStatus.STAGED,
+          fileName: 'teachers.csv',
+          totalRows: 1,
+          validRows: 1,
+          errorRows: 0,
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post('/admin/imports/teachers')
+        .set('Authorization', `Bearer ${token}`)
+        .attach('file', Buffer.from(csvContent, 'utf-8'), 'teachers.csv');
+
+      expect(res.status).toBe(HttpStatus.CREATED);
+      expect(res.body.id).toBe('job-uuid-t1');
+      expect(res.body.type).toBe(ImportJobType.TEACHERS);
+      expect(mockUserClient.send).toHaveBeenCalledWith(
+        USER_ADMIN_PATTERNS.IMPORT.STAGE,
+        expect.objectContaining({
+          type: ImportJobType.TEACHERS,
+          fileName: 'teachers.csv',
+          actor: expect.any(Object),
+        }),
+      );
+    });
+
+    it('POST /admin/imports/:id/credentials/retrieve forwards to RETRIEVE_CREDENTIALS and sets no-store header', async () => {
+      const token = await signAdminToken();
+      const jobId = '22222222-2222-4222-8222-222222222222';
+      mockUserClient.send.mockReturnValue(
+        of({
+          alreadyRetrieved: false,
+          credentials: [
+            {
+              rowNumber: 2,
+              name: 'Prof. X',
+              email: 'x@example.org',
+              temporaryPassword: 'TempPassword123!',
+            },
+          ],
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post(`/admin/imports/${jobId}/credentials/retrieve`)
+        .set('Authorization', `Bearer ${token}`);
+
+      expect(res.status).toBe(HttpStatus.CREATED);
+      expect(res.headers['cache-control']).toContain('no-store');
+      expect(res.body.alreadyRetrieved).toBe(false);
+      expect(res.body.credentials).toHaveLength(1);
+      expect(mockUserClient.send).toHaveBeenCalledWith(
+        USER_ADMIN_PATTERNS.IMPORT.RETRIEVE_CREDENTIALS,
+        expect.objectContaining({
+          jobId,
+          actor: expect.any(Object),
+        }),
+      );
+    });
   });
 });

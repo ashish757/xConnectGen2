@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import {
   BatchStatus,
+  ImportJobType,
   ImportPlannedAction,
   ImportRowError,
   ImportRowStatus,
   StudentImportRowFields,
   SubGroup,
+  TeacherImportRowFields,
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import { RawRowData } from './import.types';
@@ -13,7 +15,7 @@ import { RawRowData } from './import.types';
 export interface ValidatedRowResult {
   rowNumber: number;
   raw: Record<string, string>;
-  normalized: StudentImportRowFields | null;
+  normalized: StudentImportRowFields | TeacherImportRowFields | null;
   status: ImportRowStatus;
   plannedAction: ImportPlannedAction | null;
   errors: ImportRowError[];
@@ -242,12 +244,183 @@ export class ImportValidatorService {
     return results;
   }
 
+  async validateTeacherRows(rawRows: RawRowData[]): Promise<ValidatedRowResult[]> {
+    // 1. Identify in-file duplicate emails and employee_ids
+    const emailCounts = new Map<string, number>();
+    const employeeIdCounts = new Map<string, number>();
+
+    rawRows.forEach((r) => {
+      const email = (r.raw['email'] || '').trim().toLowerCase();
+      if (email) {
+        emailCounts.set(email, (emailCounts.get(email) || 0) + 1);
+      }
+      const empId = (r.raw['employee_id'] || '').trim();
+      if (empId) {
+        employeeIdCounts.set(empId, (employeeIdCounts.get(empId) || 0) + 1);
+      }
+    });
+
+    // 2. Bulk query existing teachers from DB
+    const fileEmails = Array.from(emailCounts.keys());
+    const fileEmployeeIds = Array.from(employeeIdCounts.keys());
+
+    const [existingTeachersByEmail, existingTeachersByEmpId] = await Promise.all([
+      fileEmails.length > 0
+        ? this.prisma.teacher.findMany({
+            where: { email: { in: fileEmails } },
+            select: { id: true, email: true, employeeId: true },
+          })
+        : [],
+      fileEmployeeIds.length > 0
+        ? this.prisma.teacher.findMany({
+            where: { employeeId: { in: fileEmployeeIds } },
+            select: { id: true, email: true, employeeId: true },
+          })
+        : [],
+    ]);
+
+    const teacherByEmailMap = new Map<
+      string,
+      { id: string; email: string; employeeId: string | null }
+    >();
+    existingTeachersByEmail.forEach((t) => {
+      teacherByEmailMap.set(t.email.toLowerCase(), t);
+    });
+
+    const teacherByEmpIdMap = new Map<
+      string,
+      { id: string; email: string; employeeId: string | null }
+    >();
+    existingTeachersByEmpId.forEach((t) => {
+      if (t.employeeId) {
+        teacherByEmpIdMap.set(t.employeeId, t);
+      }
+    });
+
+    // 3. Validate each row
+    const results: ValidatedRowResult[] = [];
+
+    for (const r of rawRows) {
+      const errors: ImportRowError[] = [];
+
+      // Name: trim and collapse whitespace
+      const rawName = (r.raw['name'] || '').trim();
+      const cleanedName = rawName.replace(/\s+/g, ' ');
+      if (!cleanedName) {
+        errors.push({
+          field: 'name',
+          code: 'MISSING_FIELD',
+          message: 'Name is required',
+        });
+      }
+
+      // Email: trimmed, lowercase
+      const rawEmail = (r.raw['email'] || '').trim().toLowerCase();
+      if (!rawEmail) {
+        errors.push({
+          field: 'email',
+          code: 'MISSING_FIELD',
+          message: 'Email is required',
+        });
+      } else {
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(rawEmail)) {
+          errors.push({
+            field: 'email',
+            code: 'BAD_FORMAT',
+            message: 'Email must be a valid email address',
+          });
+        } else if ((emailCounts.get(rawEmail) || 0) > 1) {
+          errors.push({
+            field: 'email',
+            code: 'DUPLICATE_IN_FILE',
+            message: `Duplicate email '${rawEmail}' in file`,
+          });
+        }
+      }
+
+      // Employee ID: optional, trimmed
+      const rawEmpId = (r.raw['employee_id'] || '').trim();
+      if (rawEmpId) {
+        if ((employeeIdCounts.get(rawEmpId) || 0) > 1) {
+          errors.push({
+            field: 'employeeId',
+            code: 'DUPLICATE_IN_FILE',
+            message: `Duplicate employee ID '${rawEmpId}' in file`,
+          });
+        } else {
+          const existingWithEmp = teacherByEmpIdMap.get(rawEmpId);
+          if (existingWithEmp && existingWithEmp.email.toLowerCase() !== rawEmail) {
+            errors.push({
+              field: 'employeeId',
+              code: 'EMPLOYEE_ID_EXISTS',
+              message: `Employee ID '${rawEmpId}' is already used by another teacher`,
+            });
+          }
+        }
+      }
+
+      // Phone: optional, strip spaces and dashes, check scientific notation
+      const rawPhone = (r.raw['phone'] || '').trim();
+      let cleanedPhone: string | null = null;
+      if (rawPhone) {
+        if (r.hasScientificPhone || /[eE][+-]?\d+/.test(rawPhone)) {
+          errors.push({
+            field: 'phone',
+            code: 'BAD_FORMAT',
+            message: 'Phone number in scientific notation is not allowed',
+          });
+        } else {
+          const stripped = rawPhone.replace(/[\s\-]/g, '');
+          const phoneRegex = /^(\+91)?[0-9]{10}$/;
+          if (!phoneRegex.test(stripped)) {
+            errors.push({
+              field: 'phone',
+              code: 'BAD_FORMAT',
+              message: 'Phone must be a valid 10-digit number or +91 followed by 10 digits',
+            });
+          } else {
+            cleanedPhone = stripped;
+          }
+        }
+      }
+
+      // Planned action: email in DB is UPDATE, otherwise INSERT
+      let plannedAction: ImportPlannedAction | null = null;
+      if (rawEmail) {
+        plannedAction = teacherByEmailMap.has(rawEmail)
+          ? ImportPlannedAction.UPDATE
+          : ImportPlannedAction.INSERT;
+      }
+
+      const status = errors.length > 0 ? ImportRowStatus.ERROR : ImportRowStatus.VALID;
+
+      const normalized: TeacherImportRowFields = {
+        name: cleanedName,
+        email: rawEmail,
+        employeeId: rawEmpId || null,
+        phone: cleanedPhone,
+      };
+
+      results.push({
+        rowNumber: r.rowNumber,
+        raw: r.raw,
+        normalized,
+        status,
+        plannedAction: status === ImportRowStatus.VALID ? plannedAction : null,
+        errors,
+      });
+    }
+
+    return results;
+  }
+
   async validateSingleRow(
     jobId: string,
     rowId: string,
-    updatedFields: Partial<StudentImportRowFields>,
+    updatedFields: Partial<StudentImportRowFields> | Partial<TeacherImportRowFields>,
   ): Promise<{
-    normalized: StudentImportRowFields;
+    normalized: StudentImportRowFields | TeacherImportRowFields;
     status: ImportRowStatus;
     plannedAction: ImportPlannedAction | null;
     errors: ImportRowError[];
@@ -255,10 +428,35 @@ export class ImportValidatorService {
     // 1. Fetch current row
     const currentRow = await this.prisma.importRow.findUnique({
       where: { id: rowId },
+      include: { job: true },
     });
     if (!currentRow || currentRow.jobId !== jobId) {
       throw new Error('Row not found in job');
     }
+
+    if (currentRow.job.type === ImportJobType.TEACHERS) {
+      return this.validateSingleTeacherRow(
+        currentRow,
+        updatedFields as Partial<TeacherImportRowFields>,
+      );
+    }
+
+    return this.validateSingleStudentRow(
+      currentRow,
+      updatedFields as Partial<StudentImportRowFields>,
+    );
+  }
+
+  private async validateSingleStudentRow(
+    currentRow: any,
+    updatedFields: Partial<StudentImportRowFields>,
+  ): Promise<{
+    normalized: StudentImportRowFields;
+    status: ImportRowStatus;
+    plannedAction: ImportPlannedAction | null;
+    errors: ImportRowError[];
+  }> {
+
 
     // Merge current normalized fields with updated fields
     const currentNorm = (currentRow.normalized as any) || {};
@@ -402,8 +600,8 @@ export class ImportValidatorService {
     // Check duplicate in other rows of this job (ignoring REMOVED rows)
     const otherRows = await this.prisma.importRow.findMany({
       where: {
-        jobId,
-        id: { not: rowId },
+        jobId: currentRow.jobId,
+        id: { not: currentRow.id },
         status: { not: ImportRowStatus.REMOVED },
       },
       select: { normalized: true },
@@ -475,4 +673,151 @@ export class ImportValidatorService {
       errors,
     };
   }
+
+  private async validateSingleTeacherRow(
+    currentRow: any,
+    updatedFields: Partial<TeacherImportRowFields>,
+  ): Promise<{
+    normalized: TeacherImportRowFields;
+    status: ImportRowStatus;
+    plannedAction: ImportPlannedAction | null;
+    errors: ImportRowError[];
+  }> {
+    const currentNorm = (currentRow.normalized as any) || {};
+    const merged: TeacherImportRowFields = {
+      name: (updatedFields.name !== undefined ? updatedFields.name : currentNorm.name || '')
+        .trim()
+        .replace(/\s+/g, ' '),
+      email: (updatedFields.email !== undefined ? updatedFields.email : currentNorm.email || '')
+        .trim()
+        .toLowerCase(),
+      employeeId:
+        updatedFields.employeeId !== undefined
+          ? (updatedFields.employeeId ? updatedFields.employeeId.trim() : null)
+          : currentNorm.employeeId || null,
+      phone:
+        updatedFields.phone !== undefined
+          ? (updatedFields.phone ? updatedFields.phone.replace(/[\s\-]/g, '').trim() : null)
+          : currentNorm.phone || null,
+    };
+
+    const errors: ImportRowError[] = [];
+
+    // Name check
+    if (!merged.name) {
+      errors.push({
+        field: 'name',
+        code: 'MISSING_FIELD',
+        message: 'Name is required',
+      });
+    }
+
+    // Email check
+    if (!merged.email) {
+      errors.push({
+        field: 'email',
+        code: 'MISSING_FIELD',
+        message: 'Email is required',
+      });
+    } else {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(merged.email)) {
+        errors.push({
+          field: 'email',
+          code: 'BAD_FORMAT',
+          message: 'Email must be a valid email address',
+        });
+      }
+    }
+
+    // Phone check
+    if (merged.phone) {
+      if (/[eE][+-]?\d+/.test(merged.phone)) {
+        errors.push({
+          field: 'phone',
+          code: 'BAD_FORMAT',
+          message: 'Phone number in scientific notation is not allowed',
+        });
+      } else {
+        const phoneRegex = /^(\+91)?[0-9]{10}$/;
+        if (!phoneRegex.test(merged.phone)) {
+          errors.push({
+            field: 'phone',
+            code: 'BAD_FORMAT',
+            message: 'Phone must be a valid 10-digit number or +91 followed by 10 digits',
+          });
+        }
+      }
+    }
+
+    // Check duplicate in other rows of this job (ignoring REMOVED rows)
+    const otherRows = await this.prisma.importRow.findMany({
+      where: {
+        jobId: currentRow.jobId,
+        id: { not: currentRow.id },
+        status: { not: ImportRowStatus.REMOVED },
+      },
+      select: { normalized: true },
+    });
+
+    for (const other of otherRows) {
+      const norm = other.normalized as any;
+      if (!norm) continue;
+      if (merged.email && norm.email && norm.email.toLowerCase() === merged.email) {
+        errors.push({
+          field: 'email',
+          code: 'DUPLICATE_IN_FILE',
+          message: `Duplicate email '${merged.email}' in job`,
+        });
+      }
+      if (
+        merged.employeeId &&
+        norm.employeeId &&
+        norm.employeeId === merged.employeeId
+      ) {
+        errors.push({
+          field: 'employeeId',
+          code: 'DUPLICATE_IN_FILE',
+          message: `Duplicate employee ID '${merged.employeeId}' in job`,
+        });
+      }
+    }
+
+    // Check DB employeeId collision: does it belong to a different teacher?
+    if (merged.employeeId) {
+      const existingEmpTeacher = await this.prisma.teacher.findUnique({
+        where: { employeeId: merged.employeeId },
+        select: { id: true, email: true },
+      });
+      if (existingEmpTeacher && existingEmpTeacher.email.toLowerCase() !== merged.email) {
+        errors.push({
+          field: 'employeeId',
+          code: 'EMPLOYEE_ID_EXISTS',
+          message: `Employee ID '${merged.employeeId}' is already used by another teacher`,
+        });
+      }
+    }
+
+    // Check DB email for plannedAction
+    let plannedAction: ImportPlannedAction | null = null;
+    if (merged.email) {
+      const existingTeacher = await this.prisma.teacher.findUnique({
+        where: { email: merged.email },
+        select: { id: true },
+      });
+      plannedAction = existingTeacher
+        ? ImportPlannedAction.UPDATE
+        : ImportPlannedAction.INSERT;
+    }
+
+    const status = errors.length > 0 ? ImportRowStatus.ERROR : ImportRowStatus.VALID;
+
+    return {
+      normalized: merged,
+      status,
+      plannedAction: status === ImportRowStatus.VALID ? plannedAction : null,
+      errors,
+    };
+  }
 }
+
