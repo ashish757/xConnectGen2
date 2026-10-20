@@ -459,10 +459,6 @@ export type RefreshSessionMinOrderByAggregateInput = {
   userAgent?: Prisma.SortOrder
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
 export type NullableEnumRevokeReasonFieldUpdateOperationsInput = {
   set?: $Enums.RevokeReason | null
 }

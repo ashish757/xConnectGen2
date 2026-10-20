@@ -57,6 +57,9 @@ export class CredentialService {
         loginKey,
         passwordHash,
         mustResetPassword: dto.mustResetPassword ?? true,
+        recoveryEmail: dto.recoveryEmail
+          ? dto.recoveryEmail.trim().toLowerCase()
+          : undefined,
         status: 'ACTIVE',
       },
     });
@@ -355,5 +358,31 @@ export class CredentialService {
       userId: credential.userId,
       mustResetPassword: false,
     };
+  }
+
+  async updateRecoveryEmail(dto: { userId: string; recoveryEmail?: string }): Promise<void> {
+    const credential = await this.prisma.credential.findUnique({
+      where: { userId: dto.userId },
+    });
+
+    if (!credential) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: 'Credential not found',
+      });
+    }
+
+    const recoveryEmail = dto.recoveryEmail
+      ? dto.recoveryEmail.trim().toLowerCase()
+      : null;
+
+    await this.prisma.credential.update({
+      where: { userId: dto.userId },
+      data: { recoveryEmail },
+    });
+
+    this.logger.log(
+      `Operation: ${AUTH_PATTERNS.CREDENTIAL.UPDATE_RECOVERY_EMAIL}, userId: ${dto.userId}`,
+    );
   }
 }

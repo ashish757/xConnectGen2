@@ -27,11 +27,60 @@ import {
 import { CsrfGuard } from '../common/guards/csrf.guard';
 import { AuthService } from './auth.service';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
 
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}
+
+  @Public()
+  @Throttle({
+    default: {
+      limit: () =>
+        process.env.THROTTLE_FORGOT_LIMIT
+          ? parseInt(process.env.THROTTLE_FORGOT_LIMIT, 10)
+          : 5,
+      ttl: 60000,
+    },
+  })
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.ACCEPTED)
+  async forgotPassword(@Body() dto: ForgotPasswordDto) {
+    await this.authService.forgotPassword(dto.identifier);
+    return {
+      message:
+        'If the account exists, a code has been sent to the registered email',
+    };
+  }
+
+  @Public()
+  @Throttle({
+    default: {
+      limit: () =>
+        process.env.THROTTLE_RESET_LIMIT
+          ? parseInt(process.env.THROTTLE_RESET_LIMIT, 10)
+          : process.env.THROTTLE_FORGOT_LIMIT
+            ? parseInt(process.env.THROTTLE_FORGOT_LIMIT, 10)
+            : 5,
+      ttl: 60000,
+    },
+  })
+  @Post('reset-password')
+  async resetPassword(
+    @Body() dto: ResetPasswordDto,
+    @Res() res: Response,
+  ) {
+    await this.authService.resetPassword(
+      dto.identifier,
+      dto.otp,
+      dto.newPassword,
+    );
+
+    res.clearCookie(getRefreshCookieName(), getClearCookieOptions());
+    return res.status(HttpStatus.NO_CONTENT).send();
+  }
 
   @Public()
   @Throttle({

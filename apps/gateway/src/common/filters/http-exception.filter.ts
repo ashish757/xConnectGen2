@@ -53,6 +53,11 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
             code = ErrorCode.AUTHENTICATION_FAILED;
             message = 'Authentication failed';
             break;
+          case ErrorCode.INVALID_OR_EXPIRED_CODE:
+            status = HttpStatus.BAD_REQUEST;
+            code = ErrorCode.INVALID_OR_EXPIRED_CODE;
+            message = 'Invalid or expired code';
+            break;
           case ErrorCode.VALIDATION_FAILED:
             status = HttpStatus.BAD_REQUEST;
             code = ErrorCode.VALIDATION_FAILED;

@@ -49,3 +49,8 @@ export type Credential = Prisma.CredentialModel
  * 
  */
 export type RefreshSession = Prisma.RefreshSessionModel
+/**
+ * Model PasswordResetOtp
+ * 
+ */
+export type PasswordResetOtp = Prisma.PasswordResetOtpModel

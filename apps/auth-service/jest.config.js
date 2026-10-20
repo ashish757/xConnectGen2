@@ -17,6 +17,7 @@ module.exports = {
   moduleNameMapper: {
     '^@nestjs/common$': '<rootDir>/__mocks__/@nestjs/common.ts',
     '^@nestjs/microservices$': '<rootDir>/__mocks__/@nestjs/microservices.ts',
+    '^@nestjs/schedule$': '<rootDir>/__mocks__/@nestjs/schedule.ts',
   },
   testEnvironment: 'node',
 };

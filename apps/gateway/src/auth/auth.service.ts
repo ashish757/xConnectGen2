@@ -79,4 +79,32 @@ export class AuthService {
         .pipe(timeout(this.defaultTimeoutMs)),
     );
   }
+
+  async forgotPassword(identifier: string): Promise<void> {
+    await firstValueFrom(
+      this.authClient
+        .send<void>(AUTH_PATTERNS.PASSWORD.FORGOT.REQUEST, {
+          identifier,
+          allowedRoles: [Role.STUDENT, Role.TEACHER],
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async resetPassword(
+    identifier: string,
+    otp: string,
+    newPassword: string,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.authClient
+        .send<void>(AUTH_PATTERNS.PASSWORD.FORGOT.RESET, {
+          identifier,
+          otp,
+          newPassword,
+          allowedRoles: [Role.STUDENT, Role.TEACHER],
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
 }

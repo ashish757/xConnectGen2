@@ -5,6 +5,8 @@ import { PrismaModule } from './prisma/prisma.module';
 import { CredentialModule } from './credential/credential.module';
 import { TokenModule } from './token/token.module';
 import { SessionModule } from './session/session.module';
+import { MailModule } from './mail/mail.module';
+import { ForgotPasswordModule } from './forgot-password/forgot-password.module';
 
 @Module({
   imports: [
@@ -13,6 +15,8 @@ import { SessionModule } from './session/session.module';
     TokenModule,
     CredentialModule,
     SessionModule,
+    MailModule,
+    ForgotPasswordModule,
   ],
   controllers: [HealthController],
   providers: [],

@@ -17,6 +17,7 @@
     "generate-keys": "tsx scripts/generate-keys.ts",
     "create-super-admin": "tsx scripts/create-super-admin.ts",
     "create-dev-user": "tsx scripts/create-dev-user.ts",
+    "set-recovery-email": "tsx scripts/set-recovery-email.ts",
     "smoke": "tsx scripts/smoke.ts",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -36,6 +37,7 @@
     "class-validator": "^0.14.4",
     "dotenv": "^17.4.2",
     "jose": "^6.2.12",
+    "nodemailer": "^10.1.7",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
@@ -45,6 +47,7 @@
     "@nestjs/schematics": "^12.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@xconnect/config": "*",
     "jest": "^30.5.2",

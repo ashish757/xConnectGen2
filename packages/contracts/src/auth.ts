@@ -11,12 +11,17 @@ export const AUTH_PATTERNS = {
     SET_STATUS: 'auth.credential.set-status',
     RESET_PASSWORD: 'auth.credential.reset-password',
     VERIFY: 'auth.credentials.verify',
+    UPDATE_RECOVERY_EMAIL: 'auth.credential.update-recovery-email',
   },
   CREDENTIALS: {
     VERIFY: 'auth.credentials.verify',
   },
   PASSWORD: {
     CHANGE: 'auth.password.change',
+    FORGOT: {
+      REQUEST: 'auth.password.forgot.request',
+      RESET: 'auth.password.forgot.reset',
+    },
   },
 } as const;
 
@@ -107,6 +112,24 @@ export interface CreateCredentialInput {
   role: Role;
   initialPassword: string;
   mustResetPassword?: boolean;
+  recoveryEmail?: string;
+}
+
+export interface UpdateRecoveryEmailInput {
+  userId: string;
+  recoveryEmail?: string;
+}
+
+export interface ForgotPasswordRequestInput {
+  identifier: string;
+  allowedRoles?: Role[];
+}
+
+export interface ForgotPasswordResetInput {
+  identifier: string;
+  otp: string;
+  newPassword: string;
+  allowedRoles?: Role[];
 }
 
 export interface CredentialResponse {

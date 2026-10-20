@@ -49,6 +49,7 @@ describe('Gateway E2E / Integration Tests', () => {
     process.env.COOKIE_NAME = 'xc_refresh';
     process.env.THROTTLE_LIMIT = '100';
     process.env.THROTTLE_LOGIN_LIMIT = '3';
+    process.env.THROTTLE_FORGOT_LIMIT = '3';
   });
 
   beforeEach(async () => {
@@ -370,6 +371,137 @@ describe('Gateway E2E / Integration Tests', () => {
 
       expect(res.status).toBe(HttpStatus.FORBIDDEN);
       expect(res.body.code).toBe(ErrorCode.FORBIDDEN);
+    });
+  });
+
+  describe('POST /auth/forgot-password', () => {
+    it('returns generic 202 on success', async () => {
+      mockAuthClient.send.mockReturnValue(of(undefined));
+
+      const res = await request(app.getHttpServer())
+        .post('/auth/forgot-password')
+        .send({ identifier: 'student@example.com' });
+
+      expect(res.status).toBe(HttpStatus.ACCEPTED);
+      expect(res.body).toEqual({
+        message:
+          'If the account exists, a code has been sent to the registered email',
+      });
+      expect(mockAuthClient.send).toHaveBeenCalledWith(
+        AUTH_PATTERNS.PASSWORD.FORGOT.REQUEST,
+        {
+          identifier: 'student@example.com',
+          allowedRoles: [Role.STUDENT, Role.TEACHER],
+        },
+      );
+    });
+
+    it('returns validation error 400 on empty identifier', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/auth/forgot-password')
+        .send({ identifier: '' });
+
+      expect(res.status).toBe(HttpStatus.BAD_REQUEST);
+      expect(res.body.code).toBe(ErrorCode.VALIDATION_FAILED);
+    });
+
+    it('returns 429 when rate limit is exceeded', async () => {
+      mockAuthClient.send.mockReturnValue(of(undefined));
+
+      // Limit is 3 per minute
+      await request(app.getHttpServer())
+        .post('/auth/forgot-password')
+        .send({ identifier: 'user1@example.com' });
+      await request(app.getHttpServer())
+        .post('/auth/forgot-password')
+        .send({ identifier: 'user2@example.com' });
+      await request(app.getHttpServer())
+        .post('/auth/forgot-password')
+        .send({ identifier: 'user3@example.com' });
+
+      const res = await request(app.getHttpServer())
+        .post('/auth/forgot-password')
+        .send({ identifier: 'user4@example.com' });
+
+      expect(res.status).toBe(HttpStatus.TOO_MANY_REQUESTS);
+      expect(res.body.code).toBe('TOO_MANY_REQUESTS');
+    });
+  });
+
+  describe('POST /auth/reset-password', () => {
+    it('returns 204 on success and clears refresh cookie', async () => {
+      mockAuthClient.send.mockReturnValue(of(undefined));
+
+      const res = await request(app.getHttpServer())
+        .post('/auth/reset-password')
+        .send({
+          identifier: 'student@example.com',
+          otp: '123456',
+          newPassword: 'BrandNewSecurePassword123!',
+        });
+
+      expect(res.status).toBe(HttpStatus.NO_CONTENT);
+      const cookies = res.headers['set-cookie'];
+      expect(cookies).toBeDefined();
+      expect(cookies[0]).toContain('xc_refresh=;');
+      expect(mockAuthClient.send).toHaveBeenCalledWith(
+        AUTH_PATTERNS.PASSWORD.FORGOT.RESET,
+        {
+          identifier: 'student@example.com',
+          otp: '123456',
+          newPassword: 'BrandNewSecurePassword123!',
+          allowedRoles: [Role.STUDENT, Role.TEACHER],
+        },
+      );
+    });
+
+    it('returns generic 400 on INVALID_OR_EXPIRED_CODE failure', async () => {
+      mockAuthClient.send.mockReturnValue(
+        throwError(() => ({
+          code: ErrorCode.INVALID_OR_EXPIRED_CODE,
+          message: 'Invalid or expired code',
+        })),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post('/auth/reset-password')
+        .send({
+          identifier: 'student@example.com',
+          otp: '123456',
+          newPassword: 'BrandNewSecurePassword123!',
+        });
+
+      expect(res.status).toBe(HttpStatus.BAD_REQUEST);
+      expect(res.body).toEqual({
+        code: ErrorCode.INVALID_OR_EXPIRED_CODE,
+        message: 'Invalid or expired code',
+      });
+    });
+
+    it('returns validation error 400 when otp is not 6 digits', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/auth/reset-password')
+        .send({
+          identifier: 'student@example.com',
+          otp: '12345',
+          newPassword: 'BrandNewSecurePassword123!',
+        });
+
+      expect(res.status).toBe(HttpStatus.BAD_REQUEST);
+      expect(res.body.code).toBe(ErrorCode.VALIDATION_FAILED);
+    });
+
+    it('returns validation error 400 when newPassword is too short', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/auth/reset-password')
+        .send({
+          identifier: 'student@example.com',
+          otp: '123456',
+          newPassword: 'short',
+        });
+
+      expect(res.status).toBe(HttpStatus.BAD_REQUEST);
+      expect(res.body.code).toBe(ErrorCode.VALIDATION_FAILED);
     });
   });
 

@@ -42,6 +42,7 @@ export type CredentialMinAggregateOutputType = {
   loginKey: string | null
   passwordHash: string | null
   mustResetPassword: boolean | null
+  recoveryEmail: string | null
   status: $Enums.UserStatus | null
   failedAttempts: number | null
   lockedUntil: Date | null
@@ -58,6 +59,7 @@ export type CredentialMaxAggregateOutputType = {
   loginKey: string | null
   passwordHash: string | null
   mustResetPassword: boolean | null
+  recoveryEmail: string | null
   status: $Enums.UserStatus | null
   failedAttempts: number | null
   lockedUntil: Date | null
@@ -74,6 +76,7 @@ export type CredentialCountAggregateOutputType = {
   loginKey: number
   passwordHash: number
   mustResetPassword: number
+  recoveryEmail: number
   status: number
   failedAttempts: number
   lockedUntil: number
@@ -100,6 +103,7 @@ export type CredentialMinAggregateInputType = {
   loginKey?: true
   passwordHash?: true
   mustResetPassword?: true
+  recoveryEmail?: true
   status?: true
   failedAttempts?: true
   lockedUntil?: true
@@ -116,6 +120,7 @@ export type CredentialMaxAggregateInputType = {
   loginKey?: true
   passwordHash?: true
   mustResetPassword?: true
+  recoveryEmail?: true
   status?: true
   failedAttempts?: true
   lockedUntil?: true
@@ -132,6 +137,7 @@ export type CredentialCountAggregateInputType = {
   loginKey?: true
   passwordHash?: true
   mustResetPassword?: true
+  recoveryEmail?: true
   status?: true
   failedAttempts?: true
   lockedUntil?: true
@@ -235,6 +241,7 @@ export type CredentialGroupByOutputType = {
   loginKey: string
   passwordHash: string
   mustResetPassword: boolean
+  recoveryEmail: string | null
   status: $Enums.UserStatus
   failedAttempts: number
   lockedUntil: Date | null
@@ -274,6 +281,7 @@ export type CredentialWhereInput = {
   loginKey?: Prisma.StringFilter<"Credential"> | string
   passwordHash?: Prisma.StringFilter<"Credential"> | string
   mustResetPassword?: Prisma.BoolFilter<"Credential"> | boolean
+  recoveryEmail?: Prisma.StringNullableFilter<"Credential"> | string | null
   status?: Prisma.EnumUserStatusFilter<"Credential"> | $Enums.UserStatus
   failedAttempts?: Prisma.IntFilter<"Credential"> | number
   lockedUntil?: Prisma.DateTimeNullableFilter<"Credential"> | Date | string | null
@@ -290,6 +298,7 @@ export type CredentialOrderByWithRelationInput = {
   loginKey?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   mustResetPassword?: Prisma.SortOrder
+  recoveryEmail?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   failedAttempts?: Prisma.SortOrder
   lockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -309,6 +318,7 @@ export type CredentialWhereUniqueInput = Prisma.AtLeast<{
   loginIdentifier?: Prisma.StringFilter<"Credential"> | string
   passwordHash?: Prisma.StringFilter<"Credential"> | string
   mustResetPassword?: Prisma.BoolFilter<"Credential"> | boolean
+  recoveryEmail?: Prisma.StringNullableFilter<"Credential"> | string | null
   status?: Prisma.EnumUserStatusFilter<"Credential"> | $Enums.UserStatus
   failedAttempts?: Prisma.IntFilter<"Credential"> | number
   lockedUntil?: Prisma.DateTimeNullableFilter<"Credential"> | Date | string | null
@@ -325,6 +335,7 @@ export type CredentialOrderByWithAggregationInput = {
   loginKey?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   mustResetPassword?: Prisma.SortOrder
+  recoveryEmail?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   failedAttempts?: Prisma.SortOrder
   lockedUntil?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -349,6 +360,7 @@ export type CredentialScalarWhereWithAggregatesInput = {
   loginKey?: Prisma.StringWithAggregatesFilter<"Credential"> | string
   passwordHash?: Prisma.StringWithAggregatesFilter<"Credential"> | string
   mustResetPassword?: Prisma.BoolWithAggregatesFilter<"Credential"> | boolean
+  recoveryEmail?: Prisma.StringNullableWithAggregatesFilter<"Credential"> | string | null
   status?: Prisma.EnumUserStatusWithAggregatesFilter<"Credential"> | $Enums.UserStatus
   failedAttempts?: Prisma.IntWithAggregatesFilter<"Credential"> | number
   lockedUntil?: Prisma.DateTimeNullableWithAggregatesFilter<"Credential"> | Date | string | null
@@ -365,6 +377,7 @@ export type CredentialCreateInput = {
   loginKey: string
   passwordHash: string
   mustResetPassword?: boolean
+  recoveryEmail?: string | null
   status?: $Enums.UserStatus
   failedAttempts?: number
   lockedUntil?: Date | string | null
@@ -381,6 +394,7 @@ export type CredentialUncheckedCreateInput = {
   loginKey: string
   passwordHash: string
   mustResetPassword?: boolean
+  recoveryEmail?: string | null
   status?: $Enums.UserStatus
   failedAttempts?: number
   lockedUntil?: Date | string | null
@@ -397,6 +411,7 @@ export type CredentialUpdateInput = {
   loginKey?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   mustResetPassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recoveryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   failedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -413,6 +428,7 @@ export type CredentialUncheckedUpdateInput = {
   loginKey?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   mustResetPassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recoveryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   failedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -429,6 +445,7 @@ export type CredentialCreateManyInput = {
   loginKey: string
   passwordHash: string
   mustResetPassword?: boolean
+  recoveryEmail?: string | null
   status?: $Enums.UserStatus
   failedAttempts?: number
   lockedUntil?: Date | string | null
@@ -445,6 +462,7 @@ export type CredentialUpdateManyMutationInput = {
   loginKey?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   mustResetPassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recoveryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   failedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -461,6 +479,7 @@ export type CredentialUncheckedUpdateManyInput = {
   loginKey?: Prisma.StringFieldUpdateOperationsInput | string
   passwordHash?: Prisma.StringFieldUpdateOperationsInput | string
   mustResetPassword?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  recoveryEmail?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   failedAttempts?: Prisma.IntFieldUpdateOperationsInput | number
   lockedUntil?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -477,6 +496,7 @@ export type CredentialCountOrderByAggregateInput = {
   loginKey?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   mustResetPassword?: Prisma.SortOrder
+  recoveryEmail?: Prisma.SortOrder
   status?: Prisma.SortOrder
   failedAttempts?: Prisma.SortOrder
   lockedUntil?: Prisma.SortOrder
@@ -497,6 +517,7 @@ export type CredentialMaxOrderByAggregateInput = {
   loginKey?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   mustResetPassword?: Prisma.SortOrder
+  recoveryEmail?: Prisma.SortOrder
   status?: Prisma.SortOrder
   failedAttempts?: Prisma.SortOrder
   lockedUntil?: Prisma.SortOrder
@@ -513,6 +534,7 @@ export type CredentialMinOrderByAggregateInput = {
   loginKey?: Prisma.SortOrder
   passwordHash?: Prisma.SortOrder
   mustResetPassword?: Prisma.SortOrder
+  recoveryEmail?: Prisma.SortOrder
   status?: Prisma.SortOrder
   failedAttempts?: Prisma.SortOrder
   lockedUntil?: Prisma.SortOrder
@@ -535,6 +557,10 @@ export type EnumRoleFieldUpdateOperationsInput = {
 
 export type BoolFieldUpdateOperationsInput = {
   set?: boolean
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type EnumUserStatusFieldUpdateOperationsInput = {
@@ -567,6 +593,7 @@ export type CredentialSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   loginKey?: boolean
   passwordHash?: boolean
   mustResetPassword?: boolean
+  recoveryEmail?: boolean
   status?: boolean
   failedAttempts?: boolean
   lockedUntil?: boolean
@@ -583,6 +610,7 @@ export type CredentialSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   loginKey?: boolean
   passwordHash?: boolean
   mustResetPassword?: boolean
+  recoveryEmail?: boolean
   status?: boolean
   failedAttempts?: boolean
   lockedUntil?: boolean
@@ -599,6 +627,7 @@ export type CredentialSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   loginKey?: boolean
   passwordHash?: boolean
   mustResetPassword?: boolean
+  recoveryEmail?: boolean
   status?: boolean
   failedAttempts?: boolean
   lockedUntil?: boolean
@@ -615,6 +644,7 @@ export type CredentialSelectScalar = {
   loginKey?: boolean
   passwordHash?: boolean
   mustResetPassword?: boolean
+  recoveryEmail?: boolean
   status?: boolean
   failedAttempts?: boolean
   lockedUntil?: boolean
@@ -623,7 +653,7 @@ export type CredentialSelectScalar = {
   updatedAt?: boolean
 }
 
-export type CredentialOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "role" | "loginIdentifier" | "loginKey" | "passwordHash" | "mustResetPassword" | "status" | "failedAttempts" | "lockedUntil" | "lastLoginAt" | "createdAt" | "updatedAt", ExtArgs["result"]["credential"]>
+export type CredentialOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "role" | "loginIdentifier" | "loginKey" | "passwordHash" | "mustResetPassword" | "recoveryEmail" | "status" | "failedAttempts" | "lockedUntil" | "lastLoginAt" | "createdAt" | "updatedAt", ExtArgs["result"]["credential"]>
 
 export type $CredentialPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Credential"
@@ -636,6 +666,7 @@ export type $CredentialPayload<ExtArgs extends runtime.Types.Extensions.Internal
     loginKey: string
     passwordHash: string
     mustResetPassword: boolean
+    recoveryEmail: string | null
     status: $Enums.UserStatus
     failedAttempts: number
     lockedUntil: Date | null
@@ -1072,6 +1103,7 @@ export interface CredentialFieldRefs {
   readonly loginKey: Prisma.FieldRef<"Credential", 'String'>
   readonly passwordHash: Prisma.FieldRef<"Credential", 'String'>
   readonly mustResetPassword: Prisma.FieldRef<"Credential", 'Boolean'>
+  readonly recoveryEmail: Prisma.FieldRef<"Credential", 'String'>
   readonly status: Prisma.FieldRef<"Credential", 'UserStatus'>
   readonly failedAttempts: Prisma.FieldRef<"Credential", 'Int'>
   readonly lockedUntil: Prisma.FieldRef<"Credential", 'DateTime'>

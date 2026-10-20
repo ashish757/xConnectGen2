@@ -52,7 +52,8 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Credential: 'Credential',
-  RefreshSession: 'RefreshSession'
+  RefreshSession: 'RefreshSession',
+  PasswordResetOtp: 'PasswordResetOtp'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -79,6 +80,7 @@ export const CredentialScalarFieldEnum = {
   loginKey: 'loginKey',
   passwordHash: 'passwordHash',
   mustResetPassword: 'mustResetPassword',
+  recoveryEmail: 'recoveryEmail',
   status: 'status',
   failedAttempts: 'failedAttempts',
   lockedUntil: 'lockedUntil',
@@ -106,6 +108,19 @@ export const RefreshSessionScalarFieldEnum = {
 } as const
 
 export type RefreshSessionScalarFieldEnum = (typeof RefreshSessionScalarFieldEnum)[keyof typeof RefreshSessionScalarFieldEnum]
+
+
+export const PasswordResetOtpScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  otpHash: 'otpHash',
+  expiresAt: 'expiresAt',
+  attempts: 'attempts',
+  usedAt: 'usedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type PasswordResetOtpScalarFieldEnum = (typeof PasswordResetOtpScalarFieldEnum)[keyof typeof PasswordResetOtpScalarFieldEnum]
 
 
 export const SortOrder = {

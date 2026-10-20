@@ -35,6 +35,7 @@ model Credential {
   loginKey          String     @unique
   passwordHash      String
   mustResetPassword Boolean    @default(true)
+  recoveryEmail     String?
   status            UserStatus @default(ACTIVE)
   failedAttempts    Int        @default(0)
   lockedUntil       DateTime?
@@ -59,4 +60,16 @@ model RefreshSession {
 
   @@index([userId])
   @@index([familyId])
+}
+
+model PasswordResetOtp {
+  id        String    @id @default(uuid())
+  userId    String
+  otpHash   String
+  expiresAt DateTime
+  attempts  Int       @default(0)
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

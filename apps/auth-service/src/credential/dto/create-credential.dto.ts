@@ -12,7 +12,7 @@ import {
   CreateCredentialInput,
   Role,
 } from '@xconnect/contracts';
-import { Trim } from '../../common/transformers';
+import { LowercaseTrim, Trim } from '../../common/transformers';
 
 export class CreateCredentialDto implements CreateCredentialInput {
   @IsUUID()
@@ -35,4 +35,9 @@ export class CreateCredentialDto implements CreateCredentialInput {
   @IsOptional()
   @IsBoolean()
   mustResetPassword?: boolean;
+
+  @IsOptional()
+  @IsString()
+  @LowercaseTrim()
+  recoveryEmail?: string;
 }
