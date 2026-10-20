@@ -30,3 +30,6 @@ export interface HealthResponse {
   status: HealthStatus | string;
   timestamp: string;
 }
+
+export * from './admin';
+export * from './errors';

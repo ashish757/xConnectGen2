@@ -13,6 +13,7 @@
 ## Data
 - One PostgreSQL database initially, one Prisma schema per service, each service owning its own tables. No cross-service foreign keys. Not set up in Phase 0.
 - Batches live in the User Service for now (no separate Academic service).
+- One local PostgreSQL database (`xconnect`) with one Postgres schema per service: `auth`, `users`, `quiz`. Each service connects with `DATABASE_URL=...?schema=<name>` and keeps its own Prisma schema, client and migrations, so migration histories never collide. Migrations only (`prisma migrate`), never `db push`. Ids are UUIDs.
 
 ## Auth (Phase 1)
 - Gateway verifies the access token (short-lived JWT); services trust the gateway for identity and enforce role and ownership rules.

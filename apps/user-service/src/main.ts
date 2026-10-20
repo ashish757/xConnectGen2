@@ -19,6 +19,8 @@ async function bootstrap() {
     },
   );
 
+  app.enableShutdownHooks();
+
   await app.listen();
   Logger.log(`User microservice is listening on ${host}:${port}`, 'Bootstrap');
 }

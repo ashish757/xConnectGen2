@@ -1,0 +1,89 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+enum BatchStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum SubGroup {
+  G1
+  G2
+}
+
+model Department {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  code      String   @unique
+  batches   Batch[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Cluster {
+  id        String   @id @default(uuid())
+  year      Int
+  name      String
+  batches   Batch[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([year, name])
+}
+
+model Batch {
+  id           String      @id @default(uuid())
+  code         String      @unique
+  year         Int
+  clusterId    String
+  cluster      Cluster     @relation(fields: [clusterId], references: [id])
+  departmentId String
+  department   Department  @relation(fields: [departmentId], references: [id])
+  batchGroup   String?
+  status       BatchStatus @default(ACTIVE)
+  students     Student[]
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([clusterId])
+  @@index([departmentId])
+}
+
+model Student {
+  id              String      @id @default(uuid())
+  admissionNumber String      @unique
+  name            String
+  phone           String
+  collegeEmail    String      @unique
+  batchId         String
+  batch           Batch       @relation(fields: [batchId], references: [id])
+  subGroup        SubGroup?
+  status          UserStatus  @default(ACTIVE)
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([batchId])
+}
+
+model Teacher {
+  id         String     @id @default(uuid())
+  name       String
+  email      String     @unique
+  employeeId String?    @unique
+  phone      String?
+  status     UserStatus @default(ACTIVE)
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+}
