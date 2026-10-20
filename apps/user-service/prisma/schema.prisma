@@ -23,6 +23,11 @@ enum SubGroup {
   G2
 }
 
+enum ProvisioningStatus {
+  PENDING
+  PROVISIONED
+}
+
 model Department {
   id        String   @id @default(uuid())
   name      String   @unique
@@ -70,20 +75,22 @@ model Student {
   batchId         String
   batch           Batch       @relation(fields: [batchId], references: [id])
   subGroup        SubGroup?
-  status          UserStatus  @default(ACTIVE)
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  status             UserStatus         @default(ACTIVE)
+  provisioningStatus ProvisioningStatus @default(PENDING)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   @@index([batchId])
 }
 
 model Teacher {
-  id         String     @id @default(uuid())
-  name       String
-  email      String     @unique
-  employeeId String?    @unique
-  phone      String?
-  status     UserStatus @default(ACTIVE)
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
+  id                 String             @id @default(uuid())
+  name               String
+  email              String             @unique
+  employeeId         String?            @unique
+  phone              String?
+  status             UserStatus         @default(ACTIVE)
+  provisioningStatus ProvisioningStatus @default(PENDING)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 }

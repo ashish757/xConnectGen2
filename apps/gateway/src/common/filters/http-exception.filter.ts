@@ -78,6 +78,11 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
             code = ErrorCode.CONFLICT;
             message = rpcError.message || 'Conflict';
             break;
+          case ErrorCode.PROVISIONING_FAILED:
+            status = HttpStatus.BAD_GATEWAY;
+            code = ErrorCode.PROVISIONING_FAILED;
+            message = rpcError.message || 'Provisioning failed';
+            break;
           case ErrorCode.INTERNAL:
           default:
             status = HttpStatus.INTERNAL_SERVER_ERROR;

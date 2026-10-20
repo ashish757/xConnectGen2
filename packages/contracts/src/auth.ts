@@ -12,6 +12,7 @@ export const AUTH_PATTERNS = {
     RESET_PASSWORD: 'auth.credential.reset-password',
     VERIFY: 'auth.credentials.verify',
     UPDATE_RECOVERY_EMAIL: 'auth.credential.update-recovery-email',
+    UPDATE_IDENTIFIER: 'auth.credential.update-identifier',
   },
   CREDENTIALS: {
     VERIFY: 'auth.credentials.verify',
@@ -118,6 +119,11 @@ export interface CreateCredentialInput {
 export interface UpdateRecoveryEmailInput {
   userId: string;
   recoveryEmail?: string;
+}
+
+export interface UpdateIdentifierInput {
+  userId: string;
+  loginIdentifier: string;
 }
 
 export interface ForgotPasswordRequestInput {

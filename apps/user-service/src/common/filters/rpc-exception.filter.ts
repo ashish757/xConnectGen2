@@ -16,21 +16,18 @@ export class RpcGlobalExceptionFilter implements RpcExceptionFilter<any> {
   catch(exception: any, host: ArgumentsHost): Observable<any> {
     let payload: RpcErrorPayload;
 
-    if (exception instanceof RpcException) {
-      const error = exception.getError();
-      if (
-        typeof error === 'object' &&
-        error !== null &&
-        'code' in error &&
-        'message' in error
-      ) {
-        payload = error as RpcErrorPayload;
-      } else {
-        payload = {
-          code: ErrorCode.INTERNAL,
-          message: typeof error === 'string' ? error : 'Internal server error',
-        };
-      }
+    const rpcError =
+      (exception instanceof RpcException ? exception.getError() : null) ||
+      exception?.error ||
+      (exception?.code && Object.values(ErrorCode).includes(exception.code) ? exception : null);
+
+    if (
+      typeof rpcError === 'object' &&
+      rpcError !== null &&
+      'code' in rpcError &&
+      'message' in rpcError
+    ) {
+      payload = rpcError as RpcErrorPayload;
     } else if (exception instanceof Prisma.PrismaClientKnownRequestError) {
       if (exception.code === 'P2002') {
         const target = Array.isArray(exception.meta?.target)

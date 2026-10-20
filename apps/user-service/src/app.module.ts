@@ -1,4 +1,6 @@
 import { Module } from '@nestjs/common';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { SERVICES } from '@xconnect/contracts';
 import { HealthController } from './health.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { DepartmentModule } from './department/department.module';
@@ -9,6 +11,21 @@ import { TeacherModule } from './teacher/teacher.module';
 
 @Module({
   imports: [
+    ClientsModule.register({
+      isGlobal: true,
+      clients: [
+        {
+          name: SERVICES.AUTH,
+          transport: Transport.TCP,
+          options: {
+            host: process.env.AUTH_HOST || '127.0.0.1',
+            port: process.env.AUTH_PORT
+              ? parseInt(process.env.AUTH_PORT, 10)
+              : 4001,
+          },
+        },
+      ],
+    }),
     PrismaModule,
     DepartmentModule,
     ClusterModule,

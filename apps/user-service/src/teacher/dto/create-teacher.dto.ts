@@ -35,4 +35,8 @@ export class CreateTeacherDto implements CreateTeacherInput {
   @IsOptional()
   @IsEnum(UserStatus, { message: 'status must be ACTIVE or INACTIVE' })
   status?: UserStatus;
+
+  @IsOptional()
+  @IsString()
+  temporaryPassword?: string;
 }

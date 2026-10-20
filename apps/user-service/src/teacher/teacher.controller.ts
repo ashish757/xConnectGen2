@@ -1,7 +1,9 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
+  CreateTeacherResponse,
   PaginatedResult,
+  ResetTeacherCredentialsResponse,
   TeacherResponse,
   USER_ADMIN_PATTERNS,
 } from '@xconnect/contracts';
@@ -17,7 +19,7 @@ export class TeacherController {
   constructor(private readonly teacherService: TeacherService) {}
 
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.CREATE)
-  async create(@Payload() dto: CreateTeacherDto): Promise<TeacherResponse> {
+  async create(@Payload() dto: CreateTeacherDto): Promise<CreateTeacherResponse> {
     return this.teacherService.create(dto);
   }
 
@@ -41,5 +43,17 @@ export class TeacherController {
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.SET_STATUS)
   async setStatus(@Payload() dto: SetTeacherStatusDto): Promise<TeacherResponse> {
     return this.teacherService.setStatus(dto.id, dto.status);
+  }
+
+  @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.PROVISION)
+  async provision(@Payload() dto: GetByIdDto): Promise<CreateTeacherResponse> {
+    return this.teacherService.provision(dto.id);
+  }
+
+  @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.RESET_CREDENTIALS)
+  async resetCredentials(
+    @Payload() dto: GetByIdDto,
+  ): Promise<ResetTeacherCredentialsResponse> {
+    return this.teacherService.resetCredentials(dto.id);
   }
 }

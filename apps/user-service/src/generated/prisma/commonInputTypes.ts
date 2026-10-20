@@ -168,6 +168,13 @@ export type EnumUserStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumUserStatusFilter<$PrismaModel> | $Enums.UserStatus
 }
 
+export type EnumProvisioningStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProvisioningStatus | Prisma.EnumProvisioningStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProvisioningStatus[] | Prisma.ListEnumProvisioningStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProvisioningStatus[] | Prisma.ListEnumProvisioningStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProvisioningStatusFilter<$PrismaModel> | $Enums.ProvisioningStatus
+}
+
 export type EnumSubGroupNullableWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.SubGroup | Prisma.EnumSubGroupFieldRefInput<$PrismaModel> | null
   in?: $Enums.SubGroup[] | Prisma.ListEnumSubGroupFieldRefInput<$PrismaModel> | null
@@ -186,6 +193,16 @@ export type EnumUserStatusWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumUserStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumUserStatusFilter<$PrismaModel>
+}
+
+export type EnumProvisioningStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProvisioningStatus | Prisma.EnumProvisioningStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProvisioningStatus[] | Prisma.ListEnumProvisioningStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProvisioningStatus[] | Prisma.ListEnumProvisioningStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProvisioningStatusWithAggregatesFilter<$PrismaModel> | $Enums.ProvisioningStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProvisioningStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProvisioningStatusFilter<$PrismaModel>
 }
 
 export type NestedStringFilter<$PrismaModel = never> = {
@@ -355,6 +372,13 @@ export type NestedEnumUserStatusFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumUserStatusFilter<$PrismaModel> | $Enums.UserStatus
 }
 
+export type NestedEnumProvisioningStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProvisioningStatus | Prisma.EnumProvisioningStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProvisioningStatus[] | Prisma.ListEnumProvisioningStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProvisioningStatus[] | Prisma.ListEnumProvisioningStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProvisioningStatusFilter<$PrismaModel> | $Enums.ProvisioningStatus
+}
+
 export type NestedEnumSubGroupNullableWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.SubGroup | Prisma.EnumSubGroupFieldRefInput<$PrismaModel> | null
   in?: $Enums.SubGroup[] | Prisma.ListEnumSubGroupFieldRefInput<$PrismaModel> | null
@@ -373,6 +397,16 @@ export type NestedEnumUserStatusWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumUserStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumUserStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumProvisioningStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.ProvisioningStatus | Prisma.EnumProvisioningStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.ProvisioningStatus[] | Prisma.ListEnumProvisioningStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.ProvisioningStatus[] | Prisma.ListEnumProvisioningStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumProvisioningStatusWithAggregatesFilter<$PrismaModel> | $Enums.ProvisioningStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumProvisioningStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumProvisioningStatusFilter<$PrismaModel>
 }
 
 

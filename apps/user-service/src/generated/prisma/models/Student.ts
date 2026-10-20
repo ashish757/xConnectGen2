@@ -33,6 +33,7 @@ export type StudentMinAggregateOutputType = {
   batchId: string | null
   subGroup: $Enums.SubGroup | null
   status: $Enums.UserStatus | null
+  provisioningStatus: $Enums.ProvisioningStatus | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -46,6 +47,7 @@ export type StudentMaxAggregateOutputType = {
   batchId: string | null
   subGroup: $Enums.SubGroup | null
   status: $Enums.UserStatus | null
+  provisioningStatus: $Enums.ProvisioningStatus | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -59,6 +61,7 @@ export type StudentCountAggregateOutputType = {
   batchId: number
   subGroup: number
   status: number
+  provisioningStatus: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -74,6 +77,7 @@ export type StudentMinAggregateInputType = {
   batchId?: true
   subGroup?: true
   status?: true
+  provisioningStatus?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -87,6 +91,7 @@ export type StudentMaxAggregateInputType = {
   batchId?: true
   subGroup?: true
   status?: true
+  provisioningStatus?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -100,6 +105,7 @@ export type StudentCountAggregateInputType = {
   batchId?: true
   subGroup?: true
   status?: true
+  provisioningStatus?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -186,6 +192,7 @@ export type StudentGroupByOutputType = {
   batchId: string
   subGroup: $Enums.SubGroup | null
   status: $Enums.UserStatus
+  provisioningStatus: $Enums.ProvisioningStatus
   createdAt: Date
   updatedAt: Date
   _count: StudentCountAggregateOutputType | null
@@ -220,6 +227,7 @@ export type StudentWhereInput = {
   batchId?: Prisma.StringFilter<"Student"> | string
   subGroup?: Prisma.EnumSubGroupNullableFilter<"Student"> | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusFilter<"Student"> | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFilter<"Student"> | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   batch?: Prisma.XOR<Prisma.BatchScalarRelationFilter, Prisma.BatchWhereInput>
@@ -234,6 +242,7 @@ export type StudentOrderByWithRelationInput = {
   batchId?: Prisma.SortOrder
   subGroup?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   batch?: Prisma.BatchOrderByWithRelationInput
@@ -251,6 +260,7 @@ export type StudentWhereUniqueInput = Prisma.AtLeast<{
   batchId?: Prisma.StringFilter<"Student"> | string
   subGroup?: Prisma.EnumSubGroupNullableFilter<"Student"> | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusFilter<"Student"> | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFilter<"Student"> | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   batch?: Prisma.XOR<Prisma.BatchScalarRelationFilter, Prisma.BatchWhereInput>
@@ -265,6 +275,7 @@ export type StudentOrderByWithAggregationInput = {
   batchId?: Prisma.SortOrder
   subGroup?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.StudentCountOrderByAggregateInput
@@ -284,6 +295,7 @@ export type StudentScalarWhereWithAggregatesInput = {
   batchId?: Prisma.StringWithAggregatesFilter<"Student"> | string
   subGroup?: Prisma.EnumSubGroupNullableWithAggregatesFilter<"Student"> | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusWithAggregatesFilter<"Student"> | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusWithAggregatesFilter<"Student"> | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Student"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Student"> | Date | string
 }
@@ -296,6 +308,7 @@ export type StudentCreateInput = {
   collegeEmail: string
   subGroup?: $Enums.SubGroup | null
   status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   batch: Prisma.BatchCreateNestedOneWithoutStudentsInput
@@ -310,6 +323,7 @@ export type StudentUncheckedCreateInput = {
   batchId: string
   subGroup?: $Enums.SubGroup | null
   status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -322,6 +336,7 @@ export type StudentUpdateInput = {
   collegeEmail?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   batch?: Prisma.BatchUpdateOneRequiredWithoutStudentsNestedInput
@@ -336,6 +351,7 @@ export type StudentUncheckedUpdateInput = {
   batchId?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -349,6 +365,7 @@ export type StudentCreateManyInput = {
   batchId: string
   subGroup?: $Enums.SubGroup | null
   status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -361,6 +378,7 @@ export type StudentUpdateManyMutationInput = {
   collegeEmail?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -374,6 +392,7 @@ export type StudentUncheckedUpdateManyInput = {
   batchId?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -397,6 +416,7 @@ export type StudentCountOrderByAggregateInput = {
   batchId?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -410,6 +430,7 @@ export type StudentMaxOrderByAggregateInput = {
   batchId?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -423,6 +444,7 @@ export type StudentMinOrderByAggregateInput = {
   batchId?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -477,6 +499,10 @@ export type EnumUserStatusFieldUpdateOperationsInput = {
   set?: $Enums.UserStatus
 }
 
+export type EnumProvisioningStatusFieldUpdateOperationsInput = {
+  set?: $Enums.ProvisioningStatus
+}
+
 export type StudentCreateWithoutBatchInput = {
   id?: string
   admissionNumber: string
@@ -485,6 +511,7 @@ export type StudentCreateWithoutBatchInput = {
   collegeEmail: string
   subGroup?: $Enums.SubGroup | null
   status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -497,6 +524,7 @@ export type StudentUncheckedCreateWithoutBatchInput = {
   collegeEmail: string
   subGroup?: $Enums.SubGroup | null
   status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -539,6 +567,7 @@ export type StudentScalarWhereInput = {
   batchId?: Prisma.StringFilter<"Student"> | string
   subGroup?: Prisma.EnumSubGroupNullableFilter<"Student"> | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusFilter<"Student"> | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFilter<"Student"> | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Student"> | Date | string
 }
@@ -551,6 +580,7 @@ export type StudentCreateManyBatchInput = {
   collegeEmail: string
   subGroup?: $Enums.SubGroup | null
   status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -563,6 +593,7 @@ export type StudentUpdateWithoutBatchInput = {
   collegeEmail?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -575,6 +606,7 @@ export type StudentUncheckedUpdateWithoutBatchInput = {
   collegeEmail?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -587,6 +619,7 @@ export type StudentUncheckedUpdateManyWithoutBatchInput = {
   collegeEmail?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -602,6 +635,7 @@ export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   batchId?: boolean
   subGroup?: boolean
   status?: boolean
+  provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   batch?: boolean | Prisma.BatchDefaultArgs<ExtArgs>
@@ -616,6 +650,7 @@ export type StudentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   batchId?: boolean
   subGroup?: boolean
   status?: boolean
+  provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   batch?: boolean | Prisma.BatchDefaultArgs<ExtArgs>
@@ -630,6 +665,7 @@ export type StudentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   batchId?: boolean
   subGroup?: boolean
   status?: boolean
+  provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   batch?: boolean | Prisma.BatchDefaultArgs<ExtArgs>
@@ -644,11 +680,12 @@ export type StudentSelectScalar = {
   batchId?: boolean
   subGroup?: boolean
   status?: boolean
+  provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "admissionNumber" | "name" | "phone" | "collegeEmail" | "batchId" | "subGroup" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["student"]>
+export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "admissionNumber" | "name" | "phone" | "collegeEmail" | "batchId" | "subGroup" | "status" | "provisioningStatus" | "createdAt" | "updatedAt", ExtArgs["result"]["student"]>
 export type StudentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   batch?: boolean | Prisma.BatchDefaultArgs<ExtArgs>
 }
@@ -673,6 +710,7 @@ export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     batchId: string
     subGroup: $Enums.SubGroup | null
     status: $Enums.UserStatus
+    provisioningStatus: $Enums.ProvisioningStatus
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["student"]>
@@ -1107,6 +1145,7 @@ export interface StudentFieldRefs {
   readonly batchId: Prisma.FieldRef<"Student", 'String'>
   readonly subGroup: Prisma.FieldRef<"Student", 'SubGroup'>
   readonly status: Prisma.FieldRef<"Student", 'UserStatus'>
+  readonly provisioningStatus: Prisma.FieldRef<"Student", 'ProvisioningStatus'>
   readonly createdAt: Prisma.FieldRef<"Student", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Student", 'DateTime'>
 }

@@ -31,6 +31,7 @@ export type TeacherMinAggregateOutputType = {
   employeeId: string | null
   phone: string | null
   status: $Enums.UserStatus | null
+  provisioningStatus: $Enums.ProvisioningStatus | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -42,6 +43,7 @@ export type TeacherMaxAggregateOutputType = {
   employeeId: string | null
   phone: string | null
   status: $Enums.UserStatus | null
+  provisioningStatus: $Enums.ProvisioningStatus | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -53,6 +55,7 @@ export type TeacherCountAggregateOutputType = {
   employeeId: number
   phone: number
   status: number
+  provisioningStatus: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -66,6 +69,7 @@ export type TeacherMinAggregateInputType = {
   employeeId?: true
   phone?: true
   status?: true
+  provisioningStatus?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -77,6 +81,7 @@ export type TeacherMaxAggregateInputType = {
   employeeId?: true
   phone?: true
   status?: true
+  provisioningStatus?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -88,6 +93,7 @@ export type TeacherCountAggregateInputType = {
   employeeId?: true
   phone?: true
   status?: true
+  provisioningStatus?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -172,6 +178,7 @@ export type TeacherGroupByOutputType = {
   employeeId: string | null
   phone: string | null
   status: $Enums.UserStatus
+  provisioningStatus: $Enums.ProvisioningStatus
   createdAt: Date
   updatedAt: Date
   _count: TeacherCountAggregateOutputType | null
@@ -204,6 +211,7 @@ export type TeacherWhereInput = {
   employeeId?: Prisma.StringNullableFilter<"Teacher"> | string | null
   phone?: Prisma.StringNullableFilter<"Teacher"> | string | null
   status?: Prisma.EnumUserStatusFilter<"Teacher"> | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFilter<"Teacher"> | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
 }
@@ -215,6 +223,7 @@ export type TeacherOrderByWithRelationInput = {
   employeeId?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -229,6 +238,7 @@ export type TeacherWhereUniqueInput = Prisma.AtLeast<{
   name?: Prisma.StringFilter<"Teacher"> | string
   phone?: Prisma.StringNullableFilter<"Teacher"> | string | null
   status?: Prisma.EnumUserStatusFilter<"Teacher"> | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFilter<"Teacher"> | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
 }, "id" | "email" | "employeeId">
@@ -240,6 +250,7 @@ export type TeacherOrderByWithAggregationInput = {
   employeeId?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.TeacherCountOrderByAggregateInput
@@ -257,6 +268,7 @@ export type TeacherScalarWhereWithAggregatesInput = {
   employeeId?: Prisma.StringNullableWithAggregatesFilter<"Teacher"> | string | null
   phone?: Prisma.StringNullableWithAggregatesFilter<"Teacher"> | string | null
   status?: Prisma.EnumUserStatusWithAggregatesFilter<"Teacher"> | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusWithAggregatesFilter<"Teacher"> | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Teacher"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Teacher"> | Date | string
 }
@@ -268,6 +280,7 @@ export type TeacherCreateInput = {
   employeeId?: string | null
   phone?: string | null
   status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -279,6 +292,7 @@ export type TeacherUncheckedCreateInput = {
   employeeId?: string | null
   phone?: string | null
   status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -290,6 +304,7 @@ export type TeacherUpdateInput = {
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -301,6 +316,7 @@ export type TeacherUncheckedUpdateInput = {
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -312,6 +328,7 @@ export type TeacherCreateManyInput = {
   employeeId?: string | null
   phone?: string | null
   status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -323,6 +340,7 @@ export type TeacherUpdateManyMutationInput = {
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -334,6 +352,7 @@ export type TeacherUncheckedUpdateManyInput = {
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -345,6 +364,7 @@ export type TeacherCountOrderByAggregateInput = {
   employeeId?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -356,6 +376,7 @@ export type TeacherMaxOrderByAggregateInput = {
   employeeId?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -367,6 +388,7 @@ export type TeacherMinOrderByAggregateInput = {
   employeeId?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -380,6 +402,7 @@ export type TeacherSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   employeeId?: boolean
   phone?: boolean
   status?: boolean
+  provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["teacher"]>
@@ -391,6 +414,7 @@ export type TeacherSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   employeeId?: boolean
   phone?: boolean
   status?: boolean
+  provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["teacher"]>
@@ -402,6 +426,7 @@ export type TeacherSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   employeeId?: boolean
   phone?: boolean
   status?: boolean
+  provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["teacher"]>
@@ -413,11 +438,12 @@ export type TeacherSelectScalar = {
   employeeId?: boolean
   phone?: boolean
   status?: boolean
+  provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type TeacherOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "employeeId" | "phone" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["teacher"]>
+export type TeacherOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "employeeId" | "phone" | "status" | "provisioningStatus" | "createdAt" | "updatedAt", ExtArgs["result"]["teacher"]>
 
 export type $TeacherPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Teacher"
@@ -429,6 +455,7 @@ export type $TeacherPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     employeeId: string | null
     phone: string | null
     status: $Enums.UserStatus
+    provisioningStatus: $Enums.ProvisioningStatus
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["teacher"]>
@@ -860,6 +887,7 @@ export interface TeacherFieldRefs {
   readonly employeeId: Prisma.FieldRef<"Teacher", 'String'>
   readonly phone: Prisma.FieldRef<"Teacher", 'String'>
   readonly status: Prisma.FieldRef<"Teacher", 'UserStatus'>
+  readonly provisioningStatus: Prisma.FieldRef<"Teacher", 'ProvisioningStatus'>
   readonly createdAt: Prisma.FieldRef<"Teacher", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Teacher", 'DateTime'>
 }

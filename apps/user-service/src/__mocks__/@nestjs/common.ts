@@ -2,6 +2,10 @@ export function Injectable(): ClassDecorator {
   return () => {};
 }
 
+export function Inject(token?: any): ParameterDecorator {
+  return () => {};
+}
+
 export function Controller(): ClassDecorator {
   return () => {};
 }

@@ -120,6 +120,7 @@ export const StudentScalarFieldEnum = {
   batchId: 'batchId',
   subGroup: 'subGroup',
   status: 'status',
+  provisioningStatus: 'provisioningStatus',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -134,6 +135,7 @@ export const TeacherScalarFieldEnum = {
   employeeId: 'employeeId',
   phone: 'phone',
   status: 'status',
+  provisioningStatus: 'provisioningStatus',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

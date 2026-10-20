@@ -14,6 +14,7 @@ import { SetCredentialStatusDto } from './dto/set-credential-status.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyCredentialsDto } from './dto/verify-credentials.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
+import { UpdateIdentifierDto } from './dto/update-identifier.dto';
 import {
   hashPassword,
   performDummyHashComparison,
@@ -30,20 +31,46 @@ export class CredentialService {
     const loginIdentifier = dto.loginIdentifier.trim();
     const loginKey = loginIdentifier.toLowerCase();
 
-    // Check uniqueness of userId and loginKey
-    const existing = await this.prisma.credential.findFirst({
-      where: {
-        OR: [{ userId: dto.userId }, { loginKey }],
-      },
+    // 1. Check if credential for this userId already exists
+    const existingByUserId = await this.prisma.credential.findUnique({
+      where: { userId: dto.userId },
     });
 
-    if (existing) {
+    if (existingByUserId) {
+      if (
+        existingByUserId.loginKey === loginKey &&
+        existingByUserId.role === dto.role
+      ) {
+        // Idempotent: return existing credential without modifying anything
+        this.logger.log(
+          `Operation: ${AUTH_PATTERNS.CREDENTIAL.CREATE} (idempotent), userId: ${existingByUserId.userId}`,
+        );
+        return {
+          id: existingByUserId.id,
+          userId: existingByUserId.userId,
+          loginIdentifier: existingByUserId.loginIdentifier,
+          role: existingByUserId.role as Role,
+          mustResetPassword: existingByUserId.mustResetPassword,
+          status: existingByUserId.status as CredentialStatus,
+          createdAt: existingByUserId.createdAt.toISOString(),
+          updatedAt: existingByUserId.updatedAt.toISOString(),
+        };
+      }
       throw new RpcException({
         code: ErrorCode.CONFLICT,
-        message:
-          existing.userId === dto.userId
-            ? 'Credential already exists for this user'
-            : 'Credential already exists for this login identifier',
+        message: 'Credential already exists for this user with different data',
+      });
+    }
+
+    // 2. Check if loginKey is already used by another userId
+    const existingByLoginKey = await this.prisma.credential.findUnique({
+      where: { loginKey },
+    });
+
+    if (existingByLoginKey) {
+      throw new RpcException({
+        code: ErrorCode.CONFLICT,
+        message: 'Credential already exists for this login identifier',
       });
     }
 
@@ -360,7 +387,7 @@ export class CredentialService {
     };
   }
 
-  async updateRecoveryEmail(dto: { userId: string; recoveryEmail?: string }): Promise<void> {
+  async updateRecoveryEmail(dto: { userId: string; recoveryEmail?: string }) {
     const credential = await this.prisma.credential.findUnique({
       where: { userId: dto.userId },
     });
@@ -384,5 +411,70 @@ export class CredentialService {
     this.logger.log(
       `Operation: ${AUTH_PATTERNS.CREDENTIAL.UPDATE_RECOVERY_EMAIL}, userId: ${dto.userId}`,
     );
+
+    return {
+      userId: dto.userId,
+      recoveryEmail,
+    };
+  }
+
+  async updateIdentifier(dto: UpdateIdentifierDto) {
+    const credential = await this.prisma.credential.findUnique({
+      where: { userId: dto.userId },
+    });
+
+    if (!credential) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: 'Credential not found',
+      });
+    }
+
+    const loginIdentifier = dto.loginIdentifier.trim();
+    const loginKey = loginIdentifier.toLowerCase();
+
+    // Check if loginKey is already used by another user
+    const existingKey = await this.prisma.credential.findUnique({
+      where: { loginKey },
+    });
+
+    if (existingKey && existingKey.userId !== dto.userId) {
+      throw new RpcException({
+        code: ErrorCode.CONFLICT,
+        message: 'Login identifier already in use by another user',
+      });
+    }
+
+    // If loginKey or loginIdentifier changed, update and revoke active sessions
+    if (
+      credential.loginKey !== loginKey ||
+      credential.loginIdentifier !== loginIdentifier
+    ) {
+      await this.prisma.credential.update({
+        where: { userId: dto.userId },
+        data: {
+          loginIdentifier,
+          loginKey,
+        },
+      });
+
+      // Revoke all active sessions of this user
+      await this.prisma.refreshSession.updateMany({
+        where: { userId: dto.userId, revokedAt: null },
+        data: {
+          revokedAt: new Date(),
+          revokedReason: 'ADMIN',
+        },
+      });
+    }
+
+    this.logger.log(
+      `Operation: ${AUTH_PATTERNS.CREDENTIAL.UPDATE_IDENTIFIER}, userId: ${dto.userId}`,
+    );
+
+    return {
+      userId: dto.userId,
+      loginIdentifier,
+    };
   }
 }

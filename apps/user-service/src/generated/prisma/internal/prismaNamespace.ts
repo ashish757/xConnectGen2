@@ -876,6 +876,7 @@ export const StudentScalarFieldEnum = {
   batchId: 'batchId',
   subGroup: 'subGroup',
   status: 'status',
+  provisioningStatus: 'provisioningStatus',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -890,6 +891,7 @@ export const TeacherScalarFieldEnum = {
   employeeId: 'employeeId',
   phone: 'phone',
   status: 'status',
+  provisioningStatus: 'provisioningStatus',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1008,6 +1010,20 @@ export type EnumUserStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Prism
  * Reference to a field of type 'UserStatus[]'
  */
 export type ListEnumUserStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ProvisioningStatus'
+ */
+export type EnumProvisioningStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProvisioningStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ProvisioningStatus[]'
+ */
+export type ListEnumProvisioningStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProvisioningStatus[]'>
     
 
 

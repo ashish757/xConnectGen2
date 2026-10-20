@@ -29,7 +29,7 @@ describe('CredentialService', () => {
 
   describe('create', () => {
     it('creates a credential and returns response without hash', async () => {
-      mockPrisma.credential.findFirst.mockResolvedValue(null);
+      mockPrisma.credential.findUnique.mockResolvedValue(null);
       mockPrisma.credential.create.mockImplementation(({ data }: any) =>
         Promise.resolve({
           id: 'cred-1',
@@ -67,17 +67,46 @@ describe('CredentialService', () => {
       );
     });
 
-    it('throws CONFLICT if userId already exists', async () => {
-      mockPrisma.credential.findFirst.mockResolvedValue({
+    it('returns existing credential idempotently if same userId, loginKey, and role', async () => {
+      const existingDate = new Date();
+      mockPrisma.credential.findUnique.mockResolvedValue({
         id: 'cred-1',
         userId: 'user-1',
-        loginKey: 'other',
+        loginIdentifier: 'Student001',
+        loginKey: 'student001',
+        role: Role.STUDENT,
+        mustResetPassword: true,
+        status: CredentialStatus.ACTIVE,
+        createdAt: existingDate,
+        updatedAt: existingDate,
+      });
+
+      const res = await service.create({
+        userId: 'user-1',
+        loginIdentifier: 'student001',
+        role: Role.STUDENT,
+        initialPassword: 'DifferentPassword123!',
+      });
+
+      expect(res.userId).toBe('user-1');
+      expect(res.loginIdentifier).toBe('Student001');
+      expect(res.role).toBe(Role.STUDENT);
+      expect(mockPrisma.credential.create).not.toHaveBeenCalled();
+      expect(mockPrisma.credential.update).not.toHaveBeenCalled();
+    });
+
+    it('throws CONFLICT if same userId has different loginKey or different role', async () => {
+      mockPrisma.credential.findUnique.mockResolvedValue({
+        id: 'cred-1',
+        userId: 'user-1',
+        loginKey: 'student001',
+        role: Role.STUDENT,
       });
 
       await expect(
         service.create({
           userId: 'user-1',
-          loginIdentifier: 'Student001',
+          loginIdentifier: 'different002',
           role: Role.STUDENT,
           initialPassword: 'InitialP@ssword123',
         }),
@@ -86,12 +115,14 @@ describe('CredentialService', () => {
       });
     });
 
-    it('throws CONFLICT if loginKey already exists', async () => {
-      mockPrisma.credential.findFirst.mockResolvedValue({
-        id: 'cred-2',
-        userId: 'user-2',
-        loginKey: 'student001',
-      });
+    it('throws CONFLICT if loginKey already used by another userId', async () => {
+      mockPrisma.credential.findUnique
+        .mockResolvedValueOnce(null) // findUnique by userId
+        .mockResolvedValueOnce({
+          id: 'cred-2',
+          userId: 'user-2',
+          loginKey: 'student001',
+        }); // findUnique by loginKey
 
       await expect(
         service.create({
@@ -493,6 +524,96 @@ describe('CredentialService', () => {
         service.setStatus({
           userId: 'unknown-id',
           status: CredentialStatus.INACTIVE,
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({ code: ErrorCode.NOT_FOUND }),
+      });
+    });
+  });
+
+  describe('updateIdentifier', () => {
+    it('updates loginIdentifier, loginKey and revokes sessions on change', async () => {
+      mockPrisma.credential.findUnique
+        .mockResolvedValueOnce({
+          userId: 'user-1',
+          loginIdentifier: 'OldIdentifier',
+          loginKey: 'oldidentifier',
+        }) // findUnique for user
+        .mockResolvedValueOnce(null); // findUnique for new loginKey
+
+      await service.updateIdentifier({
+        userId: 'user-1',
+        loginIdentifier: 'NewIdentifier',
+      });
+
+      expect(mockPrisma.credential.update).toHaveBeenCalledWith({
+        where: { userId: 'user-1' },
+        data: {
+          loginIdentifier: 'NewIdentifier',
+          loginKey: 'newidentifier',
+        },
+      });
+
+      expect(mockPrisma.refreshSession.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1', revokedAt: null },
+        data: expect.objectContaining({
+          revokedReason: 'ADMIN',
+        }),
+      });
+    });
+
+    it('no-op if identifier is unchanged', async () => {
+      mockPrisma.credential.findUnique
+        .mockResolvedValueOnce({
+          userId: 'user-1',
+          loginIdentifier: 'SameIdentifier',
+          loginKey: 'sameidentifier',
+        })
+        .mockResolvedValueOnce({
+          userId: 'user-1',
+          loginIdentifier: 'SameIdentifier',
+          loginKey: 'sameidentifier',
+        });
+
+      await service.updateIdentifier({
+        userId: 'user-1',
+        loginIdentifier: 'SameIdentifier',
+      });
+
+      expect(mockPrisma.credential.update).not.toHaveBeenCalled();
+      expect(mockPrisma.refreshSession.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('throws CONFLICT if new loginKey is used by another user', async () => {
+      mockPrisma.credential.findUnique
+        .mockResolvedValueOnce({
+          userId: 'user-1',
+          loginIdentifier: 'OldIdentifier',
+          loginKey: 'oldidentifier',
+        })
+        .mockResolvedValueOnce({
+          userId: 'user-2',
+          loginIdentifier: 'TakenIdentifier',
+          loginKey: 'takenidentifier',
+        });
+
+      await expect(
+        service.updateIdentifier({
+          userId: 'user-1',
+          loginIdentifier: 'TakenIdentifier',
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({ code: ErrorCode.CONFLICT }),
+      });
+    });
+
+    it('throws NOT_FOUND if userId does not exist', async () => {
+      mockPrisma.credential.findUnique.mockResolvedValueOnce(null);
+
+      await expect(
+        service.updateIdentifier({
+          userId: 'unknown-id',
+          loginIdentifier: 'NewIdentifier',
         }),
       ).rejects.toMatchObject({
         error: expect.objectContaining({ code: ErrorCode.NOT_FOUND }),

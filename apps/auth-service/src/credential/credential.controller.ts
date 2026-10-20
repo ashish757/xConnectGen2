@@ -8,6 +8,7 @@ import { ResetPasswordDto } from './dto/reset-password.dto';
 import { VerifyCredentialsDto } from './dto/verify-credentials.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { UpdateRecoveryEmailDto } from './dto/update-recovery-email.dto';
+import { UpdateIdentifierDto } from './dto/update-identifier.dto';
 
 @Controller()
 export class CredentialController {
@@ -41,5 +42,10 @@ export class CredentialController {
   @MessagePattern(AUTH_PATTERNS.CREDENTIAL.UPDATE_RECOVERY_EMAIL)
   updateRecoveryEmail(@Payload() dto: UpdateRecoveryEmailDto) {
     return this.credentialService.updateRecoveryEmail(dto);
+  }
+
+  @MessagePattern(AUTH_PATTERNS.CREDENTIAL.UPDATE_IDENTIFIER)
+  updateIdentifier(@Payload() dto: UpdateIdentifierDto) {
+    return this.credentialService.updateIdentifier(dto);
   }
 }

@@ -42,4 +42,14 @@ export class StudentController {
   async setStatus(@Payload() dto: SetStudentStatusDto): Promise<StudentResponse> {
     return this.studentService.setStatus(dto.id, dto.status);
   }
+
+  @MessagePattern(USER_ADMIN_PATTERNS.STUDENT.PROVISION)
+  async provision(@Payload() dto: GetByIdDto): Promise<StudentResponse> {
+    return this.studentService.provision(dto.id);
+  }
+
+  @MessagePattern(USER_ADMIN_PATTERNS.STUDENT.RESET_CREDENTIALS)
+  async resetCredentials(@Payload() dto: GetByIdDto): Promise<StudentResponse> {
+    return this.studentService.resetCredentials(dto.id);
+  }
 }

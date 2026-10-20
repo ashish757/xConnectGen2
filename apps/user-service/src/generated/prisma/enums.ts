@@ -31,3 +31,11 @@ export const SubGroup = {
 } as const
 
 export type SubGroup = (typeof SubGroup)[keyof typeof SubGroup]
+
+
+export const ProvisioningStatus = {
+  PENDING: 'PENDING',
+  PROVISIONED: 'PROVISIONED'
+} as const
+
+export type ProvisioningStatus = (typeof ProvisioningStatus)[keyof typeof ProvisioningStatus]

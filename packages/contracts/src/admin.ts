@@ -25,6 +25,8 @@ export const USER_ADMIN_PATTERNS = {
     GET: 'user.admin.student.get',
     LIST: 'user.admin.student.list',
     SET_STATUS: 'user.admin.student.set-status',
+    PROVISION: 'user.admin.student.provision',
+    RESET_CREDENTIALS: 'user.admin.student.reset-credentials',
   },
   TEACHER: {
     CREATE: 'user.admin.teacher.create',
@@ -32,6 +34,8 @@ export const USER_ADMIN_PATTERNS = {
     GET: 'user.admin.teacher.get',
     LIST: 'user.admin.teacher.list',
     SET_STATUS: 'user.admin.teacher.set-status',
+    PROVISION: 'user.admin.teacher.provision',
+    RESET_CREDENTIALS: 'user.admin.teacher.reset-credentials',
   },
 } as const;
 
@@ -51,6 +55,11 @@ export enum UserStatus {
 export enum SubGroup {
   G1 = 'G1',
   G2 = 'G2',
+}
+
+export enum ProvisioningStatus {
+  PENDING = 'PENDING',
+  PROVISIONED = 'PROVISIONED',
 }
 
 // Pagination & Query Interfaces
@@ -198,6 +207,7 @@ export interface StudentResponse {
   batchId: string;
   subGroup?: SubGroup | null;
   status: UserStatus;
+  provisioningStatus: ProvisioningStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -206,6 +216,7 @@ export interface ListStudentsQuery extends PaginationQuery {
   batchId?: string;
   subGroup?: SubGroup;
   status?: UserStatus;
+  provisioningStatus?: ProvisioningStatus;
   search?: string;
 }
 
@@ -216,6 +227,25 @@ export interface CreateTeacherInput {
   employeeId?: string | null;
   phone?: string | null;
   status?: UserStatus;
+  temporaryPassword?: string;
+}
+
+export interface CreateTeacherResponse {
+  teacher: TeacherResponse;
+  temporaryPassword?: string;
+}
+
+export interface ResetTeacherCredentialsResponse {
+  teacher: TeacherResponse;
+  temporaryPassword: string;
+}
+
+export interface ProvisionUserInput {
+  id: string;
+}
+
+export interface ResetUserCredentialsInput {
+  id: string;
 }
 
 export interface UpdateTeacherInput {
@@ -239,11 +269,13 @@ export interface TeacherResponse {
   employeeId?: string | null;
   phone?: string | null;
   status: UserStatus;
+  provisioningStatus: ProvisioningStatus;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface ListTeachersQuery extends PaginationQuery {
   status?: UserStatus;
+  provisioningStatus?: ProvisioningStatus;
   search?: string;
 }

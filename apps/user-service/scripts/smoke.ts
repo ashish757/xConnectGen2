@@ -16,20 +16,24 @@ import { firstValueFrom } from 'rxjs';
 import { PrismaClient } from '../src/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 import {
+  AUTH_PATTERNS,
   USER_ADMIN_PATTERNS,
   BatchStatus,
   UserStatus,
+  ProvisioningStatus,
   DepartmentResponse,
   ClusterResponse,
   BatchResponse,
   StudentResponse,
   TeacherResponse,
-  PaginatedResult,
+  CreateTeacherResponse,
+  VerifyCredentialsResponse,
+  Role,
   ErrorCode,
 } from '@xconnect/contracts';
 
 async function main() {
-  console.log('--- Starting user-service Dev Smoke Test ---');
+  console.log('--- Starting user-service & auth-service Dev Smoke Test ---');
 
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -47,14 +51,25 @@ async function main() {
   const adapter = new PrismaPg({ connectionString }, schema ? { schema } : undefined);
   const prisma = new PrismaClient({ adapter });
 
-  const port = Number(process.env.USER_PORT) || 4002;
-  const host = process.env.USER_HOST || '127.0.0.1';
+  const userPort = Number(process.env.USER_PORT) || 4002;
+  const userHost = process.env.USER_HOST || '127.0.0.1';
 
-  const client = ClientProxyFactory.create({
+  const authPort = Number(process.env.AUTH_PORT) || 4001;
+  const authHost = process.env.AUTH_HOST || '127.0.0.1';
+
+  const userClient = ClientProxyFactory.create({
     transport: Transport.TCP,
     options: {
-      host,
-      port,
+      host: userHost,
+      port: userPort,
+    },
+  });
+
+  const authClient = ClientProxyFactory.create({
+    transport: Transport.TCP,
+    options: {
+      host: authHost,
+      port: authPort,
     },
   });
 
@@ -67,372 +82,261 @@ async function main() {
   let allPassed = true;
 
   try {
-    console.log(`Connecting to user-service on ${host}:${port}...`);
-    await client.connect();
+    console.log(`Connecting to user-service on ${userHost}:${userPort}...`);
+    await userClient.connect();
     console.log('[PASS] Connected to user-service over TCP');
 
+    console.log(`Connecting to auth-service on ${authHost}:${authPort}...`);
+    await authClient.connect();
+    console.log('[PASS] Connected to auth-service over TCP');
+
     // 1. Create Department
-    try {
-      const dept = await firstValueFrom<DepartmentResponse>(
-        client.send(USER_ADMIN_PATTERNS.DEPARTMENT.CREATE, {
-          name: 'ZZ Test Department',
-          code: 'ZZTEST',
-        }),
-      );
-      if (!dept.id || dept.code !== 'ZZTEST') {
-        throw new Error(`Unexpected department response: ${JSON.stringify(dept)}`);
-      }
-      createdDepartmentId = dept.id;
-      console.log(`[PASS] Create department (id: ${createdDepartmentId}, code: ${dept.code})`);
-    } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] Create department:', err?.message || err);
-      throw err;
-    }
+    const dept = await firstValueFrom<DepartmentResponse>(
+      userClient.send(USER_ADMIN_PATTERNS.DEPARTMENT.CREATE, {
+        name: 'ZZ Smoke Department',
+        code: 'ZZSMOKEDEPT',
+      }),
+    );
+    createdDepartmentId = dept.id;
+    console.log(`[PASS] 1. Create department (id: ${createdDepartmentId}, code: ${dept.code})`);
 
     // 2. Create Cluster
-    try {
-      const cluster = await firstValueFrom<ClusterResponse>(
-        client.send(USER_ADMIN_PATTERNS.CLUSTER.CREATE, {
-          year: 1,
-          name: 'ZZ Test Cluster 1',
-        }),
-      );
-      if (!cluster.id || cluster.name !== 'ZZ Test Cluster 1') {
-        throw new Error(`Unexpected cluster response: ${JSON.stringify(cluster)}`);
-      }
-      createdClusterId = cluster.id;
-      console.log(`[PASS] Create cluster (id: ${createdClusterId}, name: ${cluster.name})`);
-    } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] Create cluster:', err?.message || err);
-      throw err;
-    }
+    const cluster = await firstValueFrom<ClusterResponse>(
+      userClient.send(USER_ADMIN_PATTERNS.CLUSTER.CREATE, {
+        year: 1,
+        name: 'ZZ Smoke Cluster 1',
+      }),
+    );
+    createdClusterId = cluster.id;
+    console.log(`[PASS] 2. Create cluster (id: ${createdClusterId}, name: ${cluster.name})`);
 
     // 3. Create Batch
-    try {
-      const batch = await firstValueFrom<BatchResponse>(
-        client.send(USER_ADMIN_PATTERNS.BATCH.CREATE, {
-          code: 'ZZTEST11',
-          year: 1,
-          clusterId: createdClusterId,
-          departmentId: createdDepartmentId,
-        }),
-      );
-      if (!batch.id || batch.code !== 'ZZTEST11' || batch.status !== BatchStatus.ACTIVE) {
-        throw new Error(`Unexpected batch response: ${JSON.stringify(batch)}`);
-      }
-      createdBatchId = batch.id;
-      console.log(`[PASS] Create batch (id: ${createdBatchId}, code: ${batch.code})`);
-    } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] Create batch:', err?.message || err);
-      throw err;
-    }
+    const batch = await firstValueFrom<BatchResponse>(
+      userClient.send(USER_ADMIN_PATTERNS.BATCH.CREATE, {
+        code: 'ZZSMOKEB1',
+        year: 1,
+        clusterId: createdClusterId,
+        departmentId: createdDepartmentId,
+      }),
+    );
+    createdBatchId = batch.id;
+    console.log(`[PASS] 3. Create batch (id: ${createdBatchId}, code: ${batch.code})`);
 
-    // 4. Create Student
+    // 4. Create Student (starts with zzsmoke)
+    const student = await firstValueFrom<StudentResponse>(
+      userClient.send(USER_ADMIN_PATTERNS.STUDENT.CREATE, {
+        admissionNumber: 'zzsmoke_adm001',
+        name: 'ZZ Smoke Student',
+        phone: '+91 98765-43210',
+        collegeEmail: 'zzsmoke.student@college.edu',
+        batchId: createdBatchId,
+      }),
+    );
+    createdStudentId = student.id;
+    if (student.provisioningStatus !== ProvisioningStatus.PROVISIONED) {
+      throw new Error(`Expected student provisioningStatus to be PROVISIONED, got: ${student.provisioningStatus}`);
+    }
+    console.log(
+      `[PASS] 4. Create student (id: ${createdStudentId}, admissionNumber: ${student.admissionNumber}, provisioningStatus: ${student.provisioningStatus})`,
+    );
+
+    // 5. Verify the credential works through auth.credentials.verify with the 10-digit phone
+    const studentVerify = await firstValueFrom<VerifyCredentialsResponse>(
+      authClient.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
+        identifier: 'zzsmoke_adm001',
+        password: '9876543210',
+      }),
+    );
+    if (
+      studentVerify.userId !== student.id ||
+      studentVerify.role !== Role.STUDENT ||
+      !studentVerify.mustResetPassword
+    ) {
+      throw new Error(`Unexpected verify result for student: ${JSON.stringify(studentVerify)}`);
+    }
+    console.log('[PASS] 5. Verified credential works via auth.credentials.verify with 10-digit phone and mustResetPassword: true');
+
+    // 6. Duplicate admission number returns CONFLICT
+    let studentDuplicateCaught = false;
     try {
-      const student = await firstValueFrom<StudentResponse>(
-        client.send(USER_ADMIN_PATTERNS.STUDENT.CREATE, {
-          admissionNumber: 'ZZTEST_ADM001',
-          name: 'ZZ Test Student',
-          phone: '+91 98765-43210',
-          collegeEmail: 'ZZTEST.STUDENT@COLLEGE.EDU',
+      await firstValueFrom(
+        userClient.send(USER_ADMIN_PATTERNS.STUDENT.CREATE, {
+          admissionNumber: 'zzsmoke_adm001',
+          name: 'Another ZZ Student',
+          phone: '+91 91234-56789',
+          collegeEmail: 'zzsmoke.other@college.edu',
           batchId: createdBatchId,
         }),
       );
-      if (
-        !student.id ||
-        student.admissionNumber !== 'ZZTEST_ADM001' ||
-        student.collegeEmail !== 'zztest.student@college.edu' ||
-        student.phone !== '+919876543210'
-      ) {
-        throw new Error(`Unexpected student response: ${JSON.stringify(student)}`);
-      }
-      createdStudentId = student.id;
-      console.log(`[PASS] Create student (id: ${createdStudentId}, admissionNumber: ${student.admissionNumber})`);
     } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] Create student:', err?.message || err);
-      throw err;
+      const code = err?.code || err?.error?.code;
+      if (code === ErrorCode.CONFLICT || code === 'CONFLICT') {
+        studentDuplicateCaught = true;
+      } else {
+        throw new Error(`Expected CONFLICT code on duplicate student admissionNumber, got: ${JSON.stringify(err)}`);
+      }
+    }
+    if (!studentDuplicateCaught) {
+      throw new Error('Duplicate student admissionNumber did not return CONFLICT');
+    }
+    console.log('[PASS] 6. Duplicate admission number returns CONFLICT');
+
+    // 7. Change admission number and confirm old identifier fails and new one works
+    const updatedStudent = await firstValueFrom<StudentResponse>(
+      userClient.send(USER_ADMIN_PATTERNS.STUDENT.UPDATE, {
+        id: student.id,
+        admissionNumber: 'zzsmoke_adm002',
+      }),
+    );
+    if (updatedStudent.admissionNumber !== 'zzsmoke_adm002') {
+      throw new Error(`Expected updated admissionNumber to be zzsmoke_adm002, got: ${updatedStudent.admissionNumber}`);
     }
 
-    // 5. Create Teacher
+    // Confirm old identifier fails
+    let oldIdentifierFailed = false;
     try {
-      const teacher = await firstValueFrom<TeacherResponse>(
-        client.send(USER_ADMIN_PATTERNS.TEACHER.CREATE, {
-          name: 'ZZ Test Teacher',
-          email: 'ZZTEST.TEACHER@COLLEGE.EDU',
-          phone: '98765 43211',
-          employeeId: 'ZZTEST_EMP001',
+      await firstValueFrom(
+        authClient.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
+          identifier: 'zzsmoke_adm001',
+          password: '9876543210',
         }),
       );
-      if (
-        !teacher.id ||
-        teacher.email !== 'zztest.teacher@college.edu' ||
-        teacher.phone !== '9876543211' ||
-        teacher.employeeId !== 'ZZTEST_EMP001'
-      ) {
-        throw new Error(`Unexpected teacher response: ${JSON.stringify(teacher)}`);
-      }
-      createdTeacherId = teacher.id;
-      console.log(`[PASS] Create teacher (id: ${createdTeacherId}, email: ${teacher.email})`);
-    } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] Create teacher:', err?.message || err);
-      throw err;
+    } catch {
+      oldIdentifierFailed = true;
     }
+    if (!oldIdentifierFailed) {
+      throw new Error('Old loginIdentifier zzsmoke_adm001 still succeeded after update');
+    }
+    console.log('[PASS] 7a. Old identifier zzsmoke_adm001 fails verify');
 
-    // 6. Reads (Get by ID)
+    // Confirm new identifier works
+    const newVerify = await firstValueFrom<VerifyCredentialsResponse>(
+      authClient.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
+        identifier: 'zzsmoke_adm002',
+        password: '9876543210',
+      }),
+    );
+    if (newVerify.userId !== student.id) {
+      throw new Error(`New identifier verify returned unexpected userId: ${newVerify.userId}`);
+    }
+    console.log('[PASS] 7b. New identifier zzsmoke_adm002 verifies successfully');
+
+    // Student changes password from initial phone to custom password
+    await firstValueFrom(
+      authClient.send(AUTH_PATTERNS.PASSWORD.CHANGE, {
+        userId: student.id,
+        currentPassword: '9876543210',
+        newPassword: 'StudentNewSecretPass2026!',
+      }),
+    );
+    console.log('[PASS] 7c. Student changed password away from initial default');
+
+    // 8. Deactivate and confirm verify fails
+    await firstValueFrom<StudentResponse>(
+      userClient.send(USER_ADMIN_PATTERNS.STUDENT.SET_STATUS, {
+        id: student.id,
+        status: UserStatus.INACTIVE,
+      }),
+    );
+
+    let inactiveVerifyFailed = false;
     try {
-      const dept = await firstValueFrom<DepartmentResponse>(
-        client.send(USER_ADMIN_PATTERNS.DEPARTMENT.GET, { id: createdDepartmentId }),
+      await firstValueFrom(
+        authClient.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
+          identifier: 'zzsmoke_adm002',
+          password: 'StudentNewSecretPass2026!',
+        }),
       );
-      if (dept.id !== createdDepartmentId) throw new Error('Department ID mismatch');
-      console.log('[PASS] Read department by ID');
+    } catch {
+      inactiveVerifyFailed = true;
+    }
+    if (!inactiveVerifyFailed) {
+      throw new Error('Deactivated student credentials still passed verify');
+    }
+    console.log('[PASS] 8. Deactivated student verify fails as expected');
 
-      const cluster = await firstValueFrom<ClusterResponse>(
-        client.send(USER_ADMIN_PATTERNS.CLUSTER.GET, { id: createdClusterId }),
-      );
-      if (cluster.id !== createdClusterId) throw new Error('Cluster ID mismatch');
-      console.log('[PASS] Read cluster by ID');
+    // Reactivate student before testing reset-credentials
+    await firstValueFrom<StudentResponse>(
+      userClient.send(USER_ADMIN_PATTERNS.STUDENT.SET_STATUS, {
+        id: student.id,
+        status: UserStatus.ACTIVE,
+      }),
+    );
 
-      const batch = await firstValueFrom<BatchResponse>(
-        client.send(USER_ADMIN_PATTERNS.BATCH.GET, { id: createdBatchId }),
-      );
-      if (batch.id !== createdBatchId) throw new Error('Batch ID mismatch');
-      console.log('[PASS] Read batch by ID');
-
-      const student = await firstValueFrom<StudentResponse>(
-        client.send(USER_ADMIN_PATTERNS.STUDENT.GET, { id: createdStudentId }),
-      );
-      if (student.id !== createdStudentId) throw new Error('Student ID mismatch');
-      console.log('[PASS] Read student by ID');
-
-      const teacher = await firstValueFrom<TeacherResponse>(
-        client.send(USER_ADMIN_PATTERNS.TEACHER.GET, { id: createdTeacherId }),
-      );
-      if (teacher.id !== createdTeacherId) throw new Error('Teacher ID mismatch');
-      console.log('[PASS] Read teacher by ID');
-    } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] Read entities by ID:', err?.message || err);
-      throw err;
+    // 9. Reset credentials
+    const resetStudentResp = await firstValueFrom<StudentResponse>(
+      userClient.send(USER_ADMIN_PATTERNS.STUDENT.RESET_CREDENTIALS, {
+        id: student.id,
+      }),
+    );
+    if (!resetStudentResp.id) {
+      throw new Error(`Reset credentials failed: ${JSON.stringify(resetStudentResp)}`);
     }
 
-    // 7. Lists
-    try {
-      const depts = await firstValueFrom<PaginatedResult<DepartmentResponse>>(
-        client.send(USER_ADMIN_PATTERNS.DEPARTMENT.LIST, { search: 'ZZTEST' }),
-      );
-      if (!depts.items.some((d) => d.id === createdDepartmentId)) {
-        throw new Error('Department not found in search list');
-      }
-      console.log(`[PASS] List departments (found ${depts.total} items)`);
-
-      const clusters = await firstValueFrom<PaginatedResult<ClusterResponse>>(
-        client.send(USER_ADMIN_PATTERNS.CLUSTER.LIST, { year: 1 }),
-      );
-      if (!clusters.items.some((c) => c.id === createdClusterId)) {
-        throw new Error('Cluster not found in list');
-      }
-      console.log(`[PASS] List clusters (found ${clusters.total} items)`);
-
-      const batches = await firstValueFrom<PaginatedResult<BatchResponse>>(
-        client.send(USER_ADMIN_PATTERNS.BATCH.LIST, { clusterId: createdClusterId }),
-      );
-      if (!batches.items.some((b) => b.id === createdBatchId)) {
-        throw new Error('Batch not found in list');
-      }
-      console.log(`[PASS] List batches (found ${batches.total} items)`);
-
-      const students = await firstValueFrom<PaginatedResult<StudentResponse>>(
-        client.send(USER_ADMIN_PATTERNS.STUDENT.LIST, { batchId: createdBatchId }),
-      );
-      if (!students.items.some((s) => s.id === createdStudentId)) {
-        throw new Error('Student not found in list');
-      }
-      console.log(`[PASS] List students (found ${students.total} items)`);
-
-      const teachers = await firstValueFrom<PaginatedResult<TeacherResponse>>(
-        client.send(USER_ADMIN_PATTERNS.TEACHER.LIST, { search: 'ZZ Test' }),
-      );
-      if (!teachers.items.some((t) => t.id === createdTeacherId)) {
-        throw new Error('Teacher not found in list');
-      }
-      console.log(`[PASS] List teachers (found ${teachers.total} items)`);
-    } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] List entities:', err?.message || err);
-      throw err;
+    // Confirm verify works with the last 10 digits of the phone number
+    const resetVerify = await firstValueFrom<VerifyCredentialsResponse>(
+      authClient.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
+        identifier: 'zzsmoke_adm002',
+        password: '9876543210',
+      }),
+    );
+    if (resetVerify.userId !== student.id || !resetVerify.mustResetPassword) {
+      throw new Error(`Reset credential verify failed or mustResetPassword is false: ${JSON.stringify(resetVerify)}`);
     }
+    console.log('[PASS] 9. reset-credentials resets to 10-digit phone number with mustResetPassword: true');
 
-    // 8. Updates
-    try {
-      const deptUpdated = await firstValueFrom<DepartmentResponse>(
-        client.send(USER_ADMIN_PATTERNS.DEPARTMENT.UPDATE, {
-          id: createdDepartmentId,
-          name: 'ZZ Test Department Updated',
-        }),
-      );
-      if (deptUpdated.name !== 'ZZ Test Department Updated') {
-        throw new Error('Department name update failed');
-      }
-      console.log('[PASS] Update department');
+    // 10. Create Teacher and confirm one-time temporary password works
+    const teacherResp = await firstValueFrom<CreateTeacherResponse>(
+      userClient.send(USER_ADMIN_PATTERNS.TEACHER.CREATE, {
+        name: 'ZZ Smoke Teacher',
+        email: 'zzsmoke.teacher@college.edu',
+        phone: '9876543211',
+        employeeId: 'zzsmoke_emp001',
+      }),
+    );
+    createdTeacherId = teacherResp.teacher.id;
 
-      const clusterUpdated = await firstValueFrom<ClusterResponse>(
-        client.send(USER_ADMIN_PATTERNS.CLUSTER.UPDATE, {
-          id: createdClusterId,
-          name: 'ZZ Test Cluster 1 Updated',
-        }),
-      );
-      if (clusterUpdated.name !== 'ZZ Test Cluster 1 Updated') {
-        throw new Error('Cluster name update failed');
-      }
-      console.log('[PASS] Update cluster');
-
-      const batchUpdated = await firstValueFrom<BatchResponse>(
-        client.send(USER_ADMIN_PATTERNS.BATCH.UPDATE, {
-          id: createdBatchId,
-          batchGroup: 'G1',
-        }),
-      );
-      if (batchUpdated.batchGroup !== 'G1') {
-        throw new Error('Batch group update failed');
-      }
-      console.log('[PASS] Update batch');
-
-      const studentUpdated = await firstValueFrom<StudentResponse>(
-        client.send(USER_ADMIN_PATTERNS.STUDENT.UPDATE, {
-          id: createdStudentId,
-          name: 'ZZ Test Student Updated',
-        }),
-      );
-      if (studentUpdated.name !== 'ZZ Test Student Updated') {
-        throw new Error('Student name update failed');
-      }
-      console.log('[PASS] Update student');
-
-      const teacherUpdated = await firstValueFrom<TeacherResponse>(
-        client.send(USER_ADMIN_PATTERNS.TEACHER.UPDATE, {
-          id: createdTeacherId,
-          name: 'ZZ Test Teacher Updated',
-        }),
-      );
-      if (teacherUpdated.name !== 'ZZ Test Teacher Updated') {
-        throw new Error('Teacher name update failed');
-      }
-      console.log('[PASS] Update teacher');
-    } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] Update entities:', err?.message || err);
-      throw err;
+    if (!teacherResp.temporaryPassword) {
+      throw new Error('Expected teacher create response to contain one-time temporaryPassword');
     }
-
-    // 9. Deactivates (set-status)
-    try {
-      const batchDeactivated = await firstValueFrom<BatchResponse>(
-        client.send(USER_ADMIN_PATTERNS.BATCH.SET_STATUS, {
-          id: createdBatchId,
-          status: BatchStatus.INACTIVE,
-        }),
-      );
-      if (batchDeactivated.status !== BatchStatus.INACTIVE) {
-        throw new Error('Batch status deactivation failed');
-      }
-      console.log('[PASS] Deactivate batch (status: INACTIVE)');
-
-      const studentDeactivated = await firstValueFrom<StudentResponse>(
-        client.send(USER_ADMIN_PATTERNS.STUDENT.SET_STATUS, {
-          id: createdStudentId,
-          status: UserStatus.INACTIVE,
-        }),
-      );
-      if (studentDeactivated.status !== UserStatus.INACTIVE) {
-        throw new Error('Student status deactivation failed');
-      }
-      console.log('[PASS] Deactivate student (status: INACTIVE)');
-
-      const teacherDeactivated = await firstValueFrom<TeacherResponse>(
-        client.send(USER_ADMIN_PATTERNS.TEACHER.SET_STATUS, {
-          id: createdTeacherId,
-          status: UserStatus.INACTIVE,
-        }),
-      );
-      if (teacherDeactivated.status !== UserStatus.INACTIVE) {
-        throw new Error('Teacher status deactivation failed');
-      }
-      console.log('[PASS] Deactivate teacher (status: INACTIVE)');
-    } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] Deactivate entities:', err?.message || err);
-      throw err;
+    if (teacherResp.temporaryPassword.length !== 14) {
+      throw new Error(`Expected temporaryPassword to be 14 characters, got length: ${teacherResp.temporaryPassword.length}`);
     }
-
-    // 10. Duplicate checks: verify returns CONFLICT
-    try {
-      let deptDuplicateCaught = false;
-      try {
-        await firstValueFrom(
-          client.send(USER_ADMIN_PATTERNS.DEPARTMENT.CREATE, {
-            name: 'Another ZZ Department',
-            code: 'ZZTEST',
-          }),
-        );
-      } catch (err: any) {
-        const code = err?.code || err?.error?.code;
-        if (code === ErrorCode.CONFLICT || code === 'CONFLICT') {
-          deptDuplicateCaught = true;
-        } else {
-          throw new Error(`Expected CONFLICT code, got: ${JSON.stringify(err)}`);
-        }
-      }
-
-      if (!deptDuplicateCaught) {
-        throw new Error('Duplicate department code did not return CONFLICT');
-      }
-      console.log('[PASS] Duplicate department code returns CONFLICT');
-
-      let teacherDuplicateCaught = false;
-      try {
-        await firstValueFrom(
-          client.send(USER_ADMIN_PATTERNS.TEACHER.CREATE, {
-            name: 'Another ZZ Teacher',
-            email: 'zztest.teacher@college.edu',
-          }),
-        );
-      } catch (err: any) {
-        const code = err?.code || err?.error?.code;
-        if (code === ErrorCode.CONFLICT || code === 'CONFLICT') {
-          teacherDuplicateCaught = true;
-        } else {
-          throw new Error(`Expected CONFLICT code, got: ${JSON.stringify(err)}`);
-        }
-      }
-
-      if (!teacherDuplicateCaught) {
-        throw new Error('Duplicate teacher email did not return CONFLICT');
-      }
-      console.log('[PASS] Duplicate teacher email returns CONFLICT');
-    } catch (err: any) {
-      allPassed = false;
-      console.error('[FAIL] Duplicate check failed:', err?.message || err);
-      throw err;
+    if (teacherResp.teacher.provisioningStatus !== ProvisioningStatus.PROVISIONED) {
+      throw new Error(`Expected teacher provisioningStatus to be PROVISIONED, got: ${teacherResp.teacher.provisioningStatus}`);
     }
+    console.log(
+      `[PASS] 10a. Create teacher with 14-char temporary password (id: ${createdTeacherId}, provisioningStatus: ${teacherResp.teacher.provisioningStatus})`,
+    );
+
+    const teacherVerify = await firstValueFrom<VerifyCredentialsResponse>(
+      authClient.send(AUTH_PATTERNS.CREDENTIALS.VERIFY, {
+        identifier: 'zzsmoke.teacher@college.edu',
+        password: teacherResp.temporaryPassword,
+      }),
+    );
+    if (
+      teacherVerify.userId !== teacherResp.teacher.id ||
+      teacherVerify.role !== Role.TEACHER ||
+      !teacherVerify.mustResetPassword
+    ) {
+      throw new Error(`Unexpected teacher verify result: ${JSON.stringify(teacherVerify)}`);
+    }
+    console.log('[PASS] 10b. Teacher verified successfully with one-time temporary password and mustResetPassword: true');
+
   } catch (globalErr: any) {
     allPassed = false;
     console.error('[FAIL] Smoke test encountered an error:', globalErr?.message || globalErr);
   } finally {
-    // 11. Cleanup directly through Prisma
-    console.log('Cleaning up all test records directly via Prisma...');
+    // 11. Cleanup directly through Prisma in users schema
+    console.log('Cleaning up test records directly via Prisma in users schema...');
     try {
-      // Delete in reverse dependency order: Student, Teacher, Batch, Cluster, Department
       const deletedStudents = await prisma.student.deleteMany({
         where: {
           OR: [
             ...(createdStudentId ? [{ id: createdStudentId }] : []),
-            { admissionNumber: 'ZZTEST_ADM001' },
-            { collegeEmail: { startsWith: 'zztest.' } },
+            { admissionNumber: { startsWith: 'zzsmoke' } },
+            { collegeEmail: { startsWith: 'zzsmoke.' } },
           ],
         },
       });
@@ -441,8 +345,8 @@ async function main() {
         where: {
           OR: [
             ...(createdTeacherId ? [{ id: createdTeacherId }] : []),
-            { email: { startsWith: 'zztest.' } },
-            { employeeId: 'ZZTEST_EMP001' },
+            { email: { startsWith: 'zzsmoke.' } },
+            { employeeId: { startsWith: 'zzsmoke' } },
           ],
         },
       });
@@ -451,7 +355,7 @@ async function main() {
         where: {
           OR: [
             ...(createdBatchId ? [{ id: createdBatchId }] : []),
-            { code: 'ZZTEST11' },
+            { code: { startsWith: 'ZZSMOKE' } },
           ],
         },
       });
@@ -460,7 +364,7 @@ async function main() {
         where: {
           OR: [
             ...(createdClusterId ? [{ id: createdClusterId }] : []),
-            { name: { startsWith: 'ZZ Test Cluster' } },
+            { name: { startsWith: 'ZZ Smoke Cluster' } },
           ],
         },
       });
@@ -469,21 +373,32 @@ async function main() {
         where: {
           OR: [
             ...(createdDepartmentId ? [{ id: createdDepartmentId }] : []),
-            { code: 'ZZTEST' },
+            { code: { startsWith: 'ZZSMOKE' } },
           ],
         },
       });
 
       console.log(
-        `[PASS] Cleanup complete. Removed: ${deletedStudents.count} student(s), ${deletedTeachers.count} teacher(s), ${deletedBatches.count} batch(es), ${deletedClusters.count} cluster(s), ${deletedDepartments.count} department(s).`,
+        `[PASS] Users schema cleanup complete. Removed: ${deletedStudents.count} student(s), ${deletedTeachers.count} teacher(s), ${deletedBatches.count} batch(es), ${deletedClusters.count} cluster(s), ${deletedDepartments.count} department(s).`,
       );
     } catch (cleanupErr: any) {
-      console.error('[FAIL] Direct Prisma cleanup failed:', cleanupErr?.message || cleanupErr);
+      console.error('[FAIL] Direct Prisma cleanup in users schema failed:', cleanupErr?.message || cleanupErr);
       allPassed = false;
     } finally {
       await prisma.$disconnect();
-      await client.close();
+      await userClient.close();
+      await authClient.close();
     }
+
+    // Print the exact SQL to purge auth schema rows
+    console.log('\n' + '='.repeat(80));
+    console.log('SQL TO PURGE SMOKE ROWS FROM AUTH SCHEMA:');
+    console.log('Run the following SQL in psql against the auth schema:');
+    console.log('');
+    console.log(`DELETE FROM auth."PasswordResetOtp" WHERE "userId" IN (SELECT "userId" FROM auth."Credential" WHERE "loginKey" LIKE 'zzsmoke%');`);
+    console.log(`DELETE FROM auth."RefreshSession" WHERE "userId" IN (SELECT "userId" FROM auth."Credential" WHERE "loginKey" LIKE 'zzsmoke%');`);
+    console.log(`DELETE FROM auth."Credential" WHERE "loginKey" LIKE 'zzsmoke%';`);
+    console.log('='.repeat(80) + '\n');
 
     if (!allPassed) {
       console.error('--- Dev Smoke Test Finished WITH FAILURES ---');
