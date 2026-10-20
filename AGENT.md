@@ -60,7 +60,7 @@ If a task conflicts with either file, stop and ask instead of choosing silently.
 - Every task ends with: run `npx turbo build`, and report the exact result and anything you could not verify. Do not claim something works unless you ran it.
 
 ## Current status
-Phase 1 in progress: user-service academic structure and auth-service identity/credentials/refresh sessions (Tasks 8, 9, 10) are complete.
+Phase 1 in progress: gateway authentication endpoints, EdDSA token verification, global guards (AuthGuard, ScopeGuard, RolesGuard), CSRF protection, rate limiting, and dev user tooling (Task 11) are complete.
 
 ## Out of scope for now
 Database and Prisma, authentication logic, Redis, WebSockets, file uploads, anti-cheating measures, admin gateway and admin web app.

@@ -31,6 +31,20 @@ export class SessionService {
       password: dto.password,
     });
 
+    if (
+      dto.allowedRoles &&
+      dto.allowedRoles.length > 0 &&
+      !dto.allowedRoles.includes(verified.role)
+    ) {
+      this.logger.warn(
+        `Operation: ${AUTH_PATTERNS.LOGIN}, userId: ${verified.userId}, role ${verified.role} not in allowedRoles`,
+      );
+      throw new RpcException({
+        code: ErrorCode.AUTHENTICATION_FAILED,
+        message: 'Invalid credentials',
+      });
+    }
+
     const sessionResponse = await this.createSession(
       verified.userId,
       verified.role,

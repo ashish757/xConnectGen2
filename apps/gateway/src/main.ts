@@ -1,11 +1,31 @@
 /// <reference types="node" />
+import 'dotenv/config';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
+import { json, urlencoded } from 'express';
+import helmet from 'helmet';
 import { AppModule } from './app.module';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    bodyParser: false,
+  });
 
+  // Trust proxy configuration (default off)
+  const trustProxy = process.env.TRUST_PROXY;
+  if (trustProxy && trustProxy.toLowerCase() !== 'false' && trustProxy !== '0') {
+    app.set('trust proxy', trustProxy === 'true' ? 1 : trustProxy);
+  }
+
+  // Security middlewares
+  app.use(helmet());
+  app.use(cookieParser());
+  app.use(json({ limit: '100kb' }));
+  app.use(urlencoded({ extended: true, limit: '100kb' }));
+
+  // CORS configuration
   const corsOriginsEnv = process.env.CORS_ORIGINS || 'http://localhost:5173';
   const corsOrigins = corsOriginsEnv
     .split(',')
@@ -15,12 +35,14 @@ async function bootstrap() {
   app.enableCors({
     origin: corsOrigins,
     credentials: true,
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
   });
 
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
       forbidNonWhitelisted: true,
+      transform: true,
     }),
   );
 

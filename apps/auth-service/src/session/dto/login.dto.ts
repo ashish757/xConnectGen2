@@ -1,5 +1,5 @@
-import { IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { LoginInput } from '@xconnect/contracts';
+import { IsArray, IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { LoginInput, Role } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
 
 export class LoginDto implements LoginInput {
@@ -15,4 +15,9 @@ export class LoginDto implements LoginInput {
   @IsOptional()
   @IsString()
   userAgent?: string;
+
+  @IsOptional()
+  @IsArray()
+  @IsEnum(Role, { each: true })
+  allowedRoles?: Role[];
 }

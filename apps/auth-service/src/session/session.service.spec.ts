@@ -138,6 +138,48 @@ describe('SessionService', () => {
         }),
       });
     });
+
+    it('fails with AUTHENTICATION_FAILED and creates no session when role is not in allowedRoles', async () => {
+      mockCredentialService.verify.mockResolvedValue({
+        userId: 'admin-1',
+        role: Role.SUPER_ADMIN,
+        mustResetPassword: false,
+      });
+
+      await expect(
+        sessionService.login({
+          identifier: 'admin@college.edu',
+          password: 'AdminPassword123!',
+          allowedRoles: [Role.STUDENT, Role.TEACHER],
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({
+          code: ErrorCode.AUTHENTICATION_FAILED,
+          message: 'Invalid credentials',
+        }),
+      });
+
+      expect(mockPrisma.refreshSession.create).not.toHaveBeenCalled();
+    });
+
+    it('succeeds when role is included in allowedRoles', async () => {
+      mockCredentialService.verify.mockResolvedValue({
+        userId: 'student-1',
+        role: Role.STUDENT,
+        mustResetPassword: false,
+      });
+
+      mockPrisma.refreshSession.create.mockResolvedValue({});
+
+      const res = await sessionService.login({
+        identifier: 'student001',
+        password: 'ValidPassword123!',
+        allowedRoles: [Role.STUDENT, Role.TEACHER],
+      });
+
+      expect(res.user.userId).toBe('student-1');
+      expect(mockPrisma.refreshSession.create).toHaveBeenCalled();
+    });
   });
 
   describe('refresh & rotation', () => {

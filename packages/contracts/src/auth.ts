@@ -75,11 +75,17 @@ export interface AuthTokensResponse {
   user: AuthUser;
 }
 
+export interface ActorContext {
+  userId: string;
+  role: Role;
+}
+
 // Payload & Response Interfaces
 export interface LoginInput {
   identifier: string;
   password: string;
   userAgent?: string;
+  allowedRoles?: Role[];
 }
 
 export interface RefreshTokenInput {

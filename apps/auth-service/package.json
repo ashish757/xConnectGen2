@@ -16,6 +16,7 @@
     "test": "jest",
     "generate-keys": "tsx scripts/generate-keys.ts",
     "create-super-admin": "tsx scripts/create-super-admin.ts",
+    "create-dev-user": "tsx scripts/create-dev-user.ts",
     "smoke": "tsx scripts/smoke.ts",
     "start": "nest start",
     "start:dev": "nest start --watch",
