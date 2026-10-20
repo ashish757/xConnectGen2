@@ -10,7 +10,7 @@ import {
 import { SubGroup, UpdateStudentInput, UserStatus } from '@xconnect/contracts';
 import { CleanPhone, LowercaseTrim, Trim } from '../../common/transformers';
 
-export class UpdateStudentDto implements UpdateStudentInput {
+export class UpdateStudentDto implements Omit<UpdateStudentInput, 'actor'> {
   @IsUUID('4', { message: 'id must be a valid UUID' })
   @IsNotEmpty()
   id!: string;

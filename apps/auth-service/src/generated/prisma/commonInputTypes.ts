@@ -209,11 +209,28 @@ export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedDateTimeFilter<$PrismaModel>
 }
 
+export type EnumSessionProfileFilter<$PrismaModel = never> = {
+  equals?: $Enums.SessionProfile | Prisma.EnumSessionProfileFieldRefInput<$PrismaModel>
+  in?: $Enums.SessionProfile[] | Prisma.ListEnumSessionProfileFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SessionProfile[] | Prisma.ListEnumSessionProfileFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSessionProfileFilter<$PrismaModel> | $Enums.SessionProfile
+}
+
 export type EnumRevokeReasonNullableFilter<$PrismaModel = never> = {
   equals?: $Enums.RevokeReason | Prisma.EnumRevokeReasonFieldRefInput<$PrismaModel> | null
   in?: $Enums.RevokeReason[] | Prisma.ListEnumRevokeReasonFieldRefInput<$PrismaModel> | null
   notIn?: $Enums.RevokeReason[] | Prisma.ListEnumRevokeReasonFieldRefInput<$PrismaModel> | null
   not?: Prisma.NestedEnumRevokeReasonNullableFilter<$PrismaModel> | $Enums.RevokeReason | null
+}
+
+export type EnumSessionProfileWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SessionProfile | Prisma.EnumSessionProfileFieldRefInput<$PrismaModel>
+  in?: $Enums.SessionProfile[] | Prisma.ListEnumSessionProfileFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SessionProfile[] | Prisma.ListEnumSessionProfileFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSessionProfileWithAggregatesFilter<$PrismaModel> | $Enums.SessionProfile
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSessionProfileFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSessionProfileFilter<$PrismaModel>
 }
 
 export type EnumRevokeReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
@@ -434,11 +451,28 @@ export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedDateTimeFilter<$PrismaModel>
 }
 
+export type NestedEnumSessionProfileFilter<$PrismaModel = never> = {
+  equals?: $Enums.SessionProfile | Prisma.EnumSessionProfileFieldRefInput<$PrismaModel>
+  in?: $Enums.SessionProfile[] | Prisma.ListEnumSessionProfileFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SessionProfile[] | Prisma.ListEnumSessionProfileFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSessionProfileFilter<$PrismaModel> | $Enums.SessionProfile
+}
+
 export type NestedEnumRevokeReasonNullableFilter<$PrismaModel = never> = {
   equals?: $Enums.RevokeReason | Prisma.EnumRevokeReasonFieldRefInput<$PrismaModel> | null
   in?: $Enums.RevokeReason[] | Prisma.ListEnumRevokeReasonFieldRefInput<$PrismaModel> | null
   notIn?: $Enums.RevokeReason[] | Prisma.ListEnumRevokeReasonFieldRefInput<$PrismaModel> | null
   not?: Prisma.NestedEnumRevokeReasonNullableFilter<$PrismaModel> | $Enums.RevokeReason | null
+}
+
+export type NestedEnumSessionProfileWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.SessionProfile | Prisma.EnumSessionProfileFieldRefInput<$PrismaModel>
+  in?: $Enums.SessionProfile[] | Prisma.ListEnumSessionProfileFieldRefInput<$PrismaModel>
+  notIn?: $Enums.SessionProfile[] | Prisma.ListEnumSessionProfileFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumSessionProfileWithAggregatesFilter<$PrismaModel> | $Enums.SessionProfile
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumSessionProfileFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumSessionProfileFilter<$PrismaModel>
 }
 
 export type NestedEnumRevokeReasonNullableWithAggregatesFilter<$PrismaModel = never> = {

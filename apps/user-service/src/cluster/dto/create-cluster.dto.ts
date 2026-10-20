@@ -3,7 +3,7 @@ import { IsInt, IsNotEmpty, IsString, Max, Min } from 'class-validator';
 import { CreateClusterInput } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
 
-export class CreateClusterDto implements CreateClusterInput {
+export class CreateClusterDto implements Omit<CreateClusterInput, 'actor'> {
   @Type(() => Number)
   @IsInt()
   @Min(1)

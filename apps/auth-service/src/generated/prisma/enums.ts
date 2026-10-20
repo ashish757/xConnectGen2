@@ -35,3 +35,11 @@ export const RevokeReason = {
 } as const
 
 export type RevokeReason = (typeof RevokeReason)[keyof typeof RevokeReason]
+
+
+export const SessionProfile = {
+  default: 'default',
+  admin: 'admin'
+} as const
+
+export type SessionProfile = (typeof SessionProfile)[keyof typeof SessionProfile]

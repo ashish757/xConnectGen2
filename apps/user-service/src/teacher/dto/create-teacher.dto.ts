@@ -9,7 +9,7 @@ import {
 import { CreateTeacherInput, UserStatus } from '@xconnect/contracts';
 import { CleanPhone, LowercaseTrim, Trim } from '../../common/transformers';
 
-export class CreateTeacherDto implements CreateTeacherInput {
+export class CreateTeacherDto implements Omit<CreateTeacherInput, 'actor'> {
   @Trim()
   @IsString()
   @IsNotEmpty()

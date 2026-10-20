@@ -12,7 +12,7 @@ import {
 import { BatchStatus, UpdateBatchInput } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
 
-export class UpdateBatchDto implements UpdateBatchInput {
+export class UpdateBatchDto implements Omit<UpdateBatchInput, 'actor'> {
   @IsUUID('4', { message: 'id must be a valid UUID' })
   @IsNotEmpty()
   id!: string;

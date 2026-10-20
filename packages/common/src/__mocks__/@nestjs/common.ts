@@ -4,6 +4,14 @@ export function Injectable(): ClassDecorator {
   return () => {};
 }
 
+export function Inject(token?: any): ParameterDecorator {
+  return () => {};
+}
+
+export function Optional(): ParameterDecorator {
+  return () => {};
+}
+
 export class HttpException extends Error {
   constructor(
     public readonly response: any,

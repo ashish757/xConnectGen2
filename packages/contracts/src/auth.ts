@@ -53,7 +53,23 @@ export enum TokenScope {
   PASSWORD_CHANGE = 'password-change',
 }
 
-// Token Claims Interface
+export type SessionProfile = 'default' | 'admin';
+
+export enum SessionProfileEnum {
+  DEFAULT = 'default',
+  ADMIN = 'admin',
+}
+
+export const TOKEN_AUDIENCE = {
+  DEFAULT: 'xconnect',
+  ADMIN: 'xconnect-admin',
+} as const;
+
+/**
+ * Access token audience claims:
+ * - 'xconnect' (TOKEN_AUDIENCE.DEFAULT): used for the 'default' session profile (public gateway, students, teachers).
+ * - 'xconnect-admin' (TOKEN_AUDIENCE.ADMIN): used for the 'admin' session profile (admin gateway, super admins).
+ */
 export interface AccessTokenClaims {
   iss: string;
   aud: string;
@@ -92,6 +108,7 @@ export interface LoginInput {
   password: string;
   userAgent?: string;
   allowedRoles?: Role[];
+  sessionProfile?: SessionProfile;
 }
 
 export interface RefreshTokenInput {

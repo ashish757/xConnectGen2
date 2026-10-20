@@ -1,14 +1,22 @@
 import {
   CanActivate,
   ExecutionContext,
+  Inject,
   Injectable,
+  Optional,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { ErrorCode, Role } from '@xconnect/contracts';
+import { ErrorCode, Role, TOKEN_AUDIENCE } from '@xconnect/contracts';
 import * as jose from 'jose';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { AuthenticatedUser } from '../interfaces/authenticated-user.interface';
+
+export const AUTH_GUARD_OPTIONS = 'AUTH_GUARD_OPTIONS';
+
+export interface AuthGuardOptions {
+  audience?: string;
+}
 
 type PublicKeyType = Awaited<ReturnType<typeof jose.importSPKI>>;
 
@@ -16,8 +24,22 @@ type PublicKeyType = Awaited<ReturnType<typeof jose.importSPKI>>;
 export class AuthGuard implements CanActivate {
   private cachedKey: PublicKeyType | null = null;
   private cachedKeyString: string | null = null;
+  private readonly expectedAudience: string;
 
-  constructor(private readonly reflector: Reflector = new Reflector()) {}
+  constructor(
+    private readonly reflector: Reflector = new Reflector(),
+    @Optional()
+    @Inject(AUTH_GUARD_OPTIONS)
+    options?: AuthGuardOptions | string,
+  ) {
+    if (typeof options === 'string') {
+      this.expectedAudience = options;
+    } else if (options && options.audience) {
+      this.expectedAudience = options.audience;
+    } else {
+      this.expectedAudience = TOKEN_AUDIENCE.DEFAULT;
+    }
+  }
 
   private async getPublicKey(): Promise<PublicKeyType> {
     const b64 = process.env.JWT_PUBLIC_KEY;
@@ -83,7 +105,7 @@ export class AuthGuard implements CanActivate {
       const publicKey = await this.getPublicKey();
       const { payload } = await jose.jwtVerify(token, publicKey, {
         issuer: 'xconnect-auth',
-        audience: 'xconnect',
+        audience: this.expectedAudience,
       });
 
       if (!payload.sub || !payload.role || !payload.scope) {

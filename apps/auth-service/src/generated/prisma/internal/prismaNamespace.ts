@@ -705,6 +705,7 @@ export const RefreshSessionScalarFieldEnum = {
   userId: 'userId',
   familyId: 'familyId',
   tokenHash: 'tokenHash',
+  profile: 'profile',
   createdAt: 'createdAt',
   expiresAt: 'expiresAt',
   absoluteExpiresAt: 'absoluteExpiresAt',
@@ -835,6 +836,20 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SessionProfile'
+ */
+export type EnumSessionProfileFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SessionProfile'>
+    
+
+
+/**
+ * Reference to a field of type 'SessionProfile[]'
+ */
+export type ListEnumSessionProfileFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SessionProfile[]'>
     
 
 

@@ -6,6 +6,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   ErrorCode,
   Role,
+  SessionProfile,
+  TOKEN_AUDIENCE,
   TokenScope,
 } from '@xconnect/contracts';
 import { RpcException } from '@nestjs/microservices';
@@ -141,16 +143,16 @@ describe('SessionService', () => {
 
     it('fails with AUTHENTICATION_FAILED and creates no session when role is not in allowedRoles', async () => {
       mockCredentialService.verify.mockResolvedValue({
-        userId: 'admin-1',
-        role: Role.SUPER_ADMIN,
+        userId: 'teacher-1',
+        role: Role.TEACHER,
         mustResetPassword: false,
       });
 
       await expect(
         sessionService.login({
-          identifier: 'admin@college.edu',
-          password: 'AdminPassword123!',
-          allowedRoles: [Role.STUDENT, Role.TEACHER],
+          identifier: 'teacher@college.edu',
+          password: 'TeacherPassword123!',
+          allowedRoles: [Role.STUDENT],
         }),
       ).rejects.toMatchObject({
         error: expect.objectContaining({
@@ -417,4 +419,298 @@ describe('SessionService', () => {
       });
     });
   });
+
+  describe('session profiles (admin and default)', () => {
+    it('successfully logs in with admin profile for SUPER_ADMIN', async () => {
+      mockCredentialService.verify.mockResolvedValue({
+        userId: 'admin-123',
+        role: Role.SUPER_ADMIN,
+        mustResetPassword: false,
+      });
+      mockPrisma.refreshSession.create.mockResolvedValue({});
+
+      const res = await sessionService.login({
+        identifier: 'superadmin',
+        password: 'AdminPassword123!',
+        sessionProfile: 'admin',
+      });
+
+      expect(res.user.userId).toBe('admin-123');
+      expect(res.user.role).toBe(Role.SUPER_ADMIN);
+
+      // Verify audience and lifetimes
+      const claims = await tokenService.verifyAccessToken(
+        res.accessToken,
+        TOKEN_AUDIENCE.ADMIN,
+      );
+      expect(claims.aud).toBe(TOKEN_AUDIENCE.ADMIN);
+      expect(claims.role).toBe(Role.SUPER_ADMIN);
+
+      // Token lifetime should be approx 5 minutes (300 seconds)
+      const lifetimeSec = claims.exp! - claims.iat!;
+      expect(lifetimeSec).toBeCloseTo(300, -1);
+
+      // Refresh session created with profile: 'admin' and 1 hour sliding / 8 hours absolute
+      const createCall = mockPrisma.refreshSession.create.mock.calls[0][0];
+      expect(createCall.data.profile).toBe('admin');
+      const slidingHours =
+        (createCall.data.expiresAt.getTime() -
+          createCall.data.createdAt.getTime()) /
+        (1000 * 60 * 60);
+      expect(slidingHours).toBeCloseTo(1, 0.1);
+      const absHours =
+        (createCall.data.absoluteExpiresAt.getTime() -
+          createCall.data.createdAt.getTime()) /
+        (1000 * 60 * 60);
+      expect(absHours).toBeCloseTo(8, 0.1);
+    });
+
+    it('refuses admin login for non-admin credentials (STUDENT or TEACHER)', async () => {
+      // Student
+      mockCredentialService.verify.mockResolvedValue({
+        userId: 'student-1',
+        role: Role.STUDENT,
+        mustResetPassword: false,
+      });
+
+      await expect(
+        sessionService.login({
+          identifier: 'student001',
+          password: 'Password123!',
+          sessionProfile: 'admin',
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({
+          code: ErrorCode.AUTHENTICATION_FAILED,
+          message: 'Invalid credentials',
+        }),
+      });
+      expect(mockPrisma.refreshSession.create).not.toHaveBeenCalled();
+
+      // Teacher
+      mockCredentialService.verify.mockResolvedValue({
+        userId: 'teacher-1',
+        role: Role.TEACHER,
+        mustResetPassword: false,
+      });
+
+      await expect(
+        sessionService.login({
+          identifier: 'teacher001',
+          password: 'Password123!',
+          sessionProfile: 'admin',
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({
+          code: ErrorCode.AUTHENTICATION_FAILED,
+          message: 'Invalid credentials',
+        }),
+      });
+      expect(mockPrisma.refreshSession.create).not.toHaveBeenCalled();
+    });
+
+    it('refuses default login for SUPER_ADMIN, regardless of allowedRoles', async () => {
+      mockCredentialService.verify.mockResolvedValue({
+        userId: 'admin-1',
+        role: Role.SUPER_ADMIN,
+        mustResetPassword: false,
+      });
+
+      // Default profile explicitly
+      await expect(
+        sessionService.login({
+          identifier: 'superadmin',
+          password: 'AdminPassword123!',
+          sessionProfile: 'default',
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({
+          code: ErrorCode.AUTHENTICATION_FAILED,
+          message: 'Invalid credentials',
+        }),
+      });
+
+      // Default profile implicitly (omitted)
+      await expect(
+        sessionService.login({
+          identifier: 'superadmin',
+          password: 'AdminPassword123!',
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({
+          code: ErrorCode.AUTHENTICATION_FAILED,
+          message: 'Invalid credentials',
+        }),
+      });
+
+      // Default profile with allowedRoles including SUPER_ADMIN
+      await expect(
+        sessionService.login({
+          identifier: 'superadmin',
+          password: 'AdminPassword123!',
+          sessionProfile: 'default',
+          allowedRoles: [Role.SUPER_ADMIN],
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({
+          code: ErrorCode.AUTHENTICATION_FAILED,
+          message: 'Invalid credentials',
+        }),
+      });
+
+      expect(mockPrisma.refreshSession.create).not.toHaveBeenCalled();
+    });
+
+    it('enforces lifetimes and audience per profile', async () => {
+      // Default profile
+      mockCredentialService.verify.mockResolvedValue({
+        userId: 'student-1',
+        role: Role.STUDENT,
+        mustResetPassword: false,
+      });
+      mockPrisma.refreshSession.create.mockResolvedValue({});
+
+      const defaultRes = await sessionService.login({
+        identifier: 'student001',
+        password: 'Password123!',
+        sessionProfile: 'default',
+      });
+
+      const defaultClaims = await tokenService.verifyAccessToken(
+        defaultRes.accessToken,
+        TOKEN_AUDIENCE.DEFAULT,
+      );
+      expect(defaultClaims.aud).toBe(TOKEN_AUDIENCE.DEFAULT);
+      // Default lifetime is 10 minutes (JWT_ACCESS_LIFETIME in .env) = 600s
+      expect(defaultClaims.exp! - defaultClaims.iat!).toBeCloseTo(10 * 60, -1);
+
+      const defaultCreate = mockPrisma.refreshSession.create.mock.calls[0][0];
+      expect(defaultCreate.data.profile).toBe('default');
+      const defaultSlidingDays =
+        (defaultCreate.data.expiresAt.getTime() -
+          defaultCreate.data.createdAt.getTime()) /
+        (1000 * 60 * 60 * 24);
+      expect(defaultSlidingDays).toBeCloseTo(7, 0.1);
+
+      mockPrisma.refreshSession.create.mockClear();
+
+      // Admin profile
+      mockCredentialService.verify.mockResolvedValue({
+        userId: 'admin-1',
+        role: Role.SUPER_ADMIN,
+        mustResetPassword: false,
+      });
+
+      const adminRes = await sessionService.login({
+        identifier: 'superadmin',
+        password: 'AdminPassword123!',
+        sessionProfile: 'admin',
+      });
+
+      const adminClaims = await tokenService.verifyAccessToken(
+        adminRes.accessToken,
+        TOKEN_AUDIENCE.ADMIN,
+      );
+      expect(adminClaims.aud).toBe(TOKEN_AUDIENCE.ADMIN);
+      expect(adminClaims.exp! - adminClaims.iat!).toBeCloseTo(5 * 60, -1);
+
+      const adminCreate = mockPrisma.refreshSession.create.mock.calls[0][0];
+      expect(adminCreate.data.profile).toBe('admin');
+      const adminSlidingHours =
+        (adminCreate.data.expiresAt.getTime() -
+          adminCreate.data.createdAt.getTime()) /
+        (1000 * 60 * 60);
+      expect(adminSlidingHours).toBeCloseTo(1, 0.1);
+    });
+
+    it('refresh preserves the profile of the session it rotates', async () => {
+      const rawOldToken = 'adminrawtoken1234567890adminrawtoken1234567890adminrawtoken123';
+      const oldHash = tokenService.hashRefreshToken(rawOldToken);
+
+      const now = new Date();
+      const adminSession = {
+        id: 'admin-session-old',
+        userId: 'admin-123',
+        familyId: 'admin-family-1',
+        tokenHash: oldHash,
+        profile: 'admin',
+        rotatedAt: null,
+        revokedAt: null,
+        expiresAt: new Date(now.getTime() + 1 * 60 * 60 * 1000), // 1 hour sliding
+        absoluteExpiresAt: new Date(now.getTime() + 8 * 60 * 60 * 1000), // 8 hours absolute
+        userAgent: 'AdminBrowser',
+      };
+
+      mockPrisma.refreshSession.findUnique.mockResolvedValue(adminSession);
+      mockPrisma.credential.findUnique.mockResolvedValue({
+        userId: 'admin-123',
+        role: Role.SUPER_ADMIN,
+        mustResetPassword: false,
+        status: 'ACTIVE',
+      });
+
+      mockPrisma.refreshSession.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.refreshSession.create.mockResolvedValue({ id: 'admin-session-new' });
+      mockPrisma.refreshSession.update.mockResolvedValue({});
+
+      const res = await sessionService.refresh({
+        refreshToken: rawOldToken,
+      });
+
+      expect(res.user.userId).toBe('admin-123');
+
+      // Access token must have admin audience
+      const claims = await tokenService.verifyAccessToken(
+        res.accessToken,
+        TOKEN_AUDIENCE.ADMIN,
+      );
+      expect(claims.aud).toBe(TOKEN_AUDIENCE.ADMIN);
+
+      // New session must preserve profile: 'admin' and 1 hour sliding
+      const createCall = mockPrisma.refreshSession.create.mock.calls[0][0];
+      expect(createCall.data.profile).toBe('admin');
+      const slidingHours =
+        (createCall.data.expiresAt.getTime() -
+          createCall.data.createdAt.getTime()) /
+        (1000 * 60 * 60);
+      expect(slidingHours).toBeCloseTo(1, 0.1);
+      // Absolute expiration remains linked to original session absolute expiration
+      expect(createCall.data.absoluteExpiresAt).toEqual(
+        adminSession.absoluteExpiresAt,
+      );
+    });
+
+    it('enforces absolute lifetime for admin sessions on refresh', async () => {
+      const rawToken = 'adminabsexpiredtoken1234567890adminabsexpiredtoken1234567890ab';
+      const hash = tokenService.hashRefreshToken(rawToken);
+
+      mockPrisma.refreshSession.findUnique.mockResolvedValue({
+        id: 'admin-session-abs-expired',
+        userId: 'admin-123',
+        familyId: 'family-admin-1',
+        tokenHash: hash,
+        profile: 'admin',
+        rotatedAt: null,
+        revokedAt: null,
+        expiresAt: new Date(Date.now() + 10000),
+        absoluteExpiresAt: new Date(Date.now() - 1000), // Expired absolute limit
+      });
+
+      await expect(
+        sessionService.refresh({ refreshToken: rawToken }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({
+          code: ErrorCode.AUTHENTICATION_FAILED,
+        }),
+      });
+
+      expect(mockPrisma.refreshSession.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'admin-session-abs-expired' },
+          data: expect.objectContaining({ revokedReason: 'EXPIRED' }),
+        }),
+      );
+    });
+  });
 });
+

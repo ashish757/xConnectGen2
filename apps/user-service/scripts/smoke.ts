@@ -1,5 +1,6 @@
 import * as dotenv from 'dotenv';
 import * as path from 'path';
+import { randomUUID } from 'crypto';
 
 // Refuse to run if NODE_ENV is production
 if (process.env.NODE_ENV === 'production') {
@@ -90,9 +91,15 @@ async function main() {
     await authClient.connect();
     console.log('[PASS] Connected to auth-service over TCP');
 
+    const adminActor = {
+      userId: randomUUID(),
+      role: Role.SUPER_ADMIN,
+    };
+
     // 1. Create Department
     const dept = await firstValueFrom<DepartmentResponse>(
       userClient.send(USER_ADMIN_PATTERNS.DEPARTMENT.CREATE, {
+        actor: adminActor,
         name: 'ZZ Smoke Department',
         code: 'ZZSMOKEDEPT',
       }),
@@ -103,6 +110,7 @@ async function main() {
     // 2. Create Cluster
     const cluster = await firstValueFrom<ClusterResponse>(
       userClient.send(USER_ADMIN_PATTERNS.CLUSTER.CREATE, {
+        actor: adminActor,
         year: 1,
         name: 'ZZ Smoke Cluster 1',
       }),
@@ -113,6 +121,7 @@ async function main() {
     // 3. Create Batch
     const batch = await firstValueFrom<BatchResponse>(
       userClient.send(USER_ADMIN_PATTERNS.BATCH.CREATE, {
+        actor: adminActor,
         code: 'ZZSMOKEB1',
         year: 1,
         clusterId: createdClusterId,
@@ -125,6 +134,7 @@ async function main() {
     // 4. Create Student (starts with zzsmoke)
     const student = await firstValueFrom<StudentResponse>(
       userClient.send(USER_ADMIN_PATTERNS.STUDENT.CREATE, {
+        actor: adminActor,
         admissionNumber: 'zzsmoke_adm001',
         name: 'ZZ Smoke Student',
         phone: '+91 98765-43210',
@@ -161,6 +171,7 @@ async function main() {
     try {
       await firstValueFrom(
         userClient.send(USER_ADMIN_PATTERNS.STUDENT.CREATE, {
+          actor: adminActor,
           admissionNumber: 'zzsmoke_adm001',
           name: 'Another ZZ Student',
           phone: '+91 91234-56789',
@@ -184,6 +195,7 @@ async function main() {
     // 7. Change admission number and confirm old identifier fails and new one works
     const updatedStudent = await firstValueFrom<StudentResponse>(
       userClient.send(USER_ADMIN_PATTERNS.STUDENT.UPDATE, {
+        actor: adminActor,
         id: student.id,
         admissionNumber: 'zzsmoke_adm002',
       }),
@@ -234,6 +246,7 @@ async function main() {
     // 8. Deactivate and confirm verify fails
     await firstValueFrom<StudentResponse>(
       userClient.send(USER_ADMIN_PATTERNS.STUDENT.SET_STATUS, {
+        actor: adminActor,
         id: student.id,
         status: UserStatus.INACTIVE,
       }),
@@ -258,6 +271,7 @@ async function main() {
     // Reactivate student before testing reset-credentials
     await firstValueFrom<StudentResponse>(
       userClient.send(USER_ADMIN_PATTERNS.STUDENT.SET_STATUS, {
+        actor: adminActor,
         id: student.id,
         status: UserStatus.ACTIVE,
       }),
@@ -266,6 +280,7 @@ async function main() {
     // 9. Reset credentials
     const resetStudentResp = await firstValueFrom<StudentResponse>(
       userClient.send(USER_ADMIN_PATTERNS.STUDENT.RESET_CREDENTIALS, {
+        actor: adminActor,
         id: student.id,
       }),
     );
@@ -288,6 +303,7 @@ async function main() {
     // 10. Create Teacher and confirm one-time temporary password works
     const teacherResp = await firstValueFrom<CreateTeacherResponse>(
       userClient.send(USER_ADMIN_PATTERNS.TEACHER.CREATE, {
+        actor: adminActor,
         name: 'ZZ Smoke Teacher',
         email: 'zzsmoke.teacher@college.edu',
         phone: '9876543211',

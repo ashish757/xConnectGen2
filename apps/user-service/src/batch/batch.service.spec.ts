@@ -1,10 +1,14 @@
 import { BatchService } from './batch.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { BatchStatus, ErrorCode } from '@xconnect/contracts';
+import { BatchStatus, ErrorCode, Role } from '@xconnect/contracts';
 import { RpcException } from '@nestjs/microservices';
 
 describe('BatchService', () => {
   let service: BatchService;
+  const mockActor = {
+    userId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+    role: Role.SUPER_ADMIN,
+  };
   let prisma: {
     batch: {
       findUnique: jest.Mock;
@@ -58,6 +62,7 @@ describe('BatchService', () => {
     prisma.batch.create.mockResolvedValue(mockBatch);
 
     const result = await service.create({
+      actor: mockActor,
       code: 'CSE11',
       year: 1,
       clusterId: 'cluster-1',
@@ -75,6 +80,7 @@ describe('BatchService', () => {
 
     try {
       await service.create({
+        actor: mockActor,
         code: 'CSE11',
         year: 1,
         clusterId: 'cluster-1',
@@ -93,6 +99,7 @@ describe('BatchService', () => {
 
     try {
       await service.create({
+        actor: mockActor,
         code: 'CSE11',
         year: 1,
         clusterId: 'cluster-1',

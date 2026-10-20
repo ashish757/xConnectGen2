@@ -1,5 +1,5 @@
-import { IsArray, IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { LoginInput, Role } from '@xconnect/contracts';
+import { IsArray, IsEnum, IsIn, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { LoginInput, Role, SessionProfile } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
 
 export class LoginDto implements LoginInput {
@@ -20,4 +20,8 @@ export class LoginDto implements LoginInput {
   @IsArray()
   @IsEnum(Role, { each: true })
   allowedRoles?: Role[];
+
+  @IsOptional()
+  @IsIn(['default', 'admin'])
+  sessionProfile?: SessionProfile;
 }

@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import * as jose from 'jose';
-import { AccessTokenClaims, Role, TokenScope } from '@xconnect/contracts';
+import { AccessTokenClaims, Role, SessionProfile, TOKEN_AUDIENCE, TokenScope } from '@xconnect/contracts';
 
 type PrivateKeyType = Awaited<ReturnType<typeof jose.importPKCS8>>;
 type PublicKeyType = Awaited<ReturnType<typeof jose.importSPKI>>;
@@ -40,10 +40,16 @@ export class TokenService {
     userId: string,
     role: Role,
     mustResetPassword: boolean,
+    profile: SessionProfile = 'default',
   ): Promise<{ accessToken: string; accessExpiresAt: string }> {
     const privateKey = await this.getPrivateKey();
     const kid = process.env.JWT_KEY_ID || 'auth-key-1';
-    const lifetime = process.env.JWT_ACCESS_LIFETIME || '10m';
+    const lifetime =
+      profile === 'admin'
+        ? process.env.ADMIN_ACCESS_TTL || '5m'
+        : process.env.JWT_ACCESS_LIFETIME || '10m';
+    const audience =
+      profile === 'admin' ? TOKEN_AUDIENCE.ADMIN : TOKEN_AUDIENCE.DEFAULT;
     const scope: TokenScope = mustResetPassword
       ? TokenScope.PASSWORD_CHANGE
       : TokenScope.FULL;
@@ -55,7 +61,7 @@ export class TokenService {
     })
       .setProtectedHeader({ alg: 'EdDSA', kid })
       .setIssuer('xconnect-auth')
-      .setAudience('xconnect')
+      .setAudience(audience)
       .setSubject(userId)
       .setIssuedAt()
       .setExpirationTime(lifetime)
@@ -71,11 +77,14 @@ export class TokenService {
     };
   }
 
-  async verifyAccessToken(token: string): Promise<AccessTokenClaims> {
+  async verifyAccessToken(
+    token: string,
+    audience?: string,
+  ): Promise<AccessTokenClaims> {
     const publicKey = await this.getPublicKey();
     const { payload } = await jose.jwtVerify(token, publicKey, {
       issuer: 'xconnect-auth',
-      audience: 'xconnect',
+      audience: audience || [TOKEN_AUDIENCE.DEFAULT, TOKEN_AUDIENCE.ADMIN],
     });
     return payload as unknown as AccessTokenClaims;
   }

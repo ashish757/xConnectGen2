@@ -7,6 +7,7 @@ import {
   ErrorCode,
   RevokeReason,
   Role,
+  SessionProfile,
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import { TokenService } from '../token/token.service';
@@ -14,6 +15,29 @@ import { CredentialService } from '../credential/credential.service';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { LogoutDto } from './dto/logout.dto';
+
+function parseDurationToMs(val: string | undefined, defaultMs: number): number {
+  if (!val) return defaultMs;
+  const trimmed = val.trim();
+  const match = trimmed.match(/^(\d+(?:\.\d+)?)\s*(ms|s|m|h|d)?$/i);
+  if (!match) return defaultMs;
+  const num = parseFloat(match[1]);
+  const unit = (match[2] || 'ms').toLowerCase();
+  switch (unit) {
+    case 'ms':
+      return num;
+    case 's':
+      return num * 1000;
+    case 'm':
+      return num * 60 * 1000;
+    case 'h':
+      return num * 60 * 60 * 1000;
+    case 'd':
+      return num * 24 * 60 * 60 * 1000;
+    default:
+      return defaultMs;
+  }
+}
 
 @Injectable()
 export class SessionService {
@@ -45,11 +69,36 @@ export class SessionService {
       });
     }
 
+    const sessionProfile: SessionProfile = dto.sessionProfile || 'default';
+
+    // "admin" is only allowed for credentials with role SUPER_ADMIN;
+    // "default" is never allowed for SUPER_ADMIN, regardless of allowedRoles.
+    if (sessionProfile === 'admin' && verified.role !== Role.SUPER_ADMIN) {
+      this.logger.warn(
+        `Operation: ${AUTH_PATTERNS.LOGIN}, userId: ${verified.userId}, role ${verified.role} not allowed for admin profile`,
+      );
+      throw new RpcException({
+        code: ErrorCode.AUTHENTICATION_FAILED,
+        message: 'Invalid credentials',
+      });
+    }
+
+    if (sessionProfile === 'default' && verified.role === Role.SUPER_ADMIN) {
+      this.logger.warn(
+        `Operation: ${AUTH_PATTERNS.LOGIN}, userId: ${verified.userId}, SUPER_ADMIN not allowed for default profile`,
+      );
+      throw new RpcException({
+        code: ErrorCode.AUTHENTICATION_FAILED,
+        message: 'Invalid credentials',
+      });
+    }
+
     const sessionResponse = await this.createSession(
       verified.userId,
       verified.role,
       verified.mustResetPassword,
       dto.userAgent,
+      sessionProfile,
     );
 
     this.logger.log(
@@ -64,15 +113,33 @@ export class SessionService {
     role: Role,
     mustResetPassword: boolean,
     userAgent?: string,
+    profile: SessionProfile = 'default',
   ): Promise<AuthTokensResponse> {
-    const slidingDays = parseInt(process.env.REFRESH_SLIDING_DAYS || '7', 10);
-    const absoluteDays = parseInt(process.env.REFRESH_ABSOLUTE_DAYS || '30', 10);
+    let slidingMs: number;
+    let absoluteMs: number;
+
+    if (profile === 'admin') {
+      slidingMs = parseDurationToMs(
+        process.env.ADMIN_REFRESH_TTL,
+        1 * 60 * 60 * 1000, // 1 hour
+      );
+      absoluteMs = parseDurationToMs(
+        process.env.ADMIN_REFRESH_ABSOLUTE_TTL,
+        8 * 60 * 60 * 1000, // 8 hours
+      );
+    } else {
+      const slidingDays = parseInt(process.env.REFRESH_SLIDING_DAYS || '7', 10);
+      const absoluteDays = parseInt(
+        process.env.REFRESH_ABSOLUTE_DAYS || '30',
+        10,
+      );
+      slidingMs = slidingDays * 24 * 60 * 60 * 1000;
+      absoluteMs = absoluteDays * 24 * 60 * 60 * 1000;
+    }
 
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + slidingDays * 24 * 60 * 60 * 1000);
-    const absoluteExpiresAt = new Date(
-      now.getTime() + absoluteDays * 24 * 60 * 60 * 1000,
-    );
+    const expiresAt = new Date(now.getTime() + slidingMs);
+    const absoluteExpiresAt = new Date(now.getTime() + absoluteMs);
 
     const familyId = crypto.randomUUID();
     const { rawToken, tokenHash } = this.tokenService.generateRefreshToken();
@@ -82,6 +149,7 @@ export class SessionService {
         userId,
         familyId,
         tokenHash,
+        profile,
         createdAt: now,
         expiresAt,
         absoluteExpiresAt,
@@ -94,6 +162,7 @@ export class SessionService {
         userId,
         role,
         mustResetPassword,
+        profile,
       );
 
     return {
@@ -231,19 +300,28 @@ export class SessionService {
 
         const { rawToken, tokenHash: newTokenHash } =
           this.tokenService.generateRefreshToken();
-        const slidingDays = parseInt(
-          process.env.REFRESH_SLIDING_DAYS || '7',
-          10,
-        );
-        const expiresAt = new Date(
-          now.getTime() + slidingDays * 24 * 60 * 60 * 1000,
-        );
+        const sessionProfile = (session.profile as SessionProfile) || 'default';
+        let slidingMs: number;
+        if (sessionProfile === 'admin') {
+          slidingMs = parseDurationToMs(
+            process.env.ADMIN_REFRESH_TTL,
+            1 * 60 * 60 * 1000,
+          );
+        } else {
+          const slidingDays = parseInt(
+            process.env.REFRESH_SLIDING_DAYS || '7',
+            10,
+          );
+          slidingMs = slidingDays * 24 * 60 * 60 * 1000;
+        }
+        const expiresAt = new Date(now.getTime() + slidingMs);
 
         const newSession = await tx.refreshSession.create({
           data: {
             userId: session.userId,
             familyId: session.familyId,
             tokenHash: newTokenHash,
+            profile: sessionProfile,
             createdAt: now,
             expiresAt,
             absoluteExpiresAt: session.absoluteExpiresAt, // Maintain family absolute cap
@@ -259,11 +337,13 @@ export class SessionService {
         return { rawToken, newExpiresAt: expiresAt };
       });
 
+    const sessionProfile = (session.profile as SessionProfile) || 'default';
     const { accessToken, accessExpiresAt } =
       await this.tokenService.generateAccessToken(
         session.userId,
         credential.role as Role,
         credential.mustResetPassword,
+        sessionProfile,
       );
 
     this.logger.log(

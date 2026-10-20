@@ -3,7 +3,7 @@ import { ListStudentsQuery, ProvisioningStatus, SubGroup, UserStatus } from '@xc
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { Trim } from '../../common/transformers';
 
-export class ListStudentsDto extends PaginationDto implements ListStudentsQuery {
+export class ListStudentsDto extends PaginationDto implements Omit<ListStudentsQuery, 'actor'> {
   @IsOptional()
   @IsUUID('4', { message: 'batchId must be a valid UUID' })
   batchId?: string;

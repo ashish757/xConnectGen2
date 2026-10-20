@@ -1,11 +1,11 @@
 import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Role, TokenScope } from '@xconnect/contracts';
+import { Role, TOKEN_AUDIENCE, TokenScope } from '@xconnect/contracts';
 import * as jose from 'jose';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 import { ALLOW_PASSWORD_CHANGE_SCOPE_KEY } from '../decorators/scope.decorator';
-import { AuthGuard } from './auth.guard';
+import { AUTH_GUARD_OPTIONS, AuthGuard } from './auth.guard';
 import { RolesGuard } from './roles.guard';
 import { ScopeGuard } from './scope.guard';
 
@@ -175,6 +175,45 @@ describe('Shared Guards', () => {
         role: Role.STUDENT,
         scope: TokenScope.FULL,
       });
+    });
+
+    it('should reject a token with admin audience with 401 when configured with default audience', async () => {
+      const adminToken = await signToken(
+        { sub: 'admin-uuid-1', role: Role.SUPER_ADMIN, scope: TokenScope.FULL },
+        { audience: TOKEN_AUDIENCE.ADMIN },
+      );
+
+      const ctx = createMockContext({
+        headers: { authorization: `Bearer ${adminToken}` },
+      });
+
+      await expect(guard.canActivate(ctx)).rejects.toThrow(UnauthorizedException);
+    });
+
+    it('should accept a token with admin audience and reject default audience when configured with admin audience', async () => {
+      const adminGuard = new AuthGuard(reflector, { audience: TOKEN_AUDIENCE.ADMIN });
+
+      const adminToken = await signToken(
+        { sub: 'admin-uuid-1', role: Role.SUPER_ADMIN, scope: TokenScope.FULL },
+        { audience: TOKEN_AUDIENCE.ADMIN },
+      );
+
+      const validCtx = createMockContext({
+        headers: { authorization: `Bearer ${adminToken}` },
+      });
+      const result = await adminGuard.canActivate(validCtx);
+      expect(result).toBe(true);
+      expect(validCtx.switchToHttp().getRequest().user.userId).toBe('admin-uuid-1');
+
+      // The other audience token must be rejected with 401
+      const defaultToken = await signToken(
+        { sub: 'user-uuid-1', role: Role.STUDENT, scope: TokenScope.FULL },
+        { audience: TOKEN_AUDIENCE.DEFAULT },
+      );
+      const invalidCtx = createMockContext({
+        headers: { authorization: `Bearer ${defaultToken}` },
+      });
+      await expect(adminGuard.canActivate(invalidCtx)).rejects.toThrow(UnauthorizedException);
     });
   });
 

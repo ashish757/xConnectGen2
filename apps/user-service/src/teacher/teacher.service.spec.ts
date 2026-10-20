@@ -28,6 +28,11 @@ describe('TeacherService', () => {
     send: jest.Mock;
   };
 
+  const mockActor = {
+    userId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+    role: Role.SUPER_ADMIN,
+  };
+
   const sampleTeacher = {
     id: 'teacher-1',
     name: 'Dr. Jane Smith',
@@ -75,6 +80,7 @@ describe('TeacherService', () => {
       });
 
       const result = await service.create({
+        actor: mockActor,
         name: 'Dr. Jane Smith',
         email: 'janesmith@college.edu',
         employeeId: 'EMP001',
@@ -143,6 +149,7 @@ describe('TeacherService', () => {
       });
 
       const result = await service.create({
+        actor: mockActor,
         name: 'Dr. Jane Smith',
         email: 'janesmith@college.edu',
         temporaryPassword: 'ProvidedPassword123!',
@@ -170,6 +177,7 @@ describe('TeacherService', () => {
 
       await expect(
         service.create({
+          actor: mockActor,
           name: 'Dr. Jane Smith',
           email: 'janesmith@college.edu',
         }),
@@ -190,6 +198,7 @@ describe('TeacherService', () => {
 
       try {
         await service.create({
+          actor: mockActor,
           name: 'Dr. Jane Smith',
           email: 'janesmith@college.edu',
         });
@@ -211,6 +220,7 @@ describe('TeacherService', () => {
 
       try {
         await service.create({
+          actor: mockActor,
           name: 'Jane',
           email: 'janesmith@college.edu',
           employeeId: 'EMP002',
@@ -286,6 +296,7 @@ describe('TeacherService', () => {
       });
 
       const result = await service.update({
+        actor: mockActor,
         id: 'teacher-1',
         email: 'newemail@college.edu',
       });
@@ -323,6 +334,7 @@ describe('TeacherService', () => {
 
       await expect(
         service.update({
+          actor: mockActor,
           id: 'teacher-1',
           email: 'newemail@college.edu',
         }),

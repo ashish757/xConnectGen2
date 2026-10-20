@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { SERVICES } from '@xconnect/contracts';
 import { HealthController } from './health.controller';
@@ -8,6 +9,7 @@ import { ClusterModule } from './cluster/cluster.module';
 import { BatchModule } from './batch/batch.module';
 import { StudentModule } from './student/student.module';
 import { TeacherModule } from './teacher/teacher.module';
+import { AdminOnlyGuard } from './common/guards';
 
 @Module({
   imports: [
@@ -34,6 +36,11 @@ import { TeacherModule } from './teacher/teacher.module';
     TeacherModule,
   ],
   controllers: [HealthController],
-  providers: [],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: AdminOnlyGuard,
+    },
+  ],
 })
 export class AppModule {}

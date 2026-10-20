@@ -1,7 +1,7 @@
 import { IsEnum, IsNotEmpty, IsUUID } from 'class-validator';
 import { SetStudentStatusInput, UserStatus } from '@xconnect/contracts';
 
-export class SetStudentStatusDto implements SetStudentStatusInput {
+export class SetStudentStatusDto implements Omit<SetStudentStatusInput, 'actor'> {
   @IsUUID('4', { message: 'id must be a valid UUID' })
   @IsNotEmpty()
   id!: string;

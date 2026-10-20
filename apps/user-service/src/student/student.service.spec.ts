@@ -32,6 +32,11 @@ describe('StudentService', () => {
     send: jest.Mock;
   };
 
+  const mockActor = {
+    userId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+    role: Role.SUPER_ADMIN,
+  };
+
   const sampleStudent = {
     id: 'student-1',
     admissionNumber: '21CS001',
@@ -86,6 +91,7 @@ describe('StudentService', () => {
       });
 
       const result = await service.create({
+        actor: mockActor,
         admissionNumber: '21CS001',
         name: 'John Doe',
         phone: '+91 9876543210',
@@ -143,6 +149,7 @@ describe('StudentService', () => {
 
       await expect(
         service.create({
+          actor: mockActor,
           admissionNumber: '21CS001',
           name: 'John Doe',
           phone: '+91 9876543210',
@@ -171,6 +178,7 @@ describe('StudentService', () => {
 
       try {
         await service.create({
+          actor: mockActor,
           admissionNumber: '21CS001',
           name: 'John Doe',
           phone: '+91 9876543210',
@@ -196,6 +204,7 @@ describe('StudentService', () => {
 
       try {
         await service.create({
+          actor: mockActor,
           admissionNumber: '21CS001',
           name: 'John Doe',
           phone: '9876543210',
@@ -223,6 +232,7 @@ describe('StudentService', () => {
 
       try {
         await service.create({
+          actor: mockActor,
           admissionNumber: '21CS001',
           name: 'John Doe',
           phone: '9876543210',
@@ -314,6 +324,7 @@ describe('StudentService', () => {
       });
 
       const result = await service.update({
+        actor: mockActor,
         id: 'student-1',
         admissionNumber: '21CS999',
       });
@@ -342,6 +353,7 @@ describe('StudentService', () => {
       });
 
       await service.update({
+        actor: mockActor,
         id: 'student-1',
         collegeEmail: 'newemail@college.edu',
       });
@@ -367,6 +379,7 @@ describe('StudentService', () => {
 
       await expect(
         service.update({
+          actor: mockActor,
           id: 'student-1',
           admissionNumber: '21CS999',
         }),

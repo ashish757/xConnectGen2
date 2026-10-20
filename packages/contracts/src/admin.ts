@@ -1,3 +1,5 @@
+import { ActorContext } from './auth';
+
 // Message Patterns
 export const USER_ADMIN_PATTERNS = {
   DEPARTMENT: {
@@ -76,16 +78,19 @@ export interface PaginationQuery {
 }
 
 export interface GetByIdQuery {
+  actor: ActorContext;
   id: string;
 }
 
 // Department Contracts
 export interface CreateDepartmentInput {
+  actor: ActorContext;
   name: string;
   code: string;
 }
 
 export interface UpdateDepartmentInput {
+  actor: ActorContext;
   id: string;
   name?: string;
   code?: string;
@@ -100,16 +105,19 @@ export interface DepartmentResponse {
 }
 
 export interface ListDepartmentsQuery extends PaginationQuery {
+  actor: ActorContext;
   search?: string;
 }
 
 // Cluster Contracts
 export interface CreateClusterInput {
+  actor: ActorContext;
   year: number;
   name: string;
 }
 
 export interface UpdateClusterInput {
+  actor: ActorContext;
   id: string;
   year?: number;
   name?: string;
@@ -124,11 +132,13 @@ export interface ClusterResponse {
 }
 
 export interface ListClustersQuery extends PaginationQuery {
+  actor: ActorContext;
   year?: number;
 }
 
 // Batch Contracts
 export interface CreateBatchInput {
+  actor: ActorContext;
   code: string;
   year: number;
   clusterId: string;
@@ -138,6 +148,7 @@ export interface CreateBatchInput {
 }
 
 export interface UpdateBatchInput {
+  actor: ActorContext;
   id: string;
   code?: string;
   year?: number;
@@ -148,6 +159,7 @@ export interface UpdateBatchInput {
 }
 
 export interface SetBatchStatusInput {
+  actor: ActorContext;
   id: string;
   status: BatchStatus;
 }
@@ -165,6 +177,7 @@ export interface BatchResponse {
 }
 
 export interface ListBatchesQuery extends PaginationQuery {
+  actor: ActorContext;
   year?: number;
   clusterId?: string;
   departmentId?: string;
@@ -173,6 +186,7 @@ export interface ListBatchesQuery extends PaginationQuery {
 
 // Student Contracts (Profile only - no passwords)
 export interface CreateStudentInput {
+  actor: ActorContext;
   admissionNumber: string;
   name: string;
   phone: string;
@@ -183,6 +197,7 @@ export interface CreateStudentInput {
 }
 
 export interface UpdateStudentInput {
+  actor: ActorContext;
   id: string;
   admissionNumber?: string;
   name?: string;
@@ -194,6 +209,7 @@ export interface UpdateStudentInput {
 }
 
 export interface SetStudentStatusInput {
+  actor: ActorContext;
   id: string;
   status: UserStatus;
 }
@@ -213,6 +229,7 @@ export interface StudentResponse {
 }
 
 export interface ListStudentsQuery extends PaginationQuery {
+  actor: ActorContext;
   batchId?: string;
   subGroup?: SubGroup;
   status?: UserStatus;
@@ -222,6 +239,7 @@ export interface ListStudentsQuery extends PaginationQuery {
 
 // Teacher Contracts
 export interface CreateTeacherInput {
+  actor: ActorContext;
   name: string;
   email: string;
   employeeId?: string | null;
@@ -241,14 +259,17 @@ export interface ResetTeacherCredentialsResponse {
 }
 
 export interface ProvisionUserInput {
+  actor: ActorContext;
   id: string;
 }
 
 export interface ResetUserCredentialsInput {
+  actor: ActorContext;
   id: string;
 }
 
 export interface UpdateTeacherInput {
+  actor: ActorContext;
   id: string;
   name?: string;
   email?: string;
@@ -258,6 +279,7 @@ export interface UpdateTeacherInput {
 }
 
 export interface SetTeacherStatusInput {
+  actor: ActorContext;
   id: string;
   status: UserStatus;
 }
@@ -275,6 +297,7 @@ export interface TeacherResponse {
 }
 
 export interface ListTeachersQuery extends PaginationQuery {
+  actor: ActorContext;
   status?: UserStatus;
   provisioningStatus?: ProvisioningStatus;
   search?: string;

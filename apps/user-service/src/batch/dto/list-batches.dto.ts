@@ -3,7 +3,7 @@ import { IsEnum, IsInt, IsOptional, IsUUID } from 'class-validator';
 import { BatchStatus, ListBatchesQuery } from '@xconnect/contracts';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
-export class ListBatchesDto extends PaginationDto implements ListBatchesQuery {
+export class ListBatchesDto extends PaginationDto implements Omit<ListBatchesQuery, 'actor'> {
   @IsOptional()
   @Type(() => Number)
   @IsInt()

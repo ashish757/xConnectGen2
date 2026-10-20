@@ -12,7 +12,7 @@ import {
 import { BatchStatus, CreateBatchInput } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
 
-export class CreateBatchDto implements CreateBatchInput {
+export class CreateBatchDto implements Omit<CreateBatchInput, 'actor'> {
   @Trim()
   @IsString()
   @IsNotEmpty()

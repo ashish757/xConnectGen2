@@ -11,7 +11,7 @@ import {
 import { UpdateClusterInput } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
 
-export class UpdateClusterDto implements UpdateClusterInput {
+export class UpdateClusterDto implements Omit<UpdateClusterInput, 'actor'> {
   @IsUUID('4', { message: 'id must be a valid UUID' })
   @IsNotEmpty()
   id!: string;

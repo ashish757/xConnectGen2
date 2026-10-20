@@ -29,6 +29,7 @@ export type RefreshSessionMinAggregateOutputType = {
   userId: string | null
   familyId: string | null
   tokenHash: string | null
+  profile: $Enums.SessionProfile | null
   createdAt: Date | null
   expiresAt: Date | null
   absoluteExpiresAt: Date | null
@@ -44,6 +45,7 @@ export type RefreshSessionMaxAggregateOutputType = {
   userId: string | null
   familyId: string | null
   tokenHash: string | null
+  profile: $Enums.SessionProfile | null
   createdAt: Date | null
   expiresAt: Date | null
   absoluteExpiresAt: Date | null
@@ -59,6 +61,7 @@ export type RefreshSessionCountAggregateOutputType = {
   userId: number
   familyId: number
   tokenHash: number
+  profile: number
   createdAt: number
   expiresAt: number
   absoluteExpiresAt: number
@@ -76,6 +79,7 @@ export type RefreshSessionMinAggregateInputType = {
   userId?: true
   familyId?: true
   tokenHash?: true
+  profile?: true
   createdAt?: true
   expiresAt?: true
   absoluteExpiresAt?: true
@@ -91,6 +95,7 @@ export type RefreshSessionMaxAggregateInputType = {
   userId?: true
   familyId?: true
   tokenHash?: true
+  profile?: true
   createdAt?: true
   expiresAt?: true
   absoluteExpiresAt?: true
@@ -106,6 +111,7 @@ export type RefreshSessionCountAggregateInputType = {
   userId?: true
   familyId?: true
   tokenHash?: true
+  profile?: true
   createdAt?: true
   expiresAt?: true
   absoluteExpiresAt?: true
@@ -194,6 +200,7 @@ export type RefreshSessionGroupByOutputType = {
   userId: string
   familyId: string
   tokenHash: string
+  profile: $Enums.SessionProfile
   createdAt: Date
   expiresAt: Date
   absoluteExpiresAt: Date
@@ -230,6 +237,7 @@ export type RefreshSessionWhereInput = {
   userId?: Prisma.StringFilter<"RefreshSession"> | string
   familyId?: Prisma.StringFilter<"RefreshSession"> | string
   tokenHash?: Prisma.StringFilter<"RefreshSession"> | string
+  profile?: Prisma.EnumSessionProfileFilter<"RefreshSession"> | $Enums.SessionProfile
   createdAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   expiresAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   absoluteExpiresAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
@@ -245,6 +253,7 @@ export type RefreshSessionOrderByWithRelationInput = {
   userId?: Prisma.SortOrder
   familyId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
+  profile?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   absoluteExpiresAt?: Prisma.SortOrder
@@ -263,6 +272,7 @@ export type RefreshSessionWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.RefreshSessionWhereInput | Prisma.RefreshSessionWhereInput[]
   userId?: Prisma.StringFilter<"RefreshSession"> | string
   familyId?: Prisma.StringFilter<"RefreshSession"> | string
+  profile?: Prisma.EnumSessionProfileFilter<"RefreshSession"> | $Enums.SessionProfile
   createdAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   expiresAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
   absoluteExpiresAt?: Prisma.DateTimeFilter<"RefreshSession"> | Date | string
@@ -278,6 +288,7 @@ export type RefreshSessionOrderByWithAggregationInput = {
   userId?: Prisma.SortOrder
   familyId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
+  profile?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   absoluteExpiresAt?: Prisma.SortOrder
@@ -299,6 +310,7 @@ export type RefreshSessionScalarWhereWithAggregatesInput = {
   userId?: Prisma.StringWithAggregatesFilter<"RefreshSession"> | string
   familyId?: Prisma.StringWithAggregatesFilter<"RefreshSession"> | string
   tokenHash?: Prisma.StringWithAggregatesFilter<"RefreshSession"> | string
+  profile?: Prisma.EnumSessionProfileWithAggregatesFilter<"RefreshSession"> | $Enums.SessionProfile
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"RefreshSession"> | Date | string
   expiresAt?: Prisma.DateTimeWithAggregatesFilter<"RefreshSession"> | Date | string
   absoluteExpiresAt?: Prisma.DateTimeWithAggregatesFilter<"RefreshSession"> | Date | string
@@ -314,6 +326,7 @@ export type RefreshSessionCreateInput = {
   userId: string
   familyId: string
   tokenHash: string
+  profile?: $Enums.SessionProfile
   createdAt?: Date | string
   expiresAt: Date | string
   absoluteExpiresAt: Date | string
@@ -329,6 +342,7 @@ export type RefreshSessionUncheckedCreateInput = {
   userId: string
   familyId: string
   tokenHash: string
+  profile?: $Enums.SessionProfile
   createdAt?: Date | string
   expiresAt: Date | string
   absoluteExpiresAt: Date | string
@@ -344,6 +358,7 @@ export type RefreshSessionUpdateInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  profile?: Prisma.EnumSessionProfileFieldUpdateOperationsInput | $Enums.SessionProfile
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   absoluteExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -359,6 +374,7 @@ export type RefreshSessionUncheckedUpdateInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  profile?: Prisma.EnumSessionProfileFieldUpdateOperationsInput | $Enums.SessionProfile
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   absoluteExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -374,6 +390,7 @@ export type RefreshSessionCreateManyInput = {
   userId: string
   familyId: string
   tokenHash: string
+  profile?: $Enums.SessionProfile
   createdAt?: Date | string
   expiresAt: Date | string
   absoluteExpiresAt: Date | string
@@ -389,6 +406,7 @@ export type RefreshSessionUpdateManyMutationInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  profile?: Prisma.EnumSessionProfileFieldUpdateOperationsInput | $Enums.SessionProfile
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   absoluteExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -404,6 +422,7 @@ export type RefreshSessionUncheckedUpdateManyInput = {
   userId?: Prisma.StringFieldUpdateOperationsInput | string
   familyId?: Prisma.StringFieldUpdateOperationsInput | string
   tokenHash?: Prisma.StringFieldUpdateOperationsInput | string
+  profile?: Prisma.EnumSessionProfileFieldUpdateOperationsInput | $Enums.SessionProfile
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   expiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   absoluteExpiresAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -419,6 +438,7 @@ export type RefreshSessionCountOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   familyId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
+  profile?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   absoluteExpiresAt?: Prisma.SortOrder
@@ -434,6 +454,7 @@ export type RefreshSessionMaxOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   familyId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
+  profile?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   absoluteExpiresAt?: Prisma.SortOrder
@@ -449,6 +470,7 @@ export type RefreshSessionMinOrderByAggregateInput = {
   userId?: Prisma.SortOrder
   familyId?: Prisma.SortOrder
   tokenHash?: Prisma.SortOrder
+  profile?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   expiresAt?: Prisma.SortOrder
   absoluteExpiresAt?: Prisma.SortOrder
@@ -457,6 +479,10 @@ export type RefreshSessionMinOrderByAggregateInput = {
   revokedAt?: Prisma.SortOrder
   revokedReason?: Prisma.SortOrder
   userAgent?: Prisma.SortOrder
+}
+
+export type EnumSessionProfileFieldUpdateOperationsInput = {
+  set?: $Enums.SessionProfile
 }
 
 export type NullableEnumRevokeReasonFieldUpdateOperationsInput = {
@@ -470,6 +496,7 @@ export type RefreshSessionSelect<ExtArgs extends runtime.Types.Extensions.Intern
   userId?: boolean
   familyId?: boolean
   tokenHash?: boolean
+  profile?: boolean
   createdAt?: boolean
   expiresAt?: boolean
   absoluteExpiresAt?: boolean
@@ -485,6 +512,7 @@ export type RefreshSessionSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   userId?: boolean
   familyId?: boolean
   tokenHash?: boolean
+  profile?: boolean
   createdAt?: boolean
   expiresAt?: boolean
   absoluteExpiresAt?: boolean
@@ -500,6 +528,7 @@ export type RefreshSessionSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   userId?: boolean
   familyId?: boolean
   tokenHash?: boolean
+  profile?: boolean
   createdAt?: boolean
   expiresAt?: boolean
   absoluteExpiresAt?: boolean
@@ -515,6 +544,7 @@ export type RefreshSessionSelectScalar = {
   userId?: boolean
   familyId?: boolean
   tokenHash?: boolean
+  profile?: boolean
   createdAt?: boolean
   expiresAt?: boolean
   absoluteExpiresAt?: boolean
@@ -525,7 +555,7 @@ export type RefreshSessionSelectScalar = {
   userAgent?: boolean
 }
 
-export type RefreshSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "familyId" | "tokenHash" | "createdAt" | "expiresAt" | "absoluteExpiresAt" | "rotatedAt" | "replacedById" | "revokedAt" | "revokedReason" | "userAgent", ExtArgs["result"]["refreshSession"]>
+export type RefreshSessionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "familyId" | "tokenHash" | "profile" | "createdAt" | "expiresAt" | "absoluteExpiresAt" | "rotatedAt" | "replacedById" | "revokedAt" | "revokedReason" | "userAgent", ExtArgs["result"]["refreshSession"]>
 
 export type $RefreshSessionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "RefreshSession"
@@ -535,6 +565,7 @@ export type $RefreshSessionPayload<ExtArgs extends runtime.Types.Extensions.Inte
     userId: string
     familyId: string
     tokenHash: string
+    profile: $Enums.SessionProfile
     createdAt: Date
     expiresAt: Date
     absoluteExpiresAt: Date
@@ -970,6 +1001,7 @@ export interface RefreshSessionFieldRefs {
   readonly userId: Prisma.FieldRef<"RefreshSession", 'String'>
   readonly familyId: Prisma.FieldRef<"RefreshSession", 'String'>
   readonly tokenHash: Prisma.FieldRef<"RefreshSession", 'String'>
+  readonly profile: Prisma.FieldRef<"RefreshSession", 'SessionProfile'>
   readonly createdAt: Prisma.FieldRef<"RefreshSession", 'DateTime'>
   readonly expiresAt: Prisma.FieldRef<"RefreshSession", 'DateTime'>
   readonly absoluteExpiresAt: Prisma.FieldRef<"RefreshSession", 'DateTime'>

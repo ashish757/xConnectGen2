@@ -60,7 +60,7 @@ If a task conflicts with either file, stop and ask instead of choosing silently.
 - Every task ends with: run `npx turbo build`, and report the exact result and anything you could not verify. Do not claim something works unless you ran it.
 
 ## Current status
-Phase 1 in progress: user-service and auth-service are connected (Task 13). Creating a student or teacher provisions their auth credential idempotently (with PENDING -> PROVISIONED lifecycle and CONFLICT rollback). Updates to login identifier, recovery email, and status sync to auth-service first before local profile mutation. Student credential reset resets password to 10-digit phone, and teacher creation/reset issues a one-time 14-character temporary password without ambiguous characters. Unit tests and dev smoke script pass.
+Phase 1 in progress: Task 14 completed. Admin session profiles added to auth-service (`sessionProfile`: 'default' | 'admin') with profile-specific lifetimes and audiences (`xconnect` vs `xconnect-admin`), enforced SUPER_ADMIN restriction, and profile persistence across refresh rotations. AuthGuard in @xconnect/common takes configurable expected audience (gateway configured with default audience). Required ActorContext (`userId`, `role`) enforced across all `user.admin.*` messages in user-service with `@AdminOnly()` guard, stripping the actor before DTO validation and injecting via `@Actor()` parameter decorator. Unit tests, smoke scripts, and TCP actor verification pass.
 
 ## Out of scope for now
 Database and Prisma, authentication logic, Redis, WebSockets, file uploads, anti-cheating measures, admin gateway and admin web app.

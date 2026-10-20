@@ -3,7 +3,7 @@ import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { ListClustersQuery } from '@xconnect/contracts';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
-export class ListClustersDto extends PaginationDto implements ListClustersQuery {
+export class ListClustersDto extends PaginationDto implements Omit<ListClustersQuery, 'actor'> {
   @IsOptional()
   @Type(() => Number)
   @IsInt()

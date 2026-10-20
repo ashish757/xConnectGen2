@@ -97,6 +97,7 @@ export const RefreshSessionScalarFieldEnum = {
   userId: 'userId',
   familyId: 'familyId',
   tokenHash: 'tokenHash',
+  profile: 'profile',
   createdAt: 'createdAt',
   expiresAt: 'expiresAt',
   absoluteExpiresAt: 'absoluteExpiresAt',

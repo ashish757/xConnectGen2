@@ -1,3 +1,5 @@
+import 'reflect-metadata';
+
 export function Injectable(): ClassDecorator {
   return () => {};
 }
@@ -46,6 +48,27 @@ export interface ArgumentsHost {
   getType(): string;
 }
 
-export interface RpcExceptionFilter<T = any> {
-  catch(exception: T, host: ArgumentsHost): any;
+export interface ExecutionContext extends ArgumentsHost {
+  getHandler(): any;
+  getClass(): any;
 }
+
+export interface CanActivate {
+  canActivate(context: any): boolean | Promise<boolean>;
+}
+
+export function SetMetadata<K = any, V = any>(metadataKey: K, metadataValue: V): any {
+  return (target: any, key?: string | symbol, descriptor?: any) => {
+    if (descriptor) {
+      Reflect.defineMetadata(metadataKey, metadataValue, descriptor.value);
+      return descriptor;
+    }
+    Reflect.defineMetadata(metadataKey, metadataValue, target);
+    return target;
+  };
+}
+
+export function createParamDecorator(factory: (data: any, ctx: any) => any) {
+  return (data?: any) => (target: any, key: any, index: any) => {};
+}
+

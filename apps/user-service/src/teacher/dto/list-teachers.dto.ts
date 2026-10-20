@@ -3,7 +3,7 @@ import { ListTeachersQuery, ProvisioningStatus, UserStatus } from '@xconnect/con
 import { PaginationDto } from '../../common/dto/pagination.dto';
 import { Trim } from '../../common/transformers';
 
-export class ListTeachersDto extends PaginationDto implements ListTeachersQuery {
+export class ListTeachersDto extends PaginationDto implements Omit<ListTeachersQuery, 'actor'> {
   @IsOptional()
   @IsEnum(UserStatus, { message: 'status must be ACTIVE or INACTIVE' })
   status?: UserStatus;

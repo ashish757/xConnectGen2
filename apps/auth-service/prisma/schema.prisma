@@ -44,12 +44,18 @@ model Credential {
   updatedAt         DateTime   @updatedAt
 }
 
+enum SessionProfile {
+  default
+  admin
+}
+
 model RefreshSession {
-  id                String        @id @default(uuid())
+  id                String         @id @default(uuid())
   userId            String
   familyId          String
-  tokenHash         String        @unique
-  createdAt         DateTime      @default(now())
+  tokenHash         String         @unique
+  profile           SessionProfile @default(default)
+  createdAt         DateTime       @default(now())
   expiresAt         DateTime
   absoluteExpiresAt DateTime
   rotatedAt         DateTime?

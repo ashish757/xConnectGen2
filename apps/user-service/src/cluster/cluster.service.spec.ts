@@ -1,10 +1,14 @@
 import { ClusterService } from './cluster.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { ErrorCode } from '@xconnect/contracts';
+import { ErrorCode, Role } from '@xconnect/contracts';
 import { RpcException } from '@nestjs/microservices';
 
 describe('ClusterService', () => {
   let service: ClusterService;
+  const mockActor = {
+    userId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
+    role: Role.SUPER_ADMIN,
+  };
   let prisma: {
     cluster: {
       findFirst: jest.Mock;
@@ -41,7 +45,11 @@ describe('ClusterService', () => {
     };
     prisma.cluster.create.mockResolvedValue(mockCluster);
 
-    const result = await service.create({ year: 1, name: 'Cluster 1' });
+    const result = await service.create({
+      actor: mockActor,
+      year: 1,
+      name: 'Cluster 1',
+    });
     expect(result.id).toBe('uuid-cluster');
     expect(result.year).toBe(1);
     expect(result.name).toBe('Cluster 1');
@@ -51,7 +59,7 @@ describe('ClusterService', () => {
     prisma.cluster.findFirst.mockResolvedValue({ id: 'uuid-existing', year: 1, name: 'Cluster 1' });
 
     try {
-      await service.create({ year: 1, name: 'Cluster 1' });
+      await service.create({ actor: mockActor, year: 1, name: 'Cluster 1' });
       fail('Expected RpcException');
     } catch (err: any) {
       expect(err.getError().code).toBe(ErrorCode.CONFLICT);
@@ -81,7 +89,12 @@ describe('ClusterService', () => {
       },
     ]);
 
-    const result = await service.list({ year: 2, page: 1, pageSize: 20 });
+    const result = await service.list({
+      actor: mockActor,
+      year: 2,
+      page: 1,
+      pageSize: 20,
+    });
     expect(result.items.length).toBe(1);
     expect(result.items[0].year).toBe(2);
     expect(prisma.cluster.findMany).toHaveBeenCalledWith(

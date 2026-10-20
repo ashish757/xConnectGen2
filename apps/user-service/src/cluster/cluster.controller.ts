@@ -1,6 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
+  ActorContext,
   ClusterResponse,
   PaginatedResult,
   USER_ADMIN_PATTERNS,
@@ -10,30 +11,42 @@ import { CreateClusterDto } from './dto/create-cluster.dto';
 import { UpdateClusterDto } from './dto/update-cluster.dto';
 import { ListClustersDto } from './dto/list-clusters.dto';
 import { GetByIdDto } from '../common/dto/get-by-id.dto';
+import { AdminOnly, Actor } from '../common/decorators';
 
+@AdminOnly()
 @Controller()
 export class ClusterController {
   constructor(private readonly clusterService: ClusterService) {}
 
   @MessagePattern(USER_ADMIN_PATTERNS.CLUSTER.CREATE)
-  async create(@Payload() dto: CreateClusterDto): Promise<ClusterResponse> {
-    return this.clusterService.create(dto);
+  async create(
+    @Payload() dto: CreateClusterDto,
+    @Actor() actor: ActorContext,
+  ): Promise<ClusterResponse> {
+    return this.clusterService.create({ ...dto, actor });
   }
 
   @MessagePattern(USER_ADMIN_PATTERNS.CLUSTER.UPDATE)
-  async update(@Payload() dto: UpdateClusterDto): Promise<ClusterResponse> {
-    return this.clusterService.update(dto);
+  async update(
+    @Payload() dto: UpdateClusterDto,
+    @Actor() actor: ActorContext,
+  ): Promise<ClusterResponse> {
+    return this.clusterService.update({ ...dto, actor });
   }
 
   @MessagePattern(USER_ADMIN_PATTERNS.CLUSTER.GET)
-  async get(@Payload() dto: GetByIdDto): Promise<ClusterResponse> {
+  async get(
+    @Payload() dto: GetByIdDto,
+    @Actor() actor: ActorContext,
+  ): Promise<ClusterResponse> {
     return this.clusterService.get(dto.id);
   }
 
   @MessagePattern(USER_ADMIN_PATTERNS.CLUSTER.LIST)
   async list(
     @Payload() dto: ListClustersDto,
+    @Actor() actor: ActorContext,
   ): Promise<PaginatedResult<ClusterResponse>> {
-    return this.clusterService.list(dto);
+    return this.clusterService.list({ ...dto, actor });
   }
 }

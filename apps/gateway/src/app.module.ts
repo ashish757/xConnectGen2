@@ -3,8 +3,8 @@ import { Module } from '@nestjs/common';
 import { APP_FILTER, APP_GUARD } from '@nestjs/core';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
-import { AuthGuard, RolesGuard, ScopeGuard } from '@xconnect/common';
-import { SERVICES } from '@xconnect/contracts';
+import { AUTH_GUARD_OPTIONS, AuthGuard, RolesGuard, ScopeGuard } from '@xconnect/common';
+import { SERVICES, TOKEN_AUDIENCE } from '@xconnect/contracts';
 import { AuthModule } from './auth/auth.module';
 import { GlobalHttpExceptionFilter } from './common/filters/http-exception.filter';
 import { HealthModule } from './health/health.module';
@@ -61,6 +61,10 @@ const defaultThrottleLimit = process.env.THROTTLE_LIMIT
     HealthModule,
   ],
   providers: [
+    {
+      provide: AUTH_GUARD_OPTIONS,
+      useValue: { audience: TOKEN_AUDIENCE.DEFAULT },
+    },
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
