@@ -1,6 +1,15 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { App } from './App';
 import { HealthPage } from './pages/HealthPage';
+import { LoginPage } from './pages/LoginPage';
+import { ChangePasswordPage } from './pages/ChangePasswordPage';
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/ResetPasswordPage';
+import { StudentDashboardPage } from './pages/StudentDashboardPage';
+import { TeacherDashboardPage } from './pages/TeacherDashboardPage';
+import { RootRedirect } from './pages/RootRedirect';
+import { ProtectedRoute, PublicAuthRoute } from './components/ProtectedRoute';
+import { Role } from '@xconnect/contracts';
 
 export const router = createBrowserRouter([
   {
@@ -9,7 +18,63 @@ export const router = createBrowserRouter([
     children: [
       {
         index: true,
+        element: <RootRedirect />,
+      },
+      {
+        path: 'login',
+        element: (
+          <PublicAuthRoute>
+            <LoginPage />
+          </PublicAuthRoute>
+        ),
+      },
+      {
+        path: 'forgot-password',
+        element: (
+          <PublicAuthRoute>
+            <ForgotPasswordPage />
+          </PublicAuthRoute>
+        ),
+      },
+      {
+        path: 'reset-password',
+        element: (
+          <PublicAuthRoute>
+            <ResetPasswordPage />
+          </PublicAuthRoute>
+        ),
+      },
+      {
+        path: 'change-password',
+        element: (
+          <ProtectedRoute>
+            <ChangePasswordPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'student',
+        element: (
+          <ProtectedRoute allowedRoles={[Role.STUDENT]}>
+            <StudentDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'teacher',
+        element: (
+          <ProtectedRoute allowedRoles={[Role.TEACHER]}>
+            <TeacherDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'status',
         element: <HealthPage />,
+      },
+      {
+        path: '*',
+        element: <Navigate to="/" replace />,
       },
     ],
   },
