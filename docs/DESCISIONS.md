@@ -25,6 +25,7 @@
 - Every answer autosaves; a background sweeper finalises attempts after the end time.
 - Scores are computed from stored chosen options and the current answer key, so key corrections can recalculate everything.
 - No WebSockets in v1. Questions are Markdown with LaTeX; one mark each; no negative marking.
+- Quiz states: DRAFT and PUBLISHED and CANCELLED are stored; Scheduled, Live and Closed are derived from the current server time against startsAt and startsAt plus duration. Teachers may edit a published quiz until it starts. The answer key may be corrected only after the quiz closes. Students see their own score after the quiz closes, never correct answers. Times are stored in UTC and displayed in IST. Questions are replaced as a whole set (not one at a time), maximum 100 questions per quiz, 2 to 4 options each, exactly one correct, 1 mark each.
 
 ## Frontend
 - React + Vite + Redux Toolkit with RTK Query, shadcn/ui on Tailwind, mobile-first. A separate admin web app comes later.

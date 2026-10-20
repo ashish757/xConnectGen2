@@ -1,0 +1,69 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+  CANCELLED
+}
+
+enum SubGroup {
+  G1
+  G2
+}
+
+model Quiz {
+  id              String      @id @default(uuid())
+  title           String      @db.VarChar(200)
+  ownerTeacherId  String
+  batchId         String
+  batchCode       String
+  batchYear       Int
+  subGroup        SubGroup?
+  startsAt        DateTime    @db.Timestamptz
+  durationMinutes Int
+  status          QuizStatus  @default(DRAFT)
+  publishedAt     DateTime?   @db.Timestamptz
+  cancelledAt     DateTime?   @db.Timestamptz
+  cancelReason    String?     @db.VarChar(500)
+  questions       Question[]
+  createdAt       DateTime    @default(now()) @db.Timestamptz
+  updatedAt       DateTime    @updatedAt @db.Timestamptz
+
+  @@index([ownerTeacherId, createdAt])
+  @@index([batchId, startsAt])
+  @@index([status])
+}
+
+model Question {
+  id        String    @id @default(uuid())
+  quizId    String
+  quiz      Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  position  Int
+  text      String    @db.Text
+  options   Option[]
+  createdAt DateTime  @default(now()) @db.Timestamptz
+  updatedAt DateTime  @updatedAt @db.Timestamptz
+
+  @@unique([quizId, position])
+}
+
+model Option {
+  id         String    @id @default(uuid())
+  questionId String
+  question   Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  position   Int
+  text       String    @db.Text
+  isCorrect  Boolean
+  createdAt  DateTime  @default(now()) @db.Timestamptz
+  updatedAt  DateTime  @updatedAt @db.Timestamptz
+
+  @@unique([questionId, position])
+}

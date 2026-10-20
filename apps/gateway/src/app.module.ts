@@ -12,6 +12,7 @@ import {
 } from '@xconnect/common';
 import { SERVICES, TOKEN_AUDIENCE } from '@xconnect/contracts';
 import { AuthModule } from './auth/auth.module';
+import { CatalogModule } from './catalog/catalog.module';
 import { HealthModule } from './health/health.module';
 
 const defaultThrottleLimit = process.env.THROTTLE_LIMIT
@@ -63,6 +64,7 @@ const defaultThrottleLimit = process.env.THROTTLE_LIMIT
       ],
     }),
     AuthModule,
+    CatalogModule,
     HealthModule,
   ],
   providers: [

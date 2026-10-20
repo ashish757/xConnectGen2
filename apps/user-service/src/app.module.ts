@@ -11,7 +11,8 @@ import { StudentModule } from './student/student.module';
 import { TeacherModule } from './teacher/teacher.module';
 import { ImportModule } from './import/import.module';
 import { AuditModule } from './audit/audit.module';
-import { AdminOnlyGuard } from './common/guards';
+import { CatalogModule } from './catalog/catalog.module';
+import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
 
 @Module({
   imports: [
@@ -38,12 +39,17 @@ import { AdminOnlyGuard } from './common/guards';
     TeacherModule,
     ImportModule,
     AuditModule,
+    CatalogModule,
   ],
   controllers: [HealthController],
   providers: [
     {
       provide: APP_GUARD,
       useClass: AdminOnlyGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: AllowedRolesGuard,
     },
   ],
 })
