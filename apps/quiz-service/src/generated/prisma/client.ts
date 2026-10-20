@@ -54,3 +54,18 @@ export type Question = Prisma.QuestionModel
  * 
  */
 export type Option = Prisma.OptionModel
+/**
+ * Model Attempt
+ * 
+ */
+export type Attempt = Prisma.AttemptModel
+/**
+ * Model Response
+ * 
+ */
+export type Response = Prisma.ResponseModel
+/**
+ * Model KeyChangeLog
+ * 
+ */
+export type KeyChangeLog = Prisma.KeyChangeLogModel

@@ -53,7 +53,10 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   Quiz: 'Quiz',
   Question: 'Question',
-  Option: 'Option'
+  Option: 'Option',
+  Attempt: 'Attempt',
+  Response: 'Response',
+  KeyChangeLog: 'KeyChangeLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -116,6 +119,48 @@ export const OptionScalarFieldEnum = {
 } as const
 
 export type OptionScalarFieldEnum = (typeof OptionScalarFieldEnum)[keyof typeof OptionScalarFieldEnum]
+
+
+export const AttemptScalarFieldEnum = {
+  id: 'id',
+  quizId: 'quizId',
+  studentId: 'studentId',
+  startedAt: 'startedAt',
+  submittedAt: 'submittedAt',
+  status: 'status',
+  score: 'score',
+  totalQuestions: 'totalQuestions',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AttemptScalarFieldEnum = (typeof AttemptScalarFieldEnum)[keyof typeof AttemptScalarFieldEnum]
+
+
+export const ResponseScalarFieldEnum = {
+  id: 'id',
+  attemptId: 'attemptId',
+  questionId: 'questionId',
+  selectedOptionId: 'selectedOptionId',
+  isCorrect: 'isCorrect',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ResponseScalarFieldEnum = (typeof ResponseScalarFieldEnum)[keyof typeof ResponseScalarFieldEnum]
+
+
+export const KeyChangeLogScalarFieldEnum = {
+  id: 'id',
+  quizId: 'quizId',
+  questionId: 'questionId',
+  oldOptionId: 'oldOptionId',
+  newOptionId: 'newOptionId',
+  changedById: 'changedById',
+  changedAt: 'changedAt'
+} as const
+
+export type KeyChangeLogScalarFieldEnum = (typeof KeyChangeLogScalarFieldEnum)[keyof typeof KeyChangeLogScalarFieldEnum]
 
 
 export const SortOrder = {

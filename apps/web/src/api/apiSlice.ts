@@ -9,7 +9,23 @@ import type { RootState } from '../store/store';
 import { clearCredentials, setCredentials } from '../store/authSlice';
 import { performTokenRefresh } from './sessionManager';
 import { navigateToLogin } from './navigationHelper';
-import { Role } from '@xconnect/contracts';
+import {
+  type CatalogBatchItem,
+  type PaginatedQuizzesResponse,
+  type PaginatedResult,
+  type KeyCorrectionResult,
+  type QuizDerivedState,
+  type QuizDetailResponse,
+  QuizStatus,
+  type QuizSummary,
+  Role,
+  type StudentQuizDetail,
+  type StudentQuizResult,
+  type StudentQuizScoreCard,
+  type StudentQuizSummary,
+  SubGroup,
+  type TeacherQuizResults,
+} from '@xconnect/contracts';
 
 export interface ServiceHealth {
   service?: string;
@@ -119,9 +135,58 @@ export const baseQueryWithReauth: BaseQueryFn<
   return result;
 };
 
+export interface CreateQuizRequest {
+  title: string;
+  batchId: string;
+  subGroup?: SubGroup | null;
+  startsAt: string;
+  durationMinutes: number;
+}
+
+export interface UpdateQuizRequest {
+  id: string;
+  title?: string;
+  batchId?: string;
+  subGroup?: SubGroup | null;
+  startsAt?: string;
+  durationMinutes?: number;
+}
+
+export interface ListQuizzesParams {
+  status?: QuizStatus;
+  derivedState?: QuizDerivedState;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ReplaceQuestionsRequest {
+  id: string;
+  questions: Array<{
+    text: string;
+    options: Array<{
+      text: string;
+      isCorrect: boolean;
+    }>;
+  }>;
+}
+
+export interface CancelQuizRequest {
+  id: string;
+  reason?: string;
+}
+
+export interface ListCatalogBatchesParams {
+  year?: number;
+  departmentId?: string;
+  clusterId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
+  tagTypes: ['Quiz', 'Catalog', 'Health', 'Auth', 'StudentQuiz', 'QuizResults'],
   endpoints: (builder) => ({
     getHealth: builder.query<HealthApiResponse, void>({
       query: () => '/health',
@@ -165,6 +230,169 @@ export const apiSlice = createApi({
     getMe: builder.query<{ userId: string; role: Role; scope: string }, void>({
       query: () => '/auth/me',
     }),
+
+    // Catalog endpoints
+    listCatalogBatches: builder.query<
+      PaginatedResult<CatalogBatchItem>,
+      ListCatalogBatchesParams | void
+    >({
+      query: (params) => ({
+        url: '/catalog/batches',
+        params: params || undefined,
+      }),
+      providesTags: ['Catalog'],
+    }),
+
+    // Quiz endpoints
+    listQuizzes: builder.query<PaginatedQuizzesResponse, ListQuizzesParams | void>({
+      query: (params) => ({
+        url: '/quizzes',
+        params: params || undefined,
+      }),
+      providesTags: (result) =>
+        result
+          ? [
+              ...result.items.map(({ id }) => ({ type: 'Quiz' as const, id })),
+              { type: 'Quiz', id: 'LIST' },
+            ]
+          : [{ type: 'Quiz', id: 'LIST' }],
+    }),
+    getQuiz: builder.query<QuizDetailResponse, string>({
+      query: (id) => `/quizzes/${id}`,
+      providesTags: (_result, _err, id) => [{ type: 'Quiz', id }],
+    }),
+    createQuizDraft: builder.mutation<QuizSummary, CreateQuizRequest>({
+      query: (body) => ({
+        url: '/quizzes',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [{ type: 'Quiz', id: 'LIST' }],
+    }),
+    updateQuiz: builder.mutation<QuizSummary, UpdateQuizRequest>({
+      query: ({ id, ...body }) => ({
+        url: `/quizzes/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Quiz', id },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
+    deleteQuiz: builder.mutation<{ success: boolean; id: string }, string>({
+      query: (id) => ({
+        url: `/quizzes/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: [{ type: 'Quiz', id: 'LIST' }],
+    }),
+    replaceQuestions: builder.mutation<
+      QuizDetailResponse,
+      ReplaceQuestionsRequest
+    >({
+      query: ({ id, questions }) => ({
+        url: `/quizzes/${id}/questions`,
+        method: 'PUT',
+        body: { questions },
+      }),
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Quiz', id },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
+    publishQuiz: builder.mutation<QuizSummary, string>({
+      query: (id) => ({
+        url: `/quizzes/${id}/publish`,
+        method: 'POST',
+      }),
+      invalidatesTags: (_res, _err, id) => [
+        { type: 'Quiz', id },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
+    cancelQuiz: builder.mutation<QuizSummary, CancelQuizRequest>({
+      query: ({ id, reason }) => ({
+        url: `/quizzes/${id}/cancel`,
+        method: 'POST',
+        body: { reason },
+      }),
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Quiz', id },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
+
+    // Student Quiz Endpoints
+    listStudentQuizzes: builder.query<StudentQuizSummary[], void>({
+      query: () => '/student/quizzes',
+      providesTags: ['StudentQuiz'],
+    }),
+    getStudentQuiz: builder.query<StudentQuizDetail, string>({
+      query: (id) => `/student/quizzes/${id}`,
+      providesTags: (_res, _err, id) => [{ type: 'StudentQuiz', id }],
+    }),
+    startStudentQuiz: builder.mutation<StudentQuizDetail, string>({
+      query: (id) => ({
+        url: `/student/quizzes/${id}/start`,
+        method: 'POST',
+      }),
+      invalidatesTags: (_res, _err, id) => [
+        { type: 'StudentQuiz', id },
+        'StudentQuiz',
+      ],
+    }),
+    submitStudentQuiz: builder.mutation<
+      StudentQuizResult,
+      {
+        id: string;
+        answers: Array<{ questionId: string; selectedOptionId: string }>;
+      }
+    >({
+      query: ({ id, answers }) => ({
+        url: `/student/quizzes/${id}/submit`,
+        method: 'POST',
+        body: { answers },
+      }),
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'StudentQuiz', id },
+        'StudentQuiz',
+      ],
+    }),
+    saveStudentAnswer: builder.mutation<
+      { success: boolean; savedAt: string },
+      { quizId: string; questionId: string; selectedOptionId: string }
+    >({
+      query: ({ quizId, questionId, selectedOptionId }) => ({
+        url: `/student/quizzes/${quizId}/answers`,
+        method: 'POST',
+        body: { questionId, selectedOptionId },
+      }),
+    }),
+    getStudentQuizResult: builder.query<StudentQuizScoreCard, string>({
+      query: (id) => `/student/quizzes/${id}/result`,
+      providesTags: (_res, _err, id) => [{ type: 'StudentQuiz', id }],
+    }),
+
+    // Teacher Results & Key Correction
+    getTeacherQuizResults: builder.query<TeacherQuizResults, string>({
+      query: (id) => `/quizzes/${id}/results`,
+      providesTags: (_res, _err, id) => [{ type: 'QuizResults', id }],
+    }),
+    correctKey: builder.mutation<
+      KeyCorrectionResult,
+      { quizId: string; questionId: string; newOptionId: string }
+    >({
+      query: ({ quizId, questionId, newOptionId }) => ({
+        url: `/quizzes/${quizId}/questions/${questionId}/key`,
+        method: 'POST',
+        body: { newOptionId },
+      }),
+      invalidatesTags: (_res, _err, { quizId }) => [
+        { type: 'QuizResults', id: quizId },
+        { type: 'Quiz', id: quizId },
+      ],
+    }),
   }),
 });
 
@@ -175,4 +403,21 @@ export const {
   useForgotPasswordMutation,
   useResetPasswordMutation,
   useGetMeQuery,
+  useListCatalogBatchesQuery,
+  useListQuizzesQuery,
+  useGetQuizQuery,
+  useCreateQuizDraftMutation,
+  useUpdateQuizMutation,
+  useDeleteQuizMutation,
+  useReplaceQuestionsMutation,
+  usePublishQuizMutation,
+  useCancelQuizMutation,
+  useListStudentQuizzesQuery,
+  useGetStudentQuizQuery,
+  useStartStudentQuizMutation,
+  useSubmitStudentQuizMutation,
+  useSaveStudentAnswerMutation,
+  useGetStudentQuizResultQuery,
+  useGetTeacherQuizResultsQuery,
+  useCorrectKeyMutation,
 } = apiSlice;

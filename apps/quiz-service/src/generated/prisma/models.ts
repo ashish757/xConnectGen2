@@ -11,4 +11,7 @@
 export type * from './models/Quiz'
 export type * from './models/Question'
 export type * from './models/Option'
+export type * from './models/Attempt'
+export type * from './models/Response'
+export type * from './models/KeyChangeLog'
 export type * from './commonInputTypes'

@@ -1,0 +1,474 @@
+import React, { useState } from 'react';
+import {
+  Users,
+  Plus,
+  Search,
+  Edit2,
+  KeyRound,
+  UserPlus,
+  Loader2,
+  AlertCircle,
+  X,
+  CheckCircle2,
+  XCircle,
+} from 'lucide-react';
+import {
+  useGetStudentsQuery,
+  useGetBatchesQuery,
+  useCreateStudentMutation,
+  useUpdateStudentMutation,
+  useSetStudentStatusMutation,
+  useProvisionStudentMutation,
+  useResetStudentCredentialsMutation,
+} from '../api/apiSlice';
+import {
+  UserStatus,
+  SubGroup,
+  ProvisioningStatus,
+  type StudentResponse,
+} from '@xconnect/contracts';
+
+export const StudentsPage: React.FC = () => {
+  const [search, setSearch] = useState('');
+  const [batchFilter, setBatchFilter] = useState('');
+  const [subGroupFilter, setSubGroupFilter] = useState<SubGroup | ''>('');
+  const [statusFilter, setStatusFilter] = useState<UserStatus | ''>('');
+
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingStudent, setEditingStudent] = useState<StudentResponse | null>(null);
+
+  // Form states
+  const [admissionNumber, setAdmissionNumber] = useState('');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [collegeEmail, setCollegeEmail] = useState('');
+  const [batchId, setBatchId] = useState('');
+  const [subGroup, setSubGroup] = useState<SubGroup | ''>('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const { data: batchesData } = useGetBatchesQuery({ pageSize: 100 });
+  const { data: studentsData, isLoading } = useGetStudentsQuery({
+    search: search || undefined,
+    batchId: batchFilter || undefined,
+    subGroup: (subGroupFilter as SubGroup) || undefined,
+    status: (statusFilter as UserStatus) || undefined,
+  });
+
+  const [createStudent, { isLoading: creating }] = useCreateStudentMutation();
+  const [updateStudent, { isLoading: updating }] = useUpdateStudentMutation();
+  const [setStatus] = useSetStudentStatusMutation();
+  const [provisionStudent, { isLoading: provisioning }] = useProvisionStudentMutation();
+  const [resetCredentials, { isLoading: resetting }] = useResetStudentCredentialsMutation();
+
+  const handleOpenCreate = () => {
+    setEditingStudent(null);
+    setAdmissionNumber('');
+    setName('');
+    setPhone('');
+    setCollegeEmail('');
+    setBatchId(batchesData?.items?.[0]?.id || '');
+    setSubGroup('');
+    setErrorMsg(null);
+    setIsModalOpen(true);
+  };
+
+  const handleOpenEdit = (s: StudentResponse) => {
+    setEditingStudent(s);
+    setAdmissionNumber(s.admissionNumber);
+    setName(s.name);
+    setPhone(s.phone);
+    setCollegeEmail(s.collegeEmail);
+    setBatchId(s.batchId);
+    setSubGroup(s.subGroup || '');
+    setErrorMsg(null);
+    setIsModalOpen(true);
+  };
+
+  const handleClose = () => {
+    setIsModalOpen(false);
+    setEditingStudent(null);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg(null);
+
+    try {
+      if (editingStudent) {
+        await updateStudent({
+          id: editingStudent.id,
+          admissionNumber: admissionNumber.trim().toUpperCase(),
+          name: name.trim(),
+          phone: phone.trim(),
+          collegeEmail: collegeEmail.trim().toLowerCase(),
+          batchId,
+          subGroup: (subGroup as SubGroup) || null,
+        }).unwrap();
+      } else {
+        await createStudent({
+          admissionNumber: admissionNumber.trim().toUpperCase(),
+          name: name.trim(),
+          phone: phone.trim(),
+          collegeEmail: collegeEmail.trim().toLowerCase(),
+          batchId,
+          subGroup: (subGroup as SubGroup) || null,
+          status: UserStatus.ACTIVE,
+        }).unwrap();
+      }
+      handleClose();
+    } catch (err: any) {
+      setErrorMsg(err?.data?.message || err?.data?.code || 'Operation failed');
+    }
+  };
+
+  const handleToggleStatus = async (student: StudentResponse) => {
+    const nextStatus =
+      student.status === UserStatus.ACTIVE ? UserStatus.INACTIVE : UserStatus.ACTIVE;
+    await setStatus({ id: student.id, status: nextStatus });
+  };
+
+  const handleProvision = async (student: StudentResponse) => {
+    try {
+      await provisionStudent({ id: student.id }).unwrap();
+      alert(`Student ${student.name} provisioned successfully.`);
+    } catch (err: any) {
+      alert(err?.data?.message || 'Provisioning failed');
+    }
+  };
+
+  const handleResetCreds = async (student: StudentResponse) => {
+    if (!confirm(`Reset credentials for student ${student.name}? Password will reset to default.`)) {
+      return;
+    }
+    try {
+      await resetCredentials({ id: student.id }).unwrap();
+      alert(`Credentials reset successfully for ${student.name}.`);
+    } catch (err: any) {
+      alert(err?.data?.message || 'Password reset failed');
+    }
+  };
+
+  const batchMap = new Map(batchesData?.items?.map((b) => [b.id, b.code]) || []);
+
+  return (
+    <div className="space-y-6 max-w-7xl">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
+            <Users className="w-6 h-6 text-indigo-400" />
+            <span>Students Roster</span>
+          </h1>
+          <p className="text-sm text-slate-400 mt-1">
+            Manage student identities, admission numbers, batch assignments, and subgroups.
+          </p>
+        </div>
+        <button
+          onClick={handleOpenCreate}
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition shadow-lg shadow-indigo-600/25 cursor-pointer"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Student</span>
+        </button>
+      </div>
+
+      {/* Filter / Search Bar */}
+      <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, admission #, email..."
+            className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+          />
+        </div>
+
+        <div>
+          <select
+            value={batchFilter}
+            onChange={(e) => setBatchFilter(e.target.value)}
+            className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+          >
+            <option value="">All Batches</option>
+            {batchesData?.items?.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.code}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <select
+            value={subGroupFilter}
+            onChange={(e) => setSubGroupFilter(e.target.value as SubGroup)}
+            className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+          >
+            <option value="">All SubGroups</option>
+            <option value={SubGroup.G1}>G1</option>
+            <option value={SubGroup.G2}>G2</option>
+          </select>
+        </div>
+
+        <div>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as UserStatus)}
+            className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+          >
+            <option value="">All Statuses</option>
+            <option value={UserStatus.ACTIVE}>Active Only</option>
+            <option value={UserStatus.INACTIVE}>Inactive Only</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Students Table */}
+      <div className="rounded-2xl bg-slate-900/60 border border-slate-800/80 overflow-hidden">
+        {isLoading ? (
+          <div className="py-16 text-center text-sm text-slate-400 flex items-center justify-center gap-2">
+            <Loader2 className="w-5 h-5 animate-spin text-indigo-400" />
+            <span>Loading students roster...</span>
+          </div>
+        ) : studentsData?.items?.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm text-slate-300">
+              <thead className="text-xs uppercase bg-slate-950/60 text-slate-400 border-b border-slate-800">
+                <tr>
+                  <th className="px-6 py-3.5 font-semibold">Admission #</th>
+                  <th className="px-6 py-3.5 font-semibold">Student Name</th>
+                  <th className="px-6 py-3.5 font-semibold">Email</th>
+                  <th className="px-6 py-3.5 font-semibold">Batch</th>
+                  <th className="px-6 py-3.5 font-semibold">Subgroup</th>
+                  <th className="px-6 py-3.5 font-semibold">Status</th>
+                  <th className="px-6 py-3.5 font-semibold">Provisioning</th>
+                  <th className="px-6 py-3.5 font-semibold text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800/60">
+                {studentsData.items.map((s) => (
+                  <tr key={s.id} className="hover:bg-slate-800/30 transition">
+                    <td className="px-6 py-4 font-mono text-xs font-semibold text-indigo-300">
+                      {s.admissionNumber}
+                    </td>
+                    <td className="px-6 py-4 font-semibold text-slate-100">{s.name}</td>
+                    <td className="px-6 py-4 text-slate-300 font-mono text-xs">{s.collegeEmail}</td>
+                    <td className="px-6 py-4 text-xs font-mono text-slate-300">
+                      {batchMap.get(s.batchId) || s.batchId.slice(0, 8)}
+                    </td>
+                    <td className="px-6 py-4 text-xs">
+                      {s.subGroup ? (
+                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                          {s.subGroup}
+                        </span>
+                      ) : (
+                        <span className="text-slate-600">—</span>
+                      )}
+                    </td>
+                    <td className="px-6 py-4">
+                      <button
+                        onClick={() => handleToggleStatus(s)}
+                        title="Click to toggle status"
+                        className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium transition cursor-pointer ${
+                          s.status === UserStatus.ACTIVE
+                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
+                            : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-750'
+                        }`}
+                      >
+                        {s.status === UserStatus.ACTIVE ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : (
+                          <XCircle className="w-3.5 h-3.5" />
+                        )}
+                        <span>{s.status}</span>
+                      </button>
+                    </td>
+                    <td className="px-6 py-4">
+                      {s.provisioningStatus === ProvisioningStatus.PROVISIONED ? (
+                        <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                          Provisioned
+                        </span>
+                      ) : (
+                        <button
+                          onClick={() => handleProvision(s)}
+                          disabled={provisioning}
+                          className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 cursor-pointer"
+                        >
+                          <UserPlus className="w-3 h-3" />
+                          <span>Provision</span>
+                        </button>
+                      )}
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => handleResetCreds(s)}
+                          disabled={resetting}
+                          className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition"
+                          title="Reset Credentials"
+                        >
+                          <KeyRound className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleOpenEdit(s)}
+                          className="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-lg transition"
+                          title="Edit Student"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="py-16 text-center text-slate-500 text-sm">
+            No students found matching current filters.
+          </div>
+        )}
+      </div>
+
+      {/* Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+            <button
+              onClick={handleClose}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <h2 className="text-lg font-bold text-white mb-1">
+              {editingStudent ? 'Edit Student' : 'Add New Student'}
+            </h2>
+            <p className="text-xs text-slate-400 mb-5">
+              Specify academic identity and batch allocation.
+            </p>
+
+            {errorMsg && (
+              <div className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{errorMsg}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Admission Number
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={admissionNumber}
+                  onChange={(e) => setAdmissionNumber(e.target.value.toUpperCase())}
+                  placeholder="e.g. 24BCSE001"
+                  className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g. Ada Lovelace"
+                  className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  College Email
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={collegeEmail}
+                  onChange={(e) => setCollegeEmail(e.target.value)}
+                  placeholder="e.g. ada@college.edu"
+                  className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Phone
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="+1 555-0199"
+                    className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                    SubGroup (Optional)
+                  </label>
+                  <select
+                    value={subGroup}
+                    onChange={(e) => setSubGroup(e.target.value as SubGroup)}
+                    className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                  >
+                    <option value="">None</option>
+                    <option value={SubGroup.G1}>G1</option>
+                    <option value={SubGroup.G2}>G2</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                  Allocated Batch
+                </label>
+                <select
+                  required
+                  value={batchId}
+                  onChange={(e) => setBatchId(e.target.value)}
+                  className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                >
+                  <option value="">Select Batch...</option>
+                  {batchesData?.items?.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.code} (Year {b.year})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-3">
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="px-4 py-2 text-sm text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={creating || updating}
+                  className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-md transition disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+                >
+                  {(creating || updating) && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>{editingStudent ? 'Save Changes' : 'Create Student'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

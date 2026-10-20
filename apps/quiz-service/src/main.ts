@@ -1,8 +1,9 @@
 /// <reference types="node" />
-import { Logger } from '@nestjs/common';
+import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { AppModule } from './app.module';
+import { RpcGlobalExceptionFilter } from './common/filters/rpc-exception.filter';
 
 async function bootstrap() {
   const host = process.env.HOST || '127.0.0.1';
@@ -18,6 +19,19 @@ async function bootstrap() {
       },
     },
   );
+
+  app.useGlobalPipes(
+    new ValidationPipe({
+      whitelist: true,
+      forbidNonWhitelisted: true,
+      transform: true,
+      transformOptions: { enableImplicitConversion: true },
+    }),
+  );
+
+  app.useGlobalFilters(new RpcGlobalExceptionFilter());
+
+  app.enableShutdownHooks();
 
   await app.listen();
   Logger.log(`Quiz microservice is listening on ${host}:${port}`, 'Bootstrap');

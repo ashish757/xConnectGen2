@@ -8,6 +8,8 @@ import {
   ErrorCode,
   ListCatalogBatchesQuery,
   PaginatedResult,
+  StudentProfileDetail,
+  CatalogBatchStudentItem,
   USER_CATALOG_PATTERNS,
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
@@ -179,5 +181,60 @@ export class CatalogService {
       departments,
       clusters,
     };
+  }
+
+  async getStudentProfile(studentId: string): Promise<StudentProfileDetail> {
+    const student = await this.prisma.student.findUnique({
+      where: { id: studentId },
+      include: {
+        batch: true,
+      },
+    });
+
+    if (!student) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Student with ID '${studentId}' not found`,
+      });
+    }
+
+    this.logger.log(`Operation: ${USER_CATALOG_PATTERNS.STUDENTS.GET_PROFILE}, studentId: ${studentId}`);
+
+    return {
+      id: student.id,
+      admissionNumber: student.admissionNumber,
+      name: student.name,
+      collegeEmail: student.collegeEmail,
+      batchId: student.batchId,
+      subGroup: student.subGroup as any,
+      batchCode: student.batch.code,
+      batchYear: student.batch.year,
+    };
+  }
+
+  async getBatchStudents(batchId: string): Promise<CatalogBatchStudentItem[]> {
+    const students = await this.prisma.student.findMany({
+      where: { batchId },
+      select: {
+        id: true,
+        admissionNumber: true,
+        name: true,
+        collegeEmail: true,
+        subGroup: true,
+      },
+      orderBy: { admissionNumber: 'asc' },
+    });
+
+    this.logger.log(
+      `Operation: ${USER_CATALOG_PATTERNS.BATCHES.GET_STUDENTS}, batchId: ${batchId}, count: ${students.length}`,
+    );
+
+    return students.map((s) => ({
+      id: s.id,
+      admissionNumber: s.admissionNumber,
+      name: s.name,
+      collegeEmail: s.collegeEmail,
+      subGroup: s.subGroup as any,
+    }));
   }
 }

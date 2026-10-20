@@ -13,6 +13,18 @@ export const QUIZ_PATTERNS = {
   },
   PUBLISH: 'quiz.publish',
   CANCEL: 'quiz.cancel',
+  TEACHER: {
+    CORRECT_KEY: 'quiz.teacher.correct-key',
+    GET_RESULTS: 'quiz.teacher.get-results',
+  },
+  STUDENT: {
+    LIST: 'quiz.student.list',
+    GET: 'quiz.student.get',
+    START: 'quiz.student.start',
+    SUBMIT: 'quiz.student.submit',
+    SAVE_ANSWER: 'quiz.student.save-answer',
+    GET_RESULT: 'quiz.student.get-result',
+  },
 } as const;
 
 export const QUIZ_MESSAGES = QUIZ_PATTERNS;
@@ -143,3 +155,187 @@ export interface QuizDetailResponse extends QuizSummary {
 }
 
 export type PaginatedQuizzesResponse = PaginatedResult<QuizSummary>;
+
+export enum AttemptStatus {
+  IN_PROGRESS = 'IN_PROGRESS',
+  SUBMITTED = 'SUBMITTED',
+  TIMED_OUT = 'TIMED_OUT',
+}
+
+// Student Quiz Interfaces
+export interface StudentQuizAnswerInput {
+  questionId: string;
+  selectedOptionId: string;
+}
+
+export interface StartQuizInput {
+  actor: ActorContext;
+  quizId: string;
+}
+
+export interface SubmitQuizInput {
+  actor: ActorContext;
+  quizId: string;
+  answers: StudentQuizAnswerInput[];
+}
+
+export interface StudentQuizSummary {
+  id: string;
+  title: string;
+  batchCode: string;
+  batchYear: number;
+  subGroup?: SubGroup | null;
+  startsAt: string;
+  durationMinutes: number;
+  status: QuizStatus;
+  derivedState: QuizDerivedState;
+  questionCount: number;
+  attemptStatus: AttemptStatus | 'NOT_STARTED';
+  score?: number | null;
+  totalQuestions?: number | null;
+  startedAt?: string | null;
+  submittedAt?: string | null;
+}
+
+export interface StudentQuestionOption {
+  id: string;
+  position: number;
+  text: string;
+}
+
+export interface StudentQuizQuestion {
+  id: string;
+  position: number;
+  text: string;
+  options: StudentQuestionOption[];
+}
+
+export interface StudentQuizDetail {
+  id: string;
+  title: string;
+  batchCode: string;
+  batchYear: number;
+  subGroup?: SubGroup | null;
+  startsAt: string;
+  durationMinutes: number;
+  derivedState: QuizDerivedState;
+  questions: StudentQuizQuestion[];
+  attempt?: {
+    id: string;
+    startedAt: string;
+    submittedAt?: string | null;
+    status: AttemptStatus;
+    score?: number | null;
+    totalQuestions?: number | null;
+    responses?: Array<{
+      questionId: string;
+      selectedOptionId?: string | null;
+    }>;
+  } | null;
+}
+
+export interface StudentQuizResult {
+  attemptId: string;
+  quizId: string;
+  status: AttemptStatus;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  submittedAt: string;
+}
+
+export interface SaveAnswerInput {
+  actor: ActorContext;
+  quizId: string;
+  questionId: string;
+  selectedOptionId: string;
+}
+
+export interface CorrectKeyInput {
+  actor: ActorContext;
+  quizId: string;
+  questionId: string;
+  newOptionId: string;
+}
+
+export interface GetQuizResultsQuery {
+  actor: ActorContext;
+  quizId: string;
+}
+
+export interface GetStudentQuizResultQuery {
+  actor: ActorContext;
+  quizId: string;
+}
+
+export interface KeyCorrectionResult {
+  success: boolean;
+  quizId: string;
+  questionId: string;
+  oldOptionId: string;
+  newOptionId: string;
+  attemptsUpdated: number;
+}
+
+export interface TeacherQuestionOptionStats {
+  id: string;
+  position: number;
+  text: string;
+  isCorrect: boolean;
+  selectionCount: number;
+}
+
+export interface TeacherQuestionAnalysis {
+  questionId: string;
+  position: number;
+  text: string;
+  correctOptionId: string;
+  options: TeacherQuestionOptionStats[];
+  totalAnswered: number;
+  correctCount: number;
+  accuracyPercentage: number;
+}
+
+export interface TeacherAttemptDetail {
+  attemptId?: string | null;
+  studentId: string;
+  admissionNumber: string;
+  studentName: string;
+  collegeEmail?: string | null;
+  subGroup?: SubGroup | null;
+  status: AttemptStatus | 'NOT_ATTEMPTED';
+  score?: number | null;
+  totalQuestions?: number | null;
+  percentage?: number | null;
+  startedAt?: string | null;
+  submittedAt?: string | null;
+}
+
+export interface TeacherQuizResults {
+  quiz: QuizSummary;
+  summary: {
+    totalEnrolled: number;
+    totalAttempts: number;
+    totalSubmitted: number;
+    averageScore: number;
+    highestScore: number;
+    lowestScore: number;
+  };
+  questions: TeacherQuestionAnalysis[];
+  attempts: TeacherAttemptDetail[];
+}
+
+export interface StudentQuizScoreCard {
+  quizId: string;
+  title: string;
+  startsAt: string;
+  durationMinutes: number;
+  attemptStatus: AttemptStatus;
+  score: number;
+  totalQuestions: number;
+  percentage: number;
+  rank: number;
+  totalParticipants: number;
+  startedAt: string;
+  submittedAt?: string | null;
+}

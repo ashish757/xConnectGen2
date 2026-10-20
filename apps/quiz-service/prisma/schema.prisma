@@ -19,6 +19,12 @@ enum SubGroup {
   G2
 }
 
+enum AttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  TIMED_OUT
+}
+
 model Quiz {
   id              String      @id @default(uuid())
   title           String      @db.VarChar(200)
@@ -34,6 +40,8 @@ model Quiz {
   cancelledAt     DateTime?   @db.Timestamptz
   cancelReason    String?     @db.VarChar(500)
   questions       Question[]
+  attempts        Attempt[]
+  keyChangeLogs   KeyChangeLog[]
   createdAt       DateTime    @default(now()) @db.Timestamptz
   updatedAt       DateTime    @updatedAt @db.Timestamptz
 
@@ -43,27 +51,80 @@ model Quiz {
 }
 
 model Question {
-  id        String    @id @default(uuid())
-  quizId    String
-  quiz      Quiz      @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  position  Int
-  text      String    @db.Text
-  options   Option[]
-  createdAt DateTime  @default(now()) @db.Timestamptz
-  updatedAt DateTime  @updatedAt @db.Timestamptz
+  id            String         @id @default(uuid())
+  quizId        String
+  quiz          Quiz           @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  position      Int
+  text          String         @db.Text
+  options       Option[]
+  responses     Response[]
+  keyChangeLogs KeyChangeLog[]
+  createdAt     DateTime       @default(now()) @db.Timestamptz
+  updatedAt     DateTime       @updatedAt @db.Timestamptz
 
   @@unique([quizId, position])
 }
 
 model Option {
-  id         String    @id @default(uuid())
+  id         String     @id @default(uuid())
   questionId String
-  question   Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  question   Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
   position   Int
-  text       String    @db.Text
+  text       String     @db.Text
   isCorrect  Boolean
-  createdAt  DateTime  @default(now()) @db.Timestamptz
-  updatedAt  DateTime  @updatedAt @db.Timestamptz
+  responses  Response[]
+  createdAt  DateTime   @default(now()) @db.Timestamptz
+  updatedAt  DateTime   @updatedAt @db.Timestamptz
 
   @@unique([questionId, position])
+}
+
+model Attempt {
+  id             String        @id @default(uuid())
+  quizId         String
+  quiz           Quiz          @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  studentId      String
+  startedAt      DateTime      @default(now()) @db.Timestamptz
+  submittedAt    DateTime?     @db.Timestamptz
+  status         AttemptStatus @default(IN_PROGRESS)
+  score          Int?
+  totalQuestions Int?
+  responses      Response[]
+  createdAt      DateTime      @default(now()) @db.Timestamptz
+  updatedAt      DateTime      @updatedAt @db.Timestamptz
+
+  @@unique([quizId, studentId])
+  @@index([studentId])
+  @@index([quizId, status])
+}
+
+model Response {
+  id               String    @id @default(uuid())
+  attemptId        String
+  attempt          Attempt   @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  questionId       String
+  question         Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  selectedOptionId String?
+  selectedOption   Option?   @relation(fields: [selectedOptionId], references: [id], onDelete: SetNull)
+  isCorrect        Boolean?
+  createdAt        DateTime  @default(now()) @db.Timestamptz
+  updatedAt        DateTime  @updatedAt @db.Timestamptz
+
+  @@unique([attemptId, questionId])
+  @@index([attemptId])
+}
+
+model KeyChangeLog {
+  id          String   @id @default(uuid())
+  quizId      String
+  quiz        Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  questionId  String
+  question    Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  oldOptionId String
+  newOptionId String
+  changedById String
+  changedAt   DateTime @default(now()) @db.Timestamptz
+
+  @@index([quizId])
+  @@index([questionId])
 }

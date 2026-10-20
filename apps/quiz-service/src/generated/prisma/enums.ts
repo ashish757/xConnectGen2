@@ -24,3 +24,12 @@ export const SubGroup = {
 } as const
 
 export type SubGroup = (typeof SubGroup)[keyof typeof SubGroup]
+
+
+export const AttemptStatus = {
+  IN_PROGRESS: 'IN_PROGRESS',
+  SUBMITTED: 'SUBMITTED',
+  TIMED_OUT: 'TIMED_OUT'
+} as const
+
+export type AttemptStatus = (typeof AttemptStatus)[keyof typeof AttemptStatus]

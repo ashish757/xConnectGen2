@@ -6,11 +6,14 @@ import {
   CatalogFiltersResponse,
   PaginatedResult,
   Role,
+  StudentProfileDetail,
   USER_CATALOG_PATTERNS,
 } from '@xconnect/contracts';
 import { CatalogService } from './catalog.service';
 import { ListCatalogBatchesDto } from './dto/list-catalog-batches.dto';
 import { GetCatalogBatchDto } from './dto/get-catalog-batch.dto';
+import { GetStudentProfileDto } from './dto/get-student-profile.dto';
+import { GetBatchStudentsDto } from './dto/get-batch-students.dto';
 import { AllowedRoles } from '../common/decorators';
 
 @AllowedRoles(Role.TEACHER, Role.SUPER_ADMIN)
@@ -32,8 +35,23 @@ export class CatalogController {
     return this.catalogService.getBatch(dto.id);
   }
 
+  @MessagePattern(USER_CATALOG_PATTERNS.BATCHES.GET_STUDENTS)
+  async getBatchStudents(
+    @Payload() dto: GetBatchStudentsDto,
+  ) {
+    return this.catalogService.getBatchStudents(dto.batchId);
+  }
+
   @MessagePattern(USER_CATALOG_PATTERNS.FILTERS.GET)
   async getFilters(): Promise<CatalogFiltersResponse> {
     return this.catalogService.getFilters();
+  }
+
+  @AllowedRoles(Role.STUDENT, Role.TEACHER, Role.SUPER_ADMIN)
+  @MessagePattern(USER_CATALOG_PATTERNS.STUDENTS.GET_PROFILE)
+  async getStudentProfile(
+    @Payload() dto: GetStudentProfileDto,
+  ): Promise<StudentProfileDetail> {
+    return this.catalogService.getStudentProfile(dto.studentId);
   }
 }

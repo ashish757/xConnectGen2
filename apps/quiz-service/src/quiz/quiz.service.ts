@@ -1,0 +1,1511 @@
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ClientProxy, RpcException } from '@nestjs/microservices';
+import {
+  ActorContext,
+  AttemptStatus,
+  CancelQuizInput,
+  CatalogBatchDetail,
+  CatalogBatchStudentItem,
+  CorrectKeyInput,
+  CreateQuizDraftInput,
+  DeleteQuizInput,
+  ErrorCode,
+  GetQuizQuery,
+  GetQuizResultsQuery,
+  GetStudentQuizResultQuery,
+  KeyCorrectionResult,
+  ListQuizzesQuery,
+  PaginatedQuizzesResponse,
+  PublishQuizInput,
+  QUIZ_PATTERNS,
+  QuizDerivedState,
+  QuizDetailResponse,
+  QuizStatus,
+  QuizSummary,
+  ReplaceQuizQuestionsInput,
+  SERVICES,
+  SaveAnswerInput,
+  StudentProfileDetail,
+  StudentQuestionOption,
+  StudentQuizDetail,
+  StudentQuizQuestion,
+  StudentQuizResult,
+  StudentQuizScoreCard,
+  StudentQuizSummary,
+  SubGroup,
+  TeacherAttemptDetail,
+  TeacherQuestionAnalysis,
+  TeacherQuizResults,
+  USER_CATALOG_PATTERNS,
+  UpdateQuizInput,
+} from '@xconnect/contracts';
+import { firstValueFrom, timeout } from 'rxjs';
+import { PrismaService } from '../prisma/prisma.service';
+
+@Injectable()
+export class QuizService {
+  private readonly logger = new Logger(QuizService.name);
+  private readonly defaultTimeoutMs: number;
+
+  constructor(
+    private readonly prisma: PrismaService,
+    @Inject(SERVICES.USER) private readonly userClient: ClientProxy,
+  ) {
+    this.defaultTimeoutMs = process.env.TIMEOUT_MS
+      ? parseInt(process.env.TIMEOUT_MS, 10)
+      : 5000;
+  }
+
+  computeDerivedState(quiz: {
+    startsAt: Date;
+    durationMinutes: number;
+    status: QuizStatus | string;
+  }): QuizDerivedState | null {
+    if (quiz.status !== QuizStatus.PUBLISHED) {
+      return null;
+    }
+    const now = Date.now();
+    const start = quiz.startsAt.getTime();
+    const end = start + quiz.durationMinutes * 60 * 1000;
+
+    if (now < start) {
+      return 'SCHEDULED';
+    } else if (now >= start && now < end) {
+      return 'LIVE';
+    } else {
+      return 'CLOSED';
+    }
+  }
+
+  private async getBatchSnapshot(
+    batchId: string,
+    actor: ActorContext,
+  ): Promise<CatalogBatchDetail> {
+    try {
+      const batch = await firstValueFrom(
+        this.userClient
+          .send<CatalogBatchDetail>(USER_CATALOG_PATTERNS.BATCHES.GET, {
+            id: batchId,
+            actor,
+          })
+          .pipe(timeout(this.defaultTimeoutMs)),
+      );
+
+      if (!batch) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `Batch with ID '${batchId}' not found`,
+        });
+      }
+
+      return batch;
+    } catch (err: any) {
+      if (err instanceof RpcException) throw err;
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Batch with ID '${batchId}' not found or user-service unavailable`,
+      });
+    }
+  }
+
+  private mapSummary(quiz: any): QuizSummary {
+    const derivedState = this.computeDerivedState(quiz);
+    const questionCount =
+      typeof quiz._count?.questions === 'number'
+        ? quiz._count.questions
+        : Array.isArray(quiz.questions)
+          ? quiz.questions.length
+          : undefined;
+
+    return {
+      id: quiz.id,
+      title: quiz.title,
+      ownerTeacherId: quiz.ownerTeacherId,
+      batchId: quiz.batchId,
+      batchCode: quiz.batchCode,
+      batchYear: quiz.batchYear,
+      subGroup: (quiz.subGroup as SubGroup) ?? null,
+      startsAt: quiz.startsAt.toISOString(),
+      durationMinutes: quiz.durationMinutes,
+      status: quiz.status as QuizStatus,
+      derivedState,
+      publishedAt: quiz.publishedAt ? quiz.publishedAt.toISOString() : null,
+      cancelledAt: quiz.cancelledAt ? quiz.cancelledAt.toISOString() : null,
+      cancelReason: quiz.cancelReason ?? null,
+      questionCount,
+      createdAt: quiz.createdAt.toISOString(),
+      updatedAt: quiz.updatedAt.toISOString(),
+    };
+  }
+
+  async createDraft(input: CreateQuizDraftInput): Promise<QuizSummary> {
+    const startDate = new Date(input.startsAt);
+    if (isNaN(startDate.getTime()) || startDate.getTime() <= Date.now()) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Quiz start time must be in the future',
+      });
+    }
+
+    const batch = await this.getBatchSnapshot(input.batchId, input.actor);
+
+    const created = await this.prisma.quiz.create({
+      data: {
+        title: input.title,
+        ownerTeacherId: input.actor.userId,
+        batchId: input.batchId,
+        batchCode: batch.code,
+        batchYear: batch.year,
+        subGroup: (input.subGroup as any) ?? null,
+        startsAt: startDate,
+        durationMinutes: input.durationMinutes,
+        status: QuizStatus.DRAFT,
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.CREATE_DRAFT}, quizId: ${created.id}`,
+    );
+
+    return this.mapSummary(created);
+  }
+
+  async update(input: UpdateQuizInput): Promise<QuizSummary> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.id },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.id}' not found`,
+      });
+    }
+
+    if (quiz.ownerTeacherId !== input.actor.userId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    const derivedState = this.computeDerivedState(quiz);
+    const isEditable =
+      quiz.status === QuizStatus.DRAFT ||
+      (quiz.status === QuizStatus.PUBLISHED && derivedState === 'SCHEDULED');
+
+    if (!isEditable) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_EDITABLE,
+        message: 'Cannot edit a live, closed, or cancelled quiz',
+      });
+    }
+
+    let startDate: Date | undefined;
+    if (input.startsAt) {
+      startDate = new Date(input.startsAt);
+      if (isNaN(startDate.getTime()) || startDate.getTime() <= Date.now()) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'Quiz start time must be in the future',
+        });
+      }
+    }
+
+    let batchCode: string | undefined;
+    let batchYear: number | undefined;
+    if (input.batchId && input.batchId !== quiz.batchId) {
+      const batch = await this.getBatchSnapshot(input.batchId, input.actor);
+      batchCode = batch.code;
+      batchYear = batch.year;
+    }
+
+    const updated = await this.prisma.quiz.update({
+      where: { id: input.id },
+      data: {
+        ...(input.title ? { title: input.title } : {}),
+        ...(input.batchId ? { batchId: input.batchId, batchCode, batchYear } : {}),
+        ...(input.subGroup !== undefined ? { subGroup: (input.subGroup as any) ?? null } : {}),
+        ...(startDate ? { startsAt: startDate } : {}),
+        ...(input.durationMinutes ? { durationMinutes: input.durationMinutes } : {}),
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.UPDATE}, quizId: ${updated.id}`,
+    );
+
+    return this.mapSummary(updated);
+  }
+
+  async get(query: GetQuizQuery): Promise<QuizDetailResponse> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: query.id },
+      include: {
+        questions: {
+          orderBy: { position: 'asc' },
+          include: {
+            options: {
+              orderBy: { position: 'asc' },
+            },
+          },
+        },
+      },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${query.id}' not found`,
+      });
+    }
+
+    if (quiz.ownerTeacherId !== query.actor.userId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    const summary = this.mapSummary(quiz);
+
+    return {
+      ...summary,
+      questions: quiz.questions.map((q) => ({
+        id: q.id,
+        position: q.position,
+        text: q.text,
+        options: q.options.map((o) => ({
+          id: o.id,
+          position: o.position,
+          text: o.text,
+          isCorrect: o.isCorrect,
+          createdAt: o.createdAt.toISOString(),
+          updatedAt: o.updatedAt.toISOString(),
+        })),
+        createdAt: q.createdAt.toISOString(),
+        updatedAt: q.updatedAt.toISOString(),
+      })),
+    };
+  }
+
+  async list(query: ListQuizzesQuery): Promise<PaginatedQuizzesResponse> {
+    const page = Math.max(1, query.page || 1);
+    const pageSize = Math.min(100, Math.max(1, query.pageSize || 20));
+    const skip = (page - 1) * pageSize;
+
+    const where: any = {
+      ownerTeacherId: query.actor.userId,
+    };
+
+    if (query.status) {
+      where.status = query.status;
+    }
+
+    if (query.from || query.to) {
+      where.startsAt = {};
+      if (query.from) where.startsAt.gte = new Date(query.from);
+      if (query.to) where.startsAt.lte = new Date(query.to);
+    }
+
+    const [total, items] = await Promise.all([
+      this.prisma.quiz.count({ where }),
+      this.prisma.quiz.findMany({
+        where,
+        skip,
+        take: pageSize,
+        orderBy: { createdAt: 'desc' },
+        include: {
+          _count: {
+            select: { questions: true },
+          },
+        },
+      }),
+    ]);
+
+    let mapped = items.map((quiz) => this.mapSummary(quiz));
+
+    if (query.derivedState) {
+      mapped = mapped.filter((q) => q.derivedState === query.derivedState);
+    }
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.LIST}, count: ${mapped.length}`,
+    );
+
+    return {
+      items: mapped,
+      total,
+      page,
+      pageSize,
+    };
+  }
+
+  async delete(input: DeleteQuizInput): Promise<{ success: boolean; id: string }> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.id },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.id}' not found`,
+      });
+    }
+
+    if (quiz.ownerTeacherId !== input.actor.userId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    if (quiz.status !== QuizStatus.DRAFT) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_CANNOT_DELETE,
+        message: 'Only draft quizzes can be deleted',
+      });
+    }
+
+    await this.prisma.quiz.delete({
+      where: { id: input.id },
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.DELETE}, quizId: ${input.id}`,
+    );
+
+    return { success: true, id: input.id };
+  }
+
+  async replaceQuestions(
+    input: ReplaceQuizQuestionsInput,
+  ): Promise<QuizDetailResponse> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    if (quiz.ownerTeacherId !== input.actor.userId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    const derivedState = this.computeDerivedState(quiz);
+    const isEditable =
+      quiz.status === QuizStatus.DRAFT ||
+      (quiz.status === QuizStatus.PUBLISHED && derivedState === 'SCHEDULED');
+
+    if (!isEditable) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_EDITABLE,
+        message: 'Cannot edit questions for a live, closed, or cancelled quiz',
+      });
+    }
+
+    // Validate questions and option correctness constraints
+    for (let i = 0; i < input.questions.length; i++) {
+      const q = input.questions[i];
+      if (!q.options || q.options.length < 2 || q.options.length > 4) {
+        throw new RpcException({
+          code: ErrorCode.QUIZ_INVALID_OPTIONS,
+          message: `Question ${i + 1} must have between 2 and 4 options`,
+        });
+      }
+
+      const correctCount = q.options.filter((o) => o.isCorrect === true).length;
+      if (correctCount !== 1) {
+        throw new RpcException({
+          code: ErrorCode.QUIZ_INVALID_OPTIONS,
+          message: `Question ${i + 1} must have exactly one correct option (found ${correctCount})`,
+        });
+      }
+    }
+
+    // Replace atomically in a transaction
+    await this.prisma.$transaction(async (tx) => {
+      await tx.question.deleteMany({
+        where: { quizId: input.quizId },
+      });
+
+      for (let qIdx = 0; qIdx < input.questions.length; qIdx++) {
+        const qData = input.questions[qIdx];
+        const question = await tx.question.create({
+          data: {
+            quizId: input.quizId,
+            position: qIdx + 1,
+            text: qData.text,
+          },
+        });
+
+        for (let oIdx = 0; oIdx < qData.options.length; oIdx++) {
+          const oData = qData.options[oIdx];
+          await tx.option.create({
+            data: {
+              questionId: question.id,
+              position: oIdx + 1,
+              text: oData.text,
+              isCorrect: oData.isCorrect,
+            },
+          });
+        }
+      }
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.QUESTIONS.REPLACE}, quizId: ${input.quizId}, questions: ${input.questions.length}`,
+    );
+
+    return this.get({ id: input.quizId, actor: input.actor });
+  }
+
+  async publish(input: PublishQuizInput): Promise<QuizSummary> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.id },
+      include: {
+        _count: {
+          select: { questions: true },
+        },
+      },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.id}' not found`,
+      });
+    }
+
+    if (quiz.ownerTeacherId !== input.actor.userId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    if (quiz.status === QuizStatus.PUBLISHED) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_ALREADY_PUBLISHED,
+        message: 'Quiz is already published',
+      });
+    }
+
+    if (quiz.status !== QuizStatus.DRAFT) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_EDITABLE,
+        message: 'Cannot publish a cancelled quiz',
+      });
+    }
+
+    if (quiz.startsAt.getTime() <= Date.now()) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Cannot publish a quiz whose start time has already passed',
+      });
+    }
+
+    if (quiz._count.questions < 1) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_INVALID_QUESTION_COUNT,
+        message: 'Quiz must have at least one question before it can be published',
+      });
+    }
+
+    const published = await this.prisma.quiz.update({
+      where: { id: input.id },
+      data: {
+        status: QuizStatus.PUBLISHED,
+        publishedAt: new Date(),
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.PUBLISH}, quizId: ${published.id}`,
+    );
+
+    return this.mapSummary(published);
+  }
+
+  async cancel(input: CancelQuizInput): Promise<QuizSummary> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.id },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.id}' not found`,
+      });
+    }
+
+    if (quiz.ownerTeacherId !== input.actor.userId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    const derivedState = this.computeDerivedState(quiz);
+    if (derivedState === 'CLOSED') {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_CANNOT_CANCEL,
+        message: 'Cannot cancel a closed quiz',
+      });
+    }
+
+    if (quiz.status === QuizStatus.CANCELLED) {
+      return this.mapSummary(quiz);
+    }
+
+    const cancelled = await this.prisma.quiz.update({
+      where: { id: input.id },
+      data: {
+        status: QuizStatus.CANCELLED,
+        cancelledAt: new Date(),
+        cancelReason: input.reason ?? null,
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.CANCEL}, quizId: ${cancelled.id}`,
+    );
+
+    return this.mapSummary(cancelled);
+  }
+
+  // -------------------------------------------------------------
+  // STUDENT QUIZ DISCOVERY & TAKING
+  // -------------------------------------------------------------
+
+  private async getStudentProfile(
+    studentId: string,
+    actor: ActorContext,
+  ): Promise<StudentProfileDetail> {
+    try {
+      const profile = await firstValueFrom(
+        this.userClient
+          .send<StudentProfileDetail>(
+            USER_CATALOG_PATTERNS.STUDENTS.GET_PROFILE,
+            { studentId, actor },
+          )
+          .pipe(timeout(this.defaultTimeoutMs)),
+      );
+      if (!profile) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `Student with ID '${studentId}' not found`,
+        });
+      }
+      return profile;
+    } catch (err: any) {
+      if (err instanceof RpcException) throw err;
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: 'Failed to retrieve student profile or user-service unavailable',
+      });
+    }
+  }
+
+  async listStudentQuizzes(actor: ActorContext): Promise<StudentQuizSummary[]> {
+    const student = await this.getStudentProfile(actor.userId, actor);
+
+    const subGroupFilter = student.subGroup
+      ? [{ subGroup: null }, { subGroup: student.subGroup }]
+      : [{ subGroup: null }];
+
+    const quizzes = await this.prisma.quiz.findMany({
+      where: {
+        status: QuizStatus.PUBLISHED,
+        batchId: student.batchId,
+        OR: subGroupFilter,
+      },
+      include: {
+        _count: { select: { questions: true } },
+        attempts: {
+          where: { studentId: actor.userId },
+        },
+      },
+      orderBy: { startsAt: 'asc' },
+    });
+
+    return quizzes.map((quiz) => {
+      const derivedState = this.computeDerivedState(quiz) || 'SCHEDULED';
+      const attempt = quiz.attempts[0];
+
+      return {
+        id: quiz.id,
+        title: quiz.title,
+        batchCode: quiz.batchCode,
+        batchYear: quiz.batchYear,
+        subGroup: (quiz.subGroup as SubGroup) ?? null,
+        startsAt: quiz.startsAt.toISOString(),
+        durationMinutes: quiz.durationMinutes,
+        status: quiz.status as QuizStatus,
+        derivedState,
+        questionCount: quiz._count.questions,
+        attemptStatus: attempt
+          ? (attempt.status as AttemptStatus)
+          : 'NOT_STARTED',
+        score: attempt?.score ?? null,
+        totalQuestions: attempt?.totalQuestions ?? null,
+        startedAt: attempt?.startedAt ? attempt.startedAt.toISOString() : null,
+        submittedAt: attempt?.submittedAt
+          ? attempt.submittedAt.toISOString()
+          : null,
+      };
+    });
+  }
+
+  async getStudentQuiz(
+    quizId: string,
+    actor: ActorContext,
+  ): Promise<StudentQuizDetail> {
+    const student = await this.getStudentProfile(actor.userId, actor);
+
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: quizId },
+      include: {
+        questions: {
+          orderBy: { position: 'asc' },
+          include: {
+            options: {
+              orderBy: { position: 'asc' },
+            },
+          },
+        },
+        attempts: {
+          where: { studentId: actor.userId },
+          include: {
+            responses: true,
+          },
+        },
+      },
+    });
+
+    if (!quiz || quiz.status !== QuizStatus.PUBLISHED) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: 'Quiz not found or not published',
+      });
+    }
+
+    if (quiz.batchId !== student.batchId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'This quiz is not assigned to your batch',
+      });
+    }
+
+    if (
+      quiz.subGroup &&
+      student.subGroup &&
+      quiz.subGroup !== student.subGroup
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'This quiz is not assigned to your subgroup',
+      });
+    }
+
+    const derivedState = this.computeDerivedState(quiz) || 'SCHEDULED';
+    const attempt = quiz.attempts[0];
+
+    // If quiz is scheduled in the future, withhold questions
+    const questions: StudentQuizQuestion[] =
+      derivedState === 'SCHEDULED'
+        ? []
+        : quiz.questions.map((q) => ({
+            id: q.id,
+            position: q.position,
+            text: q.text,
+            options: q.options.map((o) => ({
+              id: o.id,
+              position: o.position,
+              text: o.text,
+              // Never leak isCorrect to students
+            })),
+          }));
+
+    return {
+      id: quiz.id,
+      title: quiz.title,
+      batchCode: quiz.batchCode,
+      batchYear: quiz.batchYear,
+      subGroup: (quiz.subGroup as SubGroup) ?? null,
+      startsAt: quiz.startsAt.toISOString(),
+      durationMinutes: quiz.durationMinutes,
+      derivedState,
+      questions,
+      attempt: attempt
+        ? {
+            id: attempt.id,
+            startedAt: attempt.startedAt.toISOString(),
+            submittedAt: attempt.submittedAt
+              ? attempt.submittedAt.toISOString()
+              : null,
+            status: attempt.status as AttemptStatus,
+            score: attempt.score ?? null,
+            totalQuestions: attempt.totalQuestions ?? null,
+            responses: attempt.responses.map((r) => ({
+              questionId: r.questionId,
+              selectedOptionId: r.selectedOptionId,
+            })),
+          }
+        : null,
+    };
+  }
+
+  async startStudentQuiz(
+    quizId: string,
+    actor: ActorContext,
+  ): Promise<StudentQuizDetail> {
+    const student = await this.getStudentProfile(actor.userId, actor);
+
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: quizId },
+      include: {
+        questions: {
+          orderBy: { position: 'asc' },
+          include: {
+            options: {
+              orderBy: { position: 'asc' },
+            },
+          },
+        },
+        attempts: {
+          where: { studentId: actor.userId },
+        },
+      },
+    });
+
+    if (!quiz || quiz.status !== QuizStatus.PUBLISHED) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: 'Quiz not found or not published',
+      });
+    }
+
+    if (quiz.batchId !== student.batchId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'This quiz is not assigned to your batch',
+      });
+    }
+
+    const derivedState = this.computeDerivedState(quiz);
+    if (derivedState !== 'LIVE') {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_LIVE,
+        message: 'Cannot start quiz: quiz is not currently live',
+      });
+    }
+
+    let attempt = quiz.attempts[0];
+    if (attempt) {
+      if (attempt.status === AttemptStatus.SUBMITTED) {
+        throw new RpcException({
+          code: ErrorCode.QUIZ_ALREADY_SUBMITTED,
+          message: 'You have already submitted this quiz',
+        });
+      }
+    } else {
+      attempt = await this.prisma.attempt.create({
+        data: {
+          quizId,
+          studentId: actor.userId,
+          status: AttemptStatus.IN_PROGRESS,
+          startedAt: new Date(),
+        },
+      });
+    }
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.STUDENT.START}, quizId: ${quizId}, student: ${actor.userId}`,
+    );
+
+    return {
+      id: quiz.id,
+      title: quiz.title,
+      batchCode: quiz.batchCode,
+      batchYear: quiz.batchYear,
+      subGroup: (quiz.subGroup as SubGroup) ?? null,
+      startsAt: quiz.startsAt.toISOString(),
+      durationMinutes: quiz.durationMinutes,
+      derivedState: 'LIVE',
+      questions: quiz.questions.map((q) => ({
+        id: q.id,
+        position: q.position,
+        text: q.text,
+        options: q.options.map((o) => ({
+          id: o.id,
+          position: o.position,
+          text: o.text,
+        })),
+      })),
+      attempt: {
+        id: attempt.id,
+        startedAt: attempt.startedAt.toISOString(),
+        submittedAt: attempt.submittedAt
+          ? attempt.submittedAt.toISOString()
+          : null,
+        status: attempt.status as AttemptStatus,
+        score: attempt.score ?? null,
+        totalQuestions: attempt.totalQuestions ?? null,
+      },
+    };
+  }
+
+  async submitStudentQuiz(input: {
+    quizId: string;
+    answers: Array<{ questionId: string; selectedOptionId: string }>;
+    actor: ActorContext;
+  }): Promise<StudentQuizResult> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+      include: {
+        questions: {
+          include: {
+            options: true,
+          },
+        },
+      },
+    });
+
+    if (!quiz || quiz.status !== QuizStatus.PUBLISHED) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: 'Quiz not found or not published',
+      });
+    }
+
+    const attempt = await this.prisma.attempt.findUnique({
+      where: {
+        quizId_studentId: {
+          quizId: input.quizId,
+          studentId: input.actor.userId,
+        },
+      },
+    });
+
+    if (!attempt) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_ATTEMPT_NOT_FOUND,
+        message:
+          'No active attempt found for this quiz. Please start the quiz first.',
+      });
+    }
+
+    if (attempt.status === AttemptStatus.SUBMITTED) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_ALREADY_SUBMITTED,
+        message: 'Quiz has already been submitted',
+      });
+    }
+
+    // Validate time limit + grace period (2 minutes grace period)
+    const now = Date.now();
+    const endTime =
+      quiz.startsAt.getTime() + quiz.durationMinutes * 60 * 1000 + 120_000;
+    if (now > endTime) {
+      await this.prisma.attempt.update({
+        where: { id: attempt.id },
+        data: { status: AttemptStatus.TIMED_OUT },
+      });
+      throw new RpcException({
+        code: ErrorCode.QUIZ_TIME_EXPIRED,
+        message: 'Quiz time limit has expired',
+      });
+    }
+
+    // Map questionId -> correctOptionId
+    const correctOptionMap = new Map<string, string>();
+    for (const q of quiz.questions) {
+      const correctOpt = q.options.find((o) => o.isCorrect);
+      if (correctOpt) {
+        correctOptionMap.set(q.id, correctOpt.id);
+      }
+    }
+
+    let correctCount = 0;
+    const responsesToCreate: Array<{
+      attemptId: string;
+      questionId: string;
+      selectedOptionId: string;
+      isCorrect: boolean;
+    }> = [];
+
+    for (const ans of input.answers) {
+      const correctOptId = correctOptionMap.get(ans.questionId);
+      const isCorrect = correctOptId === ans.selectedOptionId;
+      if (isCorrect) {
+        correctCount++;
+      }
+      responsesToCreate.push({
+        attemptId: attempt.id,
+        questionId: ans.questionId,
+        selectedOptionId: ans.selectedOptionId,
+        isCorrect,
+      });
+    }
+
+    const totalQuestions = quiz.questions.length;
+    const submittedAt = new Date();
+
+    await this.prisma.$transaction(async (tx) => {
+      // Clear previous responses for this attempt
+      await tx.response.deleteMany({
+        where: { attemptId: attempt.id },
+      });
+
+      // Insert submitted responses
+      for (const resp of responsesToCreate) {
+        await tx.response.create({
+          data: resp,
+        });
+      }
+
+      // Update attempt
+      await tx.attempt.update({
+        where: { id: attempt.id },
+        data: {
+          status: AttemptStatus.SUBMITTED,
+          submittedAt,
+          score: correctCount,
+          totalQuestions,
+        },
+      });
+    });
+
+    const percentage =
+      totalQuestions > 0
+        ? Math.round((correctCount / totalQuestions) * 100)
+        : 0;
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.STUDENT.SUBMIT}, quizId: ${quiz.id}, student: ${input.actor.userId}, score: ${correctCount}/${totalQuestions}`,
+    );
+
+    return {
+      attemptId: attempt.id,
+      quizId: quiz.id,
+      status: AttemptStatus.SUBMITTED,
+      score: correctCount,
+      totalQuestions,
+      percentage,
+      submittedAt: submittedAt.toISOString(),
+    };
+  }
+
+  async saveStudentAnswer(
+    input: SaveAnswerInput,
+  ): Promise<{ success: boolean; savedAt: string }> {
+    const studentId = input.actor.userId;
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+      include: {
+        questions: {
+          include: { options: true },
+        },
+      },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    const attempt = await this.prisma.attempt.findUnique({
+      where: {
+        quizId_studentId: {
+          quizId: input.quizId,
+          studentId,
+        },
+      },
+    });
+
+    if (!attempt) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_ATTEMPT_NOT_FOUND,
+        message: 'No active attempt found for this quiz',
+      });
+    }
+
+    if (attempt.status !== AttemptStatus.IN_PROGRESS) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_ALREADY_SUBMITTED,
+        message: 'Attempt has already been submitted or finalized',
+      });
+    }
+
+    const now = Date.now();
+    const endTime = quiz.startsAt.getTime() + quiz.durationMinutes * 60 * 1000;
+    const gracePeriodMs = 2 * 60 * 1000;
+
+    if (now > endTime + gracePeriodMs) {
+      await this.prisma.attempt.update({
+        where: { id: attempt.id },
+        data: { status: AttemptStatus.TIMED_OUT },
+      });
+      throw new RpcException({
+        code: ErrorCode.QUIZ_TIME_EXPIRED,
+        message: 'Quiz duration has elapsed and attempt has timed out',
+      });
+    }
+
+    const question = quiz.questions.find((q) => q.id === input.questionId);
+    if (!question) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: 'Question not found in this quiz',
+      });
+    }
+
+    const option = question.options.find((o) => o.id === input.selectedOptionId);
+    if (!option) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_OPTION_NOT_FOUND,
+        message: 'Selected option does not belong to this question',
+      });
+    }
+
+    await this.prisma.response.upsert({
+      where: {
+        attemptId_questionId: {
+          attemptId: attempt.id,
+          questionId: input.questionId,
+        },
+      },
+      create: {
+        attemptId: attempt.id,
+        questionId: input.questionId,
+        selectedOptionId: input.selectedOptionId,
+        isCorrect: option.isCorrect,
+      },
+      update: {
+        selectedOptionId: input.selectedOptionId,
+        isCorrect: option.isCorrect,
+      },
+    });
+
+    return {
+      success: true,
+      savedAt: new Date().toISOString(),
+    };
+  }
+
+  async correctKey(input: CorrectKeyInput): Promise<KeyCorrectionResult> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+      include: {
+        questions: {
+          include: { options: true },
+        },
+      },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    if (quiz.ownerTeacherId !== input.actor.userId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not have permission to modify this quiz',
+      });
+    }
+
+    if (quiz.status !== QuizStatus.PUBLISHED) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_EDITABLE,
+        message: 'Key correction is only allowed on published quizzes',
+      });
+    }
+
+    const now = Date.now();
+    const endTime = quiz.startsAt.getTime() + quiz.durationMinutes * 60 * 1000;
+    if (now < endTime) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_CLOSED,
+        message: 'Key correction is only permitted after the quiz has closed',
+      });
+    }
+
+    const question = quiz.questions.find((q) => q.id === input.questionId);
+    if (!question) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: 'Question not found in this quiz',
+      });
+    }
+
+    const newOption = question.options.find((o) => o.id === input.newOptionId);
+    if (!newOption) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_OPTION_NOT_FOUND,
+        message: 'New correct option does not belong to this question',
+      });
+    }
+
+    const currentCorrect = question.options.find((o) => o.isCorrect);
+    const oldOptionId = currentCorrect?.id || '';
+
+    if (oldOptionId === input.newOptionId) {
+      const attemptsCount = await this.prisma.attempt.count({
+        where: { quizId: input.quizId },
+      });
+      return {
+        success: true,
+        quizId: input.quizId,
+        questionId: input.questionId,
+        oldOptionId,
+        newOptionId: input.newOptionId,
+        attemptsUpdated: attemptsCount,
+      };
+    }
+
+    let updatedAttemptsCount = 0;
+
+    await this.prisma.$transaction(async (tx) => {
+      if (currentCorrect) {
+        await tx.option.update({
+          where: { id: currentCorrect.id },
+          data: { isCorrect: false },
+        });
+      }
+
+      await tx.option.update({
+        where: { id: input.newOptionId },
+        data: { isCorrect: true },
+      });
+
+      await tx.keyChangeLog.create({
+        data: {
+          quizId: input.quizId,
+          questionId: input.questionId,
+          oldOptionId,
+          newOptionId: input.newOptionId,
+          changedById: input.actor.userId,
+        },
+      });
+
+      await tx.response.updateMany({
+        where: {
+          questionId: input.questionId,
+          selectedOptionId: input.newOptionId,
+        },
+        data: { isCorrect: true },
+      });
+
+      await tx.response.updateMany({
+        where: {
+          questionId: input.questionId,
+          selectedOptionId: { not: input.newOptionId },
+        },
+        data: { isCorrect: false },
+      });
+
+      const attempts = await tx.attempt.findMany({
+        where: { quizId: input.quizId },
+        select: { id: true },
+      });
+
+      updatedAttemptsCount = attempts.length;
+
+      for (const att of attempts) {
+        const score = await tx.response.count({
+          where: {
+            attemptId: att.id,
+            isCorrect: true,
+          },
+        });
+
+        await tx.attempt.update({
+          where: { id: att.id },
+          data: { score },
+        });
+      }
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.TEACHER.CORRECT_KEY}, quiz: ${input.quizId}, question: ${input.questionId}, oldOption: ${oldOptionId}, newOption: ${input.newOptionId}, attempts: ${updatedAttemptsCount}`,
+    );
+
+    return {
+      success: true,
+      quizId: input.quizId,
+      questionId: input.questionId,
+      oldOptionId,
+      newOptionId: input.newOptionId,
+      attemptsUpdated: updatedAttemptsCount,
+    };
+  }
+
+  async getTeacherQuizResults(
+    input: GetQuizResultsQuery,
+  ): Promise<TeacherQuizResults> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+      include: {
+        questions: {
+          orderBy: { position: 'asc' },
+          include: {
+            options: {
+              orderBy: { position: 'asc' },
+            },
+          },
+        },
+        attempts: {
+          include: {
+            responses: true,
+          },
+        },
+      },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    if (quiz.ownerTeacherId !== input.actor.userId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not have permission to view results for this quiz',
+      });
+    }
+
+    let batchStudents: CatalogBatchStudentItem[] = [];
+    try {
+      batchStudents = await firstValueFrom(
+        this.userClient
+          .send<CatalogBatchStudentItem[]>(
+            USER_CATALOG_PATTERNS.BATCHES.GET_STUDENTS,
+            {
+              batchId: quiz.batchId,
+              actor: input.actor,
+            },
+          )
+          .pipe(timeout(this.defaultTimeoutMs)),
+      );
+    } catch {
+      this.logger.warn(`Could not fetch batch students for batch ${quiz.batchId}`);
+    }
+
+    let eligibleStudents = batchStudents;
+    if (quiz.subGroup) {
+      eligibleStudents = batchStudents.filter(
+        (s) => !s.subGroup || s.subGroup === quiz.subGroup,
+      );
+    }
+
+    const attemptsMap = new Map(quiz.attempts.map((a) => [a.studentId, a]));
+
+    const attemptDetails: TeacherAttemptDetail[] = eligibleStudents.map((student) => {
+      const attempt = attemptsMap.get(student.id);
+      if (!attempt) {
+        return {
+          studentId: student.id,
+          admissionNumber: student.admissionNumber,
+          studentName: student.name,
+          collegeEmail: student.collegeEmail,
+          subGroup: student.subGroup as any,
+          status: 'NOT_ATTEMPTED',
+          score: null,
+          totalQuestions: quiz.questions.length,
+          percentage: null,
+          startedAt: null,
+          submittedAt: null,
+        };
+      }
+
+      const percentage =
+        attempt.totalQuestions && attempt.totalQuestions > 0 && attempt.score != null
+          ? Math.round((attempt.score / attempt.totalQuestions) * 100)
+          : null;
+
+      return {
+        attemptId: attempt.id,
+        studentId: student.id,
+        admissionNumber: student.admissionNumber,
+        studentName: student.name,
+        collegeEmail: student.collegeEmail,
+        subGroup: student.subGroup as any,
+        status: attempt.status as any,
+        score: attempt.score,
+        totalQuestions: attempt.totalQuestions ?? quiz.questions.length,
+        percentage,
+        startedAt: attempt.startedAt.toISOString(),
+        submittedAt: attempt.submittedAt?.toISOString() || null,
+      };
+    });
+
+    const questionAnalysis: TeacherQuestionAnalysis[] = quiz.questions.map(
+      (q) => {
+        const correctOpt = q.options.find((o) => o.isCorrect);
+        const responsesForQ = quiz.attempts.flatMap((a) =>
+          a.responses.filter((r) => r.questionId === q.id && r.selectedOptionId),
+        );
+
+        const optionsStats = q.options.map((opt) => {
+          const selectionCount = responsesForQ.filter(
+            (r) => r.selectedOptionId === opt.id,
+          ).length;
+          return {
+            id: opt.id,
+            position: opt.position,
+            text: opt.text,
+            isCorrect: opt.isCorrect,
+            selectionCount,
+          };
+        });
+
+        const totalAnswered = responsesForQ.length;
+        const correctCount = responsesForQ.filter(
+          (r) => r.selectedOptionId === correctOpt?.id,
+        ).length;
+        const accuracyPercentage =
+          totalAnswered > 0
+            ? Math.round((correctCount / totalAnswered) * 100)
+            : 0;
+
+        return {
+          questionId: q.id,
+          position: q.position,
+          text: q.text,
+          correctOptionId: correctOpt?.id || '',
+          options: optionsStats,
+          totalAnswered,
+          correctCount,
+          accuracyPercentage,
+        };
+      },
+    );
+
+    const submittedAttempts = quiz.attempts.filter(
+      (a) => a.status === AttemptStatus.SUBMITTED || a.status === AttemptStatus.TIMED_OUT,
+    );
+    const scores = submittedAttempts
+      .map((a) => a.score)
+      .filter((s): s is number => s != null);
+
+    const averageScore =
+      scores.length > 0
+        ? Math.round((scores.reduce((a, b) => a + b, 0) / scores.length) * 10) / 10
+        : 0;
+    const highestScore = scores.length > 0 ? Math.max(...scores) : 0;
+    const lowestScore = scores.length > 0 ? Math.min(...scores) : 0;
+
+    return {
+      quiz: {
+        id: quiz.id,
+        title: quiz.title,
+        ownerTeacherId: quiz.ownerTeacherId,
+        batchId: quiz.batchId,
+        batchCode: quiz.batchCode,
+        batchYear: quiz.batchYear,
+        subGroup: quiz.subGroup as any,
+        startsAt: quiz.startsAt.toISOString(),
+        durationMinutes: quiz.durationMinutes,
+        status: quiz.status as any,
+        derivedState: this.computeDerivedState(quiz),
+        publishedAt: quiz.publishedAt?.toISOString() || null,
+        cancelledAt: quiz.cancelledAt?.toISOString() || null,
+        cancelReason: quiz.cancelReason,
+        questionCount: quiz.questions.length,
+        createdAt: quiz.createdAt.toISOString(),
+        updatedAt: quiz.updatedAt.toISOString(),
+      },
+      summary: {
+        totalEnrolled: eligibleStudents.length,
+        totalAttempts: quiz.attempts.length,
+        totalSubmitted: submittedAttempts.length,
+        averageScore,
+        highestScore,
+        lowestScore,
+      },
+      questions: questionAnalysis,
+      attempts: attemptDetails,
+    };
+  }
+
+  async getStudentQuizResult(
+    input: GetStudentQuizResultQuery,
+  ): Promise<StudentQuizScoreCard> {
+    const studentId = input.actor.userId;
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    const attempt = await this.prisma.attempt.findUnique({
+      where: {
+        quizId_studentId: {
+          quizId: input.quizId,
+          studentId,
+        },
+      },
+    });
+
+    if (!attempt) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_ATTEMPT_NOT_FOUND,
+        message: 'No attempt record found for this quiz',
+      });
+    }
+
+    const totalQuestions = attempt.totalQuestions ?? 0;
+    const score = attempt.score ?? 0;
+    const percentage =
+      totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+
+    const higherScoreCount = await this.prisma.attempt.count({
+      where: {
+        quizId: input.quizId,
+        score: { gt: score },
+      },
+    });
+
+    const totalParticipants = await this.prisma.attempt.count({
+      where: {
+        quizId: input.quizId,
+        status: { in: [AttemptStatus.SUBMITTED, AttemptStatus.TIMED_OUT] },
+      },
+    });
+
+    return {
+      quizId: quiz.id,
+      title: quiz.title,
+      startsAt: quiz.startsAt.toISOString(),
+      durationMinutes: quiz.durationMinutes,
+      attemptStatus: attempt.status as any,
+      score,
+      totalQuestions,
+      percentage,
+      rank: higherScoreCount + 1,
+      totalParticipants: Math.max(1, totalParticipants),
+      startedAt: attempt.startedAt.toISOString(),
+      submittedAt: attempt.submittedAt?.toISOString() || null,
+    };
+  }
+}

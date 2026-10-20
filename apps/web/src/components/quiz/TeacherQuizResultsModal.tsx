@@ -1,0 +1,557 @@
+import * as React from 'react';
+import {
+  useGetTeacherQuizResultsQuery,
+  useCorrectKeyMutation,
+} from '../../api/apiSlice';
+import { Button } from '../ui/button';
+import { Badge } from '../ui/badge';
+import { Alert, AlertDescription } from '../ui/alert';
+import {
+  X,
+  Download,
+  Users,
+  CheckCircle2,
+  Award,
+  TrendingUp,
+  AlertTriangle,
+  AlertCircle,
+  Loader2,
+  Edit3,
+  Search,
+} from 'lucide-react';
+import type { TeacherQuestionAnalysis } from '@xconnect/contracts';
+
+interface TeacherQuizResultsModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  quizId: string;
+}
+
+export function TeacherQuizResultsModal({
+  isOpen,
+  onClose,
+  quizId,
+}: TeacherQuizResultsModalProps) {
+  const { data: results, isLoading, error } = useGetTeacherQuizResultsQuery(quizId, {
+    skip: !isOpen || !quizId,
+  });
+
+  const [correctKey, { isLoading: isCorrectingKey }] = useCorrectKeyMutation();
+
+  const [activeTab, setActiveTab] = React.useState<'questions' | 'students'>('questions');
+  const [searchStudent, setSearchStudent] = React.useState('');
+  const [selectedQuestionForCorrection, setSelectedQuestionForCorrection] = React.useState<{
+    questionId: string;
+    questionText: string;
+    options: Array<{ id: string; text: string; isCorrect: boolean }>;
+    currentCorrectId: string;
+  } | null>(null);
+  const [newCorrectOptionId, setNewCorrectOptionId] = React.useState<string>('');
+  const [keyCorrectionError, setKeyCorrectionError] = React.useState<string | null>(null);
+  const [keyCorrectionSuccess, setKeyCorrectionSuccess] = React.useState<string | null>(null);
+
+  if (!isOpen) return null;
+
+  const handleExportCsv = () => {
+    if (!results) return;
+    const headers = [
+      'Admission Number',
+      'Student Name',
+      'College Email',
+      'Sub Group',
+      'Status',
+      'Score',
+      'Total Questions',
+      'Percentage (%)',
+      'Submitted At',
+    ];
+
+    const rows = results.attempts.map((att) => [
+      `"${att.admissionNumber || ''}"`,
+      `"${att.studentName || ''}"`,
+      `"${att.collegeEmail || ''}"`,
+      `"${att.subGroup || 'All'}"`,
+      `"${att.status}"`,
+      att.score != null ? att.score : '',
+      att.totalQuestions != null ? att.totalQuestions : '',
+      att.percentage != null ? `${att.percentage}%` : '',
+      att.submittedAt ? `"${new Date(att.submittedAt).toLocaleString()}"` : 'N/A',
+    ]);
+
+    const csvContent =
+      'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute(
+      'download',
+      `${results.quiz.title.replace(/\s+/g, '_')}_results.csv`,
+    );
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleOpenKeyCorrection = (q: TeacherQuestionAnalysis) => {
+    setSelectedQuestionForCorrection({
+      questionId: q.questionId,
+      questionText: q.text,
+      options: q.options,
+      currentCorrectId: q.correctOptionId,
+    });
+    setNewCorrectOptionId(q.correctOptionId);
+    setKeyCorrectionError(null);
+    setKeyCorrectionSuccess(null);
+  };
+
+  const handleApplyKeyCorrection = async () => {
+    if (!selectedQuestionForCorrection || !newCorrectOptionId) return;
+    setKeyCorrectionError(null);
+    setKeyCorrectionSuccess(null);
+
+    try {
+      const res = await correctKey({
+        quizId,
+        questionId: selectedQuestionForCorrection.questionId,
+        newOptionId: newCorrectOptionId,
+      }).unwrap();
+
+      setKeyCorrectionSuccess(
+        `Answer key successfully updated! Recalculated ${res.attemptsUpdated} student submission(s).`,
+      );
+      setTimeout(() => {
+        setSelectedQuestionForCorrection(null);
+      }, 1500);
+    } catch (err: any) {
+      setKeyCorrectionError(
+        err?.data?.message || err?.message || 'Failed to update answer key.',
+      );
+    }
+  };
+
+  const filteredAttempts = results?.attempts.filter((att) => {
+    if (!searchStudent) return true;
+    const query = searchStudent.toLowerCase();
+    return (
+      att.studentName.toLowerCase().includes(query) ||
+      att.admissionNumber.toLowerCase().includes(query)
+    );
+  }) || [];
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-background/80 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="relative w-full max-w-5xl bg-card border rounded-3xl shadow-2xl flex flex-col h-[94vh] overflow-hidden">
+        {/* Header */}
+        <header className="px-6 py-4 border-b shrink-0 bg-muted/20 flex items-center justify-between">
+          <div className="space-y-0.5">
+            <div className="flex items-center gap-2">
+              <h2 className="text-xl font-bold tracking-tight text-foreground line-clamp-1">
+                {results?.quiz.title || 'Loading Quiz Results...'}
+              </h2>
+              {results?.quiz.batchCode && (
+                <Badge variant="outline" className="font-mono text-xs">
+                  {results.quiz.batchCode}
+                </Badge>
+              )}
+              {results?.quiz.subGroup && (
+                <Badge variant="secondary" className="text-xs">
+                  {results.quiz.subGroup}
+                </Badge>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Assessment Analytics & Continuous Evaluation
+            </p>
+          </div>
+
+          <div className="flex items-center gap-3">
+            {results && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleExportCsv}
+                className="gap-1.5 text-xs"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Export CSV</span>
+              </Button>
+            )}
+            <button
+              onClick={onClose}
+              className="p-2 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </header>
+
+        {isLoading ? (
+          <div className="flex-1 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+            <p className="text-sm">Calculating quiz results and student analytics...</p>
+          </div>
+        ) : error || !results ? (
+          <div className="flex-1 p-6 flex flex-col items-center justify-center text-center">
+            <AlertTriangle className="w-10 h-10 text-destructive mb-2" />
+            <h3 className="text-base font-semibold text-foreground">Could not load results</h3>
+            <p className="text-xs text-muted-foreground mt-1 max-w-sm">
+              Please ensure you own this quiz and that user-service is reachable.
+            </p>
+          </div>
+        ) : (
+          <div className="flex-1 flex flex-col overflow-hidden">
+            {/* Top Metrics Cards */}
+            <div className="px-6 py-4 bg-muted/10 border-b grid grid-cols-2 sm:grid-cols-4 gap-4 shrink-0">
+              <div className="p-3 bg-card border rounded-2xl space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Users className="w-3.5 h-3.5 text-primary" />
+                  <span>Enrolled / Attempts</span>
+                </div>
+                <div className="text-xl font-bold text-foreground">
+                  {results.summary.totalSubmitted} / {results.summary.totalEnrolled}
+                </div>
+                <div className="text-[10px] text-muted-foreground">
+                  {results.summary.totalEnrolled > 0
+                    ? `${Math.round((results.summary.totalSubmitted / results.summary.totalEnrolled) * 100)}% turnout`
+                    : 'No students enrolled'}
+                </div>
+              </div>
+
+              <div className="p-3 bg-card border rounded-2xl space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <TrendingUp className="w-3.5 h-3.5 text-emerald-500" />
+                  <span>Average Score</span>
+                </div>
+                <div className="text-xl font-bold text-foreground">
+                  {results.summary.averageScore}
+                  <span className="text-xs text-muted-foreground font-normal ml-1">
+                    / {results.quiz.questionCount || 0}
+                  </span>
+                </div>
+                <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
+                  {results.quiz.questionCount && results.quiz.questionCount > 0
+                    ? `${Math.round((results.summary.averageScore / results.quiz.questionCount) * 100)}% average`
+                    : ''}
+                </div>
+              </div>
+
+              <div className="p-3 bg-card border rounded-2xl space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <Award className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Highest Score</span>
+                </div>
+                <div className="text-xl font-bold text-foreground">
+                  {results.summary.highestScore}
+                  <span className="text-xs text-muted-foreground font-normal ml-1">
+                    / {results.quiz.questionCount || 0}
+                  </span>
+                </div>
+                <div className="text-[10px] text-muted-foreground">Top batch mark</div>
+              </div>
+
+              <div className="p-3 bg-card border rounded-2xl space-y-1">
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-sky-500" />
+                  <span>Lowest Score</span>
+                </div>
+                <div className="text-xl font-bold text-foreground">
+                  {results.summary.lowestScore}
+                  <span className="text-xs text-muted-foreground font-normal ml-1">
+                    / {results.quiz.questionCount || 0}
+                  </span>
+                </div>
+                <div className="text-[10px] text-muted-foreground">Minimum batch mark</div>
+              </div>
+            </div>
+
+            {/* Navigation Tabs */}
+            <div className="px-6 py-2.5 border-b bg-muted/20 flex items-center justify-between shrink-0">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setActiveTab('questions')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                    activeTab === 'questions'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Questions & Answer Key ({results.questions.length})
+                </button>
+                <button
+                  onClick={() => setActiveTab('students')}
+                  className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
+                    activeTab === 'students'
+                      ? 'bg-card text-foreground shadow-sm'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  Student Submissions ({results.attempts.length})
+                </button>
+              </div>
+
+              {activeTab === 'students' && (
+                <div className="relative w-64">
+                  <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-muted-foreground" />
+                  <input
+                    type="text"
+                    value={searchStudent}
+                    onChange={(e) => setSearchStudent(e.target.value)}
+                    placeholder="Search by student name or roll..."
+                    className="w-full bg-background border rounded-lg pl-8 pr-3 py-1 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Main Content Area */}
+            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+              {activeTab === 'questions' ? (
+                <div className="space-y-4">
+                  <div className="p-3 bg-muted/30 border rounded-2xl flex items-center justify-between text-xs text-muted-foreground">
+                    <span>
+                      Review per-question correctness metrics. If a question was author-keyed incorrectly, use <strong>Change Key</strong> to recalculate scores for all submissions in real-time.
+                    </span>
+                  </div>
+
+                  {results.questions.map((q, idx) => (
+                    <div
+                      key={q.questionId}
+                      className="p-5 bg-card border rounded-2xl space-y-3 transition-shadow hover:shadow-sm"
+                    >
+                      <div className="flex items-start justify-between gap-4">
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-bold text-primary px-2 py-0.5 rounded bg-primary/10">
+                              Q{idx + 1}
+                            </span>
+                            <span className="text-xs font-semibold text-muted-foreground">
+                              {q.correctCount} / {q.totalAnswered} correct ({q.accuracyPercentage}%)
+                            </span>
+                          </div>
+                          <p className="text-sm font-medium text-foreground whitespace-pre-wrap">
+                            {q.text}
+                          </p>
+                        </div>
+
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleOpenKeyCorrection(q)}
+                          className="gap-1.5 text-xs text-muted-foreground hover:text-foreground shrink-0"
+                        >
+                          <Edit3 className="w-3.5 h-3.5" />
+                          <span>Change Key</span>
+                        </Button>
+                      </div>
+
+                      {/* Options Grid */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+                        {q.options.map((opt) => (
+                          <div
+                            key={opt.id}
+                            className={`p-3 rounded-xl border flex items-center justify-between gap-3 text-xs ${
+                              opt.isCorrect
+                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-medium'
+                                : 'border-border bg-muted/20 text-foreground'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2">
+                              {opt.isCorrect && (
+                                <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                              )}
+                              <span>{opt.text}</span>
+                            </div>
+                            <span className="text-[11px] text-muted-foreground font-mono shrink-0">
+                              {opt.selectionCount} picks
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="border rounded-2xl overflow-hidden bg-card shadow-sm">
+                  <table className="w-full text-left border-collapse text-xs">
+                    <thead>
+                      <tr className="border-b bg-muted/40 text-muted-foreground">
+                        <th className="py-3 px-4 font-semibold">Student</th>
+                        <th className="py-3 px-4 font-semibold">Admission No</th>
+                        <th className="py-3 px-4 font-semibold">SubGroup</th>
+                        <th className="py-3 px-4 font-semibold">Status</th>
+                        <th className="py-3 px-4 font-semibold">Score</th>
+                        <th className="py-3 px-4 font-semibold">Submitted At</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {filteredAttempts.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                            No student submissions found matching the criteria.
+                          </td>
+                        </tr>
+                      ) : (
+                        filteredAttempts.map((att) => (
+                          <tr key={att.studentId} className="hover:bg-muted/10 transition-colors">
+                            <td className="py-3 px-4 font-medium text-foreground">
+                              {att.studentName}
+                            </td>
+                            <td className="py-3 px-4 font-mono text-muted-foreground">
+                              {att.admissionNumber}
+                            </td>
+                            <td className="py-3 px-4">
+                              <Badge variant="outline" className="text-[10px]">
+                                {att.subGroup || 'All'}
+                              </Badge>
+                            </td>
+                            <td className="py-3 px-4">
+                              <span
+                                className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                  att.status === 'SUBMITTED'
+                                    ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                    : att.status === 'TIMED_OUT'
+                                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                    : 'bg-muted text-muted-foreground'
+                                }`}
+                              >
+                                {att.status === 'SUBMITTED'
+                                  ? 'Submitted'
+                                  : att.status === 'TIMED_OUT'
+                                  ? 'Timed Out'
+                                  : 'Not Attempted'}
+                              </span>
+                            </td>
+                            <td className="py-3 px-4 font-bold text-foreground">
+                              {att.score != null ? (
+                                <span>
+                                  {att.score} / {att.totalQuestions}
+                                  <span className="text-[11px] font-normal text-muted-foreground ml-1">
+                                    ({att.percentage}%)
+                                  </span>
+                                </span>
+                              ) : (
+                                <span className="text-muted-foreground font-normal">—</span>
+                              )}
+                            </td>
+                            <td className="py-3 px-4 text-muted-foreground">
+                              {att.submittedAt
+                                ? new Date(att.submittedAt).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                    second: '2-digit',
+                                  })
+                                : '—'}
+                            </td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Key Correction Modal Overlay */}
+        {selectedQuestionForCorrection && (
+          <div className="absolute inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
+            <div className="w-full max-w-lg bg-card border rounded-2xl shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                    <Edit3 className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-foreground">
+                      Change Correct Answer Key
+                    </h3>
+                    <p className="text-xs text-muted-foreground">
+                      Select the true correct option
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => setSelectedQuestionForCorrection(null)}
+                  className="p-1 rounded-full hover:bg-muted text-muted-foreground"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-3 bg-muted/30 border rounded-xl space-y-1">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                  Question
+                </span>
+                <p className="text-xs text-foreground font-medium">
+                  {selectedQuestionForCorrection.questionText}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <span className="text-xs font-semibold text-foreground">Select New Correct Option:</span>
+                <div className="space-y-2">
+                  {selectedQuestionForCorrection.options.map((opt) => (
+                    <label
+                      key={opt.id}
+                      onClick={() => setNewCorrectOptionId(opt.id)}
+                      className={`flex items-center gap-3 p-3 rounded-xl border text-xs cursor-pointer transition-colors ${
+                        newCorrectOptionId === opt.id
+                          ? 'border-primary bg-primary/10 text-foreground font-medium'
+                          : 'border-border bg-card text-muted-foreground hover:bg-muted/30'
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="correctOption"
+                        checked={newCorrectOptionId === opt.id}
+                        onChange={() => setNewCorrectOptionId(opt.id)}
+                        className="text-primary focus:ring-primary"
+                      />
+                      <span>{opt.text}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {keyCorrectionError && (
+                <Alert variant="destructive">
+                  <AlertCircle className="w-4 h-4" />
+                  <AlertDescription className="text-xs">{keyCorrectionError}</AlertDescription>
+                </Alert>
+              )}
+
+              {keyCorrectionSuccess && (
+                <Alert className="border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                  <AlertDescription className="text-xs">{keyCorrectionSuccess}</AlertDescription>
+                </Alert>
+              )}
+
+              <div className="flex items-center justify-end gap-3 pt-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedQuestionForCorrection(null)}
+                  disabled={isCorrectingKey}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleApplyKeyCorrection}
+                  disabled={isCorrectingKey || !newCorrectOptionId}
+                  className="gap-2"
+                >
+                  {isCorrectingKey && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>Apply & Recalculate Scores</span>
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

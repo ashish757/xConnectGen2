@@ -14,6 +14,7 @@ import { SERVICES, TOKEN_AUDIENCE } from '@xconnect/contracts';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { HealthModule } from './health/health.module';
+import { QuizModule } from './quiz/quiz.module';
 
 const defaultThrottleLimit = process.env.THROTTLE_LIMIT
   ? parseInt(process.env.THROTTLE_LIMIT, 10)
@@ -66,6 +67,7 @@ const defaultThrottleLimit = process.env.THROTTLE_LIMIT
     AuthModule,
     CatalogModule,
     HealthModule,
+    QuizModule,
   ],
   providers: [
     {

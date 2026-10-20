@@ -1,4 +1,4 @@
-import { BatchStatus } from './admin';
+import { BatchStatus, SubGroup } from './admin';
 import { ActorContext } from './auth';
 
 // Message Patterns
@@ -6,9 +6,13 @@ export const USER_CATALOG_PATTERNS = {
   BATCHES: {
     LIST: 'user.catalog.batches.list',
     GET: 'user.catalog.batches.get',
+    GET_STUDENTS: 'user.catalog.batches.students',
   },
   FILTERS: {
     GET: 'user.catalog.filters.get',
+  },
+  STUDENTS: {
+    GET_PROFILE: 'user.catalog.students.profile',
   },
 } as const;
 
@@ -73,4 +77,28 @@ export interface CatalogFilterCluster {
 export interface CatalogFiltersResponse {
   departments: CatalogFilterDepartment[];
   clusters: CatalogFilterCluster[];
+}
+
+export interface StudentProfileDetail {
+  id: string;
+  admissionNumber: string;
+  name: string;
+  collegeEmail: string;
+  batchId: string;
+  subGroup?: SubGroup | null;
+  batchCode: string;
+  batchYear: number;
+}
+
+export interface GetCatalogBatchStudentsQuery {
+  actor: ActorContext;
+  batchId: string;
+}
+
+export interface CatalogBatchStudentItem {
+  id: string;
+  admissionNumber: string;
+  name: string;
+  collegeEmail: string;
+  subGroup?: SubGroup | null;
 }
