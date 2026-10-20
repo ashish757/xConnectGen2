@@ -1,0 +1,131 @@
+import { BatchService } from './batch.service';
+import { PrismaService } from '../prisma/prisma.service';
+import { BatchStatus, ErrorCode } from '@xconnect/contracts';
+import { RpcException } from '@nestjs/microservices';
+
+describe('BatchService', () => {
+  let service: BatchService;
+  let prisma: {
+    batch: {
+      findUnique: jest.Mock;
+      create: jest.Mock;
+      update: jest.Mock;
+      count: jest.Mock;
+      findMany: jest.Mock;
+    };
+    department: {
+      findUnique: jest.Mock;
+    };
+    cluster: {
+      findUnique: jest.Mock;
+    };
+  };
+
+  beforeEach(() => {
+    prisma = {
+      batch: {
+        findUnique: jest.fn(),
+        create: jest.fn(),
+        update: jest.fn(),
+        count: jest.fn(),
+        findMany: jest.fn(),
+      },
+      department: {
+        findUnique: jest.fn(),
+      },
+      cluster: {
+        findUnique: jest.fn(),
+      },
+    };
+    service = new BatchService(prisma as unknown as PrismaService);
+  });
+
+  it('should create a batch successfully', async () => {
+    prisma.batch.findUnique.mockResolvedValue(null);
+    prisma.department.findUnique.mockResolvedValue({ id: 'dept-1' });
+    prisma.cluster.findUnique.mockResolvedValue({ id: 'cluster-1' });
+    const mockBatch = {
+      id: 'batch-1',
+      code: 'CSE11',
+      year: 1,
+      clusterId: 'cluster-1',
+      departmentId: 'dept-1',
+      batchGroup: 'G1',
+      status: BatchStatus.ACTIVE,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    prisma.batch.create.mockResolvedValue(mockBatch);
+
+    const result = await service.create({
+      code: 'CSE11',
+      year: 1,
+      clusterId: 'cluster-1',
+      departmentId: 'dept-1',
+      batchGroup: 'G1',
+    });
+
+    expect(result.id).toBe('batch-1');
+    expect(result.code).toBe('CSE11');
+    expect(result.status).toBe(BatchStatus.ACTIVE);
+  });
+
+  it('should throw CONFLICT on duplicate batch code', async () => {
+    prisma.batch.findUnique.mockResolvedValue({ id: 'batch-existing', code: 'CSE11' });
+
+    try {
+      await service.create({
+        code: 'CSE11',
+        year: 1,
+        clusterId: 'cluster-1',
+        departmentId: 'dept-1',
+      });
+      fail('Expected RpcException');
+    } catch (err: any) {
+      expect(err.getError().code).toBe(ErrorCode.CONFLICT);
+    }
+  });
+
+  it('should throw NOT_FOUND if referenced department is missing', async () => {
+    prisma.batch.findUnique.mockResolvedValue(null);
+    prisma.department.findUnique.mockResolvedValue(null);
+    prisma.cluster.findUnique.mockResolvedValue({ id: 'cluster-1' });
+
+    try {
+      await service.create({
+        code: 'CSE11',
+        year: 1,
+        clusterId: 'cluster-1',
+        departmentId: 'dept-missing',
+      });
+      fail('Expected RpcException');
+    } catch (err: any) {
+      expect(err.getError().code).toBe(ErrorCode.NOT_FOUND);
+    }
+  });
+
+  it('should update status only on setStatus', async () => {
+    prisma.batch.findUnique.mockResolvedValue({
+      id: 'batch-1',
+      status: BatchStatus.ACTIVE,
+    });
+    prisma.batch.update.mockResolvedValue({
+      id: 'batch-1',
+      code: 'CSE11',
+      year: 1,
+      clusterId: 'cluster-1',
+      departmentId: 'dept-1',
+      batchGroup: null,
+      status: BatchStatus.INACTIVE,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const result = await service.setStatus('batch-1', BatchStatus.INACTIVE);
+    expect(result.status).toBe(BatchStatus.INACTIVE);
+    expect(prisma.batch.update).toHaveBeenCalledWith({
+      where: { id: 'batch-1' },
+      data: { status: BatchStatus.INACTIVE },
+    });
+  });
+});
