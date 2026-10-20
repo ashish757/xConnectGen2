@@ -1,0 +1,340 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { RpcException } from '@nestjs/microservices';
+import {
+  AUTH_PATTERNS,
+  CredentialResponse,
+  CredentialStatus,
+  ErrorCode,
+  Role,
+  VerifyCredentialsResponse,
+} from '@xconnect/contracts';
+import { PrismaService } from '../prisma/prisma.service';
+import { CreateCredentialDto } from './dto/create-credential.dto';
+import { SetCredentialStatusDto } from './dto/set-credential-status.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { VerifyCredentialsDto } from './dto/verify-credentials.dto';
+import { ChangePasswordDto } from './dto/change-password.dto';
+import {
+  hashPassword,
+  performDummyHashComparison,
+  verifyPassword,
+} from '../common/password.util';
+
+@Injectable()
+export class CredentialService {
+  private readonly logger = new Logger(CredentialService.name);
+
+  constructor(private readonly prisma: PrismaService) {}
+
+  async create(dto: CreateCredentialDto): Promise<CredentialResponse> {
+    const loginIdentifier = dto.loginIdentifier.trim();
+    const loginKey = loginIdentifier.toLowerCase();
+
+    // Check uniqueness of userId and loginKey
+    const existing = await this.prisma.credential.findFirst({
+      where: {
+        OR: [{ userId: dto.userId }, { loginKey }],
+      },
+    });
+
+    if (existing) {
+      throw new RpcException({
+        code: ErrorCode.CONFLICT,
+        message:
+          existing.userId === dto.userId
+            ? 'Credential already exists for this user'
+            : 'Credential already exists for this login identifier',
+      });
+    }
+
+    const passwordHash = await hashPassword(dto.initialPassword);
+
+    const credential = await this.prisma.credential.create({
+      data: {
+        userId: dto.userId,
+        role: dto.role,
+        loginIdentifier,
+        loginKey,
+        passwordHash,
+        mustResetPassword: dto.mustResetPassword ?? true,
+        status: 'ACTIVE',
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${AUTH_PATTERNS.CREDENTIAL.CREATE}, userId: ${credential.userId}`,
+    );
+
+    return {
+      id: credential.id,
+      userId: credential.userId,
+      loginIdentifier: credential.loginIdentifier,
+      role: credential.role as Role,
+      mustResetPassword: credential.mustResetPassword,
+      status: credential.status as CredentialStatus,
+      createdAt: credential.createdAt.toISOString(),
+      updatedAt: credential.updatedAt.toISOString(),
+    };
+  }
+
+  async setStatus(dto: SetCredentialStatusDto) {
+    const existing = await this.prisma.credential.findUnique({
+      where: { userId: dto.userId },
+    });
+
+    if (!existing) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: 'Credential not found',
+      });
+    }
+
+    const updated = await this.prisma.credential.update({
+      where: { userId: dto.userId },
+      data: { status: dto.status },
+    });
+
+    this.logger.log(
+      `Operation: ${AUTH_PATTERNS.CREDENTIAL.SET_STATUS}, userId: ${updated.userId}`,
+    );
+
+    return {
+      userId: updated.userId,
+      status: updated.status as CredentialStatus,
+    };
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const credential = await this.prisma.credential.findUnique({
+      where: { userId: dto.userId },
+    });
+
+    if (!credential) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: 'Credential not found',
+      });
+    }
+
+    // Password policy check: 8-128 chars, must differ from current password and login identifier
+    if (dto.temporaryPassword.length < 8 || dto.temporaryPassword.length > 128) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Password must be between 8 and 128 characters',
+      });
+    }
+
+    if (dto.temporaryPassword.toLowerCase() === credential.loginKey) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Password cannot be the same as the login identifier',
+      });
+    }
+
+    const isSameAsCurrent = await verifyPassword(
+      credential.passwordHash,
+      dto.temporaryPassword,
+    );
+    if (isSameAsCurrent) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Password must differ from the current password',
+      });
+    }
+
+    const newHash = await hashPassword(dto.temporaryPassword);
+
+    await this.prisma.credential.update({
+      where: { userId: dto.userId },
+      data: {
+        passwordHash: newHash,
+        mustResetPassword: true,
+        failedAttempts: 0,
+        lockedUntil: null,
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${AUTH_PATTERNS.CREDENTIAL.RESET_PASSWORD}, userId: ${credential.userId}`,
+    );
+
+    return {
+      userId: credential.userId,
+      mustResetPassword: true,
+    };
+  }
+
+  async verify(dto: VerifyCredentialsDto): Promise<VerifyCredentialsResponse> {
+    const loginKey = dto.identifier.trim().toLowerCase();
+
+    const credential = await this.prisma.credential.findUnique({
+      where: { loginKey },
+    });
+
+    // Unknown identifier: perform dummy hash check to mitigate timing enumeration
+    if (!credential) {
+      await performDummyHashComparison(dto.password);
+      this.logger.warn(`Operation: ${AUTH_PATTERNS.CREDENTIALS.VERIFY}, failed`);
+      throw new RpcException({
+        code: ErrorCode.AUTHENTICATION_FAILED,
+        message: 'Invalid credentials',
+      });
+    }
+
+    const now = new Date();
+
+    // Check if account is locked
+    if (credential.lockedUntil && credential.lockedUntil.getTime() > now.getTime()) {
+      await performDummyHashComparison(dto.password);
+      this.logger.warn(
+        `Operation: ${AUTH_PATTERNS.CREDENTIALS.VERIFY}, userId: ${credential.userId}, locked`,
+      );
+      throw new RpcException({
+        code: ErrorCode.AUTHENTICATION_FAILED,
+        message: 'Invalid credentials',
+      });
+    }
+
+    // Check if account is inactive
+    if (credential.status === 'INACTIVE') {
+      await performDummyHashComparison(dto.password);
+      this.logger.warn(
+        `Operation: ${AUTH_PATTERNS.CREDENTIALS.VERIFY}, userId: ${credential.userId}, inactive`,
+      );
+      throw new RpcException({
+        code: ErrorCode.AUTHENTICATION_FAILED,
+        message: 'Invalid credentials',
+      });
+    }
+
+    // Verify password against Argon2id hash
+    const isMatch = await verifyPassword(credential.passwordHash, dto.password);
+
+    if (!isMatch) {
+      const newAttempts = credential.failedAttempts + 1;
+      let lockedUntil: Date | null = null;
+
+      // Lockout progression from 5th consecutive failure: 1 min, doubling, capped at 30 min
+      if (newAttempts >= 5) {
+        const delayMinutes = Math.min(30, Math.pow(2, newAttempts - 5));
+        lockedUntil = new Date(now.getTime() + delayMinutes * 60 * 1000);
+      }
+
+      await this.prisma.credential.update({
+        where: { id: credential.id },
+        data: {
+          failedAttempts: newAttempts,
+          lockedUntil,
+        },
+      });
+
+      this.logger.warn(
+        `Operation: ${AUTH_PATTERNS.CREDENTIALS.VERIFY}, userId: ${credential.userId}, wrong password, attempts: ${newAttempts}`,
+      );
+
+      throw new RpcException({
+        code: ErrorCode.AUTHENTICATION_FAILED,
+        message: 'Invalid credentials',
+      });
+    }
+
+    // Successful authentication: reset failedAttempts and lockedUntil, set lastLoginAt
+    await this.prisma.credential.update({
+      where: { id: credential.id },
+      data: {
+        failedAttempts: 0,
+        lockedUntil: null,
+        lastLoginAt: now,
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${AUTH_PATTERNS.CREDENTIALS.VERIFY}, userId: ${credential.userId}`,
+    );
+
+    return {
+      userId: credential.userId,
+      role: credential.role as Role,
+      mustResetPassword: credential.mustResetPassword,
+    };
+  }
+
+  async changePassword(dto: ChangePasswordDto) {
+    const credential = await this.prisma.credential.findUnique({
+      where: { userId: dto.userId },
+    });
+
+    if (!credential) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: 'Credential not found',
+      });
+    }
+
+    // Verify current password
+    const isCurrentValid = await verifyPassword(
+      credential.passwordHash,
+      dto.currentPassword,
+    );
+    if (!isCurrentValid) {
+      throw new RpcException({
+        code: ErrorCode.AUTHENTICATION_FAILED,
+        message: 'Current password is incorrect',
+      });
+    }
+
+    // Password policy check: 8-128 chars, must differ from current password and login identifier
+    if (dto.newPassword.length < 8 || dto.newPassword.length > 128) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Password must be between 8 and 128 characters',
+      });
+    }
+
+    if (dto.newPassword.toLowerCase() === credential.loginKey) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Password cannot be the same as the login identifier',
+      });
+    }
+
+    if (dto.newPassword === dto.currentPassword) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Password must differ from the current password',
+      });
+    }
+
+    const isSameAsCurrent = await verifyPassword(
+      credential.passwordHash,
+      dto.newPassword,
+    );
+    if (isSameAsCurrent) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Password must differ from the current password',
+      });
+    }
+
+    const newHash = await hashPassword(dto.newPassword);
+
+    await this.prisma.credential.update({
+      where: { userId: dto.userId },
+      data: {
+        passwordHash: newHash,
+        mustResetPassword: false,
+        failedAttempts: 0,
+        lockedUntil: null,
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${AUTH_PATTERNS.PASSWORD.CHANGE}, userId: ${credential.userId}`,
+    );
+
+    return {
+      userId: credential.userId,
+      mustResetPassword: false,
+    };
+  }
+}

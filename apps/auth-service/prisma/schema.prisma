@@ -1,0 +1,36 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  SUPER_ADMIN
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Credential {
+  id                String     @id @default(uuid())
+  userId            String     @unique
+  role              Role
+  loginIdentifier   String
+  loginKey          String     @unique
+  passwordHash      String
+  mustResetPassword Boolean    @default(true)
+  status            UserStatus @default(ACTIVE)
+  failedAttempts    Int        @default(0)
+  lockedUntil       DateTime?
+  lastLoginAt       DateTime?
+  createdAt         DateTime   @default(now())
+  updatedAt         DateTime   @updatedAt
+}

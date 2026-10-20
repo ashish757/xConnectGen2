@@ -32,4 +32,5 @@ export interface HealthResponse {
 }
 
 export * from './admin';
+export * from './auth';
 export * from './errors';
