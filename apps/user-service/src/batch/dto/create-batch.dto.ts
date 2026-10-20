@@ -21,7 +21,7 @@ export class CreateBatchDto implements Omit<CreateBatchInput, 'actor'> {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(3)
+  @Max(4)
   year!: number;
 
   @IsUUID('4', { message: 'clusterId must be a valid UUID' })

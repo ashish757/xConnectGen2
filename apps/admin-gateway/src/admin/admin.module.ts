@@ -8,6 +8,7 @@ import { StudentController } from './student.controller';
 import { TeacherController } from './teacher.controller';
 import { ImportController } from './import.controller';
 import { AuditController } from './audit.controller';
+import { AdminQuizController } from './admin-quiz.controller';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { AuditController } from './audit.controller';
     TeacherController,
     ImportController,
     AuditController,
+    AdminQuizController,
   ],
 })
 export class AdminModule {}

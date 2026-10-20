@@ -7,7 +7,7 @@ export class CreateClusterDto implements Omit<CreateClusterInput, 'actor'> {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(3)
+  @Max(4)
   year!: number;
 
   @Trim()

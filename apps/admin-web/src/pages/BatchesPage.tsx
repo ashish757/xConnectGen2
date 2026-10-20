@@ -3,21 +3,33 @@ import {
   GraduationCap,
   Plus,
   Edit2,
+  Eye,
   Loader2,
   AlertCircle,
   X,
   CheckCircle2,
   XCircle,
+  Building2,
+  Layers,
+  Users,
 } from 'lucide-react';
 import {
   useGetBatchesQuery,
   useGetDepartmentsQuery,
   useGetClustersQuery,
+  useGetStudentsQuery,
   useCreateBatchMutation,
   useUpdateBatchMutation,
   useSetBatchStatusMutation,
 } from '../api/apiSlice';
-import { BatchStatus, type BatchResponse } from '@xconnect/contracts';
+import { BatchStatus, formatAcademicYear, type BatchResponse } from '@xconnect/contracts';
+
+const ACADEMIC_YEARS = [
+  { value: 1, label: formatAcademicYear(1) },
+  { value: 2, label: formatAcademicYear(2) },
+  { value: 3, label: formatAcademicYear(3) },
+  { value: 4, label: formatAcademicYear(4) },
+];
 
 export const BatchesPage: React.FC = () => {
   const [selectedDept, setSelectedDept] = useState<string>('');
@@ -25,11 +37,12 @@ export const BatchesPage: React.FC = () => {
   const [selectedStatus, setSelectedStatus] = useState<BatchStatus | ''>('');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [detailBatch, setDetailBatch] = useState<BatchResponse | null>(null);
   const [editingBatch, setEditingBatch] = useState<BatchResponse | null>(null);
 
   // Form states
   const [code, setCode] = useState('');
-  const [year, setYear] = useState<number>(new Date().getFullYear());
+  const [year, setYear] = useState<number>(1);
   const [clusterId, setClusterId] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [batchGroup, setBatchGroup] = useState('');
@@ -44,6 +57,11 @@ export const BatchesPage: React.FC = () => {
     status: (selectedStatus as BatchStatus) || undefined,
   });
 
+  const { data: batchStudentsData } = useGetStudentsQuery(
+    detailBatch ? { batchId: detailBatch.id, pageSize: 100 } : { pageSize: 1 },
+    { skip: !detailBatch },
+  );
+
   const [createBatch, { isLoading: creating }] = useCreateBatchMutation();
   const [updateBatch, { isLoading: updating }] = useUpdateBatchMutation();
   const [setStatus] = useSetBatchStatusMutation();
@@ -51,7 +69,7 @@ export const BatchesPage: React.FC = () => {
   const handleOpenCreate = () => {
     setEditingBatch(null);
     setCode('');
-    setYear(new Date().getFullYear());
+    setYear(1);
     setClusterId(clustersData?.items?.[0]?.id || '');
     setDepartmentId(deptsData?.items?.[0]?.id || '');
     setBatchGroup('');
@@ -109,6 +127,9 @@ export const BatchesPage: React.FC = () => {
     const nextStatus =
       batch.status === BatchStatus.ACTIVE ? BatchStatus.INACTIVE : BatchStatus.ACTIVE;
     await setStatus({ id: batch.id, status: nextStatus });
+    if (detailBatch && detailBatch.id === batch.id) {
+      setDetailBatch({ ...detailBatch, status: nextStatus });
+    }
   };
 
   // Map helper names
@@ -125,7 +146,7 @@ export const BatchesPage: React.FC = () => {
             <span>Academic Batches</span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Manage section classes linked to clusters and academic departments.
+            Manage section classes linked to clusters, academic departments, and study years.
           </p>
         </div>
         <button
@@ -165,7 +186,7 @@ export const BatchesPage: React.FC = () => {
             <option value="">All Clusters</option>
             {clustersData?.items?.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.name} ({c.year})
+                {c.name} ({formatAcademicYear(c.year)})
               </option>
             ))}
           </select>
@@ -207,8 +228,15 @@ export const BatchesPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {batchesData.items.map((batch) => (
-                  <tr key={batch.id} className="hover:bg-slate-800/30 transition">
-                    <td className="px-6 py-4 font-semibold text-slate-100">{batch.code}</td>
+                  <tr
+                    key={batch.id}
+                    className="hover:bg-slate-800/30 transition cursor-pointer"
+                    onClick={() => setDetailBatch(batch)}
+                  >
+                    <td className="px-6 py-4 font-semibold text-slate-100 flex items-center gap-2">
+                      <GraduationCap className="w-4 h-4 text-indigo-400 shrink-0" />
+                      <span>{batch.code}</span>
+                    </td>
                     <td className="px-6 py-4 text-slate-300">
                       {deptMap.get(batch.departmentId) || batch.departmentId.slice(0, 8)}
                     </td>
@@ -216,9 +244,12 @@ export const BatchesPage: React.FC = () => {
                       {clusterMap.get(batch.clusterId) || batch.clusterId.slice(0, 8)}
                     </td>
                     <td className="px-6 py-4 text-xs text-slate-400">
-                      Year {batch.year} {batch.batchGroup ? `• ${batch.batchGroup}` : ''}
+                      <span className="font-medium text-slate-200">
+                        {formatAcademicYear(batch.year)}
+                      </span>{' '}
+                      {batch.batchGroup ? `• ${batch.batchGroup}` : ''}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => handleToggleStatus(batch)}
                         title="Click to toggle status"
@@ -236,14 +267,23 @@ export const BatchesPage: React.FC = () => {
                         <span>{batch.status}</span>
                       </button>
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => handleOpenEdit(batch)}
-                        className="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-lg transition"
-                        title="Edit Batch"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
+                    <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => setDetailBatch(batch)}
+                          className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
+                          title="View Batch Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleOpenEdit(batch)}
+                          className="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-lg transition"
+                          title="Edit Batch"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -257,7 +297,122 @@ export const BatchesPage: React.FC = () => {
         )}
       </div>
 
-      {/* Modal */}
+      {/* Batch Details Drawer / Modal */}
+      {detailBatch && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative max-h-[85vh] overflow-y-auto">
+            <button
+              onClick={() => setDetailBatch(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center justify-between mb-4 pr-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                  <GraduationCap className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-white">{detailBatch.code}</h2>
+                  <p className="text-xs text-slate-400">
+                    {deptMap.get(detailBatch.departmentId)} • {formatAcademicYear(detailBatch.year)}
+                  </p>
+                </div>
+              </div>
+              <span
+                className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
+                  detailBatch.status === BatchStatus.ACTIVE
+                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                    : 'bg-slate-800 text-slate-400 border border-slate-700'
+                }`}
+              >
+                {detailBatch.status}
+              </span>
+            </div>
+
+            <div className="space-y-4 pt-3 border-t border-slate-800">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Department</span>
+                  <span className="font-semibold text-slate-200 flex items-center gap-1.5">
+                    <Building2 className="w-3.5 h-3.5 text-indigo-400" />
+                    {deptMap.get(detailBatch.departmentId) || 'Unknown'}
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Cluster</span>
+                  <span className="font-semibold text-slate-200 flex items-center gap-1.5">
+                    <Layers className="w-3.5 h-3.5 text-indigo-400" />
+                    {clusterMap.get(detailBatch.clusterId) || 'Unknown'}
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Academic Year</span>
+                  <span className="font-semibold text-indigo-300">
+                    {formatAcademicYear(detailBatch.year)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Enrolled Students in this batch */}
+              <div>
+                <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <Users className="w-4 h-4 text-indigo-400" />
+                    <span>Enrolled Students ({batchStudentsData?.items?.length ?? 0})</span>
+                  </span>
+                </h3>
+                {batchStudentsData?.items?.length ? (
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                    {batchStudentsData.items.map((s) => (
+                      <div
+                        key={s.id}
+                        className="p-2.5 rounded-lg bg-slate-950 border border-slate-800/80 flex items-center justify-between text-xs"
+                      >
+                        <div>
+                          <span className="font-semibold text-white">{s.name}</span>
+                          <span className="text-slate-400 ml-2 font-mono">
+                            ({s.admissionNumber})
+                          </span>
+                        </div>
+                        <span className="text-slate-400">{s.collegeEmail}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 italic p-3 rounded-lg bg-slate-950 border border-slate-800/60">
+                    No students currently enrolled in this batch.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center justify-between pt-4 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => handleToggleStatus(detailBatch)}
+                  className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition cursor-pointer"
+                >
+                  Toggle Status ({detailBatch.status === BatchStatus.ACTIVE ? 'Deactivate' : 'Activate'})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleOpenEdit(detailBatch);
+                    setDetailBatch(null);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-md transition cursor-pointer"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  <span>Edit Batch</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create / Edit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
@@ -271,7 +426,7 @@ export const BatchesPage: React.FC = () => {
               {editingBatch ? 'Edit Batch' : 'Add New Batch'}
             </h2>
             <p className="text-xs text-slate-400 mb-5">
-              Specify code and associate with a Department and Year Cluster.
+              Specify code and associate with a Department, Cluster, and Study Year.
             </p>
 
             {errorMsg && (
@@ -328,7 +483,7 @@ export const BatchesPage: React.FC = () => {
                   <option value="">Select Cluster...</option>
                   {clustersData?.items?.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.name} ({c.year})
+                      {c.name} ({formatAcademicYear(c.year)})
                     </option>
                   ))}
                 </select>
@@ -337,15 +492,19 @@ export const BatchesPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                    Year
+                    Academic Year
                   </label>
-                  <input
-                    type="number"
-                    required
+                  <select
                     value={year}
                     onChange={(e) => setYear(parseInt(e.target.value, 10))}
                     className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-                  />
+                  >
+                    {ACADEMIC_YEARS.map((y) => (
+                      <option key={y.value} value={y.value}>
+                        {y.label}
+                      </option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
@@ -385,3 +544,4 @@ export const BatchesPage: React.FC = () => {
     </div>
   );
 };
+

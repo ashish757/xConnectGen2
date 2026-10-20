@@ -4,6 +4,7 @@ import {
   Plus,
   Search,
   Edit2,
+  Eye,
   KeyRound,
   UserPlus,
   Loader2,
@@ -13,6 +14,9 @@ import {
   XCircle,
   Copy,
   Check,
+  Phone,
+  ShieldCheck,
+  Calendar,
 } from 'lucide-react';
 import {
   useGetTeachersQuery,
@@ -33,6 +37,7 @@ export const TeachersPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<UserStatus | ''>('');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [detailTeacher, setDetailTeacher] = useState<TeacherResponse | null>(null);
   const [editingTeacher, setEditingTeacher] = useState<TeacherResponse | null>(null);
 
   // Form states
@@ -103,6 +108,15 @@ export const TeachersPage: React.FC = () => {
           employeeId: employeeId.trim() || null,
           phone: phone.trim() || null,
         }).unwrap();
+        if (detailTeacher && detailTeacher.id === editingTeacher.id) {
+          setDetailTeacher({
+            ...detailTeacher,
+            name: name.trim(),
+            email: email.trim().toLowerCase(),
+            employeeId: employeeId.trim() || null,
+            phone: phone.trim() || null,
+          });
+        }
         handleClose();
       } else {
         const res = await createTeacher({
@@ -133,11 +147,17 @@ export const TeachersPage: React.FC = () => {
     const nextStatus =
       teacher.status === UserStatus.ACTIVE ? UserStatus.INACTIVE : UserStatus.ACTIVE;
     await setStatus({ id: teacher.id, status: nextStatus });
+    if (detailTeacher && detailTeacher.id === teacher.id) {
+      setDetailTeacher({ ...detailTeacher, status: nextStatus });
+    }
   };
 
   const handleProvision = async (teacher: TeacherResponse) => {
     try {
       await provisionTeacher({ id: teacher.id }).unwrap();
+      if (detailTeacher && detailTeacher.id === teacher.id) {
+        setDetailTeacher({ ...detailTeacher, provisioningStatus: ProvisioningStatus.PROVISIONED });
+      }
     } catch (err: any) {
       alert(err?.data?.message || 'Provisioning failed');
     }
@@ -178,7 +198,7 @@ export const TeachersPage: React.FC = () => {
             <span>Faculty & Teachers Directory</span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Manage academic instructors, provision auth identities, and issue credential resets.
+            Manage academic instructors, view credentials, provision auth identities, and update details.
           </p>
         </div>
         <button
@@ -238,8 +258,15 @@ export const TeachersPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {data.items.map((t) => (
-                  <tr key={t.id} className="hover:bg-slate-800/30 transition">
-                    <td className="px-6 py-4 font-semibold text-slate-100">{t.name}</td>
+                  <tr
+                    key={t.id}
+                    className="hover:bg-slate-800/30 transition cursor-pointer"
+                    onClick={() => setDetailTeacher(t)}
+                  >
+                    <td className="px-6 py-4 font-semibold text-slate-100 flex items-center gap-2">
+                      <UserCheck className="w-4 h-4 text-indigo-400 shrink-0" />
+                      <span>{t.name}</span>
+                    </td>
                     <td className="px-6 py-4 text-slate-300 font-mono text-xs">{t.email}</td>
                     <td className="px-6 py-4 text-slate-400 text-xs">
                       {t.employeeId ? (
@@ -248,7 +275,7 @@ export const TeachersPage: React.FC = () => {
                         <span className="text-slate-600">—</span>
                       )}
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                       <button
                         onClick={() => handleToggleStatus(t)}
                         title="Click to toggle status"
@@ -266,7 +293,7 @@ export const TeachersPage: React.FC = () => {
                         <span>{t.status}</span>
                       </button>
                     </td>
-                    <td className="px-6 py-4">
+                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                       {t.provisioningStatus === ProvisioningStatus.PROVISIONED ? (
                         <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
                           Provisioned
@@ -282,13 +309,20 @@ export const TeachersPage: React.FC = () => {
                         </button>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-right">
+                    <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
                       <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => setDetailTeacher(t)}
+                          className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
+                          title="View Teacher Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
                         <button
                           onClick={() => handleResetCreds(t)}
                           disabled={resetting}
                           className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition"
-                          title="Reset Credentials & Issue Temp Password"
+                          title="Reset Credentials"
                         >
                           <KeyRound className="w-4 h-4" />
                         </button>
@@ -312,6 +346,109 @@ export const TeachersPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Teacher Detail Drawer / Modal */}
+      {detailTeacher && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative max-h-[85vh] overflow-y-auto">
+            <button
+              onClick={() => setDetailTeacher(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center justify-between mb-4 pr-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                  <UserCheck className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-white">{detailTeacher.name}</h2>
+                  <p className="text-xs text-slate-400">{detailTeacher.email}</p>
+                </div>
+              </div>
+              <span
+                className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
+                  detailTeacher.status === UserStatus.ACTIVE
+                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                    : 'bg-slate-800 text-slate-400 border border-slate-700'
+                }`}
+              >
+                {detailTeacher.status}
+              </span>
+            </div>
+
+            <div className="space-y-4 pt-3 border-t border-slate-800">
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Employee ID</span>
+                  <span className="font-mono text-slate-200">
+                    {detailTeacher.employeeId || 'Not Set'}
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Phone Number</span>
+                  <span className="text-slate-200 flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-slate-400" />
+                    {detailTeacher.phone || 'Not Set'}
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Provisioning</span>
+                  <span className="text-cyan-400 font-semibold flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    {detailTeacher.provisioningStatus}
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Created Date</span>
+                  <span className="text-slate-200 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    {new Date(detailTeacher.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80 text-xs">
+                <span className="text-slate-400 block mb-1">User Identifier (Auth UUID)</span>
+                <span className="font-mono text-slate-300 break-all">{detailTeacher.id}</span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-800">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleStatus(detailTeacher)}
+                    className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition cursor-pointer"
+                  >
+                    Toggle {detailTeacher.status === UserStatus.ACTIVE ? 'Inactive' : 'Active'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleResetCreds(detailTeacher)}
+                    disabled={resetting}
+                    className="px-3 py-1.5 text-xs font-medium text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 rounded-xl transition cursor-pointer"
+                  >
+                    Reset Password
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleOpenEdit(detailTeacher);
+                    setDetailTeacher(null);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-md transition cursor-pointer"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  <span>Edit Profile</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Create / Edit Modal */}
       {isModalOpen && (

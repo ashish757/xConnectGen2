@@ -309,6 +309,11 @@ export interface TeacherAttemptDetail {
   percentage?: number | null;
   startedAt?: string | null;
   submittedAt?: string | null;
+  responses?: {
+    questionId: string;
+    selectedOptionId?: string | null;
+    isCorrect?: boolean | null;
+  }[];
 }
 
 export interface TeacherQuizResults {

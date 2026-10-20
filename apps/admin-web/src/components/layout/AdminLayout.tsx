@@ -9,6 +9,7 @@ import {
   UserCheck,
   FileSpreadsheet,
   ShieldAlert,
+  HelpCircle,
   LogOut,
   Sparkles,
 } from 'lucide-react';
@@ -48,6 +49,12 @@ export const AdminLayout: React.FC = () => {
       ],
     },
     {
+      group: 'Academics Oversight',
+      items: [
+        { to: '/quizzes', label: 'Quizzes & Results', icon: HelpCircle },
+      ],
+    },
+    {
       group: 'Operations',
       items: [
         { to: '/imports', label: 'Bulk Imports', icon: FileSpreadsheet },
@@ -60,6 +67,7 @@ export const AdminLayout: React.FC = () => {
       ],
     },
   ];
+
 
   return (
     <div className="flex min-h-screen bg-slate-950 text-slate-100">

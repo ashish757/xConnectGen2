@@ -27,7 +27,7 @@ export class UpdateBatchDto implements Omit<UpdateBatchInput, 'actor'> {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(3)
+  @Max(4)
   year?: number;
 
   @IsOptional()

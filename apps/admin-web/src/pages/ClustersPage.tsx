@@ -3,34 +3,50 @@ import {
   Layers,
   Plus,
   Edit2,
+  Eye,
   Loader2,
   AlertCircle,
   X,
+  GraduationCap,
+  Calendar,
 } from 'lucide-react';
 import {
   useGetClustersQuery,
+  useGetBatchesQuery,
   useCreateClusterMutation,
   useUpdateClusterMutation,
 } from '../api/apiSlice';
-import type { ClusterResponse } from '@xconnect/contracts';
+import { formatAcademicYear, type ClusterResponse } from '@xconnect/contracts';
+
+const ACADEMIC_YEARS = [
+  { value: 1, label: formatAcademicYear(1) },
+  { value: 2, label: formatAcademicYear(2) },
+  { value: 3, label: formatAcademicYear(3) },
+  { value: 4, label: formatAcademicYear(4) },
+];
 
 export const ClustersPage: React.FC = () => {
   const [yearFilter, setYearFilter] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [detailCluster, setDetailCluster] = useState<ClusterResponse | null>(null);
   const [editingCluster, setEditingCluster] = useState<ClusterResponse | null>(null);
-  const [year, setYear] = useState<number>(new Date().getFullYear());
+  const [year, setYear] = useState<number>(1);
   const [name, setName] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const { data, isLoading } = useGetClustersQuery(
     yearFilter ? { year: parseInt(yearFilter, 10) } : undefined,
   );
+  const { data: batchesData } = useGetBatchesQuery(
+    detailCluster ? { clusterId: detailCluster.id, pageSize: 100 } : { pageSize: 100 },
+  );
+
   const [createCluster, { isLoading: creating }] = useCreateClusterMutation();
   const [updateCluster, { isLoading: updating }] = useUpdateClusterMutation();
 
   const handleOpenCreate = () => {
     setEditingCluster(null);
-    setYear(new Date().getFullYear());
+    setYear(1);
     setName('');
     setErrorMsg(null);
     setIsModalOpen(true);
@@ -72,6 +88,10 @@ export const ClustersPage: React.FC = () => {
     }
   };
 
+  const clusterBatches = detailCluster
+    ? batchesData?.items?.filter((b) => b.clusterId === detailCluster.id) || []
+    : [];
+
   return (
     <div className="space-y-6 max-w-7xl">
       {/* Page Header */}
@@ -82,7 +102,7 @@ export const ClustersPage: React.FC = () => {
             <span>Academic Clusters</span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Group batches by academic year cohorts (e.g. 1st Year Alpha, 2nd Year Beta).
+            Group batches by academic year of study (1st Year, 2nd Year, 3rd Year, 4th Year).
           </p>
         </div>
         <button
@@ -97,7 +117,7 @@ export const ClustersPage: React.FC = () => {
       {/* Filter Bar */}
       <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-center gap-3">
         <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-          Filter Year:
+          Filter Academic Year:
         </label>
         <select
           value={yearFilter}
@@ -105,11 +125,11 @@ export const ClustersPage: React.FC = () => {
           className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
         >
           <option value="">All Academic Years</option>
-          <option value="2023">2023</option>
-          <option value="2024">2024</option>
-          <option value="2025">2025</option>
-          <option value="2026">2026</option>
-          <option value="2027">2027</option>
+          {ACADEMIC_YEARS.map((y) => (
+            <option key={y.value} value={y.value.toString()}>
+              {y.label}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -133,24 +153,40 @@ export const ClustersPage: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {data.items.map((cluster) => (
-                  <tr key={cluster.id} className="hover:bg-slate-800/30 transition">
-                    <td className="px-6 py-4 font-medium text-slate-100">{cluster.name}</td>
+                  <tr
+                    key={cluster.id}
+                    className="hover:bg-slate-800/30 transition cursor-pointer"
+                    onClick={() => setDetailCluster(cluster)}
+                  >
+                    <td className="px-6 py-4 font-medium text-slate-100 flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-indigo-400 shrink-0" />
+                      <span>{cluster.name}</span>
+                    </td>
                     <td className="px-6 py-4">
-                      <span className="text-xs font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                        {cluster.year}
+                      <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                        {formatAcademicYear(cluster.year)}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-xs text-slate-400">
                       {new Date(cluster.createdAt).toLocaleDateString()}
                     </td>
-                    <td className="px-6 py-4 text-right">
-                      <button
-                        onClick={() => handleOpenEdit(cluster)}
-                        className="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-lg transition"
-                        title="Edit Cluster"
-                      >
-                        <Edit2 className="w-4 h-4" />
-                      </button>
+                    <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <button
+                          onClick={() => setDetailCluster(cluster)}
+                          className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
+                          title="View Details"
+                        >
+                          <Eye className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => handleOpenEdit(cluster)}
+                          className="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-lg transition"
+                          title="Edit Cluster"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -164,7 +200,89 @@ export const ClustersPage: React.FC = () => {
         )}
       </div>
 
-      {/* Modal */}
+      {/* Cluster Detail Drawer / Modal */}
+      {detailCluster && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative max-h-[85vh] overflow-y-auto">
+            <button
+              onClick={() => setDetailCluster(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                <Layers className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-lg font-bold text-white">{detailCluster.name}</h2>
+                <span className="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                  {formatAcademicYear(detailCluster.year)}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-4 pt-2 border-t border-slate-800">
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Cluster ID</span>
+                  <span className="font-mono text-slate-200">{detailCluster.id}</span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Created Date</span>
+                  <span className="text-slate-200 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    {new Date(detailCluster.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+              </div>
+
+              <div>
+                <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider mb-2 flex items-center gap-1.5">
+                  <GraduationCap className="w-4 h-4 text-indigo-400" />
+                  <span>Linked Batches ({clusterBatches.length})</span>
+                </h3>
+                {clusterBatches.length > 0 ? (
+                  <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                    {clusterBatches.map((b) => (
+                      <div
+                        key={b.id}
+                        className="p-2.5 rounded-lg bg-slate-950 border border-slate-800/80 flex items-center justify-between text-xs"
+                      >
+                        <span className="font-semibold text-white">{b.code}</span>
+                        <span className="text-slate-400">
+                          {formatAcademicYear(b.year)}
+                          {b.batchGroup ? ` • ${b.batchGroup}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 italic p-3 rounded-lg bg-slate-950 border border-slate-800/60">
+                    No batches assigned to this cluster yet.
+                  </p>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleOpenEdit(detailCluster);
+                    setDetailCluster(null);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-md transition cursor-pointer"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  <span>Edit Cluster</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create / Edit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
@@ -178,7 +296,7 @@ export const ClustersPage: React.FC = () => {
               {editingCluster ? 'Edit Cluster' : 'Add New Cluster'}
             </h2>
             <p className="text-xs text-slate-400 mb-5">
-              Clusters organize batches of a specific cohort or year.
+              Clusters organize batches belonging to a current year of study.
             </p>
 
             {errorMsg && (
@@ -198,7 +316,7 @@ export const ClustersPage: React.FC = () => {
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Cluster Alpha"
+                  placeholder="e.g. 1st Year Alpha"
                   className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                 />
               </div>
@@ -207,13 +325,17 @@ export const ClustersPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
                   Academic Year
                 </label>
-                <input
-                  type="number"
-                  required
+                <select
                   value={year}
                   onChange={(e) => setYear(parseInt(e.target.value, 10))}
                   className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-                />
+                >
+                  {ACADEMIC_YEARS.map((y) => (
+                    <option key={y.value} value={y.value}>
+                      {y.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex justify-end gap-3 pt-3">
@@ -240,3 +362,4 @@ export const ClustersPage: React.FC = () => {
     </div>
   );
 };
+

@@ -23,6 +23,9 @@ import {
   type AuditEntryItem,
   type ListAuditEntriesResponse,
   type PaginatedResult,
+  type PaginatedQuizzesResponse,
+  type QuizDetailResponse,
+  type TeacherQuizResults,
   Role,
   type BatchStatus,
   type UserStatus,
@@ -112,6 +115,7 @@ export const apiSlice = createApi({
     'Imports',
     'ImportRows',
     'Audit',
+    'Quizzes',
   ],
   endpoints: (builder) => ({
     // Auth
@@ -607,6 +611,34 @@ export const apiSlice = createApi({
       query: (id) => `/admin/audit/${id}`,
       providesTags: ['Audit'],
     }),
+
+    // Quizzes (Super Admin Read-Only Oversight)
+    getAdminQuizzes: builder.query<
+      PaginatedQuizzesResponse,
+      {
+        page?: number;
+        pageSize?: number;
+        status?: string;
+      } | void
+    >({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.page) searchParams.append('page', params.page.toString());
+        if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
+        if (params?.status) searchParams.append('status', params.status);
+        const qs = searchParams.toString();
+        return `/admin/quizzes${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['Quizzes'],
+    }),
+    getAdminQuiz: builder.query<QuizDetailResponse, string>({
+      query: (id) => `/admin/quizzes/${id}`,
+      providesTags: (_result, _error, id) => [{ type: 'Quizzes', id }],
+    }),
+    getAdminQuizResults: builder.query<TeacherQuizResults, string>({
+      query: (id) => `/admin/quizzes/${id}/results`,
+      providesTags: (_result, _error, id) => [{ type: 'Quizzes', id: `${id}-results` }],
+    }),
   }),
 });
 
@@ -648,4 +680,8 @@ export const {
   useRetrieveImportCredentialsMutation,
   useGetAuditLogsQuery,
   useGetAuditEntryQuery,
+  useGetAdminQuizzesQuery,
+  useGetAdminQuizQuery,
+  useGetAdminQuizResultsQuery,
 } = apiSlice;
+

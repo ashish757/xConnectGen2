@@ -13,12 +13,15 @@ import {
   RefreshCw,
   FileText,
   History,
+  Search,
+  GraduationCap,
 } from 'lucide-react';
 import {
   useStageImportMutation,
   useGetImportJobsQuery,
   useGetImportJobQuery,
   useGetImportRowsQuery,
+  useGetBatchesQuery,
   useUpdateImportRowMutation,
   useRemoveImportRowMutation,
   useCommitImportMutation,
@@ -28,6 +31,7 @@ import {
 import {
   ImportJobType,
   ImportRowStatus,
+  formatAcademicYear,
   type ImportRowResponse,
 } from '@xconnect/contracts';
 
@@ -37,6 +41,7 @@ export const ImportWizardPage: React.FC = () => {
   const [file, setFile] = useState<File | null>(null);
   const [activeJobId, setActiveJobId] = useState<string | null>(null);
   const [rowStatusFilter, setRowStatusFilter] = useState<ImportRowStatus | ''>('');
+  const [rowSearch, setRowSearch] = useState('');
   const [skipErrors, setSkipErrors] = useState(false);
   const [editingRow, setEditingRow] = useState<ImportRowResponse | null>(null);
   const [editFields, setEditFields] = useState<Record<string, string>>({});
@@ -54,6 +59,8 @@ export const ImportWizardPage: React.FC = () => {
     },
     { skip: !activeJobId },
   );
+
+  const { data: batchesData } = useGetBatchesQuery({ pageSize: 100 });
 
   const [stageImport, { isLoading: staging }] = useStageImportMutation();
   const [updateRow, { isLoading: updatingRow }] = useUpdateImportRowMutation();
@@ -177,6 +184,21 @@ export const ImportWizardPage: React.FC = () => {
     }
   };
 
+  // Filter rows client-side by text search query
+  const filteredRows = (rowsData?.items || []).filter((r) => {
+    if (!rowSearch.trim()) return true;
+    const q = rowSearch.toLowerCase();
+    const payload = (r.normalized || r.raw || {}) as Record<string, any>;
+    const inPayload = Object.values(payload).some((val) =>
+      String(val).toLowerCase().includes(q),
+    );
+    const inErrors = r.errors?.some(
+      (e) => e.message.toLowerCase().includes(q) || e.field.toLowerCase().includes(q),
+    );
+    const inRowNumber = String(r.rowNumber).includes(q);
+    return inPayload || inErrors || inRowNumber;
+  });
+
   return (
     <div className="space-y-6 max-w-7xl">
       {/* Header */}
@@ -187,7 +209,7 @@ export const ImportWizardPage: React.FC = () => {
             <span>Bulk Roster Import Wizard</span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Stage, validate, edit inline, and commit hundreds of students or teachers via CSV/Excel.
+            Stage, validate, review, edit inline, and commit hundreds of students or teachers via CSV/Excel.
           </p>
         </div>
 
@@ -515,42 +537,56 @@ export const ImportWizardPage: React.FC = () => {
                 </div>
               )}
 
-              {/* Rows Filter Bar */}
-              <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-center gap-3">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  Filter Rows:
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <button
-                    onClick={() => setRowStatusFilter('')}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
-                      rowStatusFilter === ''
-                        ? 'bg-indigo-600 text-white'
-                        : 'text-slate-400 hover:text-white'
-                    }`}
-                  >
-                    All ({activeJob?.totalRows ?? 0})
-                  </button>
-                  <button
-                    onClick={() => setRowStatusFilter(ImportRowStatus.ERROR)}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
-                      rowStatusFilter === ImportRowStatus.ERROR
-                        ? 'bg-red-600 text-white'
-                        : 'text-red-400 hover:text-red-300'
-                    }`}
-                  >
-                    Errors ({activeJob?.errorRows ?? 0})
-                  </button>
-                  <button
-                    onClick={() => setRowStatusFilter(ImportRowStatus.VALID)}
-                    className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
-                      rowStatusFilter === ImportRowStatus.VALID
-                        ? 'bg-emerald-600 text-white'
-                        : 'text-emerald-400 hover:text-emerald-300'
-                    }`}
-                  >
-                    Valid ({activeJob?.validRows ?? 0})
-                  </button>
+              {/* Rows Filter Bar & Real-time Search */}
+              <div className="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider shrink-0">
+                    Filter:
+                  </span>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => setRowStatusFilter('')}
+                      className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                        rowStatusFilter === ''
+                          ? 'bg-indigo-600 text-white'
+                          : 'text-slate-400 hover:text-white'
+                      }`}
+                    >
+                      All ({activeJob?.totalRows ?? 0})
+                    </button>
+                    <button
+                      onClick={() => setRowStatusFilter(ImportRowStatus.ERROR)}
+                      className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                        rowStatusFilter === ImportRowStatus.ERROR
+                          ? 'bg-red-600 text-white'
+                          : 'text-red-400 hover:text-red-300'
+                      }`}
+                    >
+                      Errors ({activeJob?.errorRows ?? 0})
+                    </button>
+                    <button
+                      onClick={() => setRowStatusFilter(ImportRowStatus.VALID)}
+                      className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                        rowStatusFilter === ImportRowStatus.VALID
+                          ? 'bg-emerald-600 text-white'
+                          : 'text-emerald-400 hover:text-emerald-300'
+                      }`}
+                    >
+                      Valid ({activeJob?.validRows ?? 0})
+                    </button>
+                  </div>
+                </div>
+
+                {/* Real-time search across staged rows */}
+                <div className="relative min-w-[240px]">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={rowSearch}
+                    onChange={(e) => setRowSearch(e.target.value)}
+                    placeholder="Search staged rows by name, admission #, email..."
+                    className="w-full pl-8 pr-3 py-1 bg-slate-950 border border-slate-700/80 rounded-lg text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                  />
                 </div>
               </div>
 
@@ -561,7 +597,7 @@ export const ImportWizardPage: React.FC = () => {
                     <Loader2 className="w-5 h-5 animate-spin text-indigo-400" />
                     <span>Loading staged rows...</span>
                   </div>
-                ) : rowsData?.items?.length ? (
+                ) : filteredRows.length ? (
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-sm text-slate-300">
                       <thead className="text-xs uppercase bg-slate-950/60 text-slate-400 border-b border-slate-800">
@@ -574,7 +610,7 @@ export const ImportWizardPage: React.FC = () => {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/60">
-                        {rowsData.items.map((r) => {
+                        {filteredRows.map((r) => {
                           const payload = (r.normalized || r.raw || {}) as Record<string, any>;
                           return (
                             <tr key={r.id} className="hover:bg-slate-800/30 transition">
@@ -645,7 +681,7 @@ export const ImportWizardPage: React.FC = () => {
                   </div>
                 ) : (
                   <div className="py-12 text-center text-slate-500 text-sm">
-                    No rows match this filter.
+                    No rows match this filter or search query.
                   </div>
                 )}
               </div>
@@ -665,26 +701,92 @@ export const ImportWizardPage: React.FC = () => {
                 <h2 className="text-lg font-bold text-white mb-1">
                   Edit Row #{editingRow.rowNumber}
                 </h2>
-                <p className="text-xs text-slate-400 mb-5">
-                  Update payload attributes to correct validation errors.
+                <p className="text-xs text-slate-400 mb-4">
+                  Update payload attributes to correct validation errors before committing.
                 </p>
 
-                <form onSubmit={handleSaveEditRow} className="space-y-3.5">
-                  {Object.keys(editFields).map((fieldKey) => (
-                    <div key={fieldKey}>
-                      <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">
-                        {fieldKey}
-                      </label>
-                      <input
-                        type="text"
-                        value={editFields[fieldKey] || ''}
-                        onChange={(e) =>
-                          setEditFields((prev) => ({ ...prev, [fieldKey]: e.target.value }))
-                        }
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-                      />
+                {/* Validation errors summary banner */}
+                {editingRow.errors?.length ? (
+                  <div className="p-3 mb-4 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs">
+                    <div className="font-semibold flex items-center gap-1.5 mb-1 text-red-300">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <span>Validation Errors</span>
                     </div>
-                  ))}
+                    <ul className="list-disc list-inside space-y-0.5">
+                      {editingRow.errors.map((e, idx) => (
+                        <li key={idx}>
+                          <span className="font-semibold">{e.field}:</span> {e.message}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+
+                <form onSubmit={handleSaveEditRow} className="space-y-3.5">
+                  {Object.keys(editFields).map((fieldKey) => {
+                    const isBatchField =
+                      fieldKey.toLowerCase() === 'batchcode' ||
+                      fieldKey.toLowerCase() === 'batch';
+                    const fieldError = editingRow.errors?.find(
+                      (e) => e.field.toLowerCase() === fieldKey.toLowerCase(),
+                    );
+
+                    return (
+                      <div key={fieldKey} className="space-y-1">
+                        <div className="flex items-center justify-between">
+                          <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider">
+                            {fieldKey}
+                          </label>
+                          {fieldError && (
+                            <span className="text-[11px] text-red-400 font-medium">
+                              {fieldError.message}
+                            </span>
+                          )}
+                        </div>
+
+                        {/* If field is batchCode, provide existing active batch dropdown selector */}
+                        {isBatchField && batchesData?.items?.length ? (
+                          <div className="space-y-1.5 mb-1.5 p-2 rounded-lg bg-indigo-950/30 border border-indigo-500/30">
+                            <label className="text-[11px] text-indigo-300 font-medium flex items-center gap-1">
+                              <GraduationCap className="w-3.5 h-3.5" />
+                              <span>Select from existing active batches:</span>
+                            </label>
+                            <select
+                              onChange={(e) => {
+                                if (e.target.value) {
+                                  setEditFields((prev) => ({
+                                    ...prev,
+                                    [fieldKey]: e.target.value,
+                                  }));
+                                }
+                              }}
+                              className="w-full px-2.5 py-1.5 bg-slate-950 border border-indigo-500/40 rounded-lg text-slate-100 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                            >
+                              <option value="">Choose active batch to auto-fill...</option>
+                              {batchesData.items.map((b) => (
+                                <option key={b.id} value={b.code}>
+                                  {b.code} ({formatAcademicYear(b.year)})
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                        ) : null}
+
+                        <input
+                          type="text"
+                          value={editFields[fieldKey] || ''}
+                          onChange={(e) =>
+                            setEditFields((prev) => ({ ...prev, [fieldKey]: e.target.value }))
+                          }
+                          className={`w-full px-3 py-2 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 ${
+                            fieldError
+                              ? 'bg-red-950/20 border border-red-500/80 focus:ring-red-500/50'
+                              : 'bg-slate-950 border border-slate-700/80 focus:ring-indigo-500/50'
+                          }`}
+                        />
+                      </div>
+                    );
+                  })}
 
                   <div className="flex justify-end gap-3 pt-3">
                     <button

@@ -20,7 +20,7 @@ export class UpdateClusterDto implements Omit<UpdateClusterInput, 'actor'> {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(3)
+  @Max(4)
   year?: number;
 
   @IsOptional()

@@ -14,6 +14,7 @@ import { TeachersPage } from './pages/TeachersPage';
 import { StudentsPage } from './pages/StudentsPage';
 import { ImportWizardPage } from './pages/ImportWizardPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
+import { AdminQuizzesPage } from './pages/AdminQuizzesPage';
 import { Loader2 } from 'lucide-react';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -84,6 +85,7 @@ export const App: React.FC = () => {
         <Route path="/teachers" element={<TeachersPage />} />
         <Route path="/students" element={<StudentsPage />} />
         <Route path="/imports" element={<ImportWizardPage />} />
+        <Route path="/quizzes" element={<AdminQuizzesPage />} />
         <Route path="/audit" element={<AuditLogsPage />} />
       </Route>
 

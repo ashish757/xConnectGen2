@@ -4,6 +4,7 @@ import {
   Plus,
   Search,
   Edit2,
+  Eye,
   KeyRound,
   UserPlus,
   Loader2,
@@ -11,6 +12,11 @@ import {
   X,
   CheckCircle2,
   XCircle,
+  GraduationCap,
+  Mail,
+  Phone,
+  ShieldCheck,
+  Calendar,
 } from 'lucide-react';
 import {
   useGetStudentsQuery,
@@ -25,6 +31,7 @@ import {
   UserStatus,
   SubGroup,
   ProvisioningStatus,
+  formatAcademicYear,
   type StudentResponse,
 } from '@xconnect/contracts';
 
@@ -35,6 +42,7 @@ export const StudentsPage: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<UserStatus | ''>('');
 
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [detailStudent, setDetailStudent] = useState<StudentResponse | null>(null);
   const [editingStudent, setEditingStudent] = useState<StudentResponse | null>(null);
 
   // Form states
@@ -104,6 +112,17 @@ export const StudentsPage: React.FC = () => {
           batchId,
           subGroup: (subGroup as SubGroup) || null,
         }).unwrap();
+        if (detailStudent && detailStudent.id === editingStudent.id) {
+          setDetailStudent({
+            ...detailStudent,
+            admissionNumber: admissionNumber.trim().toUpperCase(),
+            name: name.trim(),
+            phone: phone.trim(),
+            collegeEmail: collegeEmail.trim().toLowerCase(),
+            batchId,
+            subGroup: (subGroup as SubGroup) || null,
+          });
+        }
       } else {
         await createStudent({
           admissionNumber: admissionNumber.trim().toUpperCase(),
@@ -125,11 +144,17 @@ export const StudentsPage: React.FC = () => {
     const nextStatus =
       student.status === UserStatus.ACTIVE ? UserStatus.INACTIVE : UserStatus.ACTIVE;
     await setStatus({ id: student.id, status: nextStatus });
+    if (detailStudent && detailStudent.id === student.id) {
+      setDetailStudent({ ...detailStudent, status: nextStatus });
+    }
   };
 
   const handleProvision = async (student: StudentResponse) => {
     try {
       await provisionStudent({ id: student.id }).unwrap();
+      if (detailStudent && detailStudent.id === student.id) {
+        setDetailStudent({ ...detailStudent, provisioningStatus: ProvisioningStatus.PROVISIONED });
+      }
       alert(`Student ${student.name} provisioned successfully.`);
     } catch (err: any) {
       alert(err?.data?.message || 'Provisioning failed');
@@ -148,7 +173,7 @@ export const StudentsPage: React.FC = () => {
     }
   };
 
-  const batchMap = new Map(batchesData?.items?.map((b) => [b.id, b.code]) || []);
+  const batchMap = new Map(batchesData?.items?.map((b) => [b.id, b]) || []);
 
   return (
     <div className="space-y-6 max-w-7xl">
@@ -194,7 +219,7 @@ export const StudentsPage: React.FC = () => {
             <option value="">All Batches</option>
             {batchesData?.items?.map((b) => (
               <option key={b.id} value={b.id}>
-                {b.code}
+                {b.code} ({formatAcademicYear(b.year)})
               </option>
             ))}
           </select>
@@ -248,80 +273,97 @@ export const StudentsPage: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {studentsData.items.map((s) => (
-                  <tr key={s.id} className="hover:bg-slate-800/30 transition">
-                    <td className="px-6 py-4 font-mono text-xs font-semibold text-indigo-300">
-                      {s.admissionNumber}
-                    </td>
-                    <td className="px-6 py-4 font-semibold text-slate-100">{s.name}</td>
-                    <td className="px-6 py-4 text-slate-300 font-mono text-xs">{s.collegeEmail}</td>
-                    <td className="px-6 py-4 text-xs font-mono text-slate-300">
-                      {batchMap.get(s.batchId) || s.batchId.slice(0, 8)}
-                    </td>
-                    <td className="px-6 py-4 text-xs">
-                      {s.subGroup ? (
-                        <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                          {s.subGroup}
-                        </span>
-                      ) : (
-                        <span className="text-slate-600">—</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4">
-                      <button
-                        onClick={() => handleToggleStatus(s)}
-                        title="Click to toggle status"
-                        className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium transition cursor-pointer ${
-                          s.status === UserStatus.ACTIVE
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
-                            : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-750'
-                        }`}
-                      >
-                        {s.status === UserStatus.ACTIVE ? (
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                {studentsData.items.map((s) => {
+                  const batch = batchMap.get(s.batchId);
+                  return (
+                    <tr
+                      key={s.id}
+                      className="hover:bg-slate-800/30 transition cursor-pointer"
+                      onClick={() => setDetailStudent(s)}
+                    >
+                      <td className="px-6 py-4 font-mono text-xs font-semibold text-indigo-300">
+                        {s.admissionNumber}
+                      </td>
+                      <td className="px-6 py-4 font-semibold text-slate-100 flex items-center gap-2">
+                        <Users className="w-4 h-4 text-indigo-400 shrink-0" />
+                        <span>{s.name}</span>
+                      </td>
+                      <td className="px-6 py-4 text-slate-300 font-mono text-xs">{s.collegeEmail}</td>
+                      <td className="px-6 py-4 text-xs font-mono text-slate-300">
+                        {batch?.code || s.batchId.slice(0, 8)}
+                      </td>
+                      <td className="px-6 py-4 text-xs">
+                        {s.subGroup ? (
+                          <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                            {s.subGroup}
+                          </span>
                         ) : (
-                          <XCircle className="w-3.5 h-3.5" />
+                          <span className="text-slate-600">—</span>
                         )}
-                        <span>{s.status}</span>
-                      </button>
-                    </td>
-                    <td className="px-6 py-4">
-                      {s.provisioningStatus === ProvisioningStatus.PROVISIONED ? (
-                        <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
-                          Provisioned
-                        </span>
-                      ) : (
+                      </td>
+                      <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
                         <button
-                          onClick={() => handleProvision(s)}
-                          disabled={provisioning}
-                          className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 cursor-pointer"
+                          onClick={() => handleToggleStatus(s)}
+                          title="Click to toggle status"
+                          className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium transition cursor-pointer ${
+                            s.status === UserStatus.ACTIVE
+                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
+                              : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-750'
+                          }`}
                         >
-                          <UserPlus className="w-3 h-3" />
-                          <span>Provision</span>
+                          {s.status === UserStatus.ACTIVE ? (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          ) : (
+                            <XCircle className="w-3.5 h-3.5" />
+                          )}
+                          <span>{s.status}</span>
                         </button>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => handleResetCreds(s)}
-                          disabled={resetting}
-                          className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition"
-                          title="Reset Credentials"
-                        >
-                          <KeyRound className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => handleOpenEdit(s)}
-                          className="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-lg transition"
-                          title="Edit Student"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
+                        {s.provisioningStatus === ProvisioningStatus.PROVISIONED ? (
+                          <span className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                            Provisioned
+                          </span>
+                        ) : (
+                          <button
+                            onClick={() => handleProvision(s)}
+                            disabled={provisioning}
+                            className="inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 cursor-pointer"
+                          >
+                            <UserPlus className="w-3 h-3" />
+                            <span>Provision</span>
+                          </button>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1.5">
+                          <button
+                            onClick={() => setDetailStudent(s)}
+                            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
+                            title="View Student Details"
+                          >
+                            <Eye className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleResetCreds(s)}
+                            disabled={resetting}
+                            className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition"
+                            title="Reset Credentials"
+                          >
+                            <KeyRound className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => handleOpenEdit(s)}
+                            className="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-lg transition"
+                            title="Edit Student"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -332,7 +374,127 @@ export const StudentsPage: React.FC = () => {
         )}
       </div>
 
-      {/* Modal */}
+      {/* Student Detail Drawer / Modal */}
+      {detailStudent && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative max-h-[85vh] overflow-y-auto">
+            <button
+              onClick={() => setDetailStudent(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-white"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="flex items-center justify-between mb-4 pr-6">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 flex items-center justify-center text-indigo-400">
+                  <Users className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-white">{detailStudent.name}</h2>
+                  <p className="text-xs text-slate-400 font-mono">{detailStudent.admissionNumber}</p>
+                </div>
+              </div>
+              <span
+                className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${
+                  detailStudent.status === UserStatus.ACTIVE
+                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                    : 'bg-slate-800 text-slate-400 border border-slate-700'
+                }`}
+              >
+                {detailStudent.status}
+              </span>
+            </div>
+
+            <div className="space-y-4 pt-3 border-t border-slate-800">
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Batch & Study Year</span>
+                  <span className="font-semibold text-slate-200 flex items-center gap-1.5">
+                    <GraduationCap className="w-3.5 h-3.5 text-indigo-400" />
+                    {batchMap.get(detailStudent.batchId)?.code || 'Unknown'}{' '}
+                    {batchMap.get(detailStudent.batchId)?.year
+                      ? `(${formatAcademicYear(batchMap.get(detailStudent.batchId)!.year)})`
+                      : ''}
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Subgroup</span>
+                  <span className="font-semibold text-slate-200">
+                    {detailStudent.subGroup || 'None'}
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">College Email</span>
+                  <span className="text-slate-200 font-mono flex items-center gap-1.5 truncate">
+                    <Mail className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="truncate">{detailStudent.collegeEmail}</span>
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Phone</span>
+                  <span className="text-slate-200 flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    {detailStudent.phone}
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Provisioning</span>
+                  <span className="text-cyan-400 font-semibold flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    {detailStudent.provisioningStatus}
+                  </span>
+                </div>
+                <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
+                  <span className="text-slate-400 block mb-1">Registration Date</span>
+                  <span className="text-slate-200 flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-slate-400" />
+                    {new Date(detailStudent.createdAt).toLocaleDateString()}
+                  </span>
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80 text-xs">
+                <span className="text-slate-400 block mb-1">Student Identifier (Auth UUID)</span>
+                <span className="font-mono text-slate-300 break-all">{detailStudent.id}</span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-4 border-t border-slate-800">
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => handleToggleStatus(detailStudent)}
+                    className="px-3 py-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition cursor-pointer"
+                  >
+                    Toggle {detailStudent.status === UserStatus.ACTIVE ? 'Inactive' : 'Active'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleResetCreds(detailStudent)}
+                    disabled={resetting}
+                    className="px-3 py-1.5 text-xs font-medium text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 rounded-xl transition cursor-pointer"
+                  >
+                    Reset Password
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleOpenEdit(detailStudent);
+                    setDetailStudent(null);
+                  }}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-md transition cursor-pointer"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  <span>Edit Student</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create / Edit Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
@@ -442,7 +604,7 @@ export const StudentsPage: React.FC = () => {
                   <option value="">Select Batch...</option>
                   {batchesData?.items?.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.code} (Year {b.year})
+                      {b.code} ({formatAcademicYear(b.year)})
                     </option>
                   ))}
                 </select>

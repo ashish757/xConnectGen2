@@ -23,6 +23,7 @@ import {
   QuizStatus,
   QuizSummary,
   ReplaceQuizQuestionsInput,
+  Role,
   SERVICES,
   SaveAnswerInput,
   StudentProfileDetail,
@@ -260,7 +261,7 @@ export class QuizService {
       });
     }
 
-    if (quiz.ownerTeacherId !== query.actor.userId) {
+    if (quiz.ownerTeacherId !== query.actor.userId && query.actor.role !== Role.SUPER_ADMIN) {
       throw new RpcException({
         code: ErrorCode.FORBIDDEN,
         message: 'You do not own this quiz',
@@ -294,9 +295,10 @@ export class QuizService {
     const pageSize = Math.min(100, Math.max(1, query.pageSize || 20));
     const skip = (page - 1) * pageSize;
 
-    const where: any = {
-      ownerTeacherId: query.actor.userId,
-    };
+    const where: any = {};
+    if (query.actor.role !== Role.SUPER_ADMIN) {
+      where.ownerTeacherId = query.actor.userId;
+    }
 
     if (query.status) {
       where.status = query.status;
@@ -1282,7 +1284,7 @@ export class QuizService {
       });
     }
 
-    if (quiz.ownerTeacherId !== input.actor.userId) {
+    if (quiz.ownerTeacherId !== input.actor.userId && input.actor.role !== Role.SUPER_ADMIN) {
       throw new RpcException({
         code: ErrorCode.FORBIDDEN,
         message: 'You do not have permission to view results for this quiz',
@@ -1351,6 +1353,11 @@ export class QuizService {
         percentage,
         startedAt: attempt.startedAt.toISOString(),
         submittedAt: attempt.submittedAt?.toISOString() || null,
+        responses: attempt.responses?.map((r) => ({
+          questionId: r.questionId,
+          selectedOptionId: r.selectedOptionId,
+          isCorrect: r.isCorrect,
+        })),
       };
     });
 
