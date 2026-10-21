@@ -7,6 +7,9 @@ import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { StudentDashboardPage } from './pages/StudentDashboardPage';
 import { TeacherDashboardPage } from './pages/TeacherDashboardPage';
+import { AttendanceMarkingPage } from './pages/AttendanceMarkingPage';
+import { TeacherReportsPage } from './pages/TeacherReportsPage';
+import { TeacherTimetablePage } from './pages/TeacherTimetablePage';
 import { RootRedirect } from './pages/RootRedirect';
 import { ProtectedRoute, PublicAuthRoute } from './components/ProtectedRoute';
 import { Role } from '@xconnect/contracts';
@@ -65,6 +68,30 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={[Role.TEACHER]}>
             <TeacherDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'teacher/attendance/:lectureId',
+        element: (
+          <ProtectedRoute allowedRoles={[Role.TEACHER]}>
+            <AttendanceMarkingPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'teacher/reports',
+        element: (
+          <ProtectedRoute allowedRoles={[Role.TEACHER]}>
+            <TeacherReportsPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'teacher/timetable',
+        element: (
+          <ProtectedRoute allowedRoles={[Role.TEACHER]}>
+            <TeacherTimetablePage />
           </ProtectedRoute>
         ),
       },

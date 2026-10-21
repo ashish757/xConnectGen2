@@ -7,8 +7,10 @@ import {
   useListQuizzesQuery,
   usePublishQuizMutation,
   useDeleteQuizMutation,
+  useGetTeacherLecturesTodayQuery,
+  useGetTeacherLecturesPendingQuery,
 } from '../api/apiSlice';
-import { type QuizSummary, QuizStatus } from '@xconnect/contracts';
+import { type QuizSummary, QuizStatus, AttendanceState } from '@xconnect/contracts';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Badge } from '../components/ui/badge';
@@ -36,6 +38,10 @@ import {
   GraduationCap,
   LogOut,
   Award,
+  AlertTriangle,
+  MapPin,
+  ExternalLink,
+  FileSpreadsheet,
 } from 'lucide-react';
 
 export function TeacherDashboardPage() {
@@ -62,6 +68,8 @@ export function TeacherDashboardPage() {
   const { data: quizzesData, isLoading } = useListQuizzesQuery({
     pageSize: 100,
   });
+  const { data: todayLectures, isLoading: isLoadingToday } = useGetTeacherLecturesTodayQuery();
+  const { data: pendingLectures } = useGetTeacherLecturesPendingQuery();
   const [publishQuiz, { isLoading: isPublishing }] = usePublishQuizMutation();
   const [deleteQuiz, { isLoading: isDeleting }] = useDeleteQuizMutation();
 
@@ -185,10 +193,41 @@ export function TeacherDashboardPage() {
                 xConnect <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">Teacher Studio</span>
               </div>
               <div className="text-[11px] text-muted-foreground">
-                Continuous Evaluation & Quiz Engine
+                Faculty Academic & Evaluation Hub
               </div>
             </div>
           </div>
+
+          <nav className="hidden md:flex items-center gap-1 border rounded-lg p-1 bg-muted/30 text-xs">
+            <button
+              onClick={() => {
+                document.getElementById('today-schedule-section')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="px-3 py-1 rounded-md text-muted-foreground hover:text-foreground font-medium transition-colors"
+            >
+              Today's Schedule
+            </button>
+            <button
+              onClick={() => {
+                document.getElementById('quiz-studio-section')?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="px-3 py-1 rounded-md text-muted-foreground hover:text-foreground font-medium transition-colors"
+            >
+              Quizzes & Tests
+            </button>
+            <button
+              onClick={() => navigate('/teacher/reports')}
+              className="px-3 py-1 rounded-md text-muted-foreground hover:text-foreground font-medium transition-colors"
+            >
+              Reports
+            </button>
+            <button
+              onClick={() => navigate('/teacher/timetable')}
+              className="px-3 py-1 rounded-md text-muted-foreground hover:text-foreground font-medium transition-colors"
+            >
+              Timetable
+            </button>
+          </nav>
 
           <div className="flex items-center gap-4">
             <div className="hidden sm:flex flex-col text-right">
@@ -218,23 +257,29 @@ export function TeacherDashboardPage() {
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6 rounded-2xl border">
           <div className="space-y-1">
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              Quiz Authoring & Sessions
+              Faculty Academic Hub
             </h1>
             <p className="text-sm text-muted-foreground">
-              Create, configure, publish and manage interactive timed assessments for your batches.
+              Daily lecture attendance tracking, institutional reports, and continuous evaluation studio.
             </p>
           </div>
 
           <div className="flex items-center gap-3">
             <Button
-              onClick={() => {
-                setEditingQuiz(null);
-                setIsQuizModalOpen(true);
-              }}
+              variant="outline"
+              onClick={() => navigate('/teacher/reports')}
               className="gap-2 shadow-sm font-semibold"
             >
-              <Plus className="w-4 h-4" />
-              <span>Create New Quiz</span>
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+              <span>Official Reports</span>
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => navigate('/teacher/timetable')}
+              className="gap-2 shadow-sm font-semibold"
+            >
+              <Calendar className="w-4 h-4 text-primary" />
+              <span>Weekly Timetable</span>
             </Button>
           </div>
         </div>
@@ -256,6 +301,258 @@ export function TeacherDashboardPage() {
             </AlertDescription>
           </Alert>
         )}
+
+        {/* Pending Unmarked Lectures Alert Banner */}
+        {Array.isArray(pendingLectures) && pendingLectures.length > 0 && (
+          <div className="border border-amber-300 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/20 rounded-2xl p-4 sm:p-5 shadow-xs space-y-3">
+            <div className="flex items-start sm:items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="p-2 rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-300">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-sm font-bold text-amber-900 dark:text-amber-200">
+                    {pendingLectures.length} Past {pendingLectures.length === 1 ? 'Lecture Requires' : 'Lectures Require'} Attendance Marking
+                  </h3>
+                  <p className="text-xs text-amber-800/80 dark:text-amber-300/80">
+                    Faculty must submit attendance within the institutional window before records lock automatically.
+                  </p>
+                </div>
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/teacher/reports?tab=UNMARKED')}
+                className="text-xs font-semibold shrink-0 border-amber-300 bg-white/60 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200"
+              >
+                View All Unmarked
+              </Button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
+              {pendingLectures.slice(0, 3).map((lec) => (
+                <div
+                  key={lec.id}
+                  className="p-3 bg-white/80 dark:bg-card border border-amber-200/80 dark:border-amber-900/60 rounded-xl flex items-center justify-between gap-2 shadow-2xs"
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-foreground truncate">
+                      <span>{lec.subjectCode}</span>
+                      <span className="text-muted-foreground font-normal">({lec.batchCode})</span>
+                    </div>
+                    <div className="text-[11px] text-muted-foreground flex items-center gap-1">
+                      <span>{lec.lectureDate}</span>
+                      <span>•</span>
+                      <span>Period {lec.periodNumber}</span>
+                      {lec.subGroupKey && (
+                        <span className="uppercase font-semibold text-primary">[{lec.subGroupKey}]</span>
+                      )}
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() => navigate(`/teacher/attendance/${lec.id}`)}
+                    className="h-7 text-[11px] px-2.5 bg-amber-600 hover:bg-amber-700 text-white shrink-0"
+                  >
+                    Mark Now
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Section 1: Today's Schedule & Attendance */}
+        <section id="today-schedule-section" className="space-y-4">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
+                  <Calendar className="w-5 h-5 text-primary" />
+                  <span>Today's Schedule & Attendance</span>
+                </h2>
+                <Badge variant="outline" className="text-xs">
+                  {new Date().toLocaleDateString('en-US', {
+                    weekday: 'short',
+                    month: 'short',
+                    day: 'numeric',
+                  })}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Mark attendance per lecture session. Records remain editable until 23:59 IST today.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/teacher/reports')}
+                className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600" />
+                <span>Attendance Reports</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/teacher/timetable')}
+                className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              >
+                <Calendar className="w-3.5 h-3.5 text-primary" />
+                <span>Weekly Timetable</span>
+              </Button>
+            </div>
+          </div>
+
+          {isLoadingToday ? (
+            <div className="p-12 text-center text-muted-foreground flex flex-col items-center gap-3 bg-card border rounded-2xl">
+              <Loader2 className="w-6 h-6 animate-spin text-primary" />
+              <span className="text-xs font-medium">Loading today's lecture schedule...</span>
+            </div>
+          ) : !Array.isArray(todayLectures) || todayLectures.length === 0 ? (
+            <div className="p-8 text-center text-muted-foreground bg-card border rounded-2xl space-y-2">
+              <Calendar className="w-8 h-8 mx-auto text-muted-foreground/40" />
+              <p className="text-sm font-semibold text-foreground">No Lectures Scheduled Today</p>
+              <p className="text-xs max-w-sm mx-auto">
+                You have no assigned class sessions scheduled for today. Check your weekly timetable for upcoming lectures.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => navigate('/teacher/timetable')}
+                className="text-xs mt-2"
+              >
+                View Full Timetable
+              </Button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {todayLectures.map((lec) => {
+                const isMarked = lec.attendanceState === AttendanceState.MARKED_EDITABLE;
+                const isLocked = lec.attendanceState === AttendanceState.LOCKED;
+                const isUnmarked = !isMarked && !isLocked;
+
+                return (
+                  <div
+                    key={lec.id}
+                    className={`p-5 rounded-2xl border bg-card transition-all shadow-xs flex flex-col justify-between space-y-4 hover:border-primary/40 ${
+                      isUnmarked ? 'border-amber-200 dark:border-amber-900/60 ring-1 ring-amber-500/10' : ''
+                    }`}
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <Badge variant="outline" className="font-mono text-xs font-bold">
+                          Period {lec.periodNumber}
+                        </Badge>
+
+                        {isLocked ? (
+                          <Badge variant="outline" className="bg-muted text-muted-foreground text-[10px]">
+                            Locked (Final)
+                          </Badge>
+                        ) : isMarked ? (
+                          <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-300 text-[10px]">
+                            Marked
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-300 text-[10px]">
+                            Unmarked
+                          </Badge>
+                        )}
+                      </div>
+
+                      <div>
+                        <div className="text-base font-bold text-foreground">
+                          {lec.subjectCode}
+                        </div>
+                        <div className="text-xs text-muted-foreground line-clamp-1">
+                          {lec.subjectName}
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground pt-1 border-t">
+                        <span className="flex items-center gap-1 font-semibold text-foreground">
+                          <Users className="w-3.5 h-3.5 text-muted-foreground" />
+                          <span>{lec.batchCode}</span>
+                          {lec.subGroupKey && (
+                            <Badge variant="outline" className="ml-1 text-[10px] uppercase font-bold text-primary">
+                              {lec.subGroupKey}
+                            </Badge>
+                          )}
+                        </span>
+                        <span className="flex items-center gap-1">
+                          <MapPin className="w-3.5 h-3.5" />
+                          <span>{lec.room || 'Room TBA'}</span>
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="pt-2">
+                      {isLocked ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/teacher/attendance/${lec.id}`)}
+                          className="w-full text-xs font-semibold gap-1.5"
+                        >
+                          <span>View Attendance Record</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </Button>
+                      ) : isMarked ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => navigate(`/teacher/attendance/${lec.id}`)}
+                          className="w-full text-xs font-semibold gap-1.5 border-emerald-300 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10"
+                        >
+                          <Edit className="w-3 h-3" />
+                          <span>Edit Attendance (until 23:59 IST)</span>
+                        </Button>
+                      ) : (
+                        <Button
+                          size="sm"
+                          onClick={() => navigate(`/teacher/attendance/${lec.id}`)}
+                          className="w-full text-xs font-semibold gap-1.5 bg-amber-600 hover:bg-amber-700 text-white shadow-xs"
+                        >
+                          <span>Mark Attendance Now</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        {/* Section 2: Quiz Authoring & Sessions */}
+        <section id="quiz-studio-section" className="space-y-6 pt-4 border-t">
+          {/* Banner & Welcome */}
+          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6 rounded-2xl border">
+            <div className="space-y-1">
+              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                Quiz Authoring & Sessions
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                Create, configure, publish and manage interactive timed assessments for your batches.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Button
+                onClick={() => {
+                  setEditingQuiz(null);
+                  setIsQuizModalOpen(true);
+                }}
+                className="gap-2 shadow-sm font-semibold"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Create New Quiz</span>
+              </Button>
+            </div>
+          </div>
 
         {/* Metrics Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -582,6 +879,7 @@ export function TeacherDashboardPage() {
             })}
           </div>
         )}
+        </section>
       </main>
 
       {/* Modals */}

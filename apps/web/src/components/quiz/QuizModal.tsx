@@ -3,13 +3,24 @@ import {
   useCreateQuizDraftMutation,
   useUpdateQuizMutation,
   useListCatalogBatchesQuery,
+  useGetTeacherLecturesTodayQuery,
 } from '../../api/apiSlice';
 import { SubGroup, type QuizSummary } from '@xconnect/contracts';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Alert, AlertDescription } from '../ui/alert';
-import { X, Calendar, Clock, Layers, Users, AlertCircle, Loader2 } from 'lucide-react';
+import {
+  X,
+  Calendar,
+  Clock,
+  Layers,
+  Users,
+  AlertCircle,
+  Loader2,
+  BookOpen,
+  Info,
+} from 'lucide-react';
 
 interface QuizModalProps {
   isOpen: boolean;
@@ -25,10 +36,13 @@ export function QuizModal({ isOpen, onClose, quiz }: QuizModalProps) {
   const [subGroup, setSubGroup] = React.useState<SubGroup | ''>('');
   const [startsAt, setStartsAt] = React.useState('');
   const [durationMinutes, setDurationMinutes] = React.useState(30);
+  const [lectureId, setLectureId] = React.useState<string>('');
   const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
   const { data: batchesData, isLoading: isLoadingBatches } =
     useListCatalogBatchesQuery({ pageSize: 100 });
+  const { data: todayLectures } = useGetTeacherLecturesTodayQuery();
+
   const [createQuizDraft, { isLoading: isCreating }] = useCreateQuizDraftMutation();
   const [updateQuiz, { isLoading: isUpdating }] = useUpdateQuizMutation();
 
@@ -57,17 +71,34 @@ export function QuizModal({ isOpen, onClose, quiz }: QuizModalProps) {
       setSubGroup(quiz.subGroup || '');
       setStartsAt(toDateTimeLocal(quiz.startsAt));
       setDurationMinutes(quiz.durationMinutes);
+      setLectureId(quiz.lectureId || '');
     } else {
       setTitle('');
       setBatchId(batchesData?.items?.[0]?.id || '');
       setSubGroup('');
       setStartsAt(toDateTimeLocal());
       setDurationMinutes(30);
+      setLectureId('');
     }
     setErrorMsg(null);
   }, [quiz, isOpen, batchesData]);
 
   if (!isOpen) return null;
+
+  const handleLectureChange = (selectedLectureId: string) => {
+    setLectureId(selectedLectureId);
+    if (selectedLectureId && todayLectures) {
+      const selected = todayLectures.find((l) => l.id === selectedLectureId);
+      if (selected) {
+        setBatchId(selected.batchId);
+        if (selected.subGroupKey) {
+          setSubGroup(selected.subGroupKey as SubGroup);
+        } else {
+          setSubGroup('');
+        }
+      }
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +128,7 @@ export function QuizModal({ isOpen, onClose, quiz }: QuizModalProps) {
     try {
       const isoStartsAt = startDate.toISOString();
       const subGroupValue = subGroup ? (subGroup as SubGroup) : null;
+      const lectureIdValue = lectureId ? lectureId : null;
 
       if (isEditing && quiz) {
         await updateQuiz({
@@ -106,6 +138,7 @@ export function QuizModal({ isOpen, onClose, quiz }: QuizModalProps) {
           subGroup: subGroupValue,
           startsAt: isoStartsAt,
           durationMinutes,
+          lectureId: lectureIdValue,
         }).unwrap();
       } else {
         await createQuizDraft({
@@ -114,6 +147,7 @@ export function QuizModal({ isOpen, onClose, quiz }: QuizModalProps) {
           subGroup: subGroupValue,
           startsAt: isoStartsAt,
           durationMinutes,
+          lectureId: lectureIdValue,
         }).unwrap();
       }
 
@@ -172,6 +206,40 @@ export function QuizModal({ isOpen, onClose, quiz }: QuizModalProps) {
             <div className="text-right text-[11px] text-muted-foreground">
               {title.length}/200
             </div>
+          </div>
+
+          {/* Optional Lecture Link Selector */}
+          <div className="space-y-2">
+            <Label htmlFor="quiz-lecture" className="text-sm font-medium flex items-center gap-1.5">
+              <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
+              Link to Lecture Session (Optional)
+            </Label>
+            <select
+              id="quiz-lecture"
+              value={lectureId}
+              onChange={(e) => handleLectureChange(e.target.value)}
+              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
+            >
+              <option value="">None (Standalone Quiz - No attendance rule)</option>
+              {todayLectures?.map((lec) => (
+                <option key={lec.id} value={lec.id}>
+                  P{lec.periodNumber}: {lec.subjectCode} - {lec.batchCode}
+                  {lec.subGroupKey ? ` (${lec.subGroupKey})` : ''} [{lec.room || 'TBA'}]
+                </option>
+              ))}
+            </select>
+            {lectureId ? (
+              <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-200 text-xs">
+                <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+                <span>
+                  <strong>Attendance Rule Active:</strong> Students marked <em>Absent</em> or <em>Leave</em> in this lecture will have their quiz score voided upon attendance submission or lock.
+                </span>
+              </div>
+            ) : (
+              <p className="text-[11px] text-muted-foreground">
+                Select today's lecture to auto-fill the batch and enforce attendance requirements.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

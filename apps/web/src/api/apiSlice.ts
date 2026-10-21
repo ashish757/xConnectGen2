@@ -25,7 +25,19 @@ import {
   type StudentQuizSummary,
   SubGroup,
   type TeacherQuizResults,
+  AttendanceRecordStatus,
+  AttendanceState,
+  type TeacherLectureItem,
+  type LectureRosterResponse,
+  type AttendanceSessionResponse,
+  type ReportPerLectureResponse,
+  type ReportBatchSubjectResponse,
+  type ReportShortageResponse,
+  type ReportUnmarkedLecturesResponse,
+  type ReportLateMarkedLecturesResponse,
 } from '@xconnect/contracts';
+
+export { AttendanceRecordStatus, AttendanceState };
 
 export interface ServiceHealth {
   service?: string;
@@ -137,10 +149,11 @@ export const baseQueryWithReauth: BaseQueryFn<
 
 export interface CreateQuizRequest {
   title: string;
-  batchId: string;
+  batchId?: string;
   subGroup?: SubGroup | null;
   startsAt: string;
   durationMinutes: number;
+  lectureId?: string | null;
 }
 
 export interface UpdateQuizRequest {
@@ -150,6 +163,40 @@ export interface UpdateQuizRequest {
   subGroup?: SubGroup | null;
   startsAt?: string;
   durationMinutes?: number;
+  lectureId?: string | null;
+}
+
+export interface TeacherLecturesRangeParams {
+  fromDate: string;
+  toDate: string;
+}
+
+export interface MarkAttendanceRequest {
+  lectureId: string;
+  records: Array<{
+    studentId: string;
+    status: AttendanceRecordStatus;
+  }>;
+}
+
+export interface EditAttendanceRequest {
+  lectureId: string;
+  expectedVersion: number;
+  changes: Array<{
+    studentId: string;
+    status: AttendanceRecordStatus;
+    reason?: string;
+  }>;
+  reason?: string;
+}
+
+export interface TeacherReportFilterParams {
+  startDate?: string;
+  endDate?: string;
+  batchId?: string;
+  subjectCode?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface ListQuizzesParams {
@@ -186,7 +233,17 @@ export interface ListCatalogBatchesParams {
 export const apiSlice = createApi({
   reducerPath: 'api',
   baseQuery: baseQueryWithReauth,
-  tagTypes: ['Quiz', 'Catalog', 'Health', 'Auth', 'StudentQuiz', 'QuizResults'],
+  tagTypes: [
+    'Quiz',
+    'Catalog',
+    'Health',
+    'Auth',
+    'StudentQuiz',
+    'QuizResults',
+    'TeacherLectures',
+    'TeacherRoster',
+    'TeacherReports',
+  ],
   endpoints: (builder) => ({
     getHealth: builder.query<HealthApiResponse, void>({
       query: () => '/health',
@@ -393,6 +450,114 @@ export const apiSlice = createApi({
         { type: 'Quiz', id: quizId },
       ],
     }),
+
+    // Teacher Lectures & Attendance
+    getTeacherLecturesToday: builder.query<TeacherLectureItem[], void>({
+      query: () => '/teacher/lectures/today',
+      providesTags: ['TeacherLectures'],
+    }),
+    getTeacherLecturesPending: builder.query<TeacherLectureItem[], void>({
+      query: () => '/teacher/lectures/pending',
+      providesTags: ['TeacherLectures'],
+    }),
+    getTeacherLecturesRange: builder.query<
+      TeacherLectureItem[],
+      TeacherLecturesRangeParams
+    >({
+      query: (params) => ({
+        url: '/teacher/lectures/range',
+        params,
+      }),
+      providesTags: ['TeacherLectures'],
+    }),
+    getTeacherLectureRoster: builder.query<LectureRosterResponse, string>({
+      query: (lectureId) => `/teacher/lectures/${lectureId}/roster`,
+      providesTags: (_res, _err, id) => [{ type: 'TeacherRoster', id }],
+    }),
+    markTeacherAttendance: builder.mutation<
+      AttendanceSessionResponse,
+      MarkAttendanceRequest
+    >({
+      query: ({ lectureId, records }) => ({
+        url: `/teacher/attendance/${lectureId}`,
+        method: 'POST',
+        body: { records },
+      }),
+      invalidatesTags: (_res, _err, { lectureId }) => [
+        { type: 'TeacherRoster', id: lectureId },
+        'TeacherLectures',
+        'TeacherReports',
+        'QuizResults',
+      ],
+    }),
+    editTeacherAttendance: builder.mutation<
+      AttendanceSessionResponse,
+      EditAttendanceRequest
+    >({
+      query: ({ lectureId, expectedVersion, changes, reason }) => ({
+        url: `/teacher/attendance/${lectureId}`,
+        method: 'PUT',
+        body: { expectedVersion, changes, reason },
+      }),
+      invalidatesTags: (_res, _err, { lectureId }) => [
+        { type: 'TeacherRoster', id: lectureId },
+        'TeacherLectures',
+        'TeacherReports',
+        'QuizResults',
+      ],
+    }),
+
+    // Teacher Reports
+    getTeacherReportLectures: builder.query<
+      ReportPerLectureResponse,
+      TeacherReportFilterParams | void
+    >({
+      query: (params) => ({
+        url: '/teacher/reports/lectures',
+        params: params || {},
+      }),
+      providesTags: ['TeacherReports'],
+    }),
+    getTeacherReportBatches: builder.query<
+      ReportBatchSubjectResponse,
+      TeacherReportFilterParams | void
+    >({
+      query: (params) => ({
+        url: '/teacher/reports/batches',
+        params: params || {},
+      }),
+      providesTags: ['TeacherReports'],
+    }),
+    getTeacherReportShortage: builder.query<
+      ReportShortageResponse,
+      TeacherReportFilterParams | void
+    >({
+      query: (params) => ({
+        url: '/teacher/reports/shortage',
+        params: params || {},
+      }),
+      providesTags: ['TeacherReports'],
+    }),
+    getTeacherReportUnmarked: builder.query<
+      ReportUnmarkedLecturesResponse,
+      TeacherReportFilterParams | void
+    >({
+      query: (params) => ({
+        url: '/teacher/reports/unmarked',
+        params: params || {},
+      }),
+      providesTags: ['TeacherReports'],
+    }),
+    getTeacherReportLateMarked: builder.query<
+      ReportLateMarkedLecturesResponse,
+      TeacherReportFilterParams | void
+    >({
+      query: (params) => ({
+        url: '/teacher/reports/late-marked',
+        params: params || {},
+      }),
+      providesTags: ['TeacherReports'],
+    }),
   }),
 });
 
@@ -420,4 +585,15 @@ export const {
   useGetStudentQuizResultQuery,
   useGetTeacherQuizResultsQuery,
   useCorrectKeyMutation,
+  useGetTeacherLecturesTodayQuery,
+  useGetTeacherLecturesPendingQuery,
+  useGetTeacherLecturesRangeQuery,
+  useGetTeacherLectureRosterQuery,
+  useMarkTeacherAttendanceMutation,
+  useEditTeacherAttendanceMutation,
+  useGetTeacherReportLecturesQuery,
+  useGetTeacherReportBatchesQuery,
+  useGetTeacherReportShortageQuery,
+  useGetTeacherReportUnmarkedQuery,
+  useGetTeacherReportLateMarkedQuery,
 } = apiSlice;

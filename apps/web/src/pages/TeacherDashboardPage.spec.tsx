@@ -119,6 +119,14 @@ describe('TeacherDashboardPage', () => {
           ),
         );
       }
+      if (url.includes('/teacher/lectures')) {
+        return Promise.resolve(
+          new Response(JSON.stringify([]), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
       return Promise.resolve(
         new Response(JSON.stringify({}), {
           status: 200,

@@ -18,6 +18,7 @@ import {
   Loader2,
   Edit3,
   Search,
+  BookOpen,
 } from 'lucide-react';
 import type { TeacherQuestionAnalysis } from '@xconnect/contracts';
 
@@ -60,9 +61,12 @@ export function TeacherQuizResultsModal({
       'College Email',
       'Sub Group',
       'Status',
-      'Score',
+      'Attendance',
+      'Raw Score',
+      'Counted Score',
       'Total Questions',
       'Percentage (%)',
+      'Void Reason',
       'Submitted At',
     ];
 
@@ -72,9 +76,12 @@ export function TeacherQuizResultsModal({
       `"${att.collegeEmail || ''}"`,
       `"${att.subGroup || 'All'}"`,
       `"${att.status}"`,
-      att.score != null ? att.score : '',
+      `"${att.attendanceStatus || 'N/A'}"`,
+      att.rawScore != null ? att.rawScore : att.score != null ? att.score : '',
+      att.countedScore != null ? att.countedScore : att.score != null ? att.score : '',
       att.totalQuestions != null ? att.totalQuestions : '',
       att.percentage != null ? `${att.percentage}%` : '',
+      `"${att.voidReason || ''}"`,
       att.submittedAt ? `"${new Date(att.submittedAt).toLocaleString()}"` : 'N/A',
     ]);
 
@@ -163,6 +170,26 @@ export function TeacherQuizResultsModal({
             <p className="text-xs text-muted-foreground">
               Assessment Analytics & Continuous Evaluation
             </p>
+            {results?.quiz.lectureId && (
+              <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t text-xs">
+                <div className="flex items-center gap-1.5 text-muted-foreground">
+                  <BookOpen className="w-3.5 h-3.5 text-primary" />
+                  <span>Linked Lecture:</span>
+                  <span className="font-semibold text-foreground">
+                    {results.quiz.subjectCode || 'Lecture'} • Period {results.quiz.periodNumber || 1} • {results.quiz.lectureDate || ''}
+                  </span>
+                </div>
+                {results.isProvisional ? (
+                  <Badge variant="outline" className="text-[10px] bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-300">
+                    Provisional (Attendance Not Locked)
+                  </Badge>
+                ) : (
+                  <Badge variant="outline" className="text-[10px] bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-300">
+                    Finalized
+                  </Badge>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-3">
@@ -380,6 +407,7 @@ export function TeacherQuizResultsModal({
                         <th className="py-3 px-4 font-semibold">Admission No</th>
                         <th className="py-3 px-4 font-semibold">SubGroup</th>
                         <th className="py-3 px-4 font-semibold">Status</th>
+                        <th className="py-3 px-4 font-semibold text-center">Attendance</th>
                         <th className="py-3 px-4 font-semibold">Score</th>
                         <th className="py-3 px-4 font-semibold">Submitted At</th>
                       </tr>
@@ -387,7 +415,7 @@ export function TeacherQuizResultsModal({
                     <tbody className="divide-y divide-border">
                       {filteredAttempts.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="py-8 text-center text-muted-foreground">
+                          <td colSpan={7} className="py-8 text-center text-muted-foreground">
                             No student submissions found matching the criteria.
                           </td>
                         </tr>
@@ -422,10 +450,48 @@ export function TeacherQuizResultsModal({
                                   : 'Not Attempted'}
                               </span>
                             </td>
+                            <td className="py-3 px-4 text-center">
+                              {att.attendanceStatus === 'PRESENT' ? (
+                                <Badge variant="outline" className="bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-300 text-[10px]">
+                                  Present
+                                </Badge>
+                              ) : att.attendanceStatus === 'ABSENT' ? (
+                                <Badge variant="outline" className="bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-300 text-[10px]">
+                                  Absent
+                                </Badge>
+                              ) : att.attendanceStatus === 'LEAVE' ? (
+                                <Badge variant="outline" className="bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-300 text-[10px]">
+                                  Leave
+                                </Badge>
+                              ) : att.attendanceStatus === 'EXEMPT' ? (
+                                <Badge variant="outline" className="bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-300 text-[10px]">
+                                  Exempt
+                                </Badge>
+                              ) : (
+                                <span className="text-muted-foreground text-[11px]">—</span>
+                              )}
+                            </td>
                             <td className="py-3 px-4 font-bold text-foreground">
-                              {att.score != null ? (
+                              {att.voidReason ? (
+                                <div className="space-y-0.5">
+                                  <div className="text-rose-600 dark:text-rose-400">
+                                    0 / {att.totalQuestions}{' '}
+                                    <span className="text-[10px] font-semibold uppercase px-1.5 py-0.2 rounded bg-rose-500/10">
+                                      Voided
+                                    </span>
+                                  </div>
+                                  <div className="text-[10px] text-rose-500 font-normal">
+                                    {att.voidReason}
+                                  </div>
+                                  {att.rawScore != null && (
+                                    <div className="text-[10px] text-muted-foreground font-normal">
+                                      Raw: {att.rawScore} / {att.totalQuestions}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : att.score != null ? (
                                 <span>
-                                  {att.score} / {att.totalQuestions}
+                                  {att.countedScore != null ? att.countedScore : att.score} / {att.totalQuestions}
                                   <span className="text-[11px] font-normal text-muted-foreground ml-1">
                                     ({att.percentage}%)
                                   </span>
