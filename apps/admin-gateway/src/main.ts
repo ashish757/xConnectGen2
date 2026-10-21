@@ -4,7 +4,7 @@ import { Logger, ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import cookieParser from 'cookie-parser';
-import { json, urlencoded } from 'express';
+import { Request, Response, NextFunction, json, urlencoded } from 'express';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 
@@ -22,7 +22,11 @@ async function bootstrap() {
   // Security middlewares
   app.use(helmet());
   app.use(cookieParser());
-  app.use(json({ limit: '100kb' }));
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    const isReplaceAll = Boolean(req.url && req.url.includes('/slots/replace-all'));
+    const limit = isReplaceAll ? '1mb' : '100kb';
+    json({ limit })(req, res, next);
+  });
   app.use(urlencoded({ extended: true, limit: '100kb' }));
 
   // CORS configuration

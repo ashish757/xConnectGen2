@@ -1,114 +1,142 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# @xconnect/admin-gateway
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+HTTP Gateway for Super Admins on port `3100`.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## Architecture & Responsibilities
 
-## Description
+- **Authentication & Guards**:
+  - Requires Bearer token with audience `xconnect-admin` (`TOKEN_AUDIENCE.ADMIN`) and role `SUPER_ADMIN`.
+  - Actor context (`userId`, `role`) is extracted solely from verified JWT claims.
+  - Cookies configured with strict security defaults (`xc_admin_refresh`).
+  - Responses include `Cache-Control: no-store` and `Pragma: no-cache`.
+  - Body limits: Standard JSON requests enforce 100 KB limit; `/admin/timetables/:id/slots/replace-all` allows up to 1 MB.
+  - Multipart file uploads: up to 5 MB for spreadsheet imports.
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+## Academic Routes
 
-## Project setup
+| Route | Method | Description |
+|---|---|---|
+| `/admin/subjects` | POST, GET | Create and list subjects with pagination and search |
+| `/admin/subjects/:id` | GET, PATCH | Get subject by ID and update details |
+| `/admin/subjects/:id/active` | PATCH | Activate or deactivate subject |
+| `/admin/bell-schedules/:batchGroup` | GET, PUT | Get or replace bell schedule periods for batch group |
+| `/admin/timetables` | POST, GET | Create and list weekly timetables |
+| `/admin/timetables/:id` | GET, PATCH | Get timetable and update details |
+| `/admin/timetables/:id/status` | PATCH | Transition timetable status (DRAFT, ACTIVE, ARCHIVED) |
+| `/admin/timetables/:id/apply-from` | POST | Apply timetable pattern effective from a date |
+| `/admin/timetables/:id/slots` | POST | Add individual slot to timetable |
+| `/admin/timetables/:id/slots/:slotId` | PATCH, DELETE | Update or remove slot |
+| `/admin/timetables/:id/slots/replace-all` | PUT | Replace all slots (1 MB body limit) |
+| `/admin/lectures` | GET | List lectures with date, batch, teacher, and status filters |
+| `/admin/lectures/:id` | GET | Get single lecture details |
+| `/admin/lectures/generate-range` | POST | Generate lectures for a date range |
+| `/admin/lectures/:id/override/change-teacher` | POST | Change teacher for a lecture |
+| `/admin/lectures/:id/override/change-subject` | POST | Change subject for a lecture |
+| `/admin/lectures/:id/override/swap` | POST | Swap two lectures |
+| `/admin/lectures/:id/override/move` | POST | Move lecture to another period |
+| `/admin/lectures/:id/override/cancel` | POST | Cancel lecture with reason |
+| `/admin/lectures/override/extra` | POST | Add extra lecture |
+| `/admin/overrides/revert` | POST | Revert date overrides to active timetable template |
+| `/admin/calendar` | POST, GET | Declare holiday/shortened day and list calendar days |
+| `/admin/calendar/:id` | GET, DELETE | Get calendar day and remove (restoring cancelled lectures) |
+| `/admin/academic-imports` | POST, GET | Stage timetable spreadsheet upload (up to 5 MB) and list jobs |
+| `/admin/academic-imports/:id` | GET | Get import job details |
+| `/admin/academic-imports/:id/rows` | GET | List staged rows |
+| `/admin/academic-imports/:id/rows/:rowId` | PATCH, DELETE | Edit or remove staged row |
+| `/admin/academic-imports/:id/commit` | POST | Commit valid rows to active timetable |
+| `/admin/academic-imports/:id/cancel` | POST | Cancel staged import job |
+| `/admin/academic-audit` | GET | List append-only academic audit logs (max 90 days range) |
+| `/admin/academic-audit/:id` | GET | Get single audit log entry |
 
+## End-to-End Walkthrough Script
+
+An automated bash walkthrough script is available at `scripts/walkthrough-a8.sh`:
 ```bash
-$ npm install
+./apps/admin-gateway/scripts/walkthrough-a8.sh
 ```
 
-## Compile and run the project
+### Manual cURL Walkthrough with Cookie Jar
 
+1. **Authenticate and Save Cookie Jar**:
 ```bash
-# development
-$ npm run start
+COOKIE_JAR=$(mktemp /tmp/admin_cookies.XXXXXX)
 
-# watch mode
-$ npm run start:dev
+LOGIN_RESPONSE=$(curl -s -c "$COOKIE_JAR" \
+  -X POST http://localhost:3100/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"identifier":"superadmin@college.edu","password":"AdminPassword123!"}')
 
-# production mode
-$ npm run start:prod
+ACCESS_TOKEN=$(echo "$LOGIN_RESPONSE" | jq -r .accessToken)
+AUTH_HEADER="Authorization: Bearer $ACCESS_TOKEN"
 ```
 
-## Run tests
-
+2. **Load / Replace Bell Schedule**:
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+curl -s -b "$COOKIE_JAR" -H "$AUTH_HEADER" \
+  -X PUT http://localhost:3100/admin/bell-schedules/GROUP_1 \
+  -H "Content-Type: application/json" \
+  -d '{
+    "periods": [
+      {"periodNumber": 1, "startTime": "09:00", "endTime": "09:55"},
+      {"periodNumber": 2, "startTime": "09:55", "endTime": "10:50"},
+      {"periodNumber": 3, "startTime": "11:05", "endTime": "12:00"},
+      {"periodNumber": 4, "startTime": "12:00", "endTime": "12:55", "lunchAfter": true},
+      {"periodNumber": 5, "startTime": "13:45", "endTime": "14:40"},
+      {"periodNumber": 6, "startTime": "14:40", "endTime": "15:35"}
+    ]
+  }' | jq .
 ```
 
-## Deployment
-
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
-
+3. **Create Subjects**:
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+curl -s -b "$COOKIE_JAR" -H "$AUTH_HEADER" \
+  -X POST http://localhost:3100/admin/subjects \
+  -H "Content-Type: application/json" \
+  -d '{"code":"CS101","name":"Introduction to Computer Science"}' | jq .
+
+curl -s -b "$COOKIE_JAR" -H "$AUTH_HEADER" \
+  -X POST http://localhost:3100/admin/subjects \
+  -H "Content-Type: application/json" \
+  -d '{"code":"CS102","name":"Data Structures Lab"}' | jq .
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+4. **Upload and Commit Sample Timetable**:
+```bash
+# Upload and stage spreadsheet
+STAGE_RES=$(curl -s -b "$COOKIE_JAR" -H "$AUTH_HEADER" \
+  -X POST http://localhost:3100/admin/academic-imports \
+  -F "file=@docs/samples/timetable-sample.csv;type=text/csv")
+JOB_ID=$(echo "$STAGE_RES" | jq -r .id)
 
-## Observability
+# Commit staged timetable
+curl -s -b "$COOKIE_JAR" -H "$AUTH_HEADER" \
+  -X POST http://localhost:3100/admin/academic-imports/$JOB_ID/commit | jq .
+```
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+5. **Declare Holiday & Verify Lectures Cancelled**:
+```bash
+# Declare college holiday
+CAL_RES=$(curl -s -b "$COOKIE_JAR" -H "$AUTH_HEADER" \
+  -X POST http://localhost:3100/admin/calendar \
+  -H "Content-Type: application/json" \
+  -d '{"date":"2026-08-03","type":"HOLIDAY","reason":"Founders Day","scopeKind":"ALL"}')
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+# Verify scheduled lectures on that day were cancelled with HOLIDAY reason
+curl -s -b "$COOKIE_JAR" -H "$AUTH_HEADER" \
+  "http://localhost:3100/admin/lectures?fromDate=2026-08-03&toDate=2026-08-03" | jq .
+```
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+6. **Perform Teacher Substitution Override**:
+```bash
+# Override teacher for a lecture
+curl -s -b "$COOKIE_JAR" -H "$AUTH_HEADER" \
+  -X POST http://localhost:3100/admin/lectures/<LECTURE_ID>/override/change-teacher \
+  -H "Content-Type: application/json" \
+  -d '{"teacherId":"<TEACHER_UUID>","reason":"Faculty emergency substitute"}' | jq .
+```
 
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observer](https://observer.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+7. **Inspect Append-Only Academic Audit Log**:
+```bash
+curl -s -b "$COOKIE_JAR" -H "$AUTH_HEADER" \
+  "http://localhost:3100/admin/academic-audit?pageSize=20" | jq .
+```

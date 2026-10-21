@@ -134,7 +134,18 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
           }
         }
       }
-      // 5. Any other unexpected error
+      // 5. Check for standard HTTP errors with status / statusCode (e.g. from body-parser)
+      else if (typeof (exception?.status || exception?.statusCode) === 'number') {
+        status = exception.status || exception.statusCode;
+        if (status === HttpStatus.PAYLOAD_TOO_LARGE || exception?.type === 'entity.too.large') {
+          code = 'PAYLOAD_TOO_LARGE';
+          message = 'Payload too large';
+        } else {
+          code = status >= 500 ? ErrorCode.INTERNAL : 'ERROR';
+          message = exception.message || 'Error';
+        }
+      }
+      // 6. Any other unexpected error
       else {
         status = HttpStatus.INTERNAL_SERVER_ERROR;
         code = ErrorCode.INTERNAL;

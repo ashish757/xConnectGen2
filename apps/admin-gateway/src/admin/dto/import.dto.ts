@@ -90,9 +90,7 @@ export class UpdateStudentImportRowFieldsDto
 
 export class UpdateImportRowDto {
   @IsObject()
-  @ValidateNested()
-  @Type(() => UpdateStudentImportRowFieldsDto)
-  fields!: UpdateStudentImportRowFieldsDto;
+  fields!: Record<string, any>;
 }
 
 export class CommitImportDto {

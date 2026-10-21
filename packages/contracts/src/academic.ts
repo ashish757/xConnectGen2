@@ -99,7 +99,13 @@ export const ACADEMIC_ADMIN_PATTERNS = {
     COMMIT: 'academic.admin.import.commit',
     CANCEL: 'academic.admin.import.cancel',
   },
+  AUDIT: {
+    LIST: 'academic.admin.audit.list',
+    GET: 'academic.admin.audit.get',
+  },
 } as const;
+
+export const ACADEMIC_ADMIN_MESSAGES = ACADEMIC_ADMIN_PATTERNS;
 
 export const ACADEMIC_CATALOG_PATTERNS = {
   SUBJECTS: {

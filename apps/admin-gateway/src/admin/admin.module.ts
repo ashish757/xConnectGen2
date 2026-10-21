@@ -10,6 +10,14 @@ import { ImportController } from './import.controller';
 import { AuditController } from './audit.controller';
 import { AdminQuizController } from './admin-quiz.controller';
 
+import { SubjectController } from './subject.controller';
+import { BellScheduleController } from './bell-schedule.controller';
+import { TimetableController } from './timetable.controller';
+import { LectureController } from './lecture.controller';
+import { CalendarController } from './calendar.controller';
+import { AcademicImportController } from './academic-import.controller';
+import { AcademicAuditController } from './academic-audit.controller';
+
 @Module({
   imports: [
     ClientsModule.register([
@@ -34,6 +42,13 @@ import { AdminQuizController } from './admin-quiz.controller';
     ImportController,
     AuditController,
     AdminQuizController,
+    SubjectController,
+    BellScheduleController,
+    TimetableController,
+    LectureController,
+    CalendarController,
+    AcademicImportController,
+    AcademicAuditController,
   ],
 })
 export class AdminModule {}
