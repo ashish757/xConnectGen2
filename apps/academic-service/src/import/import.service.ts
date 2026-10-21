@@ -1,0 +1,660 @@
+import { Inject, Injectable, Logger, forwardRef } from '@nestjs/common';
+import { RpcException } from '@nestjs/microservices';
+import {
+  ActorContext,
+  BatchGroup,
+  ErrorCode,
+  ImportJobResponse,
+  ImportJobStatus,
+  ImportJobType,
+  ImportPlannedAction,
+  ImportRowOutcome,
+  ImportRowResponse,
+  ImportRowStatus,
+  ListImportJobsQuery,
+  ListImportRowsQuery,
+  PaginatedResult,
+  StageImportInput,
+  TimetableImportRowFields,
+  UpdateImportRowInput,
+} from '@xconnect/contracts';
+import { Prisma } from '../generated/prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { AuditService } from '../audit/audit.service';
+import { ClockService } from '../clock/clock.service';
+import { LectureGenerationService } from '../lecture/lecture-generation.service';
+import { ImportParserService } from './import-parser.service';
+import { ImportValidatorService } from './import-validator.service';
+import { RawRowData } from './import.types';
+import {
+  BatchGroup as PrismaBatchGroup,
+  LectureSource as PrismaLectureSource,
+  SlotKind as PrismaSlotKind,
+  SubGroup as PrismaSubGroup,
+  TimetableStatus as PrismaTimetableStatus,
+} from '../generated/prisma/client';
+
+@Injectable()
+export class ImportService {
+  private readonly logger = new Logger(ImportService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly auditService: AuditService,
+    private readonly clockService: ClockService,
+    private readonly parser: ImportParserService,
+    private readonly validator: ImportValidatorService,
+    @Inject(forwardRef(() => LectureGenerationService))
+    private readonly lectureGenService: LectureGenerationService,
+  ) {}
+
+  mapJobResponse(job: any): ImportJobResponse {
+    return {
+      id: job.id,
+      type: job.type as ImportJobType,
+      status: job.status as ImportJobStatus,
+      fileName: job.fileName,
+      uploadedBy: job.uploadedBy,
+      totalRows: job.totalRows,
+      validRows: job.validRows,
+      errorRows: job.errorRows,
+      removedRows: job.removedRows,
+      insertedRows: job.insertedRows,
+      updatedRows: job.updatedRows,
+      failedRows: job.failedRows,
+      lockedAt: job.lockedAt ? job.lockedAt.toISOString() : null,
+      createdAt: job.createdAt.toISOString(),
+      updatedAt: job.updatedAt.toISOString(),
+      completedAt: job.completedAt ? job.completedAt.toISOString() : null,
+    };
+  }
+
+  mapRowResponse(row: any): ImportRowResponse {
+    return {
+      id: row.id,
+      jobId: row.jobId,
+      rowNumber: row.rowNumber,
+      raw: row.raw as Record<string, unknown> | null,
+      normalized: row.normalized as TimetableImportRowFields | null,
+      status: row.status as ImportRowStatus,
+      plannedAction: row.plannedAction as ImportPlannedAction | null,
+      errors: (row.errors as any[]) || [],
+      outcome: row.outcome as ImportRowOutcome,
+      outcomeMessage: row.outcomeMessage,
+    };
+  }
+
+  async stage(dto: StageImportInput): Promise<ImportJobResponse> {
+    const { actor, fileName, fileContentBase64 } = dto;
+
+    let buffer: Buffer;
+    try {
+      buffer = Buffer.from(fileContentBase64, 'base64');
+    } catch {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Invalid base64 encoding of file content',
+      });
+    }
+
+    const parsed = await this.parser.parseFile(fileName, buffer);
+    const validated = await this.validator.validateRows(actor, parsed.rawRows);
+
+    const validRowsCount = validated.filter((r) => r.status === ImportRowStatus.VALID).length;
+    const errorRowsCount = validated.filter((r) => r.status === ImportRowStatus.ERROR).length;
+
+    const job = await this.prisma.$transaction(async (tx) => {
+      const createdJob = await tx.importJob.create({
+        data: {
+          type: ImportJobType.TIMETABLES,
+          status: ImportJobStatus.STAGED,
+          fileName,
+          uploadedBy: actor.userId,
+          totalRows: validated.length,
+          validRows: validRowsCount,
+          errorRows: errorRowsCount,
+          removedRows: 0,
+        },
+      });
+
+      // Insert rows in batches of 200
+      const batchSize = 200;
+      for (let i = 0; i < validated.length; i += batchSize) {
+        const chunk = validated.slice(i, i + batchSize);
+        await tx.importRow.createMany({
+          data: chunk.map((r) => ({
+            jobId: createdJob.id,
+            rowNumber: r.rowNumber,
+            raw: r.raw as Prisma.InputJsonValue,
+            normalized: r.normalized ? (r.normalized as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
+            status: r.status,
+            plannedAction: r.plannedAction,
+            errors: r.errors as unknown as Prisma.InputJsonValue,
+            outcome: ImportRowOutcome.PENDING,
+          })),
+        });
+      }
+
+      await this.auditService.record(
+        {
+          actor,
+          action: 'TIMETABLE_IMPORT_STAGED',
+          entityType: 'ImportJob',
+          entityId: createdJob.id,
+          summary: `Staged timetable import '${fileName}' with ${validated.length} rows (${validRowsCount} valid, ${errorRowsCount} errors)`,
+          changes: [
+            { field: 'fileName', to: fileName },
+            { field: 'totalRows', to: validated.length },
+            { field: 'validRows', to: validRowsCount },
+            { field: 'errorRows', to: errorRowsCount },
+          ],
+        },
+        tx,
+      );
+
+      return createdJob;
+    });
+
+    return this.mapJobResponse(job);
+  }
+
+  async listJobs(query: ListImportJobsQuery): Promise<PaginatedResult<ImportJobResponse>> {
+    const page = Math.max(1, query.page || 1);
+    const pageSize = Math.min(100, Math.max(1, query.pageSize || 20));
+    const skip = (page - 1) * pageSize;
+
+    const where: Prisma.ImportJobWhereInput = {};
+    if (query.status) {
+      where.status = query.status;
+    }
+
+    const [total, items] = await Promise.all([
+      this.prisma.importJob.count({ where }),
+      this.prisma.importJob.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: pageSize,
+      }),
+    ]);
+
+    return {
+      items: items.map((j) => this.mapJobResponse(j)),
+      total,
+      page,
+      pageSize,
+    };
+  }
+
+  async getJob(id: string): Promise<ImportJobResponse> {
+    const job = await this.prisma.importJob.findUnique({
+      where: { id },
+    });
+
+    if (!job) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import job '${id}' not found`,
+      });
+    }
+
+    return this.mapJobResponse(job);
+  }
+
+  async listRows(query: ListImportRowsQuery): Promise<PaginatedResult<ImportRowResponse>> {
+    const { jobId, status } = query;
+    const page = Math.max(1, query.page || 1);
+    const pageSize = Math.min(200, Math.max(1, query.pageSize || 50));
+    const skip = (page - 1) * pageSize;
+
+    const where: Prisma.ImportRowWhereInput = { jobId };
+    if (status) {
+      where.status = status;
+    }
+
+    const [total, items] = await Promise.all([
+      this.prisma.importRow.count({ where }),
+      this.prisma.importRow.findMany({
+        where,
+        orderBy: { rowNumber: 'asc' },
+        skip,
+        take: pageSize,
+      }),
+    ]);
+
+    return {
+      items: items.map((r) => this.mapRowResponse(r)),
+      total,
+      page,
+      pageSize,
+    };
+  }
+
+  async updateRow(
+    actor: ActorContext,
+    dto: UpdateImportRowInput,
+  ): Promise<ImportRowResponse> {
+    const { jobId, rowId, fields } = dto;
+
+    const job = await this.prisma.importJob.findUnique({
+      where: { id: jobId },
+    });
+
+    if (!job) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import job '${jobId}' not found`,
+      });
+    }
+
+    if (job.status !== ImportJobStatus.STAGED) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Cannot update rows of an import job with status '${job.status}'`,
+      });
+    }
+
+    const row = await this.prisma.importRow.findUnique({
+      where: { id: rowId },
+    });
+
+    if (!row || row.jobId !== jobId) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import row '${rowId}' not found in job '${jobId}'`,
+      });
+    }
+
+    // Merge updated fields into row.raw
+    const mergedRaw: Record<string, string> = {
+      ...((row.raw as Record<string, string>) || {}),
+    };
+
+    for (const [k, v] of Object.entries(fields)) {
+      if (v !== undefined) {
+        mergedRaw[k] = v === null ? '' : String(v).trim();
+      }
+    }
+
+    // Fetch all other non-removed rows of this job to validate collisions
+    const otherRows = await this.prisma.importRow.findMany({
+      where: {
+        jobId,
+        id: { not: rowId },
+        status: { not: ImportRowStatus.REMOVED },
+      },
+      select: {
+        rowNumber: true,
+        raw: true,
+      },
+    });
+
+    const allRawRows: RawRowData[] = [
+      { rowNumber: row.rowNumber, raw: mergedRaw },
+      ...otherRows.map((r) => ({
+        rowNumber: r.rowNumber,
+        raw: (r.raw as Record<string, string>) || {},
+      })),
+    ];
+
+    const validatedAll = await this.validator.validateRows(actor, allRawRows);
+    const targetValidated = validatedAll.find((r) => r.rowNumber === row.rowNumber)!;
+
+    const updatedRow = await this.prisma.$transaction(async (tx) => {
+      const ur = await tx.importRow.update({
+        where: { id: rowId },
+        data: {
+          raw: mergedRaw as Prisma.InputJsonValue,
+          normalized: targetValidated.normalized
+            ? (targetValidated.normalized as unknown as Prisma.InputJsonValue)
+            : Prisma.DbNull,
+          status: targetValidated.status,
+          plannedAction: targetValidated.plannedAction,
+          errors: targetValidated.errors as unknown as Prisma.InputJsonValue,
+        },
+      });
+
+      // Recalculate job counts
+      const [validRows, errorRows, removedRows] = await Promise.all([
+        tx.importRow.count({ where: { jobId, status: ImportRowStatus.VALID } }),
+        tx.importRow.count({ where: { jobId, status: ImportRowStatus.ERROR } }),
+        tx.importRow.count({ where: { jobId, status: ImportRowStatus.REMOVED } }),
+      ]);
+
+      await tx.importJob.update({
+        where: { id: jobId },
+        data: { validRows, errorRows, removedRows },
+      });
+
+      return ur;
+    });
+
+    return this.mapRowResponse(updatedRow);
+  }
+
+  async removeRow(
+    actor: ActorContext,
+    jobId: string,
+    rowId: string,
+  ): Promise<ImportRowResponse> {
+    const job = await this.prisma.importJob.findUnique({
+      where: { id: jobId },
+    });
+
+    if (!job) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import job '${jobId}' not found`,
+      });
+    }
+
+    if (job.status !== ImportJobStatus.STAGED) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Cannot remove rows of an import job with status '${job.status}'`,
+      });
+    }
+
+    const row = await this.prisma.importRow.findUnique({
+      where: { id: rowId },
+    });
+
+    if (!row || row.jobId !== jobId) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import row '${rowId}' not found in job '${jobId}'`,
+      });
+    }
+
+    const updatedRow = await this.prisma.$transaction(async (tx) => {
+      const ur = await tx.importRow.update({
+        where: { id: rowId },
+        data: {
+          status: ImportRowStatus.REMOVED,
+          outcome: ImportRowOutcome.SKIPPED,
+          outcomeMessage: 'Row removed by administrator',
+        },
+      });
+
+      const [validRows, errorRows, removedRows] = await Promise.all([
+        tx.importRow.count({ where: { jobId, status: ImportRowStatus.VALID } }),
+        tx.importRow.count({ where: { jobId, status: ImportRowStatus.ERROR } }),
+        tx.importRow.count({ where: { jobId, status: ImportRowStatus.REMOVED } }),
+      ]);
+
+      await tx.importJob.update({
+        where: { id: jobId },
+        data: { validRows, errorRows, removedRows },
+      });
+
+      return ur;
+    });
+
+    return this.mapRowResponse(updatedRow);
+  }
+
+  async commit(actor: ActorContext, id: string): Promise<ImportJobResponse> {
+    const job = await this.prisma.importJob.findUnique({
+      where: { id },
+    });
+
+    if (!job) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import job '${id}' not found`,
+      });
+    }
+
+    if (
+      job.status !== ImportJobStatus.STAGED &&
+      job.status !== ImportJobStatus.COMMITTING
+    ) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Cannot commit import job with status '${job.status}'`,
+      });
+    }
+
+    // Set job to COMMITTING
+    await this.prisma.importJob.update({
+      where: { id },
+      data: {
+        status: ImportJobStatus.COMMITTING,
+        lockedAt: new Date(),
+      },
+    });
+
+    await this.auditService.record({
+      actor,
+      action: 'TIMETABLE_IMPORT_COMMIT_STARTED',
+      entityType: 'ImportJob',
+      entityId: job.id,
+      summary: `Started commit for timetable import job '${job.id}'`,
+      changes: [{ field: 'status', from: job.status, to: ImportJobStatus.COMMITTING }],
+    });
+
+    const nonRemovedRows = await this.prisma.importRow.findMany({
+      where: {
+        jobId: job.id,
+        status: { not: ImportRowStatus.REMOVED },
+      },
+      orderBy: { rowNumber: 'asc' },
+    });
+
+    // Group rows by batchCode
+    const batchRowsMap = new Map<string, typeof nonRemovedRows>();
+    for (const r of nonRemovedRows) {
+      const raw = (r.raw as Record<string, string>) || {};
+      const norm = r.normalized as unknown as TimetableImportRowFields | null;
+      const batchCode = (norm?.batchCode || raw['batch_code'] || '').trim().toLowerCase();
+      if (!batchRowsMap.has(batchCode)) {
+        batchRowsMap.set(batchCode, []);
+      }
+      batchRowsMap.get(batchCode)!.push(r);
+    }
+
+    let insertedCount = 0;
+    let failedCount = 0;
+
+    for (const [batchKey, rows] of batchRowsMap.entries()) {
+      const hasError = rows.some((r) => r.status === ImportRowStatus.ERROR);
+
+      if (hasError) {
+        // Skip entire batch
+        const rowIds = rows.map((r) => r.id);
+        await this.prisma.importRow.updateMany({
+          where: { id: { in: rowIds } },
+          data: {
+            outcome: ImportRowOutcome.SKIPPED,
+            outcomeMessage: `Batch '${batchKey}' skipped due to validation error in one or more rows`,
+          },
+        });
+        failedCount += rows.length;
+        continue;
+      }
+
+      // All rows valid for this batch: commit timetable
+      const firstRowNorm = rows[0].normalized as unknown as TimetableImportRowFields;
+      const { batchId, batchCode, batchGroup, effectiveFrom: effFromStr, effectiveTo: effToStr } = firstRowNorm;
+
+      if (!batchId || !batchCode) {
+        continue;
+      }
+
+      const effFromDate = new Date(`${effFromStr}T00:00:00.000Z`);
+      const effToDate = effToStr ? new Date(`${effToStr}T00:00:00.000Z`) : null;
+
+      const createdTimetable = await this.prisma.$transaction(async (tx) => {
+        // 1. End any existing ACTIVE timetable for this batch
+        const existingActive = await tx.timetable.findMany({
+          where: {
+            batchId,
+            status: PrismaTimetableStatus.ACTIVE,
+          },
+        });
+
+        for (const ex of existingActive) {
+          if (ex.effectiveFrom < effFromDate) {
+            const dayBefore = new Date(effFromDate.getTime() - 24 * 60 * 60 * 1000);
+            await tx.timetable.update({
+              where: { id: ex.id },
+              data: { effectiveTo: dayBefore },
+            });
+          } else {
+            await tx.timetable.update({
+              where: { id: ex.id },
+              data: { status: PrismaTimetableStatus.ARCHIVED },
+            });
+          }
+        }
+
+        // Clean up previous template lectures for this batch in the new effective range
+        await tx.lecture.deleteMany({
+          where: {
+            batchId,
+            lectureDate: { gte: effFromDate },
+            source: PrismaLectureSource.TEMPLATE,
+          },
+        });
+
+        // 2. Create new active Timetable
+        const tt = await tx.timetable.create({
+          data: {
+            batchId,
+            batchCode,
+            batchGroup: (batchGroup || BatchGroup.GROUP_1) as BatchGroup,
+            name: `${batchCode} (Imported ${new Date().toISOString().slice(0, 10)})`,
+            effectiveFrom: effFromDate,
+            effectiveTo: effToDate,
+            status: PrismaTimetableStatus.ACTIVE,
+          },
+        });
+
+        // 3. Create Slots
+        for (const r of rows) {
+          const norm = r.normalized as unknown as TimetableImportRowFields;
+          await tx.timetableSlot.create({
+            data: {
+              timetableId: tt.id,
+              dayOfWeek: norm.dayOfWeek,
+              periodNumber: norm.periodNumber,
+              durationPeriods: norm.durationPeriods || 1,
+              subjectId: norm.subjectId!,
+              subjectCode: norm.subjectCode,
+              subjectName: norm.subjectName || norm.subjectCode,
+              teacherId: norm.teacherId!,
+              teacherName: norm.teacherName || norm.teacherEmail,
+              room: norm.room || null,
+              kind: norm.kind as PrismaSlotKind,
+              subGroup: norm.subGroup ? (norm.subGroup as PrismaSubGroup) : null,
+              subGroupKey: norm.subGroupKey || 'ALL',
+            },
+          });
+        }
+
+        // 4. Update row outcomes
+        const rowIds = rows.map((r) => r.id);
+        await tx.importRow.updateMany({
+          where: { id: { in: rowIds } },
+          data: {
+            outcome: ImportRowOutcome.INSERTED,
+            outcomeMessage: `Imported as part of active timetable ${tt.id}`,
+          },
+        });
+
+        return tt;
+      });
+
+      // 5. Trigger lecture generation outside the transaction
+      try {
+        const fullTimetable = await this.prisma.timetable.findUnique({
+          where: { id: createdTimetable.id },
+          include: { slots: true },
+        });
+
+        if (fullTimetable && fullTimetable.slots.length > 0) {
+          const maxRangeStr = new Date(new Date().getTime() + 60 * 24 * 60 * 60 * 1000)
+            .toISOString()
+            .slice(0, 10);
+          const toGenDate = effToStr || maxRangeStr;
+
+          await this.lectureGenService.generateForTimetable(
+            fullTimetable,
+            effFromStr,
+            toGenDate,
+          );
+        }
+      } catch (err: any) {
+        this.logger.error(
+          `Error generating lectures for imported timetable ${createdTimetable.id}: ${err.message}`,
+          err.stack,
+        );
+      }
+
+      insertedCount += rows.length;
+    }
+
+    const updatedJob = await this.prisma.importJob.update({
+      where: { id },
+      data: {
+        status: ImportJobStatus.COMPLETED,
+        insertedRows: insertedCount,
+        failedRows: failedCount,
+        completedAt: new Date(),
+      },
+    });
+
+    await this.auditService.record({
+      actor,
+      action: 'TIMETABLE_IMPORT_COMMIT_COMPLETED',
+      entityType: 'ImportJob',
+      entityId: job.id,
+      summary: `Completed timetable import job '${job.id}' (${insertedCount} inserted, ${failedCount} skipped)`,
+      changes: [
+        { field: 'status', from: ImportJobStatus.COMMITTING, to: ImportJobStatus.COMPLETED },
+        { field: 'insertedRows', to: insertedCount },
+        { field: 'failedRows', to: failedCount },
+      ],
+    });
+
+    return this.mapJobResponse(updatedJob);
+  }
+
+  async cancel(actor: ActorContext, id: string): Promise<ImportJobResponse> {
+    const job = await this.prisma.importJob.findUnique({
+      where: { id },
+    });
+
+    if (!job) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import job '${id}' not found`,
+      });
+    }
+
+    if (job.status !== ImportJobStatus.STAGED) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Cannot cancel an import job with status '${job.status}'`,
+      });
+    }
+
+    const updatedJob = await this.prisma.importJob.update({
+      where: { id },
+      data: {
+        status: ImportJobStatus.CANCELLED,
+      },
+    });
+
+    await this.auditService.record({
+      actor,
+      action: 'TIMETABLE_IMPORT_CANCELLED',
+      entityType: 'ImportJob',
+      entityId: job.id,
+      summary: `Cancelled timetable import job '${job.id}'`,
+      changes: [{ field: 'status', from: job.status, to: ImportJobStatus.CANCELLED }],
+    });
+
+    return this.mapJobResponse(updatedJob);
+  }
+}

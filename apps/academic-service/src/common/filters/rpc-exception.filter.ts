@@ -60,6 +60,7 @@ export class RpcGlobalExceptionFilter implements RpcExceptionFilter<any> {
         };
       }
     } else if (exception instanceof Prisma.PrismaClientValidationError) {
+      this.logger.error(`Prisma validation error: ${exception.message}`);
       payload = {
         code: ErrorCode.VALIDATION_FAILED,
         message: 'Invalid data provided for database operation',

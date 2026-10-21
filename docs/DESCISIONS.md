@@ -75,3 +75,10 @@
 - One-Day Overrides: Support change teacher, change subject, swap two lectures of the same batch and date, move a lecture to a free period, cancel a lecture, add an extra lecture (source `EXTRA`), and revert a batch and date to the weekly pattern.
 - Overrides Attendance Protection: Lectures with attendance sessions cannot be cancelled, swapped, or moved. Their teacher or subject can be changed.
 - Overrides Conflict Validation: Teacher clock-time overlap across batch groups and batch period collisions must be strictly checked and rejected with `CONFLICT`.
+
+## Timetable Import (Task A7 Decisions)
+- Day & Date Formats (I5): Flexible day parsing supports Mon-Fri, Monday-Friday, or numbers 1-5. Date parsing supports ISO (YYYY-MM-DD) and DD-MM-YYYY formats.
+- Concurrent Labs: Two separate rows with the same batch, day, and period, specifying `sub_group` 'G1' and 'G2' respectively.
+- Pre-existing Subjects: Subjects referenced in the import must already exist in `academic-service`. Unknown subject codes are rejected during validation (no implicit subject creation).
+- Architecture & Safety: Follow the staged import pattern established in `user-service` (`ImportJob` and `ImportRow` in the `academic` schema, statuses `UPLOADED`, `STAGED`, `COMMITTING`, `COMPLETED`, `CANCELLED`; rows `VALID`, `ERROR`, `REMOVED`; 5 MB file size limit, max 5,000 rows, formula evaluation disabled, privacy purge after configurable days). Admin audited.
+- Batch Atomicity on Commit: Rows are grouped by batch. For each batch, a new Timetable version is created with its slots and activated from `effective_from`, ending any previous active timetable for that batch on `effective_from - 1 day`, and triggering lecture generation. If a batch has any error rows, that batch is skipped as a whole.

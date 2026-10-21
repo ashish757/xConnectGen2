@@ -22,6 +22,9 @@ import {
   ErrorCode,
   HEALTH_PATTERNS,
   HEALTH_STATUS,
+  ImportJobStatus,
+  ImportJobType,
+  ImportRowStatus,
   LectureSource,
   LectureStatus,
   Role,
@@ -673,7 +676,93 @@ async function main() {
       throw new Error('Expected all lectures after revert to have source TEMPLATE');
     }
 
-    console.log('\n=== ALL TASK A4, A5, AND A6 SMOKE TESTS PASSED SUCCESSFULLY ===');
+    // 27. Timetable Import: Stage sample file, fix an error row, commit, and verify active timetable & lectures
+    console.log('\n[27] Testing academic.admin.import.* (Timetable Import):');
+    const testCsv =
+      'batch_code,day,period,subject_code,subject_name,teacher_email,kind,sub_group,effective_from,effective_to\n' +
+      `ME202,Monday,1,${testSubjectCode1},Smoke Intro CS,davis.prof@college.edu,LECTURE,,2026-08-01,2026-11-30\n` +
+      `ME202,Funday,2,${testSubjectCode2},Smoke DS Lab,davis.prof@college.edu,LAB,G1,2026-08-01,2026-11-30\n` +
+      `ME202,Monday,2,${testSubjectCode2},Smoke DS Lab,zzimp-teacher1@example.org,LAB,G2,2026-08-01,2026-11-30\n`;
+
+    const stageRes = await send(ACADEMIC_ADMIN_PATTERNS.IMPORT.STAGE, {
+      actor: adminActor,
+      type: ImportJobType.TIMETABLES,
+      fileName: 'smoke-timetable.csv',
+      fileContentBase64: Buffer.from(testCsv).toString('base64'),
+    });
+    console.log(`Staged import job: ID=${stageRes.id}, Total=${stageRes.totalRows}, Valid=${stageRes.validRows}, Errors=${stageRes.errorRows}`);
+    if (stageRes.status !== ImportJobStatus.STAGED || stageRes.errorRows !== 1 || stageRes.validRows !== 2) {
+      throw new Error(`Expected staged job with 1 error row and 2 valid rows, got: ${JSON.stringify(stageRes)}`);
+    }
+
+    // List error rows to find the bad row
+    const errorRowsRes = await send(ACADEMIC_ADMIN_PATTERNS.IMPORT.LIST_ROWS, {
+      actor: adminActor,
+      jobId: stageRes.id,
+      status: ImportRowStatus.ERROR,
+    });
+    console.log(`Error rows count: ${errorRowsRes.total}`);
+    if (errorRowsRes.items.length !== 1) {
+      throw new Error('Expected exactly 1 error row');
+    }
+    const badRow = errorRowsRes.items[0];
+    console.log(`Bad row error: ${JSON.stringify(badRow.errors[0])}`);
+
+    // Fix the bad row (change day from Funday to Monday)
+    const updateRowRes = await send(ACADEMIC_ADMIN_PATTERNS.IMPORT.UPDATE_ROW, {
+      actor: adminActor,
+      jobId: stageRes.id,
+      rowId: badRow.id,
+      fields: { day: 'Monday' },
+    });
+    console.log(`Updated row status: ${updateRowRes.status}, errors=${updateRowRes.errors.length}`);
+    if (updateRowRes.status !== ImportRowStatus.VALID) {
+      throw new Error('Expected updated row to be VALID');
+    }
+
+    // Check job stats updated
+    const jobAfterFix = await send(ACADEMIC_ADMIN_PATTERNS.IMPORT.GET_JOB, {
+      actor: adminActor,
+      id: stageRes.id,
+    });
+    console.log(`Job stats after fix: Valid=${jobAfterFix.validRows}, Errors=${jobAfterFix.errorRows}`);
+    if (jobAfterFix.errorRows !== 0 || jobAfterFix.validRows !== 3) {
+      throw new Error('Expected job to have 3 valid rows and 0 errors after fix');
+    }
+
+    // Commit the import job
+    const commitRes = await send(ACADEMIC_ADMIN_PATTERNS.IMPORT.COMMIT, {
+      actor: adminActor,
+      id: stageRes.id,
+    });
+    console.log(`Commit result: status=${commitRes.status}, insertedRows=${commitRes.insertedRows}, failedRows=${commitRes.failedRows}`);
+    if (commitRes.status !== ImportJobStatus.COMPLETED || commitRes.insertedRows !== 3) {
+      throw new Error(`Expected commit COMPLETED with 3 inserted rows, got: ${JSON.stringify(commitRes)}`);
+    }
+
+    // Verify current active timetable for batch ME202
+    const importedCurrentTt = await send(ACADEMIC_CATALOG_PATTERNS.TIMETABLE.GET_CURRENT, {
+      actor: adminActor,
+      batchId: testBatchId,
+    });
+    console.log(`Current timetable after import: name='${importedCurrentTt?.name}', slots=${importedCurrentTt?.slots?.length}`);
+    if (!importedCurrentTt || importedCurrentTt.slots.length !== 3) {
+      throw new Error('Expected imported timetable to be active with 3 slots');
+    }
+
+    // Verify generated lectures for 2026-11-02 (Monday)
+    const importedLecs = await send(ACADEMIC_ADMIN_PATTERNS.LECTURE.LIST, {
+      actor: adminActor,
+      batchId: testBatchId,
+      fromDate: '2026-11-02',
+      toDate: '2026-11-02',
+    });
+    console.log(`Lectures generated on 2026-11-02 from imported timetable: ${importedLecs.total}`);
+    if (importedLecs.total !== 3) {
+      throw new Error('Expected 3 lectures generated on 2026-11-02');
+    }
+
+    console.log('\n=== ALL TASK A4, A5, A6, AND A7 SMOKE TESTS PASSED SUCCESSFULLY ===');
   } finally {
     await client.close();
 
@@ -686,6 +775,10 @@ async function main() {
       const prisma = new PrismaClient({ adapter });
       await prisma.$connect();
 
+      // Clean up import jobs and rows
+      await prisma.importJob.deleteMany({});
+      console.log('Cleaned up smoke test import jobs and rows');
+
       // Clean up calendar days
       await prisma.calendarDay.deleteMany({});
       console.log('Cleaned up smoke test calendar days');
@@ -697,12 +790,15 @@ async function main() {
       console.log('Cleaned up smoke test lectures');
 
       // Delete timetables (cascades to slots)
+      await prisma.timetable.deleteMany({
+        where: { batchId: testBatchId },
+      });
       if (createdTimetableIds.length > 0) {
         await prisma.timetable.deleteMany({
           where: { id: { in: createdTimetableIds } },
         });
-        console.log(`Cleaned up ${createdTimetableIds.length} smoke test timetables and slots`);
       }
+      console.log(`Cleaned up smoke test timetables and slots`);
 
       // Delete subjects
       if (createdSubjectIds.length > 0) {

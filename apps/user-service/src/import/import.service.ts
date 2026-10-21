@@ -215,8 +215,8 @@ export class ImportService {
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.ImportJobWhereInput = {};
-    if (query.type) where.type = query.type;
-    if (query.status) where.status = query.status;
+    if (query.type) where.type = query.type as any;
+    if (query.status) where.status = query.status as any;
 
     const [total, jobs] = await Promise.all([
       this.prisma.importJob.count({ where }),

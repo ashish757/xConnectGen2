@@ -89,6 +89,16 @@ export const ACADEMIC_ADMIN_PATTERNS = {
     ADD_EXTRA_LECTURE: 'academic.admin.override.add-extra-lecture',
     REVERT_DAY: 'academic.admin.override.revert-day',
   },
+  IMPORT: {
+    STAGE: 'academic.admin.import.stage',
+    LIST_JOBS: 'academic.admin.import.list-jobs',
+    GET_JOB: 'academic.admin.import.get-job',
+    LIST_ROWS: 'academic.admin.import.list-rows',
+    UPDATE_ROW: 'academic.admin.import.update-row',
+    REMOVE_ROW: 'academic.admin.import.remove-row',
+    COMMIT: 'academic.admin.import.commit',
+    CANCEL: 'academic.admin.import.cancel',
+  },
 } as const;
 
 export const ACADEMIC_CATALOG_PATTERNS = {
@@ -583,6 +593,7 @@ export interface OverrideRevertDayResponse {
   removedExtrasCount: number;
   message: string;
 }
+
 
 
 

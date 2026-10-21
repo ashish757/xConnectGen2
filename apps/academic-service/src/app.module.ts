@@ -13,6 +13,7 @@ import { TimetableModule } from './timetable/timetable.module';
 import { LectureModule } from './lecture/lecture.module';
 import { CalendarDayModule } from './calendar-day/calendar-day.module';
 import { OverrideModule } from './override/override.module';
+import { ImportModule } from './import/import.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
 
@@ -43,6 +44,7 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
     CalendarDayModule,
     LectureModule,
     OverrideModule,
+    ImportModule,
     CatalogModule,
   ],
   controllers: [HealthController],

@@ -58,7 +58,9 @@ export const ModelName = {
   BellPeriod: 'BellPeriod',
   AuditEntry: 'AuditEntry',
   Lecture: 'Lecture',
-  CalendarDay: 'CalendarDay'
+  CalendarDay: 'CalendarDay',
+  ImportJob: 'ImportJob',
+  ImportRow: 'ImportRow'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -216,6 +218,44 @@ export const CalendarDayScalarFieldEnum = {
 export type CalendarDayScalarFieldEnum = (typeof CalendarDayScalarFieldEnum)[keyof typeof CalendarDayScalarFieldEnum]
 
 
+export const ImportJobScalarFieldEnum = {
+  id: 'id',
+  type: 'type',
+  status: 'status',
+  fileName: 'fileName',
+  uploadedBy: 'uploadedBy',
+  totalRows: 'totalRows',
+  validRows: 'validRows',
+  errorRows: 'errorRows',
+  removedRows: 'removedRows',
+  insertedRows: 'insertedRows',
+  updatedRows: 'updatedRows',
+  failedRows: 'failedRows',
+  lockedAt: 'lockedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt',
+  completedAt: 'completedAt'
+} as const
+
+export type ImportJobScalarFieldEnum = (typeof ImportJobScalarFieldEnum)[keyof typeof ImportJobScalarFieldEnum]
+
+
+export const ImportRowScalarFieldEnum = {
+  id: 'id',
+  jobId: 'jobId',
+  rowNumber: 'rowNumber',
+  raw: 'raw',
+  normalized: 'normalized',
+  status: 'status',
+  plannedAction: 'plannedAction',
+  errors: 'errors',
+  outcome: 'outcome',
+  outcomeMessage: 'outcomeMessage'
+} as const
+
+export type ImportRowScalarFieldEnum = (typeof ImportRowScalarFieldEnum)[keyof typeof ImportRowScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -230,6 +270,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {

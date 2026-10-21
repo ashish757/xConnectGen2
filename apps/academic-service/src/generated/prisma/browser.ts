@@ -57,3 +57,13 @@ export type Lecture = Prisma.LectureModel
  * 
  */
 export type CalendarDay = Prisma.CalendarDayModel
+/**
+ * Model ImportJob
+ * 
+ */
+export type ImportJob = Prisma.ImportJobModel
+/**
+ * Model ImportRow
+ * 
+ */
+export type ImportRow = Prisma.ImportRowModel

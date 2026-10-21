@@ -213,4 +213,77 @@ model CalendarDay {
   @@map("calendar_days")
 }
 
+enum ImportJobType {
+  TIMETABLES
+}
+
+enum ImportJobStatus {
+  UPLOADED
+  STAGED
+  COMMITTING
+  COMPLETED
+  CANCELLED
+}
+
+enum ImportRowStatus {
+  VALID
+  ERROR
+  REMOVED
+}
+
+enum ImportPlannedAction {
+  INSERT
+  UPDATE
+}
+
+enum ImportRowOutcome {
+  PENDING
+  INSERTED
+  UPDATED
+  FAILED
+  SKIPPED
+}
+
+model ImportJob {
+  id           String          @id @default(uuid())
+  type         ImportJobType   @default(TIMETABLES)
+  status       ImportJobStatus
+  fileName     String
+  uploadedBy   String
+  totalRows    Int             @default(0)
+  validRows    Int             @default(0)
+  errorRows    Int             @default(0)
+  removedRows  Int             @default(0)
+  insertedRows Int             @default(0)
+  updatedRows  Int             @default(0)
+  failedRows   Int             @default(0)
+  lockedAt     DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  completedAt  DateTime?
+  rows         ImportRow[]
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("import_jobs")
+}
+
+model ImportRow {
+  id             String               @id @default(uuid())
+  jobId          String
+  job            ImportJob            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  rowNumber      Int
+  raw            Json?
+  normalized     Json?
+  status         ImportRowStatus
+  plannedAction  ImportPlannedAction?
+  errors         Json                 @default("[]")
+  outcome        ImportRowOutcome     @default(PENDING)
+  outcomeMessage String?
+
+  @@unique([jobId, rowNumber])
+  @@index([jobId])
+  @@map("import_rows")
+}
+
 

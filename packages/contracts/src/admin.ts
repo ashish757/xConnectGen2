@@ -331,6 +331,7 @@ export interface ListTeachersQuery extends PaginationQuery {
 export enum ImportJobType {
   STUDENTS = 'STUDENTS',
   TEACHERS = 'TEACHERS',
+  TIMETABLES = 'TIMETABLES',
 }
 
 export enum ImportJobStatus {
@@ -383,6 +384,27 @@ export interface TeacherImportRowFields {
   phone?: string | null;
 }
 
+export interface TimetableImportRowFields {
+  batchCode: string;
+  batchId?: string;
+  batchGroup?: BatchGroup;
+  dayOfWeek: number;
+  periodNumber: number;
+  durationPeriods?: number;
+  subjectCode: string;
+  subjectName?: string;
+  subjectId?: string;
+  teacherEmail: string;
+  teacherId?: string;
+  teacherName?: string;
+  kind: 'LECTURE' | 'LAB';
+  subGroup?: SubGroup | null;
+  subGroupKey?: string;
+  room?: string | null;
+  effectiveFrom: string;
+  effectiveTo?: string | null;
+}
+
 export interface ImportJobResponse {
   id: string;
   type: ImportJobType;
@@ -408,7 +430,12 @@ export interface ImportRowResponse {
   jobId: string;
   rowNumber: number;
   raw?: Record<string, unknown> | null;
-  normalized?: StudentImportRowFields | TeacherImportRowFields | Record<string, unknown> | null;
+  normalized?:
+    | StudentImportRowFields
+    | TeacherImportRowFields
+    | TimetableImportRowFields
+    | Record<string, unknown>
+    | null;
   status: ImportRowStatus;
   plannedAction?: ImportPlannedAction | null;
   errors: ImportRowError[];
@@ -513,6 +540,10 @@ export enum AuditAction {
   IMPORT_COMMIT_COMPLETED = 'IMPORT_COMMIT_COMPLETED',
   IMPORT_CANCELLED = 'IMPORT_CANCELLED',
   IMPORT_CREDENTIALS_RETRIEVED = 'IMPORT_CREDENTIALS_RETRIEVED',
+  TIMETABLE_IMPORT_STAGED = 'TIMETABLE_IMPORT_STAGED',
+  TIMETABLE_IMPORT_COMMIT_STARTED = 'TIMETABLE_IMPORT_COMMIT_STARTED',
+  TIMETABLE_IMPORT_COMMIT_COMPLETED = 'TIMETABLE_IMPORT_COMMIT_COMPLETED',
+  TIMETABLE_IMPORT_CANCELLED = 'TIMETABLE_IMPORT_CANCELLED',
 }
 
 export interface AuditChange {
