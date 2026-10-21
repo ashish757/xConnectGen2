@@ -1,0 +1,52 @@
+import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ClientsModule, Transport } from '@nestjs/microservices';
+import { SERVICES } from '@xconnect/contracts';
+import { HealthController } from './health.controller';
+import { PrismaModule } from './prisma/prisma.module';
+import { ClockModule } from './clock/clock.module';
+import { AuditModule } from './audit/audit.module';
+import { SubjectModule } from './subject/subject.module';
+import { BellScheduleModule } from './bell-schedule/bell-schedule.module';
+import { TimetableModule } from './timetable/timetable.module';
+import { CatalogModule } from './catalog/catalog.module';
+import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
+
+@Module({
+  imports: [
+    ClientsModule.register({
+      isGlobal: true,
+      clients: [
+        {
+          name: SERVICES.USER,
+          transport: Transport.TCP,
+          options: {
+            host: process.env.USER_HOST || '127.0.0.1',
+            port: process.env.USER_PORT
+              ? parseInt(process.env.USER_PORT, 10)
+              : 4002,
+          },
+        },
+      ],
+    }),
+    PrismaModule,
+    ClockModule,
+    AuditModule,
+    SubjectModule,
+    BellScheduleModule,
+    TimetableModule,
+    CatalogModule,
+  ],
+  controllers: [HealthController],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: AdminOnlyGuard,
+    },
+    {
+      provide: APP_GUARD,
+      useClass: AllowedRolesGuard,
+    },
+  ],
+})
+export class AppModule {}

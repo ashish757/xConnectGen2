@@ -23,6 +23,7 @@ npm install
 | `auth-service` | `4001` | TCP | NestJS Authentication Microservice |
 | `user-service` | `4002` | TCP | NestJS User & Batch Management Microservice |
 | `quiz-service` | `4003` | TCP | NestJS Quiz & Attempt Microservice |
+| `academic-service` | `4004` | TCP | NestJS Academic Operations (Timetables, Lectures, Attendance) Microservice |
 
 > **Note on Tokens & Cookies:** Admin authentication tokens (audience claim `xconnect-admin`) and cookies (`xc_admin_refresh`) are strictly isolated from the public gateway tokens (audience `xconnect`) and cookies (`xc_refresh`). A public gateway session cannot access `admin-gateway`, and admin sessions cannot be used on the public gateway.
 
@@ -32,6 +33,7 @@ Copy the `.env.example` file in each app workspace to `.env`:
 cp apps/auth-service/.env.example apps/auth-service/.env
 cp apps/user-service/.env.example apps/user-service/.env
 cp apps/quiz-service/.env.example apps/quiz-service/.env
+cp apps/academic-service/.env.example apps/academic-service/.env
 cp apps/gateway/.env.example apps/gateway/.env
 cp apps/admin-gateway/.env.example apps/admin-gateway/.env
 cp apps/web/.env.example apps/web/.env

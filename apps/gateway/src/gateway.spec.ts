@@ -37,6 +37,7 @@ describe('Gateway E2E / Integration Tests', () => {
   let mockAuthClient: { send: jest.Mock };
   let mockUserClient: { send: jest.Mock };
   let mockQuizClient: { send: jest.Mock };
+  let mockAcademicClient: { send: jest.Mock };
 
   beforeAll(async () => {
     // Generate real Ed25519 keypair
@@ -56,6 +57,7 @@ describe('Gateway E2E / Integration Tests', () => {
     mockAuthClient = { send: jest.fn() };
     mockUserClient = { send: jest.fn().mockReturnValue(of({ status: 'ok', name: 'user-service' })) };
     mockQuizClient = { send: jest.fn().mockReturnValue(of({ status: 'ok', name: 'quiz-service' })) };
+    mockAcademicClient = { send: jest.fn().mockReturnValue(of({ status: 'ok', name: 'academic-service' })) };
 
     const moduleRef: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -67,6 +69,8 @@ describe('Gateway E2E / Integration Tests', () => {
       .useValue(mockUserClient)
       .overrideProvider(SERVICES.QUIZ)
       .useValue(mockQuizClient)
+      .overrideProvider(SERVICES.ACADEMIC)
+      .useValue(mockAcademicClient)
       .compile();
 
     app = moduleRef.createNestApplication(new ExpressAdapter());

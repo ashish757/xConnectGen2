@@ -3,6 +3,7 @@ export const SERVICES = {
   AUTH: 'auth-service',
   USER: 'user-service',
   QUIZ: 'quiz-service',
+  ACADEMIC: 'academic-service',
 } as const;
 
 export const SERVICE_NAMES = SERVICES;
@@ -36,3 +37,4 @@ export * from './auth';
 export * from './catalog';
 export * from './errors';
 export * from './quiz';
+export * from './academic';

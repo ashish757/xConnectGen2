@@ -31,6 +31,7 @@ describe('Admin Gateway E2E / Integration Tests', () => {
   let mockAuthClient: { send: jest.Mock };
   let mockUserClient: { send: jest.Mock };
   let mockQuizClient: { send: jest.Mock };
+  let mockAcademicClient: { send: jest.Mock };
 
   beforeAll(async () => {
     keyPair = await jose.generateKeyPair('EdDSA', { crv: 'Ed25519' });
@@ -49,6 +50,7 @@ describe('Admin Gateway E2E / Integration Tests', () => {
     mockAuthClient = { send: jest.fn().mockReturnValue(of({ status: 'ok', name: 'auth-service' })) };
     mockUserClient = { send: jest.fn().mockReturnValue(of({ status: 'ok', name: 'user-service' })) };
     mockQuizClient = { send: jest.fn().mockReturnValue(of({ status: 'ok', name: 'quiz-service' })) };
+    mockAcademicClient = { send: jest.fn().mockReturnValue(of({ status: 'ok', name: 'academic-service' })) };
 
     const moduleRef: TestingModule = await Test.createTestingModule({
       imports: [AppModule],
@@ -59,6 +61,8 @@ describe('Admin Gateway E2E / Integration Tests', () => {
       .useValue(mockUserClient)
       .overrideProvider(SERVICES.QUIZ)
       .useValue(mockQuizClient)
+      .overrideProvider(SERVICES.ACADEMIC)
+      .useValue(mockAcademicClient)
       .compile();
 
     app = moduleRef.createNestApplication(new ExpressAdapter());
@@ -125,6 +129,7 @@ describe('Admin Gateway E2E / Integration Tests', () => {
       mockAuthClient.send.mockReturnValue(of({ status: 'ok', name: 'auth-service' }));
       mockUserClient.send.mockReturnValue(of({ status: 'ok', name: 'user-service' }));
       mockQuizClient.send.mockReturnValue(of({ status: 'ok', name: 'quiz-service' }));
+      mockAcademicClient.send.mockReturnValue(of({ status: 'ok', name: 'academic-service' }));
 
       const res = await request(app.getHttpServer()).get('/health');
       expect(res.status).toBe(HttpStatus.OK);

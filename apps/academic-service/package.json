@@ -1,0 +1,51 @@
+{
+  "name": "@xconnect/academic-service",
+  "version": "0.0.1",
+  "description": "Academic operations (timetables, lectures, attendance) microservice",
+  "author": "",
+  "private": true,
+  "license": "UNLICENSED",
+  "type": "commonjs",
+  "scripts": {
+    "build": "prisma generate && nest build",
+    "dev": "nest start --watch",
+    "generate": "prisma generate",
+    "migrate:dev": "prisma migrate dev",
+    "test": "jest",
+    "smoke": "tsx scripts/smoke.ts",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:debug": "nest start --debug --watch",
+    "start:prod": "node dist/main"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.0.1",
+    "@nestjs/core": "^12.0.1",
+    "@nestjs/microservices": "^12.0.1",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "@xconnect/contracts": "*",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.4",
+    "dotenv": "^16.6.1",
+    "luxon": "^3.5.0",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@nestjs/cli": "^12.0.0",
+    "@nestjs/schematics": "^12.0.0",
+    "@types/jest": "^30.0.0",
+    "@types/luxon": "^3.4.2",
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.23.1",
+    "@xconnect/config": "*",
+    "jest": "^30.5.2",
+    "prisma": "^7.10.1",
+    "source-map-support": "^0.5.21",
+    "ts-jest": "^29.4.15",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.2"
+  }
+}

@@ -20,6 +20,7 @@ export interface AggregateHealthResult {
     [SERVICES.AUTH]: HealthResponse | ServiceHealthStatus;
     [SERVICES.USER]: HealthResponse | ServiceHealthStatus;
     [SERVICES.QUIZ]: HealthResponse | ServiceHealthStatus;
+    [SERVICES.ACADEMIC]: HealthResponse | ServiceHealthStatus;
   };
 }
 
@@ -29,6 +30,7 @@ export class HealthService {
     @Inject(SERVICES.AUTH) private readonly authClient: ClientProxy,
     @Inject(SERVICES.USER) private readonly userClient: ClientProxy,
     @Inject(SERVICES.QUIZ) private readonly quizClient: ClientProxy,
+    @Inject(SERVICES.ACADEMIC) private readonly academicClient: ClientProxy,
   ) {}
 
   private async pingService(
@@ -48,16 +50,18 @@ export class HealthService {
   }
 
   async checkHealth(): Promise<AggregateHealthResult> {
-    const [auth, user, quiz] = await Promise.all([
+    const [auth, user, quiz, academic] = await Promise.all([
       this.pingService(this.authClient, SERVICES.AUTH),
       this.pingService(this.userClient, SERVICES.USER),
       this.pingService(this.quizClient, SERVICES.QUIZ),
+      this.pingService(this.academicClient, SERVICES.ACADEMIC),
     ]);
 
     const allOk =
       auth.status === HEALTH_STATUS.OK &&
       user.status === HEALTH_STATUS.OK &&
-      quiz.status === HEALTH_STATUS.OK;
+      quiz.status === HEALTH_STATUS.OK &&
+      academic.status === HEALTH_STATUS.OK;
 
     return {
       status: allOk ? 'ok' : 'degraded',
@@ -65,6 +69,7 @@ export class HealthService {
         [SERVICES.AUTH]: auth,
         [SERVICES.USER]: user,
         [SERVICES.QUIZ]: quiz,
+        [SERVICES.ACADEMIC]: academic,
       },
     };
   }

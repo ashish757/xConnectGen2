@@ -1,0 +1,49 @@
+import { Type } from 'class-transformer';
+import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { SlotKind, SubGroup } from '@xconnect/contracts';
+
+export class UpdateSlotDto {
+  @IsUUID('4', { message: 'id must be a valid UUID' })
+  id!: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'dayOfWeek must be an integer' })
+  @Min(1, { message: 'dayOfWeek must be between 1 and 5' })
+  @Max(5, { message: 'dayOfWeek must be between 1 and 5' })
+  dayOfWeek?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'periodNumber must be an integer' })
+  @Min(1, { message: 'periodNumber must be at least 1' })
+  @Max(10, { message: 'periodNumber cannot exceed 10' })
+  periodNumber?: number;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt({ message: 'durationPeriods must be an integer' })
+  @Min(1, { message: 'durationPeriods must be at least 1' })
+  @Max(4, { message: 'durationPeriods cannot exceed 4' })
+  durationPeriods?: number;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'subjectId must be a valid UUID' })
+  subjectId?: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'teacherId must be a valid UUID' })
+  teacherId?: string;
+
+  @IsOptional()
+  @IsString()
+  room?: string;
+
+  @IsOptional()
+  @IsEnum(SlotKind, { message: 'kind must be LECTURE or LAB' })
+  kind?: SlotKind;
+
+  @IsOptional()
+  @IsEnum(SubGroup, { message: 'subGroup must be G1 or G2 if specified' })
+  subGroup?: SubGroup | null;
+}

@@ -1,0 +1,130 @@
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+enum BatchGroup {
+  GROUP_1
+  GROUP_2
+}
+
+enum TimetableStatus {
+  DRAFT
+  ACTIVE
+  ARCHIVED
+}
+
+enum SlotKind {
+  LECTURE
+  LAB
+}
+
+enum SubGroup {
+  G1
+  G2
+}
+
+model Subject {
+  id        String          @id @default(uuid())
+  code      String          @unique
+  name      String
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  slots     TimetableSlot[]
+
+  @@map("subjects")
+}
+
+model Timetable {
+  id            String          @id @default(uuid())
+  batchId       String
+  batchCode     String
+  batchGroup    BatchGroup
+  name          String
+  effectiveFrom DateTime        @db.Date
+  effectiveTo   DateTime?       @db.Date
+  status        TimetableStatus @default(DRAFT)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  slots         TimetableSlot[]
+
+  @@index([batchId])
+  @@index([status])
+  @@map("timetables")
+}
+
+model TimetableSlot {
+  id              String        @id @default(uuid())
+  timetableId     String
+  timetable       Timetable     @relation(fields: [timetableId], references: [id], onDelete: Cascade)
+  dayOfWeek       Int           // 1 to 5 (Mon to Fri)
+  periodNumber    Int           // 1 to 10
+  durationPeriods Int           @default(1)
+  subjectId       String
+  subject         Subject       @relation(fields: [subjectId], references: [id])
+  subjectCode     String
+  subjectName     String
+  teacherId       String
+  teacherName     String
+  room            String?
+  kind            SlotKind      @default(LECTURE)
+  subGroup        SubGroup?
+  subGroupKey     String        @default("ALL") // "ALL", "G1", "G2"
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([timetableId, dayOfWeek, periodNumber, subGroupKey])
+  @@index([timetableId])
+  @@index([teacherId])
+  @@map("timetable_slots")
+}
+
+model BellSchedule {
+  id         String       @id @default(uuid())
+  batchGroup BatchGroup   @unique
+  name       String
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  periods    BellPeriod[]
+
+  @@map("bell_schedules")
+}
+
+model BellPeriod {
+  id           String       @id @default(uuid())
+  scheduleId   String
+  schedule     BellSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  periodNumber Int
+  startTime    String
+  endTime      String
+  lunchAfter   Boolean      @default(false)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  @@unique([scheduleId, periodNumber])
+  @@index([scheduleId])
+  @@map("bell_periods")
+}
+
+model AuditEntry {
+  id         String   @id @default(uuid())
+  occurredAt DateTime @default(now())
+  actorId    String
+  actorRole  String
+  action     String
+  entityType String
+  entityId   String?
+  summary    String
+  changes    Json?
+
+  @@index([occurredAt])
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@map("audit_entries")
+}

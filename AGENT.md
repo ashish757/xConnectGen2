@@ -65,8 +65,12 @@ If a task conflicts with either file, stop and ask instead of choosing silently.
 
 ## Current status
 - Phase 0 (skeleton), Phase 1 (identity: accounts, login, tokens, OTP reset, imports, audit log, login screens), and Phase 2 (quizzes: authoring, attempts, grading and results) are complete.
-- Phase 3 started: Task A1 (Prepare existing services: BatchGroup enum migration, roster message, student.me, teacher lookups, and admin import lookups) is complete.
-- Next: Task A2 (Academic Service skeleton on TCP port 4004).
+- Phase 3 in progress:
+  - Task A1 (Prepare existing services: BatchGroup enum migration, roster message, student.me, teacher lookups, and admin import lookups) is complete.
+  - Task A2 (Academic Service skeleton on TCP port 4004 with health check, gateways integration, and tests) is complete.
+  - Task A3 (Subjects, bell schedules with confirmed times, append-only academic audit log with DB trigger, ClockService for IST, unit tests, and live TCP smoke tests) is complete.
+  - Task A4 (Timetables and slots with conflict rules: Weekly Timetable & TimetableSlot models, subGroupKey indexing, slot kind & subgroup validation, lunch break boundary validation, intra-batch collision rules, teacher clock-time overlap detection across batch groups, activation conflict validation, append-only audit entries, unit tests and TCP smoke tests) is complete.
+- Next: Task A5 (Lecture generation).
 
 ## Out of scope for now
 Redis, WebSockets, file uploads and image storage, anti-cheating measures, the management role, draft and substitute attendance, announcements, mobile client.

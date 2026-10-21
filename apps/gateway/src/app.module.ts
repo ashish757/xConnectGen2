@@ -62,6 +62,16 @@ const defaultThrottleLimit = process.env.THROTTLE_LIMIT
               : 4003,
           },
         },
+        {
+          name: SERVICES.ACADEMIC,
+          transport: Transport.TCP,
+          options: {
+            host: process.env.ACADEMIC_HOST || '127.0.0.1',
+            port: process.env.ACADEMIC_PORT
+              ? parseInt(process.env.ACADEMIC_PORT, 10)
+              : 4004,
+          },
+        },
       ],
     }),
     AuthModule,

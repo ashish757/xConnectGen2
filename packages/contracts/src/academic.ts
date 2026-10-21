@@ -1,0 +1,310 @@
+import { BatchGroup, SubGroup } from './admin';
+import { ActorContext } from './auth';
+
+export enum TimetableStatus {
+  DRAFT = 'DRAFT',
+  ACTIVE = 'ACTIVE',
+  ARCHIVED = 'ARCHIVED',
+}
+
+export enum SlotKind {
+  LECTURE = 'LECTURE',
+  LAB = 'LAB',
+}
+
+// Message Patterns
+export const ACADEMIC_ADMIN_PATTERNS = {
+  BELL_SCHEDULE: {
+    GET: 'academic.admin.bell-schedule.get',
+    REPLACE: 'academic.admin.bell-schedule.replace',
+  },
+  SUBJECT: {
+    CREATE: 'academic.admin.subject.create',
+    LIST: 'academic.admin.subject.list',
+    GET: 'academic.admin.subject.get',
+    UPDATE: 'academic.admin.subject.update',
+    SET_ACTIVE: 'academic.admin.subject.set-active',
+  },
+  TIMETABLE: {
+    CREATE: 'academic.admin.timetable.create',
+    UPDATE: 'academic.admin.timetable.update',
+    GET: 'academic.admin.timetable.get',
+    LIST: 'academic.admin.timetable.list',
+    SET_STATUS: 'academic.admin.timetable.set-status',
+  },
+  SLOT: {
+    ADD: 'academic.admin.slot.add',
+    UPDATE: 'academic.admin.slot.update',
+    REMOVE: 'academic.admin.slot.remove',
+    REPLACE_ALL: 'academic.admin.slot.replace-all',
+  },
+} as const;
+
+export const ACADEMIC_CATALOG_PATTERNS = {
+  SUBJECTS: {
+    LIST: 'academic.catalog.subjects.list',
+  },
+  BELL_SCHEDULE: {
+    GET: 'academic.catalog.bell-schedule.get',
+  },
+  TIMETABLE: {
+    GET_CURRENT: 'academic.catalog.timetable.get-current',
+  },
+} as const;
+
+// Bell Schedule Interfaces
+export interface BellPeriodDto {
+  periodNumber: number;
+  startTime: string; // HH:MM
+  endTime: string;   // HH:MM
+  lunchAfter?: boolean;
+}
+
+export interface BellPeriodItem extends BellPeriodDto {
+  id?: string;
+  lunchAfter: boolean;
+}
+
+export interface BellScheduleResponse {
+  id: string;
+  batchGroup: BatchGroup;
+  name: string;
+  periods: BellPeriodItem[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GetBellSchedulePayload {
+  actor: ActorContext;
+  batchGroup: BatchGroup;
+}
+
+export interface ReplaceBellSchedulePayload {
+  actor: ActorContext;
+  batchGroup: BatchGroup;
+  periods: BellPeriodDto[];
+}
+
+// Subject Interfaces
+export interface SubjectResponse {
+  id: string;
+  code: string;
+  name: string;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateSubjectPayload {
+  actor: ActorContext;
+  code: string;
+  name: string;
+}
+
+export interface ListSubjectsPayload {
+  actor: ActorContext;
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  active?: boolean;
+}
+
+export interface ListSubjectsResponse {
+  items: SubjectResponse[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface GetSubjectPayload {
+  actor: ActorContext;
+  id: string;
+}
+
+export interface UpdateSubjectPayload {
+  actor: ActorContext;
+  id: string;
+  name?: string;
+  active?: boolean;
+}
+
+export interface SetSubjectActivePayload {
+  actor: ActorContext;
+  id: string;
+  active: boolean;
+}
+
+// Catalog Interfaces
+export interface CatalogSubjectItem {
+  id: string;
+  code: string;
+  name: string;
+}
+
+export interface CatalogListSubjectsPayload {
+  actor: ActorContext;
+}
+
+export interface CatalogListSubjectsResponse {
+  items: CatalogSubjectItem[];
+}
+
+export interface CatalogGetBellSchedulePayload {
+  actor: ActorContext;
+  batchGroup?: BatchGroup;
+}
+
+// Timetable and Slot Interfaces
+export interface TimetableSlotResponse {
+  id: string;
+  timetableId: string;
+  dayOfWeek: number; // 1 (Mon) - 5 (Fri)
+  periodNumber: number;
+  durationPeriods: number;
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+  teacherId: string;
+  teacherName: string;
+  room?: string | null;
+  kind: SlotKind;
+  subGroup?: SubGroup | null;
+  subGroupKey: string; // 'ALL' | 'G1' | 'G2'
+  startTime?: string;
+  endTime?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TimetableResponse {
+  id: string;
+  batchId: string;
+  batchCode: string;
+  batchGroup: BatchGroup;
+  name: string;
+  effectiveFrom: string; // YYYY-MM-DD
+  effectiveTo?: string | null; // YYYY-MM-DD
+  status: TimetableStatus;
+  slots: TimetableSlotResponse[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateTimetablePayload {
+  actor: ActorContext;
+  batchId: string;
+  name: string;
+  effectiveFrom: string; // YYYY-MM-DD
+  effectiveTo?: string | null; // YYYY-MM-DD
+}
+
+export interface UpdateTimetablePayload {
+  actor: ActorContext;
+  id: string;
+  name?: string;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
+}
+
+export interface GetTimetablePayload {
+  actor: ActorContext;
+  id: string;
+}
+
+export interface ListTimetablesPayload {
+  actor: ActorContext;
+  batchId?: string;
+  status?: TimetableStatus;
+  date?: string; // YYYY-MM-DD
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ListTimetablesResponse {
+  items: TimetableResponse[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface SetTimetableStatusPayload {
+  actor: ActorContext;
+  id: string;
+  status: TimetableStatus;
+}
+
+export interface SlotInputDto {
+  dayOfWeek: number;
+  periodNumber: number;
+  durationPeriods?: number;
+  subjectId: string;
+  teacherId: string;
+  room?: string;
+  kind: SlotKind;
+  subGroup?: SubGroup | null;
+}
+
+export interface AddSlotPayload {
+  actor: ActorContext;
+  timetableId: string;
+  dayOfWeek: number;
+  periodNumber: number;
+  durationPeriods?: number;
+  subjectId: string;
+  teacherId: string;
+  room?: string;
+  kind: SlotKind;
+  subGroup?: SubGroup | null;
+}
+
+export interface UpdateSlotPayload {
+  actor: ActorContext;
+  id: string;
+  dayOfWeek?: number;
+  periodNumber?: number;
+  durationPeriods?: number;
+  subjectId?: string;
+  teacherId?: string;
+  room?: string;
+  kind?: SlotKind;
+  subGroup?: SubGroup | null;
+}
+
+export interface RemoveSlotPayload {
+  actor: ActorContext;
+  id: string;
+}
+
+export interface ReplaceAllSlotsPayload {
+  actor: ActorContext;
+  timetableId: string;
+  slots: SlotInputDto[];
+}
+
+export interface SlotConflictDetail {
+  type: 'TEACHER_CONFLICT' | 'BATCH_CONFLICT';
+  teacherId?: string;
+  teacherName?: string;
+  dayOfWeek: number;
+  slot1: {
+    timetableId: string;
+    batchCode: string;
+    periodNumber: number;
+    timeRange: string;
+    subjectCode: string;
+  };
+  slot2: {
+    timetableId: string;
+    batchCode: string;
+    periodNumber: number;
+    timeRange: string;
+    subjectCode: string;
+  };
+  message: string;
+}
+
+export interface GetCatalogCurrentTimetablePayload {
+  actor: ActorContext;
+  batchId?: string;
+}
+
