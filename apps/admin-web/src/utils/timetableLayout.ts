@@ -1,0 +1,276 @@
+import {
+  BatchGroup,
+  DayOfWeek,
+  SlotKind,
+  SubGroup,
+  type TimetableSlotResponse,
+} from '@xconnect/contracts';
+
+export interface SubjectColor {
+  bg: string;
+  text: string;
+  border: string;
+  badge: string;
+  pattern: string;
+}
+
+// Accessible, distinct, pleasant pastel/accent palette
+const PALETTES: SubjectColor[] = [
+  {
+    bg: 'bg-indigo-950/40',
+    text: 'text-indigo-200',
+    border: 'border-indigo-600/40',
+    badge: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30',
+    pattern: 'border-l-4 border-l-indigo-500',
+  },
+  {
+    bg: 'bg-emerald-950/40',
+    text: 'text-emerald-200',
+    border: 'border-emerald-600/40',
+    badge: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+    pattern: 'border-l-4 border-l-emerald-500',
+  },
+  {
+    bg: 'bg-amber-950/40',
+    text: 'text-amber-200',
+    border: 'border-amber-600/40',
+    badge: 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+    pattern: 'border-l-4 border-l-amber-500',
+  },
+  {
+    bg: 'bg-rose-950/40',
+    text: 'text-rose-200',
+    border: 'border-rose-600/40',
+    badge: 'bg-rose-500/20 text-rose-300 border-rose-500/30',
+    pattern: 'border-l-4 border-l-rose-500',
+  },
+  {
+    bg: 'bg-cyan-950/40',
+    text: 'text-cyan-200',
+    border: 'border-cyan-600/40',
+    badge: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
+    pattern: 'border-l-4 border-l-cyan-500',
+  },
+  {
+    bg: 'bg-purple-950/40',
+    text: 'text-purple-200',
+    border: 'border-purple-600/40',
+    badge: 'bg-purple-500/20 text-purple-300 border-purple-500/30',
+    pattern: 'border-l-4 border-l-purple-500',
+  },
+  {
+    bg: 'bg-blue-950/40',
+    text: 'text-blue-200',
+    border: 'border-blue-600/40',
+    badge: 'bg-blue-500/20 text-blue-300 border-blue-500/30',
+    pattern: 'border-l-4 border-l-blue-500',
+  },
+  {
+    bg: 'bg-teal-950/40',
+    text: 'text-teal-200',
+    border: 'border-teal-600/40',
+    badge: 'bg-teal-500/20 text-teal-300 border-teal-500/30',
+    pattern: 'border-l-4 border-l-teal-500',
+  },
+  {
+    bg: 'bg-violet-950/40',
+    text: 'text-violet-200',
+    border: 'border-violet-600/40',
+    badge: 'bg-violet-500/20 text-violet-300 border-violet-500/30',
+    pattern: 'border-l-4 border-l-violet-500',
+  },
+  {
+    bg: 'bg-fuchsia-950/40',
+    text: 'text-fuchsia-200',
+    border: 'border-fuchsia-600/40',
+    badge: 'bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/30',
+    pattern: 'border-l-4 border-l-fuchsia-500',
+  },
+];
+
+/**
+ * Derives a stable color palette based on a hash of the subject code.
+ */
+export function getSubjectColor(code: string = ''): SubjectColor {
+  if (!code) return PALETTES[0];
+  let hash = 0;
+  for (let i = 0; i < code.length; i++) {
+    hash = code.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const index = Math.abs(hash) % PALETTES.length;
+  return PALETTES[index];
+}
+
+export const DAYS_OF_WEEK: DayOfWeek[] = [
+  DayOfWeek.MONDAY,
+  DayOfWeek.TUESDAY,
+  DayOfWeek.WEDNESDAY,
+  DayOfWeek.THURSDAY,
+  DayOfWeek.FRIDAY,
+];
+
+export const DAY_LABELS: Record<DayOfWeek, string> = {
+  [DayOfWeek.MONDAY]: 'Monday',
+  [DayOfWeek.TUESDAY]: 'Tuesday',
+  [DayOfWeek.WEDNESDAY]: 'Wednesday',
+  [DayOfWeek.THURSDAY]: 'Thursday',
+  [DayOfWeek.FRIDAY]: 'Friday',
+  [DayOfWeek.SATURDAY]: 'Saturday',
+  [DayOfWeek.SUNDAY]: 'Sunday',
+};
+
+/**
+ * Returns the period number after which lunch break occurs for the batch group.
+ * Group 1: lunch after Period 4 (12:20 - 13:10)
+ * Group 2: lunch after Period 5 (13:10 - 14:00)
+ */
+export function getLunchBreakAfterPeriod(batchGroup?: BatchGroup | null): number {
+  if (batchGroup === BatchGroup.GROUP_2) {
+    return 5;
+  }
+  return 4; // Default is GROUP_1
+}
+
+export interface GridCellSlotInfo {
+  slot: TimetableSlotResponse;
+  isMultiPeriodContinuation?: boolean;
+  continuationIndex?: number;
+}
+
+export interface GridCell {
+  day: DayOfWeek;
+  period: number;
+  slots: GridCellSlotInfo[];
+  isLunchBreakAfter?: boolean;
+}
+
+/**
+ * Builds a structured weekly grid for Periods 1..periodsCount (default 8) across Mon-Fri.
+ */
+export function buildWeeklyGridMatrix(
+  slots: TimetableSlotResponse[] = [],
+  batchGroup: BatchGroup = BatchGroup.GROUP_1,
+  periodsCount: number = 8,
+): Record<DayOfWeek, Record<number, GridCell>> {
+  const lunchAfter = getLunchBreakAfterPeriod(batchGroup);
+
+  const grid: Record<DayOfWeek, Record<number, GridCell>> = {} as any;
+
+  for (const day of DAYS_OF_WEEK) {
+    grid[day] = {};
+    for (let p = 1; p <= periodsCount; p++) {
+      grid[day][p] = {
+        day,
+        period: p,
+        slots: [],
+        isLunchBreakAfter: p === lunchAfter,
+      };
+    }
+  }
+
+  for (const slot of slots) {
+    const day = slot.dayOfWeek;
+    if (!grid[day]) continue;
+
+    const startP = slot.periodNumber;
+    const duration = slot.durationPeriods || 1;
+
+    for (let d = 0; d < duration; d++) {
+      const currentP = startP + d;
+      if (grid[day][currentP]) {
+        grid[day][currentP].slots.push({
+          slot,
+          isMultiPeriodContinuation: d > 0,
+          continuationIndex: d,
+        });
+      }
+    }
+  }
+
+  return grid;
+}
+
+export interface ClientSlotConflict {
+  slotId1: string;
+  slotId2: string;
+  day: DayOfWeek;
+  period: number;
+  message: string;
+}
+
+/**
+ * Finds intra-timetable conflicts such as overlapping subgroups on the same period,
+ * or slots crossing the lunch boundary.
+ */
+export function findIntraTimetableConflicts(
+  slots: TimetableSlotResponse[] = [],
+  batchGroup: BatchGroup = BatchGroup.GROUP_1,
+): ClientSlotConflict[] {
+  const conflicts: ClientSlotConflict[] = [];
+  const lunchAfter = getLunchBreakAfterPeriod(batchGroup);
+
+  // Check lunch break boundary crossing
+  for (const slot of slots) {
+    const startP = slot.periodNumber;
+    const duration = slot.durationPeriods || 1;
+    const endP = startP + duration - 1;
+
+    if (startP <= lunchAfter && endP > lunchAfter) {
+      conflicts.push({
+        slotId1: slot.id,
+        slotId2: slot.id,
+        day: slot.dayOfWeek,
+        period: slot.periodNumber,
+        message: `Slot crosses lunch break after Period ${lunchAfter}`,
+      });
+    }
+  }
+
+  // Check period overlaps within the batch
+  const periodOccupancy: Record<string, TimetableSlotResponse[]> = {};
+
+  for (const slot of slots) {
+    const duration = slot.durationPeriods || 1;
+    for (let d = 0; d < duration; d++) {
+      const p = slot.periodNumber + d;
+      const key = `${slot.dayOfWeek}-${p}`;
+      if (!periodOccupancy[key]) {
+        periodOccupancy[key] = [];
+      }
+      periodOccupancy[key].push(slot);
+    }
+  }
+
+  for (const [key, periodSlots] of Object.entries(periodOccupancy)) {
+    if (periodSlots.length <= 1) continue;
+
+    const [dayStr, pStr] = key.split('-');
+    const day = dayStr as DayOfWeek;
+    const period = parseInt(pStr, 10);
+
+    for (let i = 0; i < periodSlots.length; i++) {
+      for (let j = i + 1; j < periodSlots.length; j++) {
+        const s1 = periodSlots[i];
+        const s2 = periodSlots[j];
+
+        // Valid coexistence: LAB with G1 and LAB with G2
+        const isSplitLab =
+          (s1.slotKind === SlotKind.LAB || s2.slotKind === SlotKind.LAB) &&
+          ((s1.subGroup === SubGroup.G1 && s2.subGroup === SubGroup.G2) ||
+            (s1.subGroup === SubGroup.G2 && s2.subGroup === SubGroup.G1));
+
+        if (!isSplitLab) {
+          conflicts.push({
+            slotId1: s1.id,
+            slotId2: s2.id,
+            day,
+            period,
+            message: `Overlapping slot conflict between ${s1.subject?.code || 'Subject'} and ${s2.subject?.code || 'Subject'}`,
+          });
+        }
+      }
+    }
+  }
+
+  return conflicts;
+}

@@ -15,24 +15,31 @@ import { StudentsPage } from './pages/StudentsPage';
 import { ImportWizardPage } from './pages/ImportWizardPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
 import { AdminQuizzesPage } from './pages/AdminQuizzesPage';
-import { Loader2 } from 'lucide-react';
+import { ChangePasswordPage } from './pages/ChangePasswordPage';
+import { LoadingState } from './components/common/LoadingState';
+import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { Role } from '@xconnect/contracts';
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const status = useAppSelector((state) => state.auth.status);
+  const user = useAppSelector((state) => state.auth.user);
 
   if (status === 'unknown') {
-    return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-8 h-8 animate-spin text-indigo-500" />
-          <p className="text-xs font-medium text-slate-400">Verifying administrator session...</p>
-        </div>
-      </div>
-    );
+    return <LoadingState message="Verifying administrator session..." />;
   }
 
-  if (status === 'unauthenticated') {
+  if (status === 'unauthenticated' || !user) {
     return <Navigate to="/login" replace />;
+  }
+
+  // Role Guard: Only SUPER_ADMIN accounts can access admin-web
+  if (user.role !== Role.SUPER_ADMIN) {
+    return <Navigate to="/login" replace />;
+  }
+
+  // Mandatory password reset guard
+  if (user.mustResetPassword && window.location.pathname !== '/change-password') {
+    return <Navigate to="/change-password" replace />;
   }
 
   return <>{children}</>;
@@ -48,7 +55,7 @@ export const App: React.FC = () => {
   }, [navigate]);
 
   useEffect(() => {
-    // Attempt proactive token refresh on initial load
+    // Attempt proactive token refresh on initial load (silent refresh at startup)
     performTokenRefresh(dispatch)
       .then((res) => {
         if (!res) {
@@ -63,34 +70,47 @@ export const App: React.FC = () => {
   const authStatus = useAppSelector((state) => state.auth.status);
 
   return (
-    <Routes>
-      <Route
-        path="/login"
-        element={
-          authStatus === 'authenticated' ? <Navigate to="/" replace /> : <AdminLoginPage />
-        }
-      />
+    <ErrorBoundary>
+      <Routes>
+        <Route
+          path="/login"
+          element={
+            authStatus === 'authenticated' ? <Navigate to="/" replace /> : <AdminLoginPage />
+          }
+        />
 
-      <Route
-        element={
-          <ProtectedRoute>
-            <AdminLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route path="/" element={<AdminDashboardPage />} />
-        <Route path="/departments" element={<DepartmentsPage />} />
-        <Route path="/clusters" element={<ClustersPage />} />
-        <Route path="/batches" element={<BatchesPage />} />
-        <Route path="/teachers" element={<TeachersPage />} />
-        <Route path="/students" element={<StudentsPage />} />
-        <Route path="/imports" element={<ImportWizardPage />} />
-        <Route path="/quizzes" element={<AdminQuizzesPage />} />
-        <Route path="/audit" element={<AuditLogsPage />} />
-      </Route>
+        <Route
+          path="/change-password"
+          element={
+            authStatus === 'unauthenticated' ? (
+              <Navigate to="/login" replace />
+            ) : (
+              <ChangePasswordPage />
+            )
+          }
+        />
 
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+        <Route
+          element={
+            <ProtectedRoute>
+              <AdminLayout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="/" element={<AdminDashboardPage />} />
+          <Route path="/departments" element={<DepartmentsPage />} />
+          <Route path="/clusters" element={<ClustersPage />} />
+          <Route path="/batches" element={<BatchesPage />} />
+          <Route path="/teachers" element={<TeachersPage />} />
+          <Route path="/students" element={<StudentsPage />} />
+          <Route path="/imports" element={<ImportWizardPage />} />
+          <Route path="/quizzes" element={<AdminQuizzesPage />} />
+          <Route path="/audit" element={<AuditLogsPage />} />
+        </Route>
+
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </ErrorBoundary>
   );
 };
 

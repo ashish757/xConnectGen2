@@ -13,6 +13,14 @@ export default defineConfig({
         import.meta.dirname,
         '../../packages/contracts/src/index.ts',
       ),
+      '@xconnect/ui': path.resolve(
+        import.meta.dirname,
+        '../../packages/ui/src/index.ts',
+      ),
+      '@xconnect/api-client': path.resolve(
+        import.meta.dirname,
+        '../../packages/api-client/src/index.ts',
+      ),
     },
   },
   test: {

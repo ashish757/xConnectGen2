@@ -57,10 +57,17 @@ export const TeachersPage: React.FC = () => {
   }>({ isOpen: false, teacherName: '', email: '' });
   const [copied, setCopied] = useState(false);
 
+  const [page, setPage] = useState(1);
+  const pageSize = 15;
+
   const { data, isLoading } = useGetTeachersQuery({
     search: search || undefined,
     status: (statusFilter as UserStatus) || undefined,
+    page,
+    pageSize,
   });
+
+  const totalPages = Math.ceil((data?.total || 0) / pageSize);
 
   const [createTeacher, { isLoading: creating }] = useCreateTeacherMutation();
   const [updateTeacher, { isLoading: updating }] = useUpdateTeacherMutation();
@@ -217,7 +224,10 @@ export const TeachersPage: React.FC = () => {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search by name, email, or employee ID..."
             className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
           />
@@ -226,7 +236,10 @@ export const TeachersPage: React.FC = () => {
         <div>
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as UserStatus)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as UserStatus);
+              setPage(1);
+            }}
             className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
           >
             <option value="">All Statuses</option>
@@ -339,6 +352,32 @@ export const TeachersPage: React.FC = () => {
                 ))}
               </tbody>
             </table>
+            {totalPages > 1 && (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-4 border-t border-slate-800/80 text-xs text-slate-400 bg-slate-950/40">
+                <span>
+                  Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, data?.total || 0)} of {data?.total || 0} faculty
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={page <= 1}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition cursor-pointer"
+                  >
+                    Previous
+                  </button>
+                  <span className="px-2 font-medium text-slate-300">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={page >= totalPages}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="py-16 text-center text-slate-500 text-sm">

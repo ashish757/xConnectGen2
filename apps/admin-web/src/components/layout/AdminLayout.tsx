@@ -12,6 +12,7 @@ import {
   HelpCircle,
   LogOut,
   Sparkles,
+  KeyRound,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { performLogout } from '../../api/sessionManager';
@@ -137,13 +138,22 @@ export const AdminLayout: React.FC = () => {
                 </p>
               </div>
             </div>
-            <button
-              onClick={handleLogout}
-              title="Sign Out"
-              className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            <div className="flex items-center gap-1">
+              <NavLink
+                to="/change-password"
+                title="Change Password"
+                className="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-indigo-500/10 rounded-lg transition-colors"
+              >
+                <KeyRound className="w-4 h-4" />
+              </NavLink>
+              <button
+                onClick={handleLogout}
+                title="Sign Out"
+                className="p-1.5 text-slate-400 hover:text-red-400 hover:bg-red-500/10 rounded-lg transition-colors cursor-pointer"
+              >
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
       </aside>

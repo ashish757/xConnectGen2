@@ -56,14 +56,17 @@ export interface ChangePasswordRequest {
 }
 
 const rawBaseQuery = fetchBaseQuery({
-  baseUrl: import.meta.env.VITE_API_URL || 'http://localhost:3100',
+  baseUrl:
+    import.meta.env.VITE_ADMIN_GATEWAY_URL ||
+    import.meta.env.VITE_API_URL ||
+    'http://localhost:3100',
   credentials: 'include',
   prepareHeaders: (headers, { getState }) => {
     const token = (getState() as RootState)?.auth?.accessToken;
     if (token) {
       headers.set('Authorization', `Bearer ${token}`);
     }
-    headers.set('X-Requested-With', 'xconnect-web');
+    headers.set('X-Requested-With', 'xconnect-admin');
     return headers;
   },
 });
@@ -612,6 +615,40 @@ export const apiSlice = createApi({
       providesTags: ['Audit'],
     }),
 
+    // Academic Audit Logs
+    getAcademicAuditLogs: builder.query<
+      ListAuditEntriesResponse,
+      {
+        actorId?: string;
+        entityType?: string;
+        entityId?: string;
+        action?: string;
+        from?: string;
+        to?: string;
+        page?: number;
+        pageSize?: number;
+      } | void
+    >({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.actorId) searchParams.append('actorId', params.actorId);
+        if (params?.entityType) searchParams.append('entityType', params.entityType);
+        if (params?.entityId) searchParams.append('entityId', params.entityId);
+        if (params?.action) searchParams.append('action', params.action);
+        if (params?.from) searchParams.append('from', params.from);
+        if (params?.to) searchParams.append('to', params.to);
+        if (params?.page) searchParams.append('page', params.page.toString());
+        if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
+        const qs = searchParams.toString();
+        return `/admin/academic-audit${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['Audit'],
+    }),
+    getAcademicAuditEntry: builder.query<AuditEntryItem, string>({
+      query: (id) => `/admin/academic-audit/${id}`,
+      providesTags: ['Audit'],
+    }),
+
     // Quizzes (Super Admin Read-Only Oversight)
     getAdminQuizzes: builder.query<
       PaginatedQuizzesResponse,
@@ -680,6 +717,8 @@ export const {
   useRetrieveImportCredentialsMutation,
   useGetAuditLogsQuery,
   useGetAuditEntryQuery,
+  useGetAcademicAuditLogsQuery,
+  useGetAcademicAuditEntryQuery,
   useGetAdminQuizzesQuery,
   useGetAdminQuizQuery,
   useGetAdminQuizResultsQuery,

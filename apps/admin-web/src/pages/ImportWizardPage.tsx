@@ -30,10 +30,17 @@ import {
 } from '../api/apiSlice';
 import {
   ImportJobType,
+  ImportJobStatus,
   ImportRowStatus,
   formatAcademicYear,
   type ImportRowResponse,
 } from '@xconnect/contracts';
+
+function sanitizeCsvCell(value: string | number | null | undefined): string {
+  const str = String(value ?? '');
+  const neutralized = /^[=+\-@]/.test(str) ? `'${str}` : str;
+  return `"${neutralized.replace(/"/g, '""')}"`;
+}
 
 export const ImportWizardPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'wizard' | 'history'>('wizard');
@@ -46,12 +53,24 @@ export const ImportWizardPage: React.FC = () => {
   const [editingRow, setEditingRow] = useState<ImportRowResponse | null>(null);
   const [editFields, setEditFields] = useState<Record<string, string>>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [showCredWarningModal, setShowCredWarningModal] = useState(false);
 
   // Queries & Mutations
   const { data: jobsData, refetch: refetchJobs } = useGetImportJobsQuery();
   const { data: activeJob, refetch: refetchJob } = useGetImportJobQuery(activeJobId || '', {
     skip: !activeJobId,
   });
+
+  // Progress polling while staging or committing
+  React.useEffect(() => {
+    if (!activeJobId) return;
+    if (activeJob?.status === ImportJobStatus.COMMITTING) {
+      const timer = setTimeout(() => {
+        refetchJob();
+      }, 1000);
+      return () => clearTimeout(timer);
+    }
+  }, [activeJob?.status, activeJobId, refetchJob]);
   const { data: rowsData, isLoading: loadingRows, refetch: refetchRows } = useGetImportRowsQuery(
     {
       jobId: activeJobId || '',
@@ -152,22 +171,27 @@ export const ImportWizardPage: React.FC = () => {
     }
   };
 
-  const handleDownloadCredentials = async () => {
+  const handleDownloadCredentials = () => {
+    setShowCredWarningModal(true);
+  };
+
+  const executeDownloadCredentials = async () => {
     if (!activeJobId) return;
     try {
       const res = await retrieveCreds({ jobId: activeJobId }).unwrap();
+      setShowCredWarningModal(false);
       if (!res.credentials?.length) {
         alert('No credentials available or already retrieved.');
         return;
       }
 
-      // Build CSV
+      // Build CSV with formula injection neutralization (=, +, -, @)
       const headers = ['Row Number', 'Name', 'Email', 'Temporary Password'];
       const rows = res.credentials.map((c) => [
-        c.rowNumber,
-        `"${c.name.replace(/"/g, '""')}"`,
-        `"${c.email.replace(/"/g, '""')}"`,
-        `"${c.temporaryPassword.replace(/"/g, '""')}"`,
+        sanitizeCsvCell(c.rowNumber),
+        sanitizeCsvCell(c.name),
+        sanitizeCsvCell(c.email),
+        sanitizeCsvCell(c.temporaryPassword),
       ]);
       const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
 
@@ -175,7 +199,7 @@ export const ImportWizardPage: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `xconnect-credentials-${activeJobId.slice(0, 8)}.csv`);
+      link.setAttribute('download', `xconnect-teacher-credentials-${activeJobId.slice(0, 8)}.csv`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -806,6 +830,49 @@ export const ImportWizardPage: React.FC = () => {
                     </button>
                   </div>
                 </form>
+              </div>
+            </div>
+          )}
+
+          {/* Teacher Credentials Retrieval Warning Modal */}
+          {showCredWarningModal && (
+            <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="w-full max-w-md bg-slate-900 border border-amber-500/30 rounded-2xl p-6 shadow-2xl relative">
+                <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mb-4">
+                  <AlertTriangle className="w-6 h-6" />
+                </div>
+                <h2 className="text-lg font-bold text-white mb-2">
+                  One-Time Credential Retrieval Warning
+                </h2>
+                <p className="text-xs text-slate-300 mb-4 leading-relaxed">
+                  Faculty temporary credentials can only be retrieved <strong>ONCE</strong> from the server for security reasons. Once retrieved, they are permanently purged from the database and cannot be re-downloaded.
+                </p>
+                <p className="text-xs text-amber-300 font-medium mb-6 bg-amber-500/10 border border-amber-500/20 p-3 rounded-xl">
+                  Ensure you immediately download and securely store this CSV file.
+                </p>
+
+                <div className="flex justify-end gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowCredWarningModal(false)}
+                    className="px-4 py-2 text-xs text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={retrievingCreds}
+                    onClick={executeDownloadCredentials}
+                    className="px-4 py-2 text-xs font-semibold text-white bg-amber-600 hover:bg-amber-500 rounded-xl shadow-md transition flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {retrievingCreds ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Download className="w-3.5 h-3.5" />
+                    )}
+                    <span>Confirm & Download CSV</span>
+                  </button>
+                </div>
               </div>
             </div>
           )}

@@ -17,6 +17,8 @@ import {
   Phone,
   ShieldCheck,
   Calendar,
+  Copy,
+  Check,
 } from 'lucide-react';
 import {
   useGetStudentsQuery,
@@ -41,9 +43,21 @@ export const StudentsPage: React.FC = () => {
   const [subGroupFilter, setSubGroupFilter] = useState<SubGroup | ''>('');
   const [statusFilter, setStatusFilter] = useState<UserStatus | ''>('');
 
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [detailStudent, setDetailStudent] = useState<StudentResponse | null>(null);
   const [editingStudent, setEditingStudent] = useState<StudentResponse | null>(null);
+
+  // One-time credential dialog state
+  const [credModal, setCredModal] = useState<{
+    isOpen: boolean;
+    studentName: string;
+    admissionNumber: string;
+    defaultPassword?: string;
+  }>({ isOpen: false, studentName: '', admissionNumber: '' });
+  const [copied, setCopied] = useState(false);
 
   // Form states
   const [admissionNumber, setAdmissionNumber] = useState('');
@@ -60,7 +74,11 @@ export const StudentsPage: React.FC = () => {
     batchId: batchFilter || undefined,
     subGroup: (subGroupFilter as SubGroup) || undefined,
     status: (statusFilter as UserStatus) || undefined,
+    page,
+    pageSize,
   });
+
+  const totalPages = Math.ceil((studentsData?.total || 0) / pageSize);
 
   const [createStudent, { isLoading: creating }] = useCreateStudentMutation();
   const [updateStudent, { isLoading: updating }] = useUpdateStudentMutation();
@@ -162,14 +180,25 @@ export const StudentsPage: React.FC = () => {
   };
 
   const handleResetCreds = async (student: StudentResponse) => {
-    if (!confirm(`Reset credentials for student ${student.name}? Password will reset to default.`)) {
-      return;
-    }
     try {
       await resetCredentials({ id: student.id }).unwrap();
-      alert(`Credentials reset successfully for ${student.name}.`);
+      const last10 = student.phone.replace(/\D/g, '').slice(-10);
+      setCredModal({
+        isOpen: true,
+        studentName: student.name,
+        admissionNumber: student.admissionNumber,
+        defaultPassword: last10,
+      });
     } catch (err: any) {
       alert(err?.data?.message || 'Password reset failed');
+    }
+  };
+
+  const handleCopyPassword = () => {
+    if (credModal.defaultPassword) {
+      navigator.clipboard.writeText(credModal.defaultPassword);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -204,7 +233,10 @@ export const StudentsPage: React.FC = () => {
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
             placeholder="Search name, admission #, email..."
             className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
           />
@@ -213,7 +245,10 @@ export const StudentsPage: React.FC = () => {
         <div>
           <select
             value={batchFilter}
-            onChange={(e) => setBatchFilter(e.target.value)}
+            onChange={(e) => {
+              setBatchFilter(e.target.value);
+              setPage(1);
+            }}
             className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
           >
             <option value="">All Batches</option>
@@ -228,7 +263,10 @@ export const StudentsPage: React.FC = () => {
         <div>
           <select
             value={subGroupFilter}
-            onChange={(e) => setSubGroupFilter(e.target.value as SubGroup)}
+            onChange={(e) => {
+              setSubGroupFilter(e.target.value as SubGroup);
+              setPage(1);
+            }}
             className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
           >
             <option value="">All SubGroups</option>
@@ -240,7 +278,10 @@ export const StudentsPage: React.FC = () => {
         <div>
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as UserStatus)}
+            onChange={(e) => {
+              setStatusFilter(e.target.value as UserStatus);
+              setPage(1);
+            }}
             className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
           >
             <option value="">All Statuses</option>
@@ -366,6 +407,32 @@ export const StudentsPage: React.FC = () => {
                 })}
               </tbody>
             </table>
+            {totalPages > 1 && (
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-4 border-t border-slate-800/80 text-xs text-slate-400 bg-slate-950/40">
+                <span>
+                  Showing {((page - 1) * pageSize) + 1} to {Math.min(page * pageSize, studentsData?.total || 0)} of {studentsData?.total || 0} students
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={page <= 1}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition cursor-pointer"
+                  >
+                    Previous
+                  </button>
+                  <span className="px-2 font-medium text-slate-300">
+                    Page {page} of {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={page >= totalPages}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed hover:bg-slate-700 transition cursor-pointer"
+                  >
+                    Next
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         ) : (
           <div className="py-16 text-center text-slate-500 text-sm">
@@ -628,6 +695,45 @@ export const StudentsPage: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Credentials Issued / Reset Modal */}
+      {credModal.isOpen && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-slate-900 border border-amber-500/30 rounded-2xl p-6 shadow-2xl relative">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 flex items-center justify-center mb-3">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <h2 className="text-lg font-bold text-white mb-1">
+              Temporary Credentials Issued
+            </h2>
+            <p className="text-xs text-slate-400 mb-4">
+              Credentials reset for <strong>{credModal.studentName}</strong> (Admission # {credModal.admissionNumber}). The password has been set to their default password.
+            </p>
+
+            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between mb-5">
+              <span className="font-mono text-sm text-amber-300 font-semibold tracking-wider">
+                {credModal.defaultPassword}
+              </span>
+              <button
+                onClick={handleCopyPassword}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 transition cursor-pointer"
+              >
+                {copied ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                <span>{copied ? 'Copied' : 'Copy'}</span>
+              </button>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                onClick={() => setCredModal({ isOpen: false, studentName: '', admissionNumber: '' })}
+                className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl transition cursor-pointer"
+              >
+                Done
+              </button>
+            </div>
           </div>
         </div>
       )}
