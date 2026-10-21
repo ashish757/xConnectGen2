@@ -60,7 +60,11 @@ export const ModelName = {
   Lecture: 'Lecture',
   CalendarDay: 'CalendarDay',
   ImportJob: 'ImportJob',
-  ImportRow: 'ImportRow'
+  ImportRow: 'ImportRow',
+  AttendanceSession: 'AttendanceSession',
+  AttendanceRecord: 'AttendanceRecord',
+  AttendanceEdit: 'AttendanceEdit',
+  AttendancePolicy: 'AttendancePolicy'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -254,6 +258,64 @@ export const ImportRowScalarFieldEnum = {
 } as const
 
 export type ImportRowScalarFieldEnum = (typeof ImportRowScalarFieldEnum)[keyof typeof ImportRowScalarFieldEnum]
+
+
+export const AttendanceSessionScalarFieldEnum = {
+  id: 'id',
+  lectureId: 'lectureId',
+  batchId: 'batchId',
+  subGroupKey: 'subGroupKey',
+  lectureDate: 'lectureDate',
+  subjectCode: 'subjectCode',
+  subjectName: 'subjectName',
+  periodNumber: 'periodNumber',
+  markedByTeacherId: 'markedByTeacherId',
+  firstMarkedAt: 'firstMarkedAt',
+  lastEditedAt: 'lastEditedAt',
+  version: 'version'
+} as const
+
+export type AttendanceSessionScalarFieldEnum = (typeof AttendanceSessionScalarFieldEnum)[keyof typeof AttendanceSessionScalarFieldEnum]
+
+
+export const AttendanceRecordScalarFieldEnum = {
+  id: 'id',
+  sessionId: 'sessionId',
+  studentId: 'studentId',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AttendanceRecordScalarFieldEnum = (typeof AttendanceRecordScalarFieldEnum)[keyof typeof AttendanceRecordScalarFieldEnum]
+
+
+export const AttendanceEditScalarFieldEnum = {
+  id: 'id',
+  sessionId: 'sessionId',
+  studentId: 'studentId',
+  oldStatus: 'oldStatus',
+  newStatus: 'newStatus',
+  changedBy: 'changedBy',
+  changedByRole: 'changedByRole',
+  reason: 'reason',
+  changedAt: 'changedAt'
+} as const
+
+export type AttendanceEditScalarFieldEnum = (typeof AttendanceEditScalarFieldEnum)[keyof typeof AttendanceEditScalarFieldEnum]
+
+
+export const AttendancePolicyScalarFieldEnum = {
+  id: 'id',
+  exemptExcludedFromTotal: 'exemptExcludedFromTotal',
+  leaveCountsAsPresent: 'leaveCountsAsPresent',
+  minimumPercentage: 'minimumPercentage',
+  maxBackdateDays: 'maxBackdateDays',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AttendancePolicyScalarFieldEnum = (typeof AttendancePolicyScalarFieldEnum)[keyof typeof AttendancePolicyScalarFieldEnum]
 
 
 export const SortOrder = {

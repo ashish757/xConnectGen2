@@ -83,6 +83,27 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
             code = ErrorCode.PROVISIONING_FAILED;
             message = rpcError.message || 'Provisioning failed';
             break;
+          case ErrorCode.FUTURE_DATE:
+          case ErrorCode.TOO_OLD:
+          case ErrorCode.ROSTER_MISMATCH:
+            status = HttpStatus.BAD_REQUEST;
+            code = rpcCode;
+            message = rpcError.message || 'Validation failed';
+            break;
+          case ErrorCode.LECTURE_CANCELLED:
+          case ErrorCode.ATTENDANCE_LOCKED:
+          case ErrorCode.VERSION_MISMATCH:
+          case ErrorCode.ALREADY_MARKED:
+            status = HttpStatus.CONFLICT;
+            code = rpcCode;
+            message = rpcError.message || 'Conflict';
+            break;
+          case ErrorCode.NOT_ASSIGNED_TEACHER:
+          case ErrorCode.ATTENDANCE_BLOCKED:
+            status = HttpStatus.FORBIDDEN;
+            code = rpcCode;
+            message = rpcError.message || 'Forbidden';
+            break;
           case ErrorCode.INTERNAL:
           default:
             status = HttpStatus.INTERNAL_SERVER_ERROR;

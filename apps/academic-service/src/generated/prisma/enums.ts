@@ -131,3 +131,13 @@ export const ImportRowOutcome = {
 } as const
 
 export type ImportRowOutcome = (typeof ImportRowOutcome)[keyof typeof ImportRowOutcome]
+
+
+export const AttendanceRecordStatus = {
+  PRESENT: 'PRESENT',
+  ABSENT: 'ABSENT',
+  EXEMPT: 'EXEMPT',
+  LEAVE: 'LEAVE'
+} as const
+
+export type AttendanceRecordStatus = (typeof AttendanceRecordStatus)[keyof typeof AttendanceRecordStatus]

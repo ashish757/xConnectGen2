@@ -392,6 +392,7 @@ export type LectureWhereInput = {
   version?: Prisma.IntFilter<"Lecture"> | number
   createdAt?: Prisma.DateTimeFilter<"Lecture"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Lecture"> | Date | string
+  attendanceSession?: Prisma.XOR<Prisma.AttendanceSessionNullableScalarRelationFilter, Prisma.AttendanceSessionWhereInput> | null
 }
 
 export type LectureOrderByWithRelationInput = {
@@ -421,6 +422,7 @@ export type LectureOrderByWithRelationInput = {
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  attendanceSession?: Prisma.AttendanceSessionOrderByWithRelationInput
 }
 
 export type LectureWhereUniqueInput = Prisma.AtLeast<{
@@ -454,6 +456,7 @@ export type LectureWhereUniqueInput = Prisma.AtLeast<{
   version?: Prisma.IntFilter<"Lecture"> | number
   createdAt?: Prisma.DateTimeFilter<"Lecture"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Lecture"> | Date | string
+  attendanceSession?: Prisma.XOR<Prisma.AttendanceSessionNullableScalarRelationFilter, Prisma.AttendanceSessionWhereInput> | null
 }, "id" | "batchId_lectureDate_periodNumber_subGroupKey">
 
 export type LectureOrderByWithAggregationInput = {
@@ -549,6 +552,7 @@ export type LectureCreateInput = {
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
+  attendanceSession?: Prisma.AttendanceSessionCreateNestedOneWithoutLectureInput
 }
 
 export type LectureUncheckedCreateInput = {
@@ -578,6 +582,7 @@ export type LectureUncheckedCreateInput = {
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
+  attendanceSession?: Prisma.AttendanceSessionUncheckedCreateNestedOneWithoutLectureInput
 }
 
 export type LectureUpdateInput = {
@@ -607,6 +612,7 @@ export type LectureUpdateInput = {
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attendanceSession?: Prisma.AttendanceSessionUpdateOneWithoutLectureNestedInput
 }
 
 export type LectureUncheckedUpdateInput = {
@@ -636,6 +642,7 @@ export type LectureUncheckedUpdateInput = {
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  attendanceSession?: Prisma.AttendanceSessionUncheckedUpdateOneWithoutLectureNestedInput
 }
 
 export type LectureCreateManyInput = {
@@ -831,6 +838,11 @@ export type LectureSumOrderByAggregateInput = {
   version?: Prisma.SortOrder
 }
 
+export type LectureScalarRelationFilter = {
+  is?: Prisma.LectureWhereInput
+  isNot?: Prisma.LectureWhereInput
+}
+
 export type EnumLectureStatusFieldUpdateOperationsInput = {
   set?: $Enums.LectureStatus
 }
@@ -841,6 +853,152 @@ export type NullableEnumCancelReasonFieldUpdateOperationsInput = {
 
 export type EnumLectureSourceFieldUpdateOperationsInput = {
   set?: $Enums.LectureSource
+}
+
+export type LectureCreateNestedOneWithoutAttendanceSessionInput = {
+  create?: Prisma.XOR<Prisma.LectureCreateWithoutAttendanceSessionInput, Prisma.LectureUncheckedCreateWithoutAttendanceSessionInput>
+  connectOrCreate?: Prisma.LectureCreateOrConnectWithoutAttendanceSessionInput
+  connect?: Prisma.LectureWhereUniqueInput
+}
+
+export type LectureUpdateOneRequiredWithoutAttendanceSessionNestedInput = {
+  create?: Prisma.XOR<Prisma.LectureCreateWithoutAttendanceSessionInput, Prisma.LectureUncheckedCreateWithoutAttendanceSessionInput>
+  connectOrCreate?: Prisma.LectureCreateOrConnectWithoutAttendanceSessionInput
+  upsert?: Prisma.LectureUpsertWithoutAttendanceSessionInput
+  connect?: Prisma.LectureWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.LectureUpdateToOneWithWhereWithoutAttendanceSessionInput, Prisma.LectureUpdateWithoutAttendanceSessionInput>, Prisma.LectureUncheckedUpdateWithoutAttendanceSessionInput>
+}
+
+export type LectureCreateWithoutAttendanceSessionInput = {
+  id?: string
+  batchId: string
+  batchCode: string
+  batchGroup: $Enums.BatchGroup
+  subGroupKey?: string
+  subGroup?: $Enums.SubGroup | null
+  lectureDate: Date | string
+  periodNumber: number
+  durationPeriods?: number
+  startsAt: Date | string
+  endsAt: Date | string
+  subjectId: string
+  subjectCode: string
+  subjectName: string
+  teacherId: string
+  teacherName: string
+  room?: string | null
+  kind?: $Enums.SlotKind
+  status?: $Enums.LectureStatus
+  cancelReason?: $Enums.CancelReason | null
+  source?: $Enums.LectureSource
+  timetableId?: string | null
+  slotId?: string | null
+  version?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type LectureUncheckedCreateWithoutAttendanceSessionInput = {
+  id?: string
+  batchId: string
+  batchCode: string
+  batchGroup: $Enums.BatchGroup
+  subGroupKey?: string
+  subGroup?: $Enums.SubGroup | null
+  lectureDate: Date | string
+  periodNumber: number
+  durationPeriods?: number
+  startsAt: Date | string
+  endsAt: Date | string
+  subjectId: string
+  subjectCode: string
+  subjectName: string
+  teacherId: string
+  teacherName: string
+  room?: string | null
+  kind?: $Enums.SlotKind
+  status?: $Enums.LectureStatus
+  cancelReason?: $Enums.CancelReason | null
+  source?: $Enums.LectureSource
+  timetableId?: string | null
+  slotId?: string | null
+  version?: number
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type LectureCreateOrConnectWithoutAttendanceSessionInput = {
+  where: Prisma.LectureWhereUniqueInput
+  create: Prisma.XOR<Prisma.LectureCreateWithoutAttendanceSessionInput, Prisma.LectureUncheckedCreateWithoutAttendanceSessionInput>
+}
+
+export type LectureUpsertWithoutAttendanceSessionInput = {
+  update: Prisma.XOR<Prisma.LectureUpdateWithoutAttendanceSessionInput, Prisma.LectureUncheckedUpdateWithoutAttendanceSessionInput>
+  create: Prisma.XOR<Prisma.LectureCreateWithoutAttendanceSessionInput, Prisma.LectureUncheckedCreateWithoutAttendanceSessionInput>
+  where?: Prisma.LectureWhereInput
+}
+
+export type LectureUpdateToOneWithWhereWithoutAttendanceSessionInput = {
+  where?: Prisma.LectureWhereInput
+  data: Prisma.XOR<Prisma.LectureUpdateWithoutAttendanceSessionInput, Prisma.LectureUncheckedUpdateWithoutAttendanceSessionInput>
+}
+
+export type LectureUpdateWithoutAttendanceSessionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  batchId?: Prisma.StringFieldUpdateOperationsInput | string
+  batchCode?: Prisma.StringFieldUpdateOperationsInput | string
+  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
+  lectureDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  periodNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  durationPeriods?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  subjectId?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectName?: Prisma.StringFieldUpdateOperationsInput | string
+  teacherId?: Prisma.StringFieldUpdateOperationsInput | string
+  teacherName?: Prisma.StringFieldUpdateOperationsInput | string
+  room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
+  status?: Prisma.EnumLectureStatusFieldUpdateOperationsInput | $Enums.LectureStatus
+  cancelReason?: Prisma.NullableEnumCancelReasonFieldUpdateOperationsInput | $Enums.CancelReason | null
+  source?: Prisma.EnumLectureSourceFieldUpdateOperationsInput | $Enums.LectureSource
+  timetableId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type LectureUncheckedUpdateWithoutAttendanceSessionInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  batchId?: Prisma.StringFieldUpdateOperationsInput | string
+  batchCode?: Prisma.StringFieldUpdateOperationsInput | string
+  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
+  lectureDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  periodNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  durationPeriods?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  endsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  subjectId?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
+  subjectName?: Prisma.StringFieldUpdateOperationsInput | string
+  teacherId?: Prisma.StringFieldUpdateOperationsInput | string
+  teacherName?: Prisma.StringFieldUpdateOperationsInput | string
+  room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
+  status?: Prisma.EnumLectureStatusFieldUpdateOperationsInput | $Enums.LectureStatus
+  cancelReason?: Prisma.NullableEnumCancelReasonFieldUpdateOperationsInput | $Enums.CancelReason | null
+  source?: Prisma.EnumLectureSourceFieldUpdateOperationsInput | $Enums.LectureSource
+  timetableId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  slotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  version?: Prisma.IntFieldUpdateOperationsInput | number
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -872,6 +1030,7 @@ export type LectureSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   version?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  attendanceSession?: boolean | Prisma.Lecture$attendanceSessionArgs<ExtArgs>
 }, ExtArgs["result"]["lecture"]>
 
 export type LectureSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -962,10 +1121,17 @@ export type LectureSelectScalar = {
 }
 
 export type LectureOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "subGroupKey" | "subGroup" | "lectureDate" | "periodNumber" | "durationPeriods" | "startsAt" | "endsAt" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "kind" | "status" | "cancelReason" | "source" | "timetableId" | "slotId" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["lecture"]>
+export type LectureInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  attendanceSession?: boolean | Prisma.Lecture$attendanceSessionArgs<ExtArgs>
+}
+export type LectureIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type LectureIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
 
 export type $LecturePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Lecture"
-  objects: {}
+  objects: {
+    attendanceSession: Prisma.$AttendanceSessionPayload<ExtArgs> | null
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     batchId: string
@@ -1387,6 +1553,7 @@ readonly fields: LectureFieldRefs;
  */
 export interface Prisma__LectureClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  attendanceSession<T extends Prisma.Lecture$attendanceSessionArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Lecture$attendanceSessionArgs<ExtArgs>>): Prisma.Prisma__AttendanceSessionClient<runtime.Types.Result.GetResult<Prisma.$AttendanceSessionPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1459,6 +1626,10 @@ export type LectureFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.Inter
    */
   omit?: Prisma.LectureOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LectureInclude<ExtArgs> | null
+  /**
    * Filter, which Lecture to fetch.
    */
   where: Prisma.LectureWhereUniqueInput
@@ -1477,6 +1648,10 @@ export type LectureFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extension
    */
   omit?: Prisma.LectureOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LectureInclude<ExtArgs> | null
+  /**
    * Filter, which Lecture to fetch.
    */
   where: Prisma.LectureWhereUniqueInput
@@ -1494,6 +1669,10 @@ export type LectureFindFirstArgs<ExtArgs extends runtime.Types.Extensions.Intern
    * Omit specific fields from the Lecture
    */
   omit?: Prisma.LectureOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LectureInclude<ExtArgs> | null
   /**
    * Filter, which Lecture to fetch.
    */
@@ -1543,6 +1722,10 @@ export type LectureFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extensions
    */
   omit?: Prisma.LectureOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LectureInclude<ExtArgs> | null
+  /**
    * Filter, which Lecture to fetch.
    */
   where?: Prisma.LectureWhereInput
@@ -1590,6 +1773,10 @@ export type LectureFindManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * Omit specific fields from the Lecture
    */
   omit?: Prisma.LectureOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LectureInclude<ExtArgs> | null
   /**
    * Filter, which Lectures to fetch.
    */
@@ -1639,6 +1826,10 @@ export type LectureCreateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    */
   omit?: Prisma.LectureOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LectureInclude<ExtArgs> | null
+  /**
    * The data needed to create a Lecture.
    */
   data: Prisma.XOR<Prisma.LectureCreateInput, Prisma.LectureUncheckedCreateInput>
@@ -1686,6 +1877,10 @@ export type LectureUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * Omit specific fields from the Lecture
    */
   omit?: Prisma.LectureOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LectureInclude<ExtArgs> | null
   /**
    * The data needed to update a Lecture.
    */
@@ -1753,6 +1948,10 @@ export type LectureUpsertArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    */
   omit?: Prisma.LectureOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LectureInclude<ExtArgs> | null
+  /**
    * The filter to search for the Lecture to update in case it exists.
    */
   where: Prisma.LectureWhereUniqueInput
@@ -1779,6 +1978,10 @@ export type LectureDeleteArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    */
   omit?: Prisma.LectureOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LectureInclude<ExtArgs> | null
+  /**
    * Filter which Lecture to delete.
    */
   where: Prisma.LectureWhereUniqueInput
@@ -1799,6 +2002,25 @@ export type LectureDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
 }
 
 /**
+ * Lecture.attendanceSession
+ */
+export type Lecture$attendanceSessionArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AttendanceSession
+   */
+  select?: Prisma.AttendanceSessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AttendanceSession
+   */
+  omit?: Prisma.AttendanceSessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AttendanceSessionInclude<ExtArgs> | null
+  where?: Prisma.AttendanceSessionWhereInput
+}
+
+/**
  * Lecture without action
  */
 export type LectureDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1810,4 +2032,8 @@ export type LectureDefaultArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Omit specific fields from the Lecture
    */
   omit?: Prisma.LectureOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.LectureInclude<ExtArgs> | null
 }

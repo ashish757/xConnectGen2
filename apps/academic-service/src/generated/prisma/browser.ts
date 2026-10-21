@@ -67,3 +67,23 @@ export type ImportJob = Prisma.ImportJobModel
  * 
  */
 export type ImportRow = Prisma.ImportRowModel
+/**
+ * Model AttendanceSession
+ * 
+ */
+export type AttendanceSession = Prisma.AttendanceSessionModel
+/**
+ * Model AttendanceRecord
+ * 
+ */
+export type AttendanceRecord = Prisma.AttendanceRecordModel
+/**
+ * Model AttendanceEdit
+ * 
+ */
+export type AttendanceEdit = Prisma.AttendanceEditModel
+/**
+ * Model AttendancePolicy
+ * 
+ */
+export type AttendancePolicy = Prisma.AttendancePolicyModel

@@ -38,3 +38,4 @@ export * from './catalog';
 export * from './errors';
 export * from './quiz';
 export * from './academic';
+export * from './attendance';

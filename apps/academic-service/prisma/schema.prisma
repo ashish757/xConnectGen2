@@ -183,9 +183,10 @@ model Lecture {
   source          LectureSource @default(TEMPLATE)
   timetableId     String?
   slotId          String?
-  version         Int           @default(1)
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  version         Int                @default(1)
+  attendanceSession AttendanceSession?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
 
   @@unique([batchId, lectureDate, periodNumber, subGroupKey])
   @@index([batchId, lectureDate])
@@ -284,6 +285,81 @@ model ImportRow {
   @@unique([jobId, rowNumber])
   @@index([jobId])
   @@map("import_rows")
+}
+
+enum AttendanceRecordStatus {
+  PRESENT
+  ABSENT
+  EXEMPT
+  LEAVE
+}
+
+model AttendanceSession {
+  id                String             @id @default(uuid())
+  lectureId         String             @unique
+  lecture           Lecture            @relation(fields: [lectureId], references: [id], onDelete: Restrict)
+  batchId           String
+  subGroupKey       String
+  lectureDate       DateTime           @db.Date
+  subjectCode       String
+  subjectName       String
+  periodNumber      Int
+  markedByTeacherId String
+  firstMarkedAt     DateTime           @default(now())
+  lastEditedAt      DateTime           @default(now())
+  version           Int                @default(1)
+  records           AttendanceRecord[]
+  edits             AttendanceEdit[]
+
+  @@index([lectureDate])
+  @@index([batchId, lectureDate])
+  @@index([markedByTeacherId])
+  @@map("attendance_sessions")
+}
+
+model AttendanceRecord {
+  id        String                 @id @default(uuid())
+  sessionId String
+  session   AttendanceSession      @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId String
+  status    AttendanceRecordStatus
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+
+  @@unique([sessionId, studentId])
+  @@index([studentId])
+  @@index([sessionId])
+  @@map("attendance_records")
+}
+
+model AttendanceEdit {
+  id            String                  @id @default(uuid())
+  sessionId     String
+  session       AttendanceSession       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  studentId     String
+  oldStatus     AttendanceRecordStatus?
+  newStatus     AttendanceRecordStatus
+  changedBy     String
+  changedByRole String
+  reason        String?
+  changedAt     DateTime                @default(now())
+
+  @@index([sessionId])
+  @@index([studentId])
+  @@index([changedAt])
+  @@map("attendance_edits")
+}
+
+model AttendancePolicy {
+  id                      String   @id @default("default-policy")
+  exemptExcludedFromTotal Boolean  @default(true)
+  leaveCountsAsPresent    Boolean  @default(false)
+  minimumPercentage       Float    @default(75.0)
+  maxBackdateDays         Int      @default(30)
+  createdAt               DateTime @default(now())
+  updatedAt               DateTime @updatedAt
+
+  @@map("attendance_policies")
 }
 
 

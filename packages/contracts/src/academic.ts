@@ -103,6 +103,13 @@ export const ACADEMIC_ADMIN_PATTERNS = {
     LIST: 'academic.admin.audit.list',
     GET: 'academic.admin.audit.get',
   },
+  ATTENDANCE: {
+    MARK: 'academic.admin.attendance.mark',
+    EDIT: 'academic.admin.attendance.edit',
+    HISTORY: 'academic.admin.attendance.history',
+    POLICY_GET: 'academic.admin.attendance.policy.get',
+    POLICY_UPDATE: 'academic.admin.attendance.policy.update',
+  },
 } as const;
 
 export const ACADEMIC_ADMIN_MESSAGES = ACADEMIC_ADMIN_PATTERNS;

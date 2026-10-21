@@ -5,7 +5,7 @@ import { LectureAdminController } from './lecture-admin.controller';
 import { TimetableModule } from '../timetable/timetable.module';
 import {
   ATTENDANCE_SESSION_CHECKER,
-  DefaultAttendanceSessionChecker,
+  PrismaAttendanceSessionChecker,
 } from './interfaces/attendance-session-checker.interface';
 import {
   CALENDAR_DAY_CHECKER,
@@ -13,17 +13,18 @@ import {
 } from './interfaces/calendar-day-checker.interface';
 
 import { CalendarDayModule } from '../calendar-day/calendar-day.module';
+import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
-  imports: [forwardRef(() => TimetableModule), CalendarDayModule],
+  imports: [PrismaModule, forwardRef(() => TimetableModule), CalendarDayModule],
   controllers: [LectureAdminController],
   providers: [
     LectureService,
     LectureGenerationService,
-    DefaultAttendanceSessionChecker,
+    PrismaAttendanceSessionChecker,
     {
       provide: ATTENDANCE_SESSION_CHECKER,
-      useExisting: DefaultAttendanceSessionChecker,
+      useExisting: PrismaAttendanceSessionChecker,
     },
   ],
   exports: [LectureService, LectureGenerationService],

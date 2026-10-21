@@ -15,6 +15,7 @@ import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { HealthModule } from './health/health.module';
 import { QuizModule } from './quiz/quiz.module';
+import { AttendanceGatewayModule } from './attendance/attendance.module';
 
 const defaultThrottleLimit = process.env.THROTTLE_LIMIT
   ? parseInt(process.env.THROTTLE_LIMIT, 10)
@@ -78,6 +79,7 @@ const defaultThrottleLimit = process.env.THROTTLE_LIMIT
     CatalogModule,
     HealthModule,
     QuizModule,
+    AttendanceGatewayModule,
   ],
   providers: [
     {

@@ -6,7 +6,7 @@ import { CalendarDayAdminController } from './calendar-day-admin.controller';
 import { CALENDAR_DAY_CHECKER } from '../lecture/interfaces/calendar-day-checker.interface';
 import {
   ATTENDANCE_SESSION_CHECKER,
-  DefaultAttendanceSessionChecker,
+  PrismaAttendanceSessionChecker,
 } from '../lecture/interfaces/attendance-session-checker.interface';
 
 @Module({
@@ -20,7 +20,7 @@ import {
     },
     {
       provide: ATTENDANCE_SESSION_CHECKER,
-      useClass: DefaultAttendanceSessionChecker,
+      useClass: PrismaAttendanceSessionChecker,
     },
   ],
   exports: [CalendarDayService, CALENDAR_DAY_CHECKER],

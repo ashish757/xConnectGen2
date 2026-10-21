@@ -15,6 +15,7 @@ import { CalendarDayModule } from './calendar-day/calendar-day.module';
 import { OverrideModule } from './override/override.module';
 import { ImportModule } from './import/import.module';
 import { CatalogModule } from './catalog/catalog.module';
+import { AttendanceModule } from './attendance/attendance.module';
 import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
 
 @Module({
@@ -46,6 +47,7 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
     OverrideModule,
     ImportModule,
     CatalogModule,
+    AttendanceModule,
   ],
   controllers: [HealthController],
   providers: [

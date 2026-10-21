@@ -8,7 +8,7 @@ import { OverrideService } from './override.service';
 import { OverrideAdminController } from './override-admin.controller';
 import {
   ATTENDANCE_SESSION_CHECKER,
-  DefaultAttendanceSessionChecker,
+  PrismaAttendanceSessionChecker,
 } from '../lecture/interfaces/attendance-session-checker.interface';
 
 @Module({
@@ -24,7 +24,7 @@ import {
     OverrideService,
     {
       provide: ATTENDANCE_SESSION_CHECKER,
-      useClass: DefaultAttendanceSessionChecker,
+      useClass: PrismaAttendanceSessionChecker,
     },
   ],
   exports: [OverrideService],
