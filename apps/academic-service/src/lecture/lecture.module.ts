@@ -2,6 +2,7 @@ import { Module, forwardRef } from '@nestjs/common';
 import { LectureService } from './lecture.service';
 import { LectureGenerationService } from './lecture-generation.service';
 import { LectureAdminController } from './lecture-admin.controller';
+import { LectureQuizController } from './lecture-quiz.controller';
 import { TimetableModule } from '../timetable/timetable.module';
 import {
   ATTENDANCE_SESSION_CHECKER,
@@ -17,7 +18,7 @@ import { PrismaModule } from '../prisma/prisma.module';
 
 @Module({
   imports: [PrismaModule, forwardRef(() => TimetableModule), CalendarDayModule],
-  controllers: [LectureAdminController],
+  controllers: [LectureAdminController, LectureQuizController],
   providers: [
     LectureService,
     LectureGenerationService,

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import { DateTime } from 'luxon';
 import {
+  ActorContext,
   BatchGroup,
   CancelReason,
   ErrorCode,
@@ -11,8 +12,10 @@ import {
   LectureStatus,
   ListLecturesPayload,
   ListLecturesResponse,
+  Role,
   SlotKind,
   SubGroup,
+  ValidateLectureForQuizResponse,
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import {
@@ -195,5 +198,54 @@ export class LectureService {
     });
 
     return lectures.map((l) => this.mapLectureResponse(l));
+  }
+
+  async validateForQuiz(
+    lectureId: string,
+    actor: ActorContext,
+  ): Promise<ValidateLectureForQuizResponse> {
+    const lecture = await this.prisma.lecture.findUnique({
+      where: { id: lectureId },
+    });
+
+    if (!lecture) {
+      throw new RpcException({
+        code: ErrorCode.LECTURE_NOT_FOUND,
+        message: `Lecture with ID '${lectureId}' not found`,
+      });
+    }
+
+    if (actor.role === Role.TEACHER && lecture.teacherId !== actor.userId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this lecture',
+      });
+    }
+
+    if (lecture.status === PrismaLectureStatus.CANCELLED) {
+      throw new RpcException({
+        code: ErrorCode.LECTURE_CANCELLED,
+        message: `Lecture on ${lecture.lectureDate.toISOString().slice(0, 10)} (period ${lecture.periodNumber}) is cancelled`,
+      });
+    }
+
+    return {
+      lectureId: lecture.id,
+      batchId: lecture.batchId,
+      batchCode: lecture.batchCode,
+      subGroupKey: lecture.subGroupKey,
+      subGroup: (lecture.subGroup as SubGroup) || null,
+      lectureDate: lecture.lectureDate.toISOString().slice(0, 10),
+      subjectId: lecture.subjectId,
+      subjectCode: lecture.subjectCode,
+      subjectName: lecture.subjectName,
+      periodNumber: lecture.periodNumber,
+      startsAt: lecture.startsAt.toISOString(),
+      endsAt: lecture.endsAt.toISOString(),
+      teacherId: lecture.teacherId,
+      teacherName: lecture.teacherName,
+      room: lecture.room,
+      status: lecture.status,
+    };
   }
 }

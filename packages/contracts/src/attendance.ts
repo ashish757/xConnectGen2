@@ -40,18 +40,28 @@ export const ACADEMIC_STUDENT_PATTERNS = {
 } as const;
 
 export const ACADEMIC_REPORT_PATTERNS = {
-  TEACHER_SUMMARY: 'academic.reports.teacher.summary',
+  TEACHER_LECTURES: 'academic.reports.teacher.lectures',
+  TEACHER_BATCHES: 'academic.reports.teacher.batches',
   TEACHER_SHORTAGE: 'academic.reports.teacher.shortage',
   TEACHER_UNMARKED: 'academic.reports.teacher.unmarked',
   TEACHER_LATE_MARKED: 'academic.reports.teacher.late-marked',
   ADMIN_OVERVIEW: 'academic.reports.admin.overview',
+  ADMIN_LECTURES: 'academic.reports.admin.lectures',
+  ADMIN_BATCHES: 'academic.reports.admin.batches',
+  ADMIN_SHORTAGE: 'academic.reports.admin.shortage',
+  ADMIN_UNMARKED: 'academic.reports.admin.unmarked',
+  ADMIN_LATE_MARKED: 'academic.reports.admin.late-marked',
   EXPORT_CSV: 'academic.reports.export.csv',
 } as const;
 
 export const ACADEMIC_INTERNAL_PATTERNS = {
   STUDENT_STATUS: 'academic.internal.attendance.student-status',
   LECTURE_STATUSES: 'academic.internal.attendance.lecture-statuses',
-  VALIDATE_FOR_QUIZ: 'academic.internal.attendance.validate-for-quiz',
+  VALIDATE_FOR_QUIZ: 'academic.lecture.validate-for-quiz',
+} as const;
+
+export const ACADEMIC_LECTURE_PATTERNS = {
+  VALIDATE_FOR_QUIZ: 'academic.lecture.validate-for-quiz',
 } as const;
 
 export const ACADEMIC_ADMIN_ATTENDANCE_PATTERNS = {
@@ -230,6 +240,32 @@ export interface AttendanceHistoryPayload {
 // Student Views Types (A12)
 // ==========================================
 
+export interface StudentAttendanceSummaryPayload {
+  actor: ActorContext;
+  startDate?: string;
+  endDate?: string;
+  semester?: string;
+}
+
+export interface StudentAttendanceCalendarPayload {
+  actor: ActorContext;
+  month: string;
+}
+
+export interface StudentAttendanceListPayload {
+  actor: ActorContext;
+  startDate?: string;
+  endDate?: string;
+  subjectCode?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface StudentTimetableWeekPayload {
+  actor: ActorContext;
+  weekStart?: string;
+}
+
 export interface StudentAttendanceSummarySubjectItem {
   subjectCode: string;
   subjectName: string;
@@ -316,3 +352,173 @@ export interface AttendanceChangedEvent {
   version: number;
   timestamp: string;
 }
+
+// ==========================================
+// Reports Types (A13)
+// ==========================================
+
+export enum ReportType {
+  LECTURES = 'LECTURES',
+  BATCHES = 'BATCHES',
+  SHORTAGE = 'SHORTAGE',
+  UNMARKED = 'UNMARKED',
+  LATE_MARKED = 'LATE_MARKED',
+}
+
+export interface ReportFilterPayload {
+  actor: ActorContext;
+  startDate?: string;
+  endDate?: string;
+  batchId?: string;
+  subjectCode?: string;
+  teacherId?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ReportPerLectureItem {
+  lectureId: string;
+  lectureDate: string;
+  periodNumber: number;
+  batchId: string;
+  batchCode: string;
+  subGroupKey: string;
+  subjectCode: string;
+  subjectName: string;
+  teacherId: string;
+  teacherName: string;
+  firstMarkedAt?: string | null;
+  totalStudents: number;
+  present: number;
+  absent: number;
+  exempt: number;
+  leave: number;
+  percentage: number;
+}
+
+export interface ReportPerLectureResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: ReportPerLectureItem[];
+}
+
+export interface ReportBatchSubjectItem {
+  batchId: string;
+  batchCode: string;
+  subjectCode: string;
+  subjectName: string;
+  teacherId: string;
+  teacherName: string;
+  markedLecturesCount: number;
+  totalStudentsCount: number;
+  presentCount: number;
+  absentCount: number;
+  exemptCount: number;
+  leaveCount: number;
+  averagePercentage: number;
+}
+
+export interface ReportBatchSubjectResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: ReportBatchSubjectItem[];
+}
+
+export interface ReportShortageStudentItem {
+  studentId: string;
+  admissionNumber: string;
+  studentName: string;
+  batchId: string;
+  batchCode: string;
+  subjectCode: string;
+  subjectName: string;
+  teacherId: string;
+  teacherName: string;
+  present: number;
+  absent: number;
+  exempt: number;
+  leave: number;
+  totalCounted: number;
+  percentage: number;
+  belowMinimum: boolean;
+}
+
+export interface ReportShortageResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  minimumPercentage: number;
+  items: ReportShortageStudentItem[];
+}
+
+export interface ReportUnmarkedLectureItem {
+  lectureId: string;
+  lectureDate: string;
+  periodNumber: number;
+  batchId: string;
+  batchCode: string;
+  subGroupKey: string;
+  subjectCode: string;
+  subjectName: string;
+  teacherId: string;
+  teacherName: string;
+}
+
+export interface ReportUnmarkedLecturesResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: ReportUnmarkedLectureItem[];
+}
+
+export interface ReportLateMarkedLectureItem {
+  lectureId: string;
+  lectureDate: string;
+  periodNumber: number;
+  batchId: string;
+  batchCode: string;
+  subGroupKey: string;
+  subjectCode: string;
+  subjectName: string;
+  teacherId: string;
+  teacherName: string;
+  firstMarkedAt: string;
+  delayDays: number;
+}
+
+export interface ReportLateMarkedLecturesResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: ReportLateMarkedLectureItem[];
+}
+
+export interface ReportAdminOverviewResponse {
+  startDate: string;
+  endDate: string;
+  totalScheduledLectures: number;
+  totalMarkedLectures: number;
+  totalUnmarkedLectures: number;
+  totalLateMarkedLectures: number;
+  overallAttendancePercentage: number;
+  totalStudentsInShortage: number;
+}
+
+export interface ReportExportCsvPayload {
+  actor: ActorContext;
+  reportType: ReportType;
+  startDate?: string;
+  endDate?: string;
+  batchId?: string;
+  subjectCode?: string;
+  teacherId?: string;
+}
+
+export interface ReportExportCsvResponse {
+  fileName: string;
+  contentType: string;
+  csvContent: string;
+}
+

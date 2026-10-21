@@ -38,4 +38,8 @@ export class UpdateQuizDto {
   @Min(1, { message: 'durationMinutes must be at least 1' })
   @Max(300, { message: 'durationMinutes must not exceed 300' })
   durationMinutes?: number;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'lectureId must be a valid UUID' })
+  lectureId?: string | null;
 }

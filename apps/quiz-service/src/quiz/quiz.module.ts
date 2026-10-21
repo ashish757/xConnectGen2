@@ -18,6 +18,16 @@ import { SweeperService } from './sweeper.service';
             : 4002,
         },
       },
+      {
+        name: SERVICES.ACADEMIC,
+        transport: Transport.TCP,
+        options: {
+          host: process.env.ACADEMIC_HOST || '127.0.0.1',
+          port: process.env.ACADEMIC_PORT
+            ? parseInt(process.env.ACADEMIC_PORT, 10)
+            : 4004,
+        },
+      },
     ]),
   ],
   controllers: [QuizController],

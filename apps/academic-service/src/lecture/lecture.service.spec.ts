@@ -269,4 +269,75 @@ describe('LectureService', () => {
       ).rejects.toThrow(RpcException);
     });
   });
+
+  describe('validateForQuiz', () => {
+    it('throws LECTURE_NOT_FOUND if lecture does not exist', async () => {
+      prisma.lecture.findUnique.mockResolvedValue(null);
+      await expect(
+        service.validateForQuiz('unknown-lec', {
+          userId: 'teacher-1',
+          role: Role.TEACHER,
+        }),
+      ).rejects.toThrow(RpcException);
+    });
+
+    it('throws FORBIDDEN if teacher does not own the lecture', async () => {
+      prisma.lecture.findUnique.mockResolvedValue(mockLecture);
+      await expect(
+        service.validateForQuiz('lec-1', {
+          userId: 'other-teacher',
+          role: Role.TEACHER,
+        }),
+      ).rejects.toThrow(RpcException);
+    });
+
+    it('throws LECTURE_CANCELLED if lecture is cancelled', async () => {
+      prisma.lecture.findUnique.mockResolvedValue({
+        ...mockLecture,
+        status: LectureStatus.CANCELLED,
+      });
+      await expect(
+        service.validateForQuiz('lec-1', {
+          userId: 'teacher-1',
+          role: Role.TEACHER,
+        }),
+      ).rejects.toThrow(RpcException);
+    });
+
+    it('returns lecture details if teacher owns scheduled lecture', async () => {
+      prisma.lecture.findUnique.mockResolvedValue(mockLecture);
+      const res = await service.validateForQuiz('lec-1', {
+        userId: 'teacher-1',
+        role: Role.TEACHER,
+      });
+
+      expect(res).toEqual({
+        lectureId: 'lec-1',
+        batchId: 'batch-1',
+        batchCode: 'ME202',
+        subGroupKey: 'G1',
+        subGroup: null,
+        lectureDate: '2026-10-21',
+        subjectId: 'sub-1',
+        subjectCode: 'ME101',
+        subjectName: 'Thermodynamics',
+        periodNumber: 1,
+        startsAt: '2026-10-21T03:20:00.000Z',
+        endsAt: '2026-10-21T04:10:00.000Z',
+        teacherId: 'teacher-1',
+        teacherName: 'Prof. Davis',
+        room: 'Room 301',
+        status: LectureStatus.SCHEDULED,
+      });
+    });
+
+    it('allows SUPER_ADMIN to validate any scheduled lecture', async () => {
+      prisma.lecture.findUnique.mockResolvedValue(mockLecture);
+      const res = await service.validateForQuiz('lec-1', {
+        userId: 'admin-1',
+        role: Role.SUPER_ADMIN,
+      });
+      expect(res.lectureId).toBe('lec-1');
+    });
+  });
 });

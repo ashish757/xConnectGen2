@@ -177,6 +177,106 @@ describe('Gateway Quiz Endpoints', () => {
 
       expect(res.status).toBe(HttpStatus.BAD_REQUEST);
     });
+
+    it('creates draft with optional lectureId', async () => {
+      const teacherToken = await signAccessToken({
+        userId: teacherUserId,
+        role: Role.TEACHER,
+      });
+
+      const startsAt = new Date(Date.now() + 3600000).toISOString();
+      const testLectureId = 'e0eebc99-9c0b-4ef8-bb6d-6bb9bd380a55';
+
+      mockQuizClient.send.mockReturnValue(
+        of({
+          id: quizId,
+          title: 'Linked Quiz',
+          ownerTeacherId: teacherUserId,
+          batchId,
+          batchCode: 'ME202',
+          batchYear: 2026,
+          subGroup: null,
+          startsAt,
+          durationMinutes: 30,
+          status: QuizStatus.DRAFT,
+          lectureId: testLectureId,
+          attendanceRule: 'ENFORCED',
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post('/quizzes')
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .send({
+          title: 'Linked Quiz',
+          batchId,
+          startsAt,
+          durationMinutes: 30,
+          lectureId: testLectureId,
+        });
+
+      expect(res.status).toBe(HttpStatus.CREATED);
+      expect(mockQuizClient.send).toHaveBeenCalledWith(
+        QUIZ_PATTERNS.CREATE_DRAFT,
+        expect.objectContaining({
+          lectureId: testLectureId,
+        }),
+      );
+    });
+
+    it('rejects invalid lectureId format', async () => {
+      const teacherToken = await signAccessToken({
+        userId: teacherUserId,
+        role: Role.TEACHER,
+      });
+
+      const res = await request(app.getHttpServer())
+        .post('/quizzes')
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .send({
+          title: 'Bad LectureId',
+          batchId,
+          startsAt: new Date(Date.now() + 3600000).toISOString(),
+          durationMinutes: 30,
+          lectureId: 'not-a-uuid',
+        });
+
+      expect(res.status).toBe(HttpStatus.BAD_REQUEST);
+    });
+  });
+
+  describe('PATCH /quizzes/:id', () => {
+    it('updates quiz with lectureId', async () => {
+      const teacherToken = await signAccessToken({
+        userId: teacherUserId,
+        role: Role.TEACHER,
+      });
+
+      const testLectureId = 'e0eebc99-9c0b-4ef8-bb6d-6bb9bd380a55';
+      mockQuizClient.send.mockReturnValue(
+        of({
+          id: quizId,
+          title: 'Updated Quiz',
+          lectureId: testLectureId,
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .patch(`/quizzes/${quizId}`)
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .send({
+          lectureId: testLectureId,
+        });
+
+      expect(res.status).toBe(HttpStatus.OK);
+      expect(mockQuizClient.send).toHaveBeenCalledWith(
+        QUIZ_PATTERNS.UPDATE,
+        expect.objectContaining({
+          id: quizId,
+          lectureId: testLectureId,
+        }),
+      );
+    });
   });
 
   describe('GET /quizzes', () => {

@@ -7,6 +7,10 @@ import { AttendanceAdminController } from './attendance-admin.controller';
 import { TeacherLectureService } from './teacher-lecture.service';
 import { TeacherLectureController } from './teacher-lecture.controller';
 import { AttendanceMarkingService } from './attendance-marking.service';
+import { StudentAttendanceService } from './student-attendance.service';
+import { StudentAttendanceController } from './student-attendance.controller';
+import { AttendanceReportService } from './attendance-report.service';
+import { AttendanceReportController } from './attendance-report.controller';
 import {
   ATTENDANCE_CHANGED_NOTIFIER,
   NoopAttendanceChangedNotifier,
@@ -14,11 +18,18 @@ import {
 
 @Module({
   imports: [PrismaModule, AuditModule, ClockModule],
-  controllers: [AttendanceAdminController, TeacherLectureController],
+  controllers: [
+    AttendanceAdminController,
+    TeacherLectureController,
+    StudentAttendanceController,
+    AttendanceReportController,
+  ],
   providers: [
     AttendancePolicyService,
     TeacherLectureService,
     AttendanceMarkingService,
+    StudentAttendanceService,
+    AttendanceReportService,
     {
       provide: ATTENDANCE_CHANGED_NOTIFIER,
       useClass: NoopAttendanceChangedNotifier,
@@ -28,6 +39,8 @@ import {
     AttendancePolicyService,
     TeacherLectureService,
     AttendanceMarkingService,
+    StudentAttendanceService,
+    AttendanceReportService,
     ATTENDANCE_CHANGED_NOTIFIER,
   ],
 })

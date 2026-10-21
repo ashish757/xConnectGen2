@@ -36,6 +36,46 @@ export enum QuizStatus {
   CANCELLED = 'CANCELLED',
 }
 
+export enum AttendanceRule {
+  NONE = 'NONE',
+  ENFORCED = 'ENFORCED',
+}
+
+export interface LinkedLectureSummary {
+  lectureId: string;
+  lectureDate: string; // YYYY-MM-DD
+  periodNumber: number;
+  subjectCode: string;
+  subjectName: string;
+  startsAt: string;
+  endsAt: string;
+  room?: string | null;
+}
+
+export interface ValidateLectureForQuizInput {
+  actor: ActorContext;
+  lectureId: string;
+}
+
+export interface ValidateLectureForQuizResponse {
+  lectureId: string;
+  batchId: string;
+  batchCode: string;
+  subGroupKey: string;
+  subGroup?: SubGroup | null;
+  lectureDate: string;
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+  periodNumber: number;
+  startsAt: string;
+  endsAt: string;
+  teacherId: string;
+  teacherName: string;
+  room?: string | null;
+  status: string;
+}
+
 export type QuizDerivedState = 'SCHEDULED' | 'LIVE' | 'CLOSED';
 
 export enum QuizDerivedStateEnum {
@@ -48,10 +88,11 @@ export enum QuizDerivedStateEnum {
 export interface CreateQuizDraftInput {
   actor: ActorContext;
   title: string;
-  batchId: string;
+  batchId?: string;
   subGroup?: SubGroup | null;
   startsAt: string;
   durationMinutes: number;
+  lectureId?: string | null;
 }
 
 export interface UpdateQuizInput {
@@ -62,6 +103,7 @@ export interface UpdateQuizInput {
   subGroup?: SubGroup | null;
   startsAt?: string;
   durationMinutes?: number;
+  lectureId?: string | null;
 }
 
 export interface GetQuizQuery {
@@ -111,7 +153,6 @@ export interface CancelQuizInput {
   reason?: string;
 }
 
-// Response Shapes
 export interface QuizSummary {
   id: string;
   title: string;
@@ -128,6 +169,13 @@ export interface QuizSummary {
   cancelledAt?: string | null;
   cancelReason?: string | null;
   questionCount?: number;
+  lectureId?: string | null;
+  lectureDate?: string | null;
+  attendanceRule?: AttendanceRule;
+  subjectCode?: string | null;
+  subjectName?: string | null;
+  periodNumber?: number | null;
+  linkedLecture?: LinkedLectureSummary | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -191,6 +239,13 @@ export interface StudentQuizSummary {
   derivedState: QuizDerivedState;
   questionCount: number;
   attemptStatus: AttemptStatus | 'NOT_STARTED';
+  lectureId?: string | null;
+  lectureDate?: string | null;
+  attendanceRule?: AttendanceRule;
+  subjectCode?: string | null;
+  subjectName?: string | null;
+  periodNumber?: number | null;
+  linkedLecture?: LinkedLectureSummary | null;
   score?: number | null;
   totalQuestions?: number | null;
   startedAt?: string | null;
@@ -219,6 +274,13 @@ export interface StudentQuizDetail {
   startsAt: string;
   durationMinutes: number;
   derivedState: QuizDerivedState;
+  lectureId?: string | null;
+  lectureDate?: string | null;
+  attendanceRule?: AttendanceRule;
+  subjectCode?: string | null;
+  subjectName?: string | null;
+  periodNumber?: number | null;
+  linkedLecture?: LinkedLectureSummary | null;
   questions: StudentQuizQuestion[];
   attempt?: {
     id: string;

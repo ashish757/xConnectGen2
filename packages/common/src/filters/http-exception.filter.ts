@@ -86,14 +86,21 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
           case ErrorCode.FUTURE_DATE:
           case ErrorCode.TOO_OLD:
           case ErrorCode.ROSTER_MISMATCH:
+          case ErrorCode.QUIZ_LECTURE_MISMATCH:
             status = HttpStatus.BAD_REQUEST;
             code = rpcCode;
             message = rpcError.message || 'Validation failed';
+            break;
+          case ErrorCode.LECTURE_NOT_FOUND:
+            status = HttpStatus.NOT_FOUND;
+            code = rpcCode;
+            message = rpcError.message || 'Lecture not found';
             break;
           case ErrorCode.LECTURE_CANCELLED:
           case ErrorCode.ATTENDANCE_LOCKED:
           case ErrorCode.VERSION_MISMATCH:
           case ErrorCode.ALREADY_MARKED:
+          case ErrorCode.CANNOT_CHANGE_PUBLISHED_QUIZ_LECTURE:
             status = HttpStatus.CONFLICT;
             code = rpcCode;
             message = rpcError.message || 'Conflict';

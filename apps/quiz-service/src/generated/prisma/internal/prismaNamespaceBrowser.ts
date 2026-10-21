@@ -89,6 +89,12 @@ export const QuizScalarFieldEnum = {
   publishedAt: 'publishedAt',
   cancelledAt: 'cancelledAt',
   cancelReason: 'cancelReason',
+  lectureId: 'lectureId',
+  lectureDate: 'lectureDate',
+  attendanceRule: 'attendanceRule',
+  subjectCode: 'subjectCode',
+  subjectName: 'subjectName',
+  periodNumber: 'periodNumber',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const

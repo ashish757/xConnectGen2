@@ -33,3 +33,11 @@ export const AttemptStatus = {
 } as const
 
 export type AttemptStatus = (typeof AttemptStatus)[keyof typeof AttemptStatus]
+
+
+export const AttendanceRule = {
+  NONE: 'NONE',
+  ENFORCED: 'ENFORCED'
+} as const
+
+export type AttendanceRule = (typeof AttendanceRule)[keyof typeof AttendanceRule]

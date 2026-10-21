@@ -1,7 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import {
+  ACADEMIC_LECTURE_PATTERNS,
   ActorContext,
+  AttendanceRule,
   AttemptStatus,
   CancelQuizInput,
   CatalogBatchDetail,
@@ -14,6 +16,7 @@ import {
   GetQuizResultsQuery,
   GetStudentQuizResultQuery,
   KeyCorrectionResult,
+  LinkedLectureSummary,
   ListQuizzesQuery,
   PaginatedQuizzesResponse,
   PublishQuizInput,
@@ -39,6 +42,7 @@ import {
   TeacherQuizResults,
   USER_CATALOG_PATTERNS,
   UpdateQuizInput,
+  ValidateLectureForQuizResponse,
 } from '@xconnect/contracts';
 import { firstValueFrom, timeout } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
@@ -51,10 +55,49 @@ export class QuizService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(SERVICES.USER) private readonly userClient: ClientProxy,
+    @Inject(SERVICES.ACADEMIC) private readonly academicClient: ClientProxy,
   ) {
     this.defaultTimeoutMs = process.env.TIMEOUT_MS
       ? parseInt(process.env.TIMEOUT_MS, 10)
       : 5000;
+  }
+
+  private getIstDateString(date: Date): string {
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    const istDate = new Date(date.getTime() + istOffsetMs);
+    return istDate.toISOString().slice(0, 10);
+  }
+
+  private async validateLecture(
+    lectureId: string,
+    actor: ActorContext,
+  ): Promise<ValidateLectureForQuizResponse> {
+    try {
+      const res = await firstValueFrom(
+        this.academicClient
+          .send<ValidateLectureForQuizResponse>(
+            ACADEMIC_LECTURE_PATTERNS.VALIDATE_FOR_QUIZ,
+            { lectureId, actor },
+          )
+          .pipe(timeout(this.defaultTimeoutMs)),
+      );
+
+      if (!res) {
+        throw new RpcException({
+          code: ErrorCode.LECTURE_NOT_FOUND,
+          message: `Lecture with ID '${lectureId}' not found`,
+        });
+      }
+
+      return res;
+    } catch (err: any) {
+      if (err instanceof RpcException) throw err;
+      const rpcErr = err?.error || err;
+      throw new RpcException({
+        code: rpcErr?.code || ErrorCode.LECTURE_NOT_FOUND,
+        message: rpcErr?.message || `Failed to validate lecture with ID '${lectureId}'`,
+      });
+    }
   }
 
   computeDerivedState(quiz: {
@@ -118,6 +161,27 @@ export class QuizService {
           ? quiz.questions.length
           : undefined;
 
+    const attendanceRule =
+      (quiz.attendanceRule as AttendanceRule) || AttendanceRule.NONE;
+    const lectureDateStr = quiz.lectureDate
+      ? quiz.lectureDate instanceof Date
+        ? quiz.lectureDate.toISOString().slice(0, 10)
+        : String(quiz.lectureDate).slice(0, 10)
+      : null;
+
+    const linkedLecture: LinkedLectureSummary | null = quiz.lectureId
+      ? {
+          lectureId: quiz.lectureId,
+          lectureDate: lectureDateStr || '',
+          periodNumber: quiz.periodNumber ?? 0,
+          subjectCode: quiz.subjectCode ?? '',
+          subjectName: quiz.subjectName ?? '',
+          startsAt: '',
+          endsAt: '',
+          room: null,
+        }
+      : null;
+
     return {
       id: quiz.id,
       title: quiz.title,
@@ -134,6 +198,13 @@ export class QuizService {
       cancelledAt: quiz.cancelledAt ? quiz.cancelledAt.toISOString() : null,
       cancelReason: quiz.cancelReason ?? null,
       questionCount,
+      lectureId: quiz.lectureId ?? null,
+      lectureDate: lectureDateStr,
+      attendanceRule,
+      subjectCode: quiz.subjectCode ?? null,
+      subjectName: quiz.subjectName ?? null,
+      periodNumber: quiz.periodNumber ?? null,
+      linkedLecture,
       createdAt: quiz.createdAt.toISOString(),
       updatedAt: quiz.updatedAt.toISOString(),
     };
@@ -148,19 +219,81 @@ export class QuizService {
       });
     }
 
-    const batch = await this.getBatchSnapshot(input.batchId, input.actor);
+    let batchId = input.batchId;
+    let subGroup = (input.subGroup as any) ?? null;
+    let lectureId: string | null = null;
+    let lectureDate: Date | null = null;
+    let attendanceRule: AttendanceRule = AttendanceRule.NONE;
+    let subjectCode: string | null = null;
+    let subjectName: string | null = null;
+    let periodNumber: number | null = null;
+
+    if (input.lectureId) {
+      const lecture = await this.validateLecture(input.lectureId, input.actor);
+
+      // Verify IST calendar date match
+      const quizDateIST = this.getIstDateString(startDate);
+      if (quizDateIST !== lecture.lectureDate) {
+        throw new RpcException({
+          code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+          message: `Quiz start date in IST (${quizDateIST}) does not match lecture date (${lecture.lectureDate})`,
+        });
+      }
+
+      // Verify batch
+      if (batchId && batchId !== lecture.batchId) {
+        throw new RpcException({
+          code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+          message: `Quiz batchId does not match lecture batchId`,
+        });
+      }
+      batchId = lecture.batchId;
+
+      // Verify subgroup
+      if (lecture.subGroupKey !== 'ALL') {
+        if (subGroup && subGroup !== lecture.subGroup) {
+          throw new RpcException({
+            code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+            message: `Quiz subgroup does not match lecture subgroup`,
+          });
+        }
+        subGroup = lecture.subGroup ?? null;
+      }
+
+      lectureId = lecture.lectureId;
+      lectureDate = new Date(`${lecture.lectureDate}T00:00:00.000Z`);
+      attendanceRule = AttendanceRule.ENFORCED;
+      subjectCode = lecture.subjectCode;
+      subjectName = lecture.subjectName;
+      periodNumber = lecture.periodNumber;
+    }
+
+    if (!batchId) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'batchId is required when lectureId is not provided',
+      });
+    }
+
+    const batch = await this.getBatchSnapshot(batchId, input.actor);
 
     const created = await this.prisma.quiz.create({
       data: {
         title: input.title,
         ownerTeacherId: input.actor.userId,
-        batchId: input.batchId,
+        batchId,
         batchCode: batch.code,
         batchYear: batch.year,
-        subGroup: (input.subGroup as any) ?? null,
+        subGroup,
         startsAt: startDate,
         durationMinutes: input.durationMinutes,
         status: QuizStatus.DRAFT,
+        lectureId,
+        lectureDate,
+        attendanceRule,
+        subjectCode,
+        subjectName,
+        periodNumber,
       },
     });
 
@@ -213,23 +346,98 @@ export class QuizService {
       }
     }
 
-    let batchCode: string | undefined;
-    let batchYear: number | undefined;
+    const effectiveStartDate = startDate || quiz.startsAt;
+    const data: any = {};
+    if (input.title !== undefined) data.title = input.title;
+    if (input.durationMinutes !== undefined) data.durationMinutes = input.durationMinutes;
+    if (startDate) data.startsAt = startDate;
+
+    if (input.lectureId !== undefined) {
+      if (quiz.status === QuizStatus.PUBLISHED && input.lectureId !== quiz.lectureId) {
+        throw new RpcException({
+          code: ErrorCode.CANNOT_CHANGE_PUBLISHED_QUIZ_LECTURE,
+          message: 'A published quiz cannot change its linked lecture',
+        });
+      }
+
+      if (input.lectureId === null || input.lectureId === '') {
+        data.lectureId = null;
+        data.lectureDate = null;
+        data.attendanceRule = AttendanceRule.NONE;
+        data.subjectCode = null;
+        data.subjectName = null;
+        data.periodNumber = null;
+      } else {
+        const lecture = await this.validateLecture(input.lectureId, input.actor);
+
+        const quizDateIST = this.getIstDateString(effectiveStartDate);
+        if (quizDateIST !== lecture.lectureDate) {
+          throw new RpcException({
+            code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+            message: `Quiz start date in IST (${quizDateIST}) does not match lecture date (${lecture.lectureDate})`,
+          });
+        }
+
+        const targetBatchId = input.batchId || quiz.batchId;
+        if (targetBatchId !== lecture.batchId) {
+          throw new RpcException({
+            code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+            message: `Quiz batchId does not match lecture batchId`,
+          });
+        }
+
+        if (lecture.subGroupKey !== 'ALL') {
+          const targetSubGroup = input.subGroup !== undefined ? input.subGroup : quiz.subGroup;
+          if (targetSubGroup && targetSubGroup !== lecture.subGroup) {
+            throw new RpcException({
+              code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+              message: `Quiz subgroup does not match lecture subgroup`,
+            });
+          }
+        }
+
+        data.lectureId = lecture.lectureId;
+        data.lectureDate = new Date(`${lecture.lectureDate}T00:00:00.000Z`);
+        data.attendanceRule = AttendanceRule.ENFORCED;
+        data.subjectCode = lecture.subjectCode;
+        data.subjectName = lecture.subjectName;
+        data.periodNumber = lecture.periodNumber;
+      }
+    } else if (quiz.lectureId) {
+      if (startDate) {
+        const quizDateIST = this.getIstDateString(startDate);
+        const existingLectureDateIST = quiz.lectureDate
+          ? quiz.lectureDate.toISOString().slice(0, 10)
+          : '';
+        if (quizDateIST !== existingLectureDateIST) {
+          throw new RpcException({
+            code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+            message: `Quiz start date in IST (${quizDateIST}) does not match linked lecture date (${existingLectureDateIST})`,
+          });
+        }
+      }
+      if (input.batchId && input.batchId !== quiz.batchId) {
+        throw new RpcException({
+          code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+          message: 'Cannot change batchId of a quiz linked to a lecture',
+        });
+      }
+    }
+
     if (input.batchId && input.batchId !== quiz.batchId) {
       const batch = await this.getBatchSnapshot(input.batchId, input.actor);
-      batchCode = batch.code;
-      batchYear = batch.year;
+      data.batchId = input.batchId;
+      data.batchCode = batch.code;
+      data.batchYear = batch.year;
+    }
+
+    if (input.subGroup !== undefined) {
+      data.subGroup = input.subGroup;
     }
 
     const updated = await this.prisma.quiz.update({
       where: { id: input.id },
-      data: {
-        ...(input.title ? { title: input.title } : {}),
-        ...(input.batchId ? { batchId: input.batchId, batchCode, batchYear } : {}),
-        ...(input.subGroup !== undefined ? { subGroup: (input.subGroup as any) ?? null } : {}),
-        ...(startDate ? { startsAt: startDate } : {}),
-        ...(input.durationMinutes ? { durationMinutes: input.durationMinutes } : {}),
-      },
+      data,
     });
 
     this.logger.log(
@@ -656,6 +864,33 @@ export class QuizService {
         attemptStatus: attempt
           ? (attempt.status as AttemptStatus)
           : 'NOT_STARTED',
+        lectureId: quiz.lectureId ?? null,
+        lectureDate: quiz.lectureDate
+          ? quiz.lectureDate instanceof Date
+            ? quiz.lectureDate.toISOString().slice(0, 10)
+            : String(quiz.lectureDate).slice(0, 10)
+          : null,
+        attendanceRule:
+          (quiz.attendanceRule as AttendanceRule) || AttendanceRule.NONE,
+        subjectCode: quiz.subjectCode ?? null,
+        subjectName: quiz.subjectName ?? null,
+        periodNumber: quiz.periodNumber ?? null,
+        linkedLecture: quiz.lectureId
+          ? {
+              lectureId: quiz.lectureId,
+              lectureDate: quiz.lectureDate
+                ? quiz.lectureDate instanceof Date
+                  ? quiz.lectureDate.toISOString().slice(0, 10)
+                  : String(quiz.lectureDate).slice(0, 10)
+                : '',
+              periodNumber: quiz.periodNumber ?? 0,
+              subjectCode: quiz.subjectCode ?? '',
+              subjectName: quiz.subjectName ?? '',
+              startsAt: '',
+              endsAt: '',
+              room: null,
+            }
+          : null,
         score: attempt?.score ?? null,
         totalQuestions: attempt?.totalQuestions ?? null,
         startedAt: attempt?.startedAt ? attempt.startedAt.toISOString() : null,
@@ -745,6 +980,33 @@ export class QuizService {
       startsAt: quiz.startsAt.toISOString(),
       durationMinutes: quiz.durationMinutes,
       derivedState,
+      lectureId: quiz.lectureId ?? null,
+      lectureDate: quiz.lectureDate
+        ? quiz.lectureDate instanceof Date
+          ? quiz.lectureDate.toISOString().slice(0, 10)
+          : String(quiz.lectureDate).slice(0, 10)
+        : null,
+      attendanceRule:
+        (quiz.attendanceRule as AttendanceRule) || AttendanceRule.NONE,
+      subjectCode: quiz.subjectCode ?? null,
+      subjectName: quiz.subjectName ?? null,
+      periodNumber: quiz.periodNumber ?? null,
+      linkedLecture: quiz.lectureId
+        ? {
+            lectureId: quiz.lectureId,
+            lectureDate: quiz.lectureDate
+              ? quiz.lectureDate instanceof Date
+                ? quiz.lectureDate.toISOString().slice(0, 10)
+                : String(quiz.lectureDate).slice(0, 10)
+              : '',
+            periodNumber: quiz.periodNumber ?? 0,
+            subjectCode: quiz.subjectCode ?? '',
+            subjectName: quiz.subjectName ?? '',
+            startsAt: '',
+            endsAt: '',
+            room: null,
+          }
+        : null,
       questions,
       attempt: attempt
         ? {
@@ -842,6 +1104,33 @@ export class QuizService {
       startsAt: quiz.startsAt.toISOString(),
       durationMinutes: quiz.durationMinutes,
       derivedState: 'LIVE',
+      lectureId: quiz.lectureId ?? null,
+      lectureDate: quiz.lectureDate
+        ? quiz.lectureDate instanceof Date
+          ? quiz.lectureDate.toISOString().slice(0, 10)
+          : String(quiz.lectureDate).slice(0, 10)
+        : null,
+      attendanceRule:
+        (quiz.attendanceRule as AttendanceRule) || AttendanceRule.NONE,
+      subjectCode: quiz.subjectCode ?? null,
+      subjectName: quiz.subjectName ?? null,
+      periodNumber: quiz.periodNumber ?? null,
+      linkedLecture: quiz.lectureId
+        ? {
+            lectureId: quiz.lectureId,
+            lectureDate: quiz.lectureDate
+              ? quiz.lectureDate instanceof Date
+                ? quiz.lectureDate.toISOString().slice(0, 10)
+                : String(quiz.lectureDate).slice(0, 10)
+              : '',
+            periodNumber: quiz.periodNumber ?? 0,
+            subjectCode: quiz.subjectCode ?? '',
+            subjectName: quiz.subjectName ?? '',
+            startsAt: '',
+            endsAt: '',
+            room: null,
+          }
+        : null,
       questions: quiz.questions.map((q) => ({
         id: q.id,
         position: q.position,
@@ -1418,25 +1707,7 @@ export class QuizService {
     const lowestScore = scores.length > 0 ? Math.min(...scores) : 0;
 
     return {
-      quiz: {
-        id: quiz.id,
-        title: quiz.title,
-        ownerTeacherId: quiz.ownerTeacherId,
-        batchId: quiz.batchId,
-        batchCode: quiz.batchCode,
-        batchYear: quiz.batchYear,
-        subGroup: quiz.subGroup as any,
-        startsAt: quiz.startsAt.toISOString(),
-        durationMinutes: quiz.durationMinutes,
-        status: quiz.status as any,
-        derivedState: this.computeDerivedState(quiz),
-        publishedAt: quiz.publishedAt?.toISOString() || null,
-        cancelledAt: quiz.cancelledAt?.toISOString() || null,
-        cancelReason: quiz.cancelReason,
-        questionCount: quiz.questions.length,
-        createdAt: quiz.createdAt.toISOString(),
-        updatedAt: quiz.updatedAt.toISOString(),
-      },
+      quiz: this.mapSummary({ ...quiz, _count: { questions: quiz.questions.length } }),
       summary: {
         totalEnrolled: eligibleStudents.length,
         totalAttempts: quiz.attempts.length,

@@ -919,6 +919,12 @@ export const QuizScalarFieldEnum = {
   publishedAt: 'publishedAt',
   cancelledAt: 'cancelledAt',
   cancelReason: 'cancelReason',
+  lectureId: 'lectureId',
+  lectureDate: 'lectureDate',
+  attendanceRule: 'attendanceRule',
+  subjectCode: 'subjectCode',
+  subjectName: 'subjectName',
+  periodNumber: 'periodNumber',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1090,6 +1096,20 @@ export type EnumQuizStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Prism
  * Reference to a field of type 'QuizStatus[]'
  */
 export type ListEnumQuizStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QuizStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AttendanceRule'
+ */
+export type EnumAttendanceRuleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AttendanceRule'>
+    
+
+
+/**
+ * Reference to a field of type 'AttendanceRule[]'
+ */
+export type ListEnumAttendanceRuleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AttendanceRule[]'>
     
 
 

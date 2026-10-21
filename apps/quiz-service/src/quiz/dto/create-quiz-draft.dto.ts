@@ -19,8 +19,13 @@ export class CreateQuizDraftDto implements Omit<CreateQuizDraftInput, 'actor'> {
   @MaxLength(200, { message: 'Title must not exceed 200 characters' })
   title!: string;
 
+  @IsOptional()
   @IsUUID('4', { message: 'batchId must be a valid UUID' })
-  batchId!: string;
+  batchId?: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'lectureId must be a valid UUID' })
+  lectureId?: string | null;
 
   @IsOptional()
   @IsEnum(SubGroup, { message: 'subGroup must be G1 or G2' })

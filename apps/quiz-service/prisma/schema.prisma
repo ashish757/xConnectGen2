@@ -25,29 +25,41 @@ enum AttemptStatus {
   TIMED_OUT
 }
 
+enum AttendanceRule {
+  NONE
+  ENFORCED
+}
+
 model Quiz {
-  id              String      @id @default(uuid())
-  title           String      @db.VarChar(200)
+  id              String         @id @default(uuid())
+  title           String         @db.VarChar(200)
   ownerTeacherId  String
   batchId         String
   batchCode       String
   batchYear       Int
   subGroup        SubGroup?
-  startsAt        DateTime    @db.Timestamptz
+  startsAt        DateTime       @db.Timestamptz
   durationMinutes Int
-  status          QuizStatus  @default(DRAFT)
-  publishedAt     DateTime?   @db.Timestamptz
-  cancelledAt     DateTime?   @db.Timestamptz
-  cancelReason    String?     @db.VarChar(500)
+  status          QuizStatus     @default(DRAFT)
+  publishedAt     DateTime?      @db.Timestamptz
+  cancelledAt     DateTime?      @db.Timestamptz
+  cancelReason    String?        @db.VarChar(500)
+  lectureId       String?
+  lectureDate     DateTime?      @db.Date
+  attendanceRule  AttendanceRule @default(NONE)
+  subjectCode     String?        @db.VarChar(50)
+  subjectName     String?        @db.VarChar(100)
+  periodNumber    Int?
   questions       Question[]
   attempts        Attempt[]
   keyChangeLogs   KeyChangeLog[]
-  createdAt       DateTime    @default(now()) @db.Timestamptz
-  updatedAt       DateTime    @updatedAt @db.Timestamptz
+  createdAt       DateTime       @default(now()) @db.Timestamptz
+  updatedAt       DateTime       @updatedAt @db.Timestamptz
 
   @@index([ownerTeacherId, createdAt])
   @@index([batchId, startsAt])
   @@index([status])
+  @@index([lectureId])
 }
 
 model Question {

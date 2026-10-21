@@ -1,10 +1,13 @@
 import { QuizService } from './quiz.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  ACADEMIC_LECTURE_PATTERNS,
+  AttendanceRule,
   AttemptStatus,
   ErrorCode,
   Role,
   QuizStatus,
+  SubGroup,
   USER_CATALOG_PATTERNS,
 } from '@xconnect/contracts';
 import { RpcException } from '@nestjs/microservices';
@@ -91,7 +94,12 @@ describe('QuizService', () => {
       send: jest.fn(),
     };
 
-    service = new QuizService(prisma as any, userClient as any);
+    const academicClient = {
+      send: jest.fn(),
+    };
+
+    service = new QuizService(prisma as any, userClient as any, academicClient as any);
+    (service as any).academicClient = academicClient;
   });
 
   describe('createDraft', () => {
@@ -944,6 +952,337 @@ describe('QuizService', () => {
           expect(res.attempts[0].status).toBe(AttemptStatus.SUBMITTED);
           expect(res.attempts[1].status).toBe('NOT_ATTEMPTED');
         });
+      });
+    });
+  });
+
+  describe('Quiz Lecture Linking (A14)', () => {
+    let academicClient: any;
+
+    const mockLectureValidation = {
+      lectureId: 'lec-101',
+      batchId: 'batch-1',
+      batchCode: 'CS-2024-A',
+      subGroupKey: 'ALL',
+      subGroup: null,
+      lectureDate: '2026-10-25',
+      subjectId: 'sub-1',
+      subjectCode: 'CS101',
+      subjectName: 'Data Structures',
+      periodNumber: 2,
+      startsAt: '2026-10-25T04:30:00.000Z',
+      endsAt: '2026-10-25T05:20:00.000Z',
+      teacherId: teacherActor.userId,
+      teacherName: 'Prof. Davis',
+      status: 'SCHEDULED',
+    };
+
+    beforeEach(() => {
+      academicClient = (service as any).academicClient;
+      userClient.send.mockReturnValue(of(mockBatch));
+    });
+
+    describe('createDraft with lectureId', () => {
+      it('creates quiz with AttendanceRule.ENFORCED and snapshots when lecture is valid', async () => {
+        academicClient.send.mockReturnValue(of(mockLectureValidation));
+        prisma.quiz.create.mockImplementation((args: any) =>
+          Promise.resolve({
+            id: 'quiz-with-lecture',
+            ...args.data,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          }),
+        );
+
+        // 2026-10-25 10:00 IST is 2026-10-25T04:30:00.000Z
+        const res = await service.createDraft({
+          actor: teacherActor,
+          title: 'Linked Quiz',
+          startsAt: '2026-10-25T04:30:00.000Z',
+          durationMinutes: 45,
+          lectureId: 'lec-101',
+        });
+
+        expect(academicClient.send).toHaveBeenCalledWith(
+          ACADEMIC_LECTURE_PATTERNS.VALIDATE_FOR_QUIZ,
+          expect.objectContaining({
+            lectureId: 'lec-101',
+            actor: teacherActor,
+          }),
+        );
+        expect(res.lectureId).toBe('lec-101');
+        expect(res.attendanceRule).toBe(AttendanceRule.ENFORCED);
+        expect(res.subjectCode).toBe('CS101');
+        expect(res.subjectName).toBe('Data Structures');
+        expect(res.periodNumber).toBe(2);
+        expect(res.linkedLecture).toBeDefined();
+        expect(res.linkedLecture?.lectureId).toBe('lec-101');
+      });
+
+      it('creates standalone quiz without lecture with AttendanceRule.NONE', async () => {
+        prisma.quiz.create.mockImplementation((args: any) =>
+          Promise.resolve({
+            id: 'standalone-quiz',
+            ...args.data,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          }),
+        );
+
+        const res = await service.createDraft({
+          actor: teacherActor,
+          title: 'Standalone Quiz',
+          batchId: 'batch-1',
+          startsAt: new Date(Date.now() + 86400000).toISOString(),
+          durationMinutes: 30,
+        });
+
+        expect(academicClient.send).not.toHaveBeenCalled();
+        expect(res.lectureId).toBeNull();
+        expect(res.attendanceRule).toBe(AttendanceRule.NONE);
+        expect(res.linkedLecture).toBeNull();
+      });
+
+      it('rejects if startsAt IST date does not match lecture date', async () => {
+        academicClient.send.mockReturnValue(of(mockLectureValidation));
+
+        // 2026-10-26 is a day after lecture date 2026-10-25
+        await expect(
+          service.createDraft({
+            actor: teacherActor,
+            title: 'Mismatched Date Quiz',
+            startsAt: '2026-10-26T04:30:00.000Z',
+            durationMinutes: 30,
+            lectureId: 'lec-101',
+          }),
+        ).rejects.toThrow(RpcException);
+      });
+
+      it('rejects if teacher does not own the lecture', async () => {
+        academicClient.send.mockReturnValue(
+          throwError(
+            () =>
+              new RpcException({
+                code: ErrorCode.FORBIDDEN,
+                message: 'You do not own this lecture',
+              }),
+          ),
+        );
+
+        await expect(
+          service.createDraft({
+            actor: otherTeacherActor,
+            title: 'Unauthorized Quiz Link',
+            startsAt: '2026-10-25T04:30:00.000Z',
+            durationMinutes: 30,
+            lectureId: 'lec-101',
+          }),
+        ).rejects.toThrow(RpcException);
+      });
+
+      it('rejects if lecture is cancelled', async () => {
+        academicClient.send.mockReturnValue(
+          throwError(
+            () =>
+              new RpcException({
+                code: ErrorCode.LECTURE_CANCELLED,
+                message: 'Lecture is cancelled',
+              }),
+          ),
+        );
+
+        await expect(
+          service.createDraft({
+            actor: teacherActor,
+            title: 'Cancelled Lecture Quiz',
+            startsAt: '2026-10-25T04:30:00.000Z',
+            durationMinutes: 30,
+            lectureId: 'lec-101',
+          }),
+        ).rejects.toThrow(RpcException);
+      });
+
+      it('rejects if batchId does not match lecture batch', async () => {
+        academicClient.send.mockReturnValue(of(mockLectureValidation));
+
+        await expect(
+          service.createDraft({
+            actor: teacherActor,
+            title: 'Wrong Batch Quiz',
+            batchId: 'wrong-batch',
+            startsAt: '2026-10-25T04:30:00.000Z',
+            durationMinutes: 30,
+            lectureId: 'lec-101',
+          }),
+        ).rejects.toThrow(RpcException);
+      });
+
+      it('rejects if subgroup does not match lecture subgroup', async () => {
+        academicClient.send.mockReturnValue(
+          of({
+            ...mockLectureValidation,
+            subGroupKey: 'G1',
+            subGroup: SubGroup.G1,
+          }),
+        );
+
+        await expect(
+          service.createDraft({
+            actor: teacherActor,
+            title: 'Wrong Subgroup Quiz',
+            subGroup: SubGroup.G2,
+            startsAt: '2026-10-25T04:30:00.000Z',
+            durationMinutes: 30,
+            lectureId: 'lec-101',
+          }),
+        ).rejects.toThrow(RpcException);
+      });
+    });
+
+    describe('update with lectureId', () => {
+      it('allows linking an unlinked draft quiz to a lecture', async () => {
+        academicClient.send.mockReturnValue(of(mockLectureValidation));
+
+        const existingDraft = {
+          id: 'quiz-draft-1',
+          title: 'Existing Draft',
+          ownerTeacherId: teacherActor.userId,
+          batchId: 'batch-1',
+          batchCode: 'CS-2024-A',
+          batchYear: 2024,
+          subGroup: null,
+          startsAt: new Date('2026-10-25T04:30:00.000Z'),
+          durationMinutes: 45,
+          status: QuizStatus.DRAFT,
+          lectureId: null,
+          lectureDate: null,
+          attendanceRule: AttendanceRule.NONE,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        prisma.quiz.findUnique.mockResolvedValue(existingDraft);
+        prisma.quiz.update.mockImplementation((args: any) =>
+          Promise.resolve({
+            ...existingDraft,
+            ...args.data,
+            updatedAt: new Date(),
+          }),
+        );
+
+        const res = await service.update({
+          id: 'quiz-draft-1',
+          actor: teacherActor,
+          lectureId: 'lec-101',
+        });
+
+        expect(res.lectureId).toBe('lec-101');
+        expect(res.attendanceRule).toBe(AttendanceRule.ENFORCED);
+        expect(res.subjectCode).toBe('CS101');
+        expect(res.periodNumber).toBe(2);
+      });
+
+      it('allows unlinking a draft quiz from a lecture', async () => {
+        const existingLinked = {
+          id: 'quiz-draft-linked',
+          title: 'Linked Draft',
+          ownerTeacherId: teacherActor.userId,
+          batchId: 'batch-1',
+          batchCode: 'CS-2024-A',
+          batchYear: 2024,
+          subGroup: null,
+          startsAt: new Date('2026-10-25T04:30:00.000Z'),
+          durationMinutes: 45,
+          status: QuizStatus.DRAFT,
+          lectureId: 'lec-101',
+          lectureDate: new Date('2026-10-25T00:00:00.000Z'),
+          attendanceRule: AttendanceRule.ENFORCED,
+          subjectCode: 'CS101',
+          subjectName: 'Data Structures',
+          periodNumber: 2,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        prisma.quiz.findUnique.mockResolvedValue(existingLinked);
+        prisma.quiz.update.mockImplementation((args: any) =>
+          Promise.resolve({
+            ...existingLinked,
+            ...args.data,
+            updatedAt: new Date(),
+          }),
+        );
+
+        const res = await service.update({
+          id: 'quiz-draft-linked',
+          actor: teacherActor,
+          lectureId: null,
+        });
+
+        expect(res.lectureId).toBeNull();
+        expect(res.attendanceRule).toBe(AttendanceRule.NONE);
+        expect(res.subjectCode).toBeNull();
+      });
+
+      it('rejects changing linked lecture on a published quiz', async () => {
+        const publishedQuiz = {
+          id: 'quiz-published-1',
+          title: 'Published Quiz',
+          ownerTeacherId: teacherActor.userId,
+          batchId: 'batch-1',
+          batchCode: 'CS-2024-A',
+          batchYear: 2024,
+          subGroup: null,
+          startsAt: new Date(Date.now() + 86400000), // scheduled
+          durationMinutes: 45,
+          status: QuizStatus.PUBLISHED,
+          lectureId: 'lec-101',
+          lectureDate: new Date('2026-10-25T00:00:00.000Z'),
+          attendanceRule: AttendanceRule.ENFORCED,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        prisma.quiz.findUnique.mockResolvedValue(publishedQuiz);
+
+        await expect(
+          service.update({
+            id: 'quiz-published-1',
+            actor: teacherActor,
+            lectureId: 'lec-new-202',
+          }),
+        ).rejects.toThrow(RpcException);
+      });
+
+      it('rejects changing startsAt to a different date when quiz has linked lecture', async () => {
+        const existingLinked = {
+          id: 'quiz-draft-linked',
+          title: 'Linked Draft',
+          ownerTeacherId: teacherActor.userId,
+          batchId: 'batch-1',
+          batchCode: 'CS-2024-A',
+          batchYear: 2024,
+          subGroup: null,
+          startsAt: new Date('2026-10-25T04:30:00.000Z'),
+          durationMinutes: 45,
+          status: QuizStatus.DRAFT,
+          lectureId: 'lec-101',
+          lectureDate: new Date('2026-10-25T00:00:00.000Z'),
+          attendanceRule: AttendanceRule.ENFORCED,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        };
+
+        prisma.quiz.findUnique.mockResolvedValue(existingLinked);
+
+        // Try updating startsAt to 2026-10-26 (different date)
+        await expect(
+          service.update({
+            id: 'quiz-draft-linked',
+            actor: teacherActor,
+            startsAt: '2026-10-26T04:30:00.000Z',
+          }),
+        ).rejects.toThrow(RpcException);
       });
     });
   });
