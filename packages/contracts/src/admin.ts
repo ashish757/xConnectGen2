@@ -50,6 +50,10 @@ export const USER_ADMIN_PATTERNS = {
     CANCEL: 'user.admin.import.cancel',
     RETRIEVE_CREDENTIALS: 'user.admin.import.retrieve-credentials',
   },
+  LOOKUP: {
+    BATCHES_BY_CODES: 'user.admin.lookup.batches-by-codes',
+    TEACHERS_BY_EMAILS: 'user.admin.lookup.teachers-by-emails',
+  },
   AUDIT: {
     LIST: 'user.admin.audit.list',
     GET: 'user.admin.audit.get',
@@ -59,6 +63,11 @@ export const USER_ADMIN_PATTERNS = {
 export const USER_ADMIN_MESSAGES = USER_ADMIN_PATTERNS;
 
 // Shared Enums
+export enum BatchGroup {
+  GROUP_1 = 'GROUP_1',
+  GROUP_2 = 'GROUP_2',
+}
+
 export enum BatchStatus {
   ACTIVE = 'ACTIVE',
   INACTIVE = 'INACTIVE',
@@ -158,7 +167,7 @@ export interface CreateBatchInput {
   year: number;
   clusterId: string;
   departmentId: string;
-  batchGroup?: string | null;
+  batchGroup?: BatchGroup | null;
   status?: BatchStatus;
 }
 
@@ -169,7 +178,7 @@ export interface UpdateBatchInput {
   year?: number;
   clusterId?: string;
   departmentId?: string;
-  batchGroup?: string | null;
+  batchGroup?: BatchGroup | null;
   status?: BatchStatus;
 }
 
@@ -185,7 +194,7 @@ export interface BatchResponse {
   year: number;
   clusterId: string;
   departmentId: string;
-  batchGroup?: string | null;
+  batchGroup?: BatchGroup | null;
   status: BatchStatus;
   createdAt: string;
   updatedAt: string;
@@ -550,3 +559,38 @@ export interface GetAuditEntryInput {
   actor: ActorContext;
   id: string;
 }
+
+// Admin Lookups for Imports (Task A1)
+export interface LookupBatchesByCodesPayload {
+  actor: ActorContext;
+  codes: string[];
+}
+
+export interface LookupBatchItem {
+  id: string;
+  code: string;
+  year: number;
+  batchGroup: BatchGroup | null;
+  status: BatchStatus;
+}
+
+export interface LookupBatchesByCodesResponse {
+  batches: LookupBatchItem[];
+}
+
+export interface LookupTeachersByEmailsPayload {
+  actor: ActorContext;
+  emails: string[];
+}
+
+export interface LookupTeacherItem {
+  id: string;
+  name: string;
+  email: string;
+  status: UserStatus;
+}
+
+export interface LookupTeachersByEmailsResponse {
+  teachers: LookupTeacherItem[];
+}
+

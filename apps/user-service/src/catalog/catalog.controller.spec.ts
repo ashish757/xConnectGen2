@@ -2,6 +2,7 @@ import { Reflector } from '@nestjs/core';
 import { ExecutionContext } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import {
+  BatchGroup,
   BatchStatus,
   ErrorCode,
   Role,
@@ -23,6 +24,11 @@ describe('CatalogController', () => {
       listBatches: jest.fn(),
       getBatch: jest.fn(),
       getFilters: jest.fn(),
+      getStudentProfile: jest.fn(),
+      getBatchStudents: jest.fn(),
+      getRoster: jest.fn(),
+      getStudentMe: jest.fn(),
+      getTeachersByIds: jest.fn(),
     } as unknown as jest.Mocked<CatalogService>;
 
     controller = new CatalogController(service);
@@ -37,7 +43,7 @@ describe('CatalogController', () => {
           id: 'b-1',
           code: 'CSE11',
           year: 1,
-          batchGroup: 'G1',
+          batchGroup: BatchGroup.GROUP_1,
           cluster: { id: 'c-1', name: 'Cluster 1' },
           department: { id: 'd-1', code: 'CSE', name: 'Computer Science' },
         },
@@ -58,7 +64,7 @@ describe('CatalogController', () => {
       id: 'b-1',
       code: 'CSE11',
       year: 1,
-      batchGroup: 'G1',
+      batchGroup: BatchGroup.GROUP_1,
       status: BatchStatus.ACTIVE,
       cluster: { id: 'c-1', name: 'Cluster 1' },
       department: { id: 'd-1', code: 'CSE', name: 'Computer Science' },
@@ -80,6 +86,48 @@ describe('CatalogController', () => {
     const result = await controller.getFilters();
     expect(service.getFilters).toHaveBeenCalled();
     expect(result).toBe(mockFilters);
+  });
+
+  it('delegates getRoster to catalogService', async () => {
+    const mockRoster = {
+      students: [
+        { studentId: 's-1', admissionNumber: 'ADM001', name: 'Alice', subGroup: null },
+      ],
+      total: 1,
+    };
+    service.getRoster.mockResolvedValue(mockRoster);
+
+    const result = await controller.getRoster({ batchId: 'b-1' });
+    expect(service.getRoster).toHaveBeenCalledWith({ batchId: 'b-1' });
+    expect(result).toBe(mockRoster);
+  });
+
+  it('delegates getStudentMe to catalogService using actor.userId', async () => {
+    const mockMe = {
+      batchId: 'b-1',
+      batchCode: 'CSE11',
+      batchGroup: BatchGroup.GROUP_1,
+      subGroup: null,
+    };
+    service.getStudentMe.mockResolvedValue(mockMe);
+
+    const result = await controller.getStudentMe({
+      userId: 's-1',
+      role: Role.STUDENT,
+    });
+    expect(service.getStudentMe).toHaveBeenCalledWith('s-1');
+    expect(result).toBe(mockMe);
+  });
+
+  it('delegates getTeachersByIds to catalogService', async () => {
+    const mockTeachers = {
+      teachers: [{ id: 't-1', name: 'Dr. Smith' }],
+    };
+    service.getTeachersByIds.mockResolvedValue(mockTeachers);
+
+    const result = await controller.getTeachersByIds({ teacherIds: ['t-1'] });
+    expect(service.getTeachersByIds).toHaveBeenCalledWith(['t-1']);
+    expect(result).toBe(mockTeachers);
   });
 
   describe('AllowedRoles integration with controller', () => {

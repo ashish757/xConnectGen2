@@ -8,6 +8,11 @@ generator client {
   moduleFormat = "cjs"
 }
 
+enum BatchGroup {
+  GROUP_1
+  GROUP_2
+}
+
 enum BatchStatus {
   ACTIVE
   INACTIVE
@@ -56,7 +61,7 @@ model Batch {
   cluster      Cluster     @relation(fields: [clusterId], references: [id])
   departmentId String
   department   Department  @relation(fields: [departmentId], references: [id])
-  batchGroup   String?
+  batchGroup   BatchGroup?
   status       BatchStatus @default(ACTIVE)
   students     Student[]
   createdAt    DateTime    @default(now())

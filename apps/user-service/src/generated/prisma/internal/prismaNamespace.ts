@@ -1276,6 +1276,20 @@ export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
+ * Reference to a field of type 'BatchGroup'
+ */
+export type EnumBatchGroupFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BatchGroup'>
+    
+
+
+/**
+ * Reference to a field of type 'BatchGroup[]'
+ */
+export type ListEnumBatchGroupFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BatchGroup[]'>
+    
+
+
+/**
  * Reference to a field of type 'BatchStatus'
  */
 export type EnumBatchStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BatchStatus'>

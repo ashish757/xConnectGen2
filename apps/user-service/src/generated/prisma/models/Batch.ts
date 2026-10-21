@@ -40,7 +40,7 @@ export type BatchMinAggregateOutputType = {
   year: number | null
   clusterId: string | null
   departmentId: string | null
-  batchGroup: string | null
+  batchGroup: $Enums.BatchGroup | null
   status: $Enums.BatchStatus | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -52,7 +52,7 @@ export type BatchMaxAggregateOutputType = {
   year: number | null
   clusterId: string | null
   departmentId: string | null
-  batchGroup: string | null
+  batchGroup: $Enums.BatchGroup | null
   status: $Enums.BatchStatus | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -209,7 +209,7 @@ export type BatchGroupByOutputType = {
   year: number
   clusterId: string
   departmentId: string
-  batchGroup: string | null
+  batchGroup: $Enums.BatchGroup | null
   status: $Enums.BatchStatus
   createdAt: Date
   updatedAt: Date
@@ -244,7 +244,7 @@ export type BatchWhereInput = {
   year?: Prisma.IntFilter<"Batch"> | number
   clusterId?: Prisma.StringFilter<"Batch"> | string
   departmentId?: Prisma.StringFilter<"Batch"> | string
-  batchGroup?: Prisma.StringNullableFilter<"Batch"> | string | null
+  batchGroup?: Prisma.EnumBatchGroupNullableFilter<"Batch"> | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFilter<"Batch"> | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
@@ -277,7 +277,7 @@ export type BatchWhereUniqueInput = Prisma.AtLeast<{
   year?: Prisma.IntFilter<"Batch"> | number
   clusterId?: Prisma.StringFilter<"Batch"> | string
   departmentId?: Prisma.StringFilter<"Batch"> | string
-  batchGroup?: Prisma.StringNullableFilter<"Batch"> | string | null
+  batchGroup?: Prisma.EnumBatchGroupNullableFilter<"Batch"> | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFilter<"Batch"> | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
@@ -312,7 +312,7 @@ export type BatchScalarWhereWithAggregatesInput = {
   year?: Prisma.IntWithAggregatesFilter<"Batch"> | number
   clusterId?: Prisma.StringWithAggregatesFilter<"Batch"> | string
   departmentId?: Prisma.StringWithAggregatesFilter<"Batch"> | string
-  batchGroup?: Prisma.StringNullableWithAggregatesFilter<"Batch"> | string | null
+  batchGroup?: Prisma.EnumBatchGroupNullableWithAggregatesFilter<"Batch"> | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusWithAggregatesFilter<"Batch"> | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Batch"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Batch"> | Date | string
@@ -322,7 +322,7 @@ export type BatchCreateInput = {
   id?: string
   code: string
   year: number
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -337,7 +337,7 @@ export type BatchUncheckedCreateInput = {
   year: number
   clusterId: string
   departmentId: string
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -348,7 +348,7 @@ export type BatchUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -363,7 +363,7 @@ export type BatchUncheckedUpdateInput = {
   year?: Prisma.IntFieldUpdateOperationsInput | number
   clusterId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -376,7 +376,7 @@ export type BatchCreateManyInput = {
   year: number
   clusterId: string
   departmentId: string
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -386,7 +386,7 @@ export type BatchUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -398,7 +398,7 @@ export type BatchUncheckedUpdateManyInput = {
   year?: Prisma.IntFieldUpdateOperationsInput | number
   clusterId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -547,8 +547,8 @@ export type BatchUncheckedUpdateManyWithoutClusterNestedInput = {
   deleteMany?: Prisma.BatchScalarWhereInput | Prisma.BatchScalarWhereInput[]
 }
 
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
+export type NullableEnumBatchGroupFieldUpdateOperationsInput = {
+  set?: $Enums.BatchGroup | null
 }
 
 export type EnumBatchStatusFieldUpdateOperationsInput = {
@@ -573,7 +573,7 @@ export type BatchCreateWithoutDepartmentInput = {
   id?: string
   code: string
   year: number
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -586,7 +586,7 @@ export type BatchUncheckedCreateWithoutDepartmentInput = {
   code: string
   year: number
   clusterId: string
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -628,7 +628,7 @@ export type BatchScalarWhereInput = {
   year?: Prisma.IntFilter<"Batch"> | number
   clusterId?: Prisma.StringFilter<"Batch"> | string
   departmentId?: Prisma.StringFilter<"Batch"> | string
-  batchGroup?: Prisma.StringNullableFilter<"Batch"> | string | null
+  batchGroup?: Prisma.EnumBatchGroupNullableFilter<"Batch"> | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFilter<"Batch"> | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
@@ -638,7 +638,7 @@ export type BatchCreateWithoutClusterInput = {
   id?: string
   code: string
   year: number
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -651,7 +651,7 @@ export type BatchUncheckedCreateWithoutClusterInput = {
   code: string
   year: number
   departmentId: string
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -688,7 +688,7 @@ export type BatchCreateWithoutStudentsInput = {
   id?: string
   code: string
   year: number
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -702,7 +702,7 @@ export type BatchUncheckedCreateWithoutStudentsInput = {
   year: number
   clusterId: string
   departmentId: string
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -728,7 +728,7 @@ export type BatchUpdateWithoutStudentsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -742,7 +742,7 @@ export type BatchUncheckedUpdateWithoutStudentsInput = {
   year?: Prisma.IntFieldUpdateOperationsInput | number
   clusterId?: Prisma.StringFieldUpdateOperationsInput | string
   departmentId?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -753,7 +753,7 @@ export type BatchCreateManyDepartmentInput = {
   code: string
   year: number
   clusterId: string
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -763,7 +763,7 @@ export type BatchUpdateWithoutDepartmentInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -776,7 +776,7 @@ export type BatchUncheckedUpdateWithoutDepartmentInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   clusterId?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -788,7 +788,7 @@ export type BatchUncheckedUpdateManyWithoutDepartmentInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   clusterId?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -799,7 +799,7 @@ export type BatchCreateManyClusterInput = {
   code: string
   year: number
   departmentId: string
-  batchGroup?: string | null
+  batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -809,7 +809,7 @@ export type BatchUpdateWithoutClusterInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -822,7 +822,7 @@ export type BatchUncheckedUpdateWithoutClusterInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   departmentId?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -834,7 +834,7 @@ export type BatchUncheckedUpdateManyWithoutClusterInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   departmentId?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -956,7 +956,7 @@ export type $BatchPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     year: number
     clusterId: string
     departmentId: string
-    batchGroup: string | null
+    batchGroup: $Enums.BatchGroup | null
     status: $Enums.BatchStatus
     createdAt: Date
     updatedAt: Date
@@ -1391,7 +1391,7 @@ export interface BatchFieldRefs {
   readonly year: Prisma.FieldRef<"Batch", 'Int'>
   readonly clusterId: Prisma.FieldRef<"Batch", 'String'>
   readonly departmentId: Prisma.FieldRef<"Batch", 'String'>
-  readonly batchGroup: Prisma.FieldRef<"Batch", 'String'>
+  readonly batchGroup: Prisma.FieldRef<"Batch", 'BatchGroup'>
   readonly status: Prisma.FieldRef<"Batch", 'BatchStatus'>
   readonly createdAt: Prisma.FieldRef<"Batch", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Batch", 'DateTime'>

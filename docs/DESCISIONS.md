@@ -1,31 +1,67 @@
 # Architecture decisions
 
 ## Monorepo
-- npm workspaces + Turborepo. Each Nest app is a normal standalone package, not Nest monorepo mode, because Turborepo already handles build order and caching, and separate packages deploy independently.
+- npm workspaces + Turborepo. Each Nest app is a standalone package, not Nest monorepo mode (Turborepo already handles build order and caching, and separate packages deploy independently).
 - Shared packages compile to `dist` and are imported by name (`@xconnect/contracts`). Build order uses `dependsOn: ["^build"]`.
 
 ## Backend shape
-- Public API Gateway (HTTP) + three microservices: Auth, User, Quiz. A separate Admin Gateway and admin web app are added later; admin logic lives inside the owning services in dedicated admin handlers.
-- Transport: TCP for now; Redis or gRPC later. The transport is swappable because names and payloads live in `@xconnect/contracts`.
-- Ports: gateway 3000, auth 4001, user 4002, quiz 4003.
-- Health checks go over the transport: each microservice answers `health.ping`; the gateway's `/health` calls all three and reports the results.
+- Public API Gateway (HTTP, port 3000) and a separate Admin Gateway (HTTP, port 3100). Services: Auth (4001), User (4002), Quiz (4003), Academic (4004). Services are Nest microservices on TCP (Redis or gRPC later; the transport is swappable because names and payloads live in `@xconnect/contracts`).
+- Services are never exposed publicly. Gateways verify tokens; services trust the gateway for identity and re-check roles and ownership. Every admin message carries an actor and user-service rejects admin messages without a SUPER_ADMIN actor.
+- Admin logic lives inside the service that owns the data, in dedicated admin handlers, reached only through the Admin Gateway. There is no separate "admin service".
+- Health: each microservice answers `health.ping`; both gateways expose `/health` that aggregates all services.
+- Do not create a service per feature. Create a service when the data is separate, the load or failure profile differs, and it does not need another service's data on every request. Timetable and attendance share data and rules, so they live together in the Academic Service. Quizzes stay in the Quiz Service because their load is bursty and time-critical.
 
 ## Data
-- One PostgreSQL database initially, one Prisma schema per service, each service owning its own tables. No cross-service foreign keys. Not set up in Phase 0.
-- Batches live in the User Service for now (no separate Academic service).
-- One local PostgreSQL database (`xconnect`) with one Postgres schema per service: `auth`, `users`, `quiz`. Each service connects with `DATABASE_URL=...?schema=<name>` and keeps its own Prisma schema, client and migrations, so migration histories never collide. Migrations only (`prisma migrate`), never `db push`. Ids are UUIDs.
+- One local PostgreSQL database (`xconnect`), one Postgres schema per service: `auth`, `users`, `quiz`, `academic`. Each service connects with `DATABASE_URL=...?schema=<name>` and keeps its own Prisma schema, client and migrations. Migrations only, never `db push`. Ids are UUIDs.
+- No foreign keys across services. Other services' ids are stored as plain values with display snapshots (batch code, subject code, and so on).
+- Batches, departments, clusters, students and teachers live in the User Service.
+- Local development uses an installed PostgreSQL (no Docker for now). Secrets stay in git-ignored `.env` files; only `.env.example` is committed.
 
-## Auth (Phase 1)
-- Gateway verifies the access token (short-lived JWT); services trust the gateway for identity and enforce role and ownership rules.
-- Refresh token in an httpOnly cookie, rotated on every use. Argon2id password hashing.
-- Students log in with admission number (initial password is their phone number, forced reset); teachers with email and a temporary password. OTP reset goes to the college email.
+## Time
+- All calendar-day logic (lecture dates, attendance edit windows, quiz dates) uses Asia/Kolkata (IST). Instants are stored in UTC. The server clock is the authority. Tests must cover midnight boundaries.
 
-## Quizzes (Phase 2 and 3)
-- The server owns the clock. A fixed start and end for everyone; late starters get less time.
-- Every answer autosaves; a background sweeper finalises attempts after the end time.
-- Scores are computed from stored chosen options and the current answer key, so key corrections can recalculate everything.
-- No WebSockets in v1. Questions are Markdown with LaTeX; one mark each; no negative marking.
-- Quiz states: DRAFT and PUBLISHED and CANCELLED are stored; Scheduled, Live and Closed are derived from the current server time against startsAt and startsAt plus duration. Teachers may edit a published quiz until it starts. The answer key may be corrected only after the quiz closes. Students see their own score after the quiz closes, never correct answers. Times are stored in UTC and displayed in IST. Questions are replaced as a whole set (not one at a time), maximum 100 questions per quiz, 2 to 4 options each, exactly one correct, 1 mark each.
+## Auth
+- Gateway verifies a short-lived access token (EdDSA or RS256 JWT, signed by auth-service, verified with the public key). Audience differs per gateway: public gateway and `xconnect-admin`.
+- Refresh token is an opaque random value in an httpOnly cookie, stored only as a hash, rotated on every use, with reuse detection that revokes the whole session family. Admin sessions use shorter lifetimes.
+- Argon2id password hashing, lockout with growing delays, one generic authentication-failed error everywhere.
+- Students log in with admission number (initial password is the 10-digit phone number, forced reset); teachers with email and a temporary password. Super admins log in only through the Admin Gateway. Forgot-password uses a 6-digit OTP sent to the college email, stored as a keyed hash, single use, 10-minute expiry.
+- Passwords, OTPs and tokens are never logged.
+
+## Accounts and imports
+- Super admin creates accounts (one by one or by CSV/Excel import). Imports are staged: upload, clean and validate, review and fix, then commit in the background row by row through the same create and update code. Teacher temporary passwords are stored encrypted until retrieved once, then wiped.
+- Creating a person creates the profile first as PENDING, then the credential in auth-service (idempotent), then marks it PROVISIONED. Updates call auth-service first, then update the profile.
+- Records are deactivated, never deleted.
+
+## Audit
+- Admin actions are recorded in an append-only audit table in the User Service, enforced by a database trigger, written in the same transaction as the change, with sensitive values masked. The attendance edit history uses the same approach in the Academic Service.
+
+## Quizzes
+- Stored states: DRAFT, PUBLISHED, CANCELLED. Scheduled, Live and Closed are derived from server time. Teachers may edit a published quiz until it starts. The answer key may be corrected only after the quiz closes. Students see their own score after the quiz closes, never the correct answers.
+- The server owns the clock: fixed start and end for everyone, every answer autosaves, a background sweeper finalises attempts. No WebSockets in v1. Questions are Markdown with LaTeX, 2 to 4 options, exactly one correct, 1 mark each, no negative marking.
+- Scores are computed from stored chosen options and the current answer key.
+
+## Timetable
+- A weekly Timetable per batch (versioned by effective dates) with TimetableSlots, plus generated dated Lectures. Attendance and quizzes refer to Lectures, never to weekly slots.
+- Two batch groups (GROUP_1: lunch after lecture 4; GROUP_2: lunch after lecture 5) with their own bell schedules. Monday to Friday, 8 lectures of 50 minutes.
+- Teacher clashes are detected by clock-time overlap, not period number, ideally with a database exclusion constraint.
+- Weekly pattern changes apply from a chosen date and never alter the past. Holidays, shortened days and one-day overrides edit lectures for specific dates only and are audited.
+
+## Attendance
+- One session per lecture; statuses PRESENT, ABSENT, EXEMPT, LEAVE. Only the assigned teacher can mark. Not for the future, not for cancelled lectures. Late marking of an unmarked past lecture is allowed within a configurable limit (default 30 days). Teachers can edit until the end of the day (IST) on which the session was first marked; after that only a super admin, with a reason.
+- Percentage rules are configuration (AttendancePolicy): exempt excluded, leave not counted as present, 75 percent minimum by default.
+
+## Quiz and attendance link
+- A linked quiz belongs to one lecture. ABSENT or LEAVE students cannot attempt it; PRESENT, EXEMPT and unmarked can. If the Academic Service is unreachable the attempt is allowed. Absent or on-leave students' counted score is zero with the raw score kept, recomputed by an idempotent pull-based reconciliation (on notification, by a background job, and when results are opened). Results are provisional until attendance is marked and its edit window has closed.
 
 ## Frontend
-- React + Vite + Redux Toolkit with RTK Query, shadcn/ui on Tailwind, mobile-first. A separate admin web app comes later.
+- React + Vite + Redux Toolkit (RTK Query), shadcn/ui on Tailwind, mobile-first for students and teachers; desktop-first for the admin web app. Access token in memory only, silent refresh on load, one shared in-flight refresh request. A separate admin web app (port 5174) shares `ui` and `api-client` packages.
+- Student dashboard: Attendance is the primary landing view, featuring subject-wise, daily, and overall statistics, a target attendance percentage slider / bunk calculator (surplus lectures skippable or deficit lectures required), and an urgent banner for quizzes that are currently live or starting within 1 hour.
+
+## Academic Operations (Confirmed Decisions)
+- College schedule: 08:50 to 16:30 IST. 8 periods of 50 minutes each. Morning break 10:30–10:40 (10 min). No afternoon break. Lunch break 50 min.
+- Batch Group 1: P1 (08:50-09:40), P2 (09:40-10:30), Break (10:30-10:40), P3 (10:40-11:30), P4 (11:30-12:20), Lunch (12:20-13:10), P5 (13:10-14:00), P6 (14:00-14:50), P7 (14:50-15:40), P8 (15:40-16:30).
+- Batch Group 2: P1 (08:50-09:40), P2 (09:40-10:30), Break (10:30-10:40), P3 (10:40-11:30), P4 (11:30-12:20), P5 (12:20-13:10), Lunch (13:10-14:00), P6 (14:00-14:50), P7 (14:50-15:40), P8 (15:40-16:30).
+- Labs: Default 2 consecutive periods (100 min). Exactly one primary teacher per lecture or lab slot in v1.
+- Sub-group assignment: For lab splits, batch students ordered alphabetically by name; first half assigned to G1, second half to G2. Students without a sub-group are omitted from lab rosters and flagged.
+- Quiz-attendance integration: Passively linked with teacher control. Attempts are always captured; evaluation marks countedScore to 0 with voidReason ATTENDANCE if the student was marked absent.
+- Development focus: Year 1 batches and students initially. Batch `ME202` mapped to `GROUP_1`.

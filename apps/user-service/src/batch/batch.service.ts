@@ -4,6 +4,7 @@ import {
   ActorContext,
   AuditAction,
   AuditChange,
+  BatchGroup,
   BatchResponse,
   BatchStatus,
   CreateBatchInput,
@@ -39,7 +40,7 @@ export class BatchService {
     year: number;
     clusterId: string;
     departmentId: string;
-    batchGroup: string | null;
+    batchGroup: any;
     status: any;
     createdAt: Date;
     updatedAt: Date;
@@ -50,7 +51,7 @@ export class BatchService {
       year: batch.year,
       clusterId: batch.clusterId,
       departmentId: batch.departmentId,
-      batchGroup: batch.batchGroup,
+      batchGroup: batch.batchGroup as BatchGroup | null,
       status: batch.status as BatchStatus,
       createdAt: batch.createdAt.toISOString(),
       updatedAt: batch.updatedAt.toISOString(),

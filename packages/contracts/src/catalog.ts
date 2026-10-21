@@ -1,4 +1,4 @@
-import { BatchStatus, SubGroup } from './admin';
+import { BatchGroup, BatchStatus, SubGroup } from './admin';
 import { ActorContext } from './auth';
 
 // Message Patterns
@@ -7,6 +7,15 @@ export const USER_CATALOG_PATTERNS = {
     LIST: 'user.catalog.batches.list',
     GET: 'user.catalog.batches.get',
     GET_STUDENTS: 'user.catalog.batches.students',
+  },
+  ROSTER: {
+    GET: 'user.catalog.roster.get',
+  },
+  STUDENT: {
+    ME: 'user.catalog.student.me',
+  },
+  TEACHERS: {
+    BY_IDS: 'user.catalog.teachers.by-ids',
   },
   FILTERS: {
     GET: 'user.catalog.filters.get',
@@ -53,7 +62,7 @@ export interface CatalogBatchItem {
   id: string;
   code: string;
   year: number;
-  batchGroup: string | null;
+  batchGroup: BatchGroup | null;
   cluster: CatalogBatchCluster;
   department: CatalogBatchDepartment;
 }
@@ -103,6 +112,52 @@ export interface CatalogBatchStudentItem {
   subGroup?: SubGroup | null;
 }
 
+// Roster Contracts (Task A1)
+export interface GetCatalogRosterQuery {
+  actor: ActorContext;
+  batchId: string;
+  subGroup?: SubGroup | null;
+}
+
+export interface CatalogRosterStudentItem {
+  studentId: string;
+  admissionNumber: string;
+  name: string;
+  subGroup: SubGroup | null;
+}
+
+export interface CatalogRosterResponse {
+  students: CatalogRosterStudentItem[];
+  total: number;
+}
+
+// Student Me Contracts (Task A1)
+export interface GetStudentMeQuery {
+  actor: ActorContext;
+}
+
+export interface StudentMeResponse {
+  batchId: string;
+  batchCode: string;
+  batchGroup: BatchGroup | null;
+  subGroup: SubGroup | null;
+}
+
+// Teachers By Ids Contracts (Task A1)
+export interface GetTeachersByIdsQuery {
+  actor: ActorContext;
+  teacherIds: string[];
+}
+
+export interface CatalogTeacherItem {
+  id: string;
+  name: string;
+}
+
+export interface CatalogTeachersByIdsResponse {
+  teachers: CatalogTeacherItem[];
+}
+
 export function formatAcademicYear(year: number): string {
   switch (year) {
     case 1:
@@ -117,4 +172,5 @@ export function formatAcademicYear(year: number): string {
       return `Year ${year}`;
   }
 }
+
 

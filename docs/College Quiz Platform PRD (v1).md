@@ -6,7 +6,7 @@ Version 1.0 draft, 19 October 2026. Scope: backend and frontend for the first re
 
 A web application for running timed, in-class-style quizzes in a single college across many batches. A teacher creates a quiz for one batch (or one sub-group of a batch), students attempt it on their phones or laptops within a fixed time window, and results are graded automatically. A super admin (the developers) manages all accounts and batches until a management role is introduced later.
 
-The system is built as a Turborepo monorepo with a NestJS backend split into a public API Gateway, a separate Admin Gateway and three microservices (Auth, User, Quiz) using Nest's microservice support, one PostgreSQL database accessed through Prisma, and two React web clients (one for students and teachers, one for the super admin). A mobile client and Redis are planned later.
+The system is built as a Turborepo monorepo with a NestJS backend split into a public API Gateway, a separate Admin Gateway and three microservices (Auth, User, Quiz) using Nest's microservice support, one PostgreSQL database accessed through Prisma, and two React web clients (one for students and teachers, one for the super admin). A mobile client and Redis are planned later. Since the first draft, the scope has grown to include an Academic Service (timetable and attendance) and a link between attendance and quizzes. These are specified in Part C; where Part C conflicts with an earlier section, Part C wins.
 
 ## 2. Goals and non-goals
 
@@ -22,7 +22,7 @@ The system is built as a Turborepo monorepo with a NestJS backend split into a p
 
 - Question bank, negative marking, per-question marks, subjective questions, multiple attempts.
 - Anti-cheating measures (tab detection, full-screen, etc.): deferred, but the design must not block them.
-- Multiple colleges, management role, attendance, announcements, schedules.
+- Multiple colleges, management role, announcements. (Attendance, the timetable and the quiz-attendance link were first listed here and are now in scope: see Part C.)
 - WebSockets and Redis.
 - Mobile client.
 - A full-featured super admin panel in the first release (the design includes a separate admin web app, built after the backend admin endpoints; see sections 11 and 12).
@@ -107,10 +107,12 @@ Scheduled, Live and Closed are determined by comparing the server's current time
 - **API Gateway** (NestJS HTTP app): the public entry point for students and teachers, with no admin routes. Verifies the access token, applies rate limiting, validates request bodies, and forwards calls to the services as messages. Aggregates health checks.
 - **Auth Service** (NestJS microservice): owns credentials, login, token issuing and refresh, password reset and OTPs.
 - **User Service** (NestJS microservice): owns user profiles for students and teachers, departments, clusters, batches, and the import pipeline.
-- **Quiz Service** (NestJS microservice): owns quizzes, questions, attempts, answers, grading and results.
+- **Quiz Service** (NestJS microservice): owns quizzes, questions, attempts, answers, grading and results, and the link from a quiz to a timetable lecture (see Part C).
 - **PostgreSQL** with Prisma. One database for now; each service owns its own tables.
 
-* **Admin Gateway** (separate NestJS HTTP app): the entry point for super admins only. It runs on its own port and domain, serves only admin routes, and talks to the same services. See Admin access below.
+* **Academic Service** (NestJS microservice, TCP port 4004, Postgres schema academic): owns subjects, timetables, the lecture calendar (holidays and one-day changes) and attendance. See Part C.
+
+- **Admin Gateway** (separate NestJS HTTP app): the entry point for super admins only. It runs on its own port and domain, serves only admin routes, and talks to the same services. See Admin access below.
 
 **Transport.** Services are created as Nest microservices and talk to the gateway through Nest's client proxy. Start with TCP so health checks and basic wiring are quick to verify, then switch to Redis or gRPC later; message names and payload types live in a shared contracts package so the swap does not touch business code.
 
@@ -324,7 +326,7 @@ Hosting (Azure or AWS) is undecided, so file storage is built behind a small int
 - **Phase 2, authoring**: quiz CRUD, Markdown editor, lifecycle, teacher screens.
 - **Phase 3, attempting and grading**: attempt flow, autosave, sweeper, scoring, results, key correction, student screens.
 - **Phase 4, hardening**: load test at 700 concurrent students, security review, backups and monitoring plan, deployment once hosting is chosen.
-- **Later**: management role, attendance, announcements, schedules, Redis, anti-cheating measures, mobile client.
+- **Later**: management role, announcements, Redis, anti-cheating measures, mobile client.
 
 **Assumptions made in this draft**
 
@@ -343,3 +345,214 @@ Hosting (Azure or AWS) is undecided, so file storage is built behind a small int
 6. What students see after a quiz: their score only after it closes (recommended), score immediately after submit, or nothing until the teacher releases it. And what teachers need beyond the results table: per-question statistics and a CSV export.
 7. Whether teachers may edit a published quiz before it starts, and whether the answer key may also be corrected while the quiz is still live.
 8. Whether sub-group (G1/G2) should be a required column in the student import file.
+
+## Part C: Academic operations (timetable, attendance, quiz link)
+
+## 13. Scope and principles
+
+This part adds the academic side of the college to the platform: a weekly timetable per batch, a day-by-day lecture calendar with holidays and one-day changes, production-grade attendance, and a rule that links quizzes to attendance. It is implemented by a new Academic Service. Everything in Parts A and B still applies, and the Quiz Service stays a separate service.
+
+**Goals**
+
+- Model the real college timetable: 8 lectures a day, two batch groups with different lunch positions, and labs split into G1 and G2.
+- Let the super admin build and change timetables, and change a single day without touching the weekly pattern.
+- Let teachers record attendance per lecture, only for lectures assigned to them, with controlled edits and a full history.
+- Let students and teachers see attendance, statistics and timetables.
+- Connect attendance to quizzes: absent students cannot attempt a quiz, and an absent student's quiz result counts as zero.
+
+**Non-goals for this phase**
+
+- Draft attendance and substitute-teacher attendance with approval (the design leaves room for them).
+- Management role screens (the super admin acts as management for now).
+- Leave application workflows (leave is only an attendance status), biometric or location-based attendance, and notifications to students or parents (a later announcements feature).
+- Rooms, room clashes and exam timetables.
+
+**Principles**
+
+- The Academic Service owns timetable and attendance data. Batches, students and teachers stay in the User Service. The Academic Service stores their ids as plain values with display snapshots, and asks the User Service for rosters and lookups.
+- Calendar-day logic always uses India Standard Time (Asia/Kolkata) and the server clock is the authority. Instants are stored in UTC.
+- Every change to a timetable, a holiday or an attendance record is audited, and the attendance edit history is append-only.
+
+## 14. College facts the system must model
+
+- Classes run Monday to Friday. Saturday and Sunday are off.
+- There are 8 lectures a day, each 50 minutes. The day runs roughly 08:50 to 16:30. Eight 50-minute lectures starting at 08:50 would end at 15:30, so about an hour of the day is breaks. The exact period times must be supplied by the college and are stored as data, never hard-coded.
+- Batches belong to one of two batch groups. Group 1 has its lunch break after the 4th lecture (4 lectures before and 4 after). Group 2 has lunch after the 5th (5 before and 3 after). So the same period number can fall at different clock times for the two groups.
+- Every batch has its own timetable (CSE15, CSE16 and so on each have one).
+- A lecture is either a normal lecture for the whole batch, or a lab for one sub-group (G1 or G2) of the batch. In a lab period, G1 and G2 can have different teachers and different subjects at the same time.
+- Each lecture has a subject (name and code), a teacher, a period number, and start and end times.
+
+The existing batch group attribute on a batch (currently free text in the User Service) becomes a validated value: GROUP\_1 or GROUP\_2.
+
+## 15. Timetable data model
+
+All of these live in the Academic Service.
+
+- **BellSchedule and BellPeriod:** one bell schedule per batch group, with periods 1 to 8, each with a start time, an end time, and a marker for where lunch falls. Admins can edit them. They provide the default times for lectures.
+- **Subject:** code (unique) and name.
+- **Timetable:** belongs to one batch. It has a name (for example the semester), an effective-from date, an optional effective-to date, and a status (DRAFT, ACTIVE, ARCHIVED). A batch can have only one ACTIVE timetable on any given date.
+- **TimetableSlot:** a repeating weekly slot with timetable, day of week (Monday to Friday), period number, subject, teacher, kind (LECTURE or LAB), and sub-group (none for the whole batch, or G1 or G2).
+- **Lecture:** a concrete lecture on a date, generated from the slots. It has a batch id and batch code snapshot, a sub-group key (ALL, G1 or G2), the lecture date (a calendar date), the period number, start and end instants, snapshots of the subject code and name, the teacher id, the kind, a status (SCHEDULED or CANCELLED with a reason such as HOLIDAY, ADMIN or SHORTENED\_DAY) and a source (TEMPLATE, OVERRIDE or EXTRA). Attendance and quizzes refer to lectures, never to weekly slots, so history stays stable when timetables change.
+- **CalendarDay:** a date marked as a holiday, no-classes day or shortened day, with its scope (everyone, one batch group, or specific batches) and a reason.
+
+**Generation.** Lectures are created from the active timetable's slots by an idempotent job: when a timetable is activated, nightly, and on demand for any past or present date that has none yet. The horizon ahead is configurable (default 21 days). Re-running the job never duplicates a lecture or overwrites an overridden one.
+
+**Conflict rules (enforced on every change)**
+
+- A teacher cannot have two SCHEDULED lectures whose time ranges overlap. This must be checked by clock-time overlap, not by period number, because the two batch groups have different bell times (period 5 of Group 1 starts after lunch, while period 5 of Group 2 starts before it). Prefer a database exclusion constraint on the teacher and the time range (this needs the btree\_gist extension), plus a service-level check.
+- A batch cannot have two lectures in the same period for the same sub-group key, and a whole-batch lecture conflicts with any G1 or G2 lecture in the same period. A G1 lab and a G2 lab in the same period are allowed.
+- A batch cannot have two ACTIVE timetables on the same date.
+
+## 16. Timetable changes, holidays and one-day overrides
+
+The weekly pattern and one-day changes are separate things.
+
+**Changing the weekly pattern.** Editing a timetable's slots applies from a chosen date (default: tomorrow) and never to the past. Future lectures from that date are regenerated, except lectures that were manually overridden. Those are listed for the admin to review. A large revision can be done by importing a new timetable version (section 18).
+
+**Holidays and shortened days (super admin).** The admin can mark a single date as:
+
+- HOLIDAY: every lecture in the scope on that date is cancelled with the reason HOLIDAY.
+- NO CLASSES for a batch group or specific batches, for example an event or exam day.
+- SHORTENED DAY: only the first N periods run, and later ones are cancelled with the reason SHORTENED\_DAY.
+
+Removing the marker restores the cancelled lectures. Only that date is affected, never the weekly pattern. A date cannot be marked if any lecture in scope already has an attendance session. The admin must resolve those first.
+
+**One-day lecture overrides.** For a specific batch and date the admin can change the teacher, change the subject, swap two lectures of the same batch, move a lecture to another period, cancel a lecture, or add an extra lecture. Each override requires a reason, is checked against all the conflict rules, is marked with source OVERRIDE (or EXTRA), and is audited. A lecture that already has attendance cannot be cancelled or swapped. Its teacher or subject can be changed with a reason, and the attendance record keeps showing who marked it. An admin action can also revert a date and batch to the weekly pattern.
+
+## 17. Timetable visualisation and screens
+
+The admin web app gets a proper schedule experience, and teachers and students get read-only views.
+
+- **Weekly grid per batch:** days across and periods down, with the lunch break drawn at the position for the batch's group. Subjects have stable colours derived from their code. Lab cells are split in two for G1 and G2. Cancelled lectures are striped, overridden lectures carry a badge, and conflicts are highlighted. Clicking a cell opens an editor.
+- **Day overview:** a single day for many batches at once (batches as rows, periods as columns), using each group's bell times, so the admin sees the whole college at a glance and spots gaps and clashes.
+- **Teacher week view:** a teacher's lectures across all their batches, which also helps detect overload.
+- **Calendar:** a month grid showing holidays, no-class days and shortened days, where the admin can add or remove them with a reason.
+- **Editing aids:** swap and move on the day view (drag and drop is welcome but optional), a clear preview of what a change affects before saving, and a visible history of changes.
+- **Students and teachers:** a read-only week view of their own lectures. On narrow screens the grid becomes a day-by-day list.
+
+## 18. Timetable import
+
+The admin can import a timetable from CSV or Excel, using the same staged approach as the student and teacher import: upload, clean and validate, review and fix rows, then commit in the background. Columns: batch code, day, period, subject code, subject name, teacher email, kind, sub-group, effective-from date, and an optional effective-to date. Batch codes and teacher emails are resolved through lookup messages to the User Service. Validation covers unknown batches, teachers or subjects, malformed values, and every conflict rule. Importing for a batch that already has an active timetable creates a new version effective from the given date and ends the old one the day before. Subjects are matched by code and created when new. The same upload limits and safety rules as the other imports apply, and staged rows are cleaned up on the same schedule.
+
+## 19. Attendance: model and rules
+
+Entities (Academic Service):
+
+- **AttendanceSession:** one per lecture (unique on the lecture). Fields: lecture id, the teacher who marked it, first-marked timestamp, last-edited timestamp, a version number for optimistic concurrency, and a snapshot of batch, sub-group, subject and period.
+- **AttendanceRecord:** session, student id, status (PRESENT, ABSENT, EXEMPT, LEAVE) and timestamps. Unique on session and student.
+- **AttendanceEdit:** an append-only log (enforced with a database trigger, like the audit log) with session, student, old status, new status, who, when, and a reason (mandatory for admin overrides).
+
+Rules:
+
+- **Who can mark:** only the teacher assigned to the lecture (after any override). The roster contains only the students of that batch, or only the sub-group for a lab lecture. A super admin can mark or correct any lecture, with a mandatory reason and an audit entry.
+- **When:** any time on the lecture's date (IST). Never for a future date. Never for a CANCELLED lecture.
+- **Late marking:** a lecture on a past date that has no session yet can still be marked, up to a configurable number of days back (default 30).
+- **Completeness:** saving a session requires a status for every student on the roster. The marking screen starts unmarked, with a quick action to set everyone present.
+- **Editing:** the teacher can edit until 23:59:59 IST of the day the session was first marked. After that the session is locked for teachers, and only a super admin can change it, with a reason.
+- **Roster changes:** the roster comes from the User Service at the time of marking. A student added to the batch later has no record until someone adds one. Inside the edit window a teacher can add missing students.
+- **Concurrency:** two simultaneous saves are detected with the session version, and the second is asked to reload.
+- **Timestamps:** both the lecture date and the exact time of marking and of each edit are stored.
+
+## 20. Attendance: teacher and student experience
+
+**Teacher (laptop-first, usable on a phone)**
+
+- **Today:** the teacher's lectures for today in time order, with the current and next lecture highlighted, each showing Unmarked, Marked (editable until the end of the day) or Locked. For lab lectures the sub-group is shown and only that group's roster opens.
+- **Pending:** a list of past lectures that were never marked, oldest first, within the allowed window.
+- **Marking screen:** a roster list with admission number, name and a status for each student. Keyboard entry: type 1 for present, 0 for absent, E for exempt and L for leave (P and A are also accepted), and the cursor moves to the next student. For touch: four small colour buttons per student. Actions at the top: mark all present, mark all absent, set the remaining. Live counts of each status, a warning on unsaved changes, and a confirmation summary before saving. A saved session shows when it was marked and until when it can be edited.
+- **History and reports:** past sessions, and per-lecture and per-batch summaries for the batches the teacher teaches.
+
+**Student**
+
+- Overall attendance percentage and a per-subject breakdown.
+- A month calendar view showing each day's statuses, and a list view by date with period, subject and status.
+- Filters by month, semester and subject.
+- Students only ever see their own attendance. Their timetable view shows lectures and cancellations.
+
+## 21. Attendance: statistics, percentage and policy
+
+An AttendancePolicy holds the rules that colleges argue about, so they are configuration and not code:
+
+- `exemptExcludedFromTotal` (default true): EXEMPT lectures are left out of both numerator and denominator.
+- `leaveCountsAsPresent` (default false): by default LEAVE counts as not present in the percentage, but is displayed separately.
+- `minimumPercentage` (default 75): the threshold for shortage lists and student warnings.
+
+Percentage = present lectures divided by counted lectures, by the policy above. Only lectures that have a marked session count. Unmarked or cancelled lectures are not in the denominator.
+
+Reports (teachers: only the lectures and batches they teach; super admin: everything):
+
+- Per lecture, per day, per subject and per batch summaries.
+- A shortage list: students below the minimum percentage, by batch and subject.
+- Date-range reports and a CSV export that neutralises cells beginning with equals, plus, minus or at-sign.
+- A list of unmarked lectures and of late-marked ones, so that missing attendance is visible.
+
+## 22. Quiz and attendance link
+
+College rule: quizzes are online, so a student could take one from home. The system prevents that by tying every classroom quiz to a lecture and to attendance.
+
+- **Linking.** When creating a quiz, the teacher picks one of their own lectures. The Quiz Service stores the lecture id and the lecture date, and asks the Academic Service to confirm that the teacher owns that lecture and that the batch and sub-group match. The quiz must start on the lecture's date (IST).
+- **Attempt gate.** When a student starts an attempt, the Quiz Service asks the Academic Service for that student's status for the lecture. PRESENT, EXEMPT or unmarked: allowed. ABSENT or LEAVE: blocked with a clear message. If the Academic Service cannot be reached, the attempt is allowed (fail open), because the later check still catches absentees and an attendance outage must not break an exam.
+- **Reconciliation.** Whenever attendance for the lecture is marked or changed, and also from a background job on closed quizzes and whenever a teacher opens results, the Quiz Service recomputes the attempts. For a student whose status is ABSENT or LEAVE the counted score becomes zero with the reason ATTENDANCE, and the raw score is kept. If the attendance is corrected to PRESENT or EXEMPT, the counted score is restored. The recomputation is idempotent and pull-based (it fetches the current statuses), so a lost notification only delays the fix.
+- **Results.** Each attempt shows a raw score, a counted score and an attendance state. Results are provisional while the lecture has no marked attendance, and final once attendance is marked and its edit window has closed. A student whose score was voided sees: Not counted, marked absent for this lecture.
+- **Optional link.** A quiz may be created without a lecture (for example a take-home test). In that case no attendance rule applies, and teachers see clearly which mode a quiz is in.
+- The counted score first takes answer-key corrections into account, then applies the attendance rule.
+
+## 23. Services, messages and access
+
+- **Academic Service:** port 4004, schema academic, a health.ping handler, and the same actor guard, validation, exception filter, logging and testing patterns as the other services. Message groups: `academic.subject.*`, `academic.bell.*`, `academic.timetable.*`, `academic.calendar.*`, `academic.lecture.*`, `academic.attendance.*`, `academic.report.*` and `academic.import.*`.
+- **User Service additions:** a roster message for teachers and admins (student id, admission number, name and sub-group only, never phone or email), bulk lookup messages used by imports (batch codes to batches, teacher emails to teachers), and the validated batch group values.
+- **Quiz Service additions:** the lecture reference on a quiz, counted score and void reason on an attempt, the reconciliation job, and calls to the Academic Service for lecture validation and attendance status.
+- **Gateways:** the public gateway gets teacher routes (my lectures, pending lectures, roster, mark and edit attendance, history, reports) and student routes (my attendance, my timetable). The admin gateway gets subjects, bell schedules, timetables, imports, calendar days, lecture overrides, attendance overrides and the edit-history view.
+
+Access summary:
+
+| Action | Student | Teacher | Super admin |
+| --- | --- | --- | --- |
+| View own attendance and timetable | yes | n/a | n/a |
+| View my lectures and the roster of my lecture | no | own lectures only | all |
+| Mark and edit attendance | no | own lectures, within the rules | any, with a reason |
+| Reports | own data only | own lectures and batches | all |
+| Timetable, holidays, overrides, subjects | read own | read own | full control |
+| Link a quiz to a lecture | no | own lectures | no (v1) |
+
+Internal service-to-service calls travel on the private network and carry the actor, as before.
+
+## 24. Additional non-functional requirements
+
+- **Dates:** all calendar-day logic uses IST. Tests must cover midnight boundaries and the edit-lock rule.
+- **Volume:** roughly 30 batches times 8 lectures times about 70 students is under 20,000 attendance records a day. Saving a session is one bulk upsert in one transaction. Index by session, by student and date, and by lecture date and teacher.
+- **Integrity:** the unique constraints and the exclusion constraint described in section 15, and a trigger protecting the attendance edit history.
+- **Privacy:** attendance is personal data. Students see only their own, teachers only their own lectures and batches, exports and logs contain no more than needed, and no personal data goes into logs.
+- **Availability:** the quiz attempt path must keep working when the Academic Service is down.
+- **Audit:** timetable changes, calendar days, overrides, attendance marks and every edit are recorded with actor and time.
+
+## 25. Updated delivery plan
+
+Phases 0 and 1 (skeleton and identity) are complete. Phase 2 (quiz authoring, attempts, grading and results) is largely built and is being finished.
+
+- **Phase 3, Academic foundation:** the Academic Service skeleton, subjects, bell schedules, timetables and conflict rules, lecture generation, calendar days and overrides, timetable import.
+- **Phase 4, Attendance:** marking rules, teacher flows, student views, reports and policy.
+- **Phase 5, Integration:** the quiz-attendance link and reconciliation.
+- **Phase 6, Interfaces:** the admin web app (management screens, timetable visualisation, imports, audit viewers), and the teacher and student screens for timetable and attendance.
+- **Phase 7, Hardening:** load and midnight-boundary tests, security review, backup and deployment plan.
+
+## 26. Assumptions made and open questions
+
+**Assumptions made in this draft (please confirm or change)**
+
+1. Edits lock at the end of the day on which the attendance was first marked.
+2. A missed lecture can be marked up to 30 days back (configurable).
+3. The marking screen starts unmarked and every student must have a status before saving.
+4. For the quiz rule, EXEMPT counts like present and LEAVE counts like absent.
+5. Quizzes can be created without a lecture link. Linked quizzes must start on the lecture's date.
+6. Percentage policy defaults: exempt excluded, leave not counted as present, 75 percent minimum.
+7. Timetable changes apply from a chosen date and never alter past lectures.
+8. A teacher can only see attendance data for the lectures and batches they teach.
+
+**Open questions**
+
+1. The exact start and end time of each of the 8 periods for Group 1 and Group 2, including where each break falls.
+2. Which batches belong to Group 1 and which to Group 2 (or is it already recorded in the batch data?).
+3. Should a quiz be allowed to start outside the lecture's own time slot, as long as it is on the lecture's date?
+4. Should a teacher who takes only one sub-group's labs see statistics for the whole batch or only that sub-group?
+5. Should students see the status of a lecture immediately after it is marked, or only in summaries?

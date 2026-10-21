@@ -9,7 +9,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { BatchStatus, UpdateBatchInput } from '@xconnect/contracts';
+import { BatchGroup, BatchStatus, UpdateBatchInput } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
 
 export class UpdateBatchDto implements Omit<UpdateBatchInput, 'actor'> {
@@ -39,9 +39,8 @@ export class UpdateBatchDto implements Omit<UpdateBatchInput, 'actor'> {
   departmentId?: string;
 
   @IsOptional()
-  @Trim()
-  @IsString()
-  batchGroup?: string | null;
+  @IsEnum(BatchGroup, { message: 'batchGroup must be GROUP_1 or GROUP_2' })
+  batchGroup?: BatchGroup | null;
 
   @IsOptional()
   @IsEnum(BatchStatus, { message: 'status must be ACTIVE or INACTIVE' })

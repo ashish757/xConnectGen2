@@ -1,16 +1,22 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
 import {
+  BatchGroup,
   BatchStatus,
   CatalogBatchDetail,
   CatalogBatchItem,
+  CatalogBatchStudentItem,
   CatalogFiltersResponse,
+  CatalogRosterResponse,
+  CatalogTeachersByIdsResponse,
   ErrorCode,
   ListCatalogBatchesQuery,
   PaginatedResult,
+  StudentMeResponse,
   StudentProfileDetail,
-  CatalogBatchStudentItem,
+  SubGroup,
   USER_CATALOG_PATTERNS,
+  UserStatus,
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma } from '../generated/prisma/client';
@@ -84,7 +90,7 @@ export class CatalogService {
         id: batch.id,
         code: batch.code,
         year: batch.year,
-        batchGroup: batch.batchGroup,
+        batchGroup: batch.batchGroup as BatchGroup | null,
         cluster: {
           id: batch.cluster.id,
           name: batch.cluster.name,
@@ -141,7 +147,7 @@ export class CatalogService {
       id: batch.id,
       code: batch.code,
       year: batch.year,
-      batchGroup: batch.batchGroup,
+      batchGroup: batch.batchGroup as BatchGroup | null,
       status: batch.status as BatchStatus,
       cluster: {
         id: batch.cluster.id,
@@ -236,5 +242,112 @@ export class CatalogService {
       collegeEmail: s.collegeEmail,
       subGroup: s.subGroup as any,
     }));
+  }
+
+  async getRoster(query: {
+    batchId: string;
+    subGroup?: SubGroup | null;
+  }): Promise<CatalogRosterResponse> {
+    const batch = await this.prisma.batch.findUnique({
+      where: { id: query.batchId },
+      select: { id: true },
+    });
+
+    if (!batch) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Batch with ID '${query.batchId}' not found`,
+      });
+    }
+
+    const where: Prisma.StudentWhereInput = {
+      batchId: query.batchId,
+      status: UserStatus.ACTIVE,
+      ...(query.subGroup ? { subGroup: query.subGroup as any } : {}),
+    };
+
+    const students = await this.prisma.student.findMany({
+      where,
+      select: {
+        id: true,
+        admissionNumber: true,
+        name: true,
+        subGroup: true,
+      },
+      orderBy: { admissionNumber: 'asc' },
+    });
+
+    this.logger.log(
+      `Operation: ${USER_CATALOG_PATTERNS.ROSTER.GET}, batchId: ${query.batchId}, count: ${students.length}`,
+    );
+
+    return {
+      students: students.map((s) => ({
+        studentId: s.id,
+        admissionNumber: s.admissionNumber,
+        name: s.name,
+        subGroup: s.subGroup as SubGroup | null,
+      })),
+      total: students.length,
+    };
+  }
+
+  async getStudentMe(studentId: string): Promise<StudentMeResponse> {
+    const student = await this.prisma.student.findUnique({
+      where: { id: studentId },
+      select: {
+        subGroup: true,
+        batch: {
+          select: {
+            id: true,
+            code: true,
+            batchGroup: true,
+          },
+        },
+      },
+    });
+
+    if (!student || !student.batch) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Student with ID '${studentId}' not found`,
+      });
+    }
+
+    this.logger.log(
+      `Operation: ${USER_CATALOG_PATTERNS.STUDENT.ME}, studentId: ${studentId}`,
+    );
+
+    return {
+      batchId: student.batch.id,
+      batchCode: student.batch.code,
+      batchGroup: student.batch.batchGroup as BatchGroup | null,
+      subGroup: student.subGroup as SubGroup | null,
+    };
+  }
+
+  async getTeachersByIds(
+    teacherIds: string[],
+  ): Promise<CatalogTeachersByIdsResponse> {
+    const teachers = await this.prisma.teacher.findMany({
+      where: {
+        id: { in: teacherIds },
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${USER_CATALOG_PATTERNS.TEACHERS.BY_IDS}, requested: ${teacherIds.length}, found: ${teachers.length}`,
+    );
+
+    return {
+      teachers: teachers.map((t) => ({
+        id: t.id,
+        name: t.name,
+      })),
+    };
   }
 }

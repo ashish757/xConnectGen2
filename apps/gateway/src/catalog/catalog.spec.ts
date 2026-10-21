@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import {
+  BatchGroup,
   BatchStatus,
   Role,
   SERVICES,
@@ -122,7 +123,7 @@ describe('Gateway Catalog Endpoints', () => {
             id: validBatchId,
             code: 'CSE11',
             year: 1,
-            batchGroup: 'G1',
+            batchGroup: BatchGroup.GROUP_1,
             cluster: { id: 'c-1', name: 'Cluster 1' },
             department: { id: 'd-1', code: 'CSE', name: 'Computer Science' },
           },
@@ -215,7 +216,7 @@ describe('Gateway Catalog Endpoints', () => {
         id: validBatchId,
         code: 'CSE11',
         year: 1,
-        batchGroup: 'G1',
+        batchGroup: BatchGroup.GROUP_1,
         status: BatchStatus.ACTIVE,
         cluster: { id: 'c-1', name: 'Cluster 1' },
         department: { id: 'd-1', code: 'CSE', name: 'Computer Science' },

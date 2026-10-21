@@ -12,6 +12,7 @@ import { TeacherModule } from './teacher/teacher.module';
 import { ImportModule } from './import/import.module';
 import { AuditModule } from './audit/audit.module';
 import { CatalogModule } from './catalog/catalog.module';
+import { LookupModule } from './lookup/lookup.module';
 import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
 
 @Module({
@@ -40,6 +41,7 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
     ImportModule,
     AuditModule,
     CatalogModule,
+    LookupModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -9,7 +9,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
-import { BatchStatus } from '@xconnect/contracts';
+import { BatchGroup, BatchStatus } from '@xconnect/contracts';
 
 export class CreateBatchDto {
   @IsString()
@@ -27,8 +27,8 @@ export class CreateBatchDto {
   departmentId!: string;
 
   @IsOptional()
-  @IsString()
-  batchGroup?: string | null;
+  @IsEnum(BatchGroup)
+  batchGroup?: BatchGroup | null;
 
   @IsOptional()
   @IsEnum(BatchStatus)
@@ -55,8 +55,8 @@ export class UpdateBatchDto {
   departmentId?: string;
 
   @IsOptional()
-  @IsString()
-  batchGroup?: string | null;
+  @IsEnum(BatchGroup)
+  batchGroup?: BatchGroup | null;
 
   @IsOptional()
   @IsEnum(BatchStatus)

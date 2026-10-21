@@ -1,11 +1,15 @@
 import { Controller } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
+  ActorContext,
   CatalogBatchDetail,
   CatalogBatchItem,
   CatalogFiltersResponse,
+  CatalogRosterResponse,
+  CatalogTeachersByIdsResponse,
   PaginatedResult,
   Role,
+  StudentMeResponse,
   StudentProfileDetail,
   USER_CATALOG_PATTERNS,
 } from '@xconnect/contracts';
@@ -14,7 +18,9 @@ import { ListCatalogBatchesDto } from './dto/list-catalog-batches.dto';
 import { GetCatalogBatchDto } from './dto/get-catalog-batch.dto';
 import { GetStudentProfileDto } from './dto/get-student-profile.dto';
 import { GetBatchStudentsDto } from './dto/get-batch-students.dto';
-import { AllowedRoles } from '../common/decorators';
+import { GetCatalogRosterDto } from './dto/get-catalog-roster.dto';
+import { GetTeachersByIdsDto } from './dto/get-teachers-by-ids.dto';
+import { Actor, AllowedRoles } from '../common/decorators';
 
 @AllowedRoles(Role.TEACHER, Role.SUPER_ADMIN)
 @Controller()
@@ -54,4 +60,29 @@ export class CatalogController {
   ): Promise<StudentProfileDetail> {
     return this.catalogService.getStudentProfile(dto.studentId);
   }
+
+  @AllowedRoles(Role.TEACHER, Role.SUPER_ADMIN)
+  @MessagePattern(USER_CATALOG_PATTERNS.ROSTER.GET)
+  async getRoster(
+    @Payload() dto: GetCatalogRosterDto,
+  ): Promise<CatalogRosterResponse> {
+    return this.catalogService.getRoster(dto);
+  }
+
+  @AllowedRoles(Role.STUDENT)
+  @MessagePattern(USER_CATALOG_PATTERNS.STUDENT.ME)
+  async getStudentMe(
+    @Actor() actor: ActorContext,
+  ): Promise<StudentMeResponse> {
+    return this.catalogService.getStudentMe(actor.userId);
+  }
+
+  @AllowedRoles(Role.TEACHER, Role.STUDENT, Role.SUPER_ADMIN)
+  @MessagePattern(USER_CATALOG_PATTERNS.TEACHERS.BY_IDS)
+  async getTeachersByIds(
+    @Payload() dto: GetTeachersByIdsDto,
+  ): Promise<CatalogTeachersByIdsResponse> {
+    return this.catalogService.getTeachersByIds(dto.teacherIds);
+  }
 }
+

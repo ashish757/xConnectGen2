@@ -1,6 +1,6 @@
 import { BatchService } from './batch.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { BatchStatus, ErrorCode, Role } from '@xconnect/contracts';
+import { BatchGroup, BatchStatus, ErrorCode, Role } from '@xconnect/contracts';
 import { RpcException } from '@nestjs/microservices';
 
 describe('BatchService', () => {
@@ -54,7 +54,7 @@ describe('BatchService', () => {
       year: 1,
       clusterId: 'cluster-1',
       departmentId: 'dept-1',
-      batchGroup: 'G1',
+      batchGroup: BatchGroup.GROUP_1,
       status: BatchStatus.ACTIVE,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -67,7 +67,7 @@ describe('BatchService', () => {
       year: 1,
       clusterId: 'cluster-1',
       departmentId: 'dept-1',
-      batchGroup: 'G1',
+      batchGroup: BatchGroup.GROUP_1,
     });
 
     expect(result.id).toBe('batch-1');

@@ -22,7 +22,7 @@ import {
   useUpdateBatchMutation,
   useSetBatchStatusMutation,
 } from '../api/apiSlice';
-import { BatchStatus, formatAcademicYear, type BatchResponse } from '@xconnect/contracts';
+import { BatchGroup, BatchStatus, formatAcademicYear, type BatchResponse } from '@xconnect/contracts';
 
 const ACADEMIC_YEARS = [
   { value: 1, label: formatAcademicYear(1) },
@@ -105,7 +105,7 @@ export const BatchesPage: React.FC = () => {
           year,
           clusterId,
           departmentId,
-          batchGroup: batchGroup.trim() || null,
+          batchGroup: (batchGroup.trim() as BatchGroup) || null,
         }).unwrap();
       } else {
         await createBatch({
@@ -113,7 +113,7 @@ export const BatchesPage: React.FC = () => {
           year,
           clusterId,
           departmentId,
-          batchGroup: batchGroup.trim() || null,
+          batchGroup: (batchGroup.trim() as BatchGroup) || null,
           status: BatchStatus.ACTIVE,
         }).unwrap();
       }
@@ -508,15 +508,17 @@ export const BatchesPage: React.FC = () => {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                    Group (Optional)
+                    Batch Group (Optional)
                   </label>
-                  <input
-                    type="text"
+                  <select
                     value={batchGroup}
                     onChange={(e) => setBatchGroup(e.target.value)}
-                    placeholder="e.g. Group 1"
                     className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-                  />
+                  >
+                    <option value="">None / Unassigned</option>
+                    <option value={BatchGroup.GROUP_1}>Group 1 (Lunch after P4)</option>
+                    <option value={BatchGroup.GROUP_2}>Group 2 (Lunch after P5)</option>
+                  </select>
                 </div>
               </div>
 

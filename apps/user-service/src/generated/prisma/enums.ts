@@ -9,6 +9,14 @@
 * 🟢 You can import this file directly.
 */
 
+export const BatchGroup = {
+  GROUP_1: 'GROUP_1',
+  GROUP_2: 'GROUP_2'
+} as const
+
+export type BatchGroup = (typeof BatchGroup)[keyof typeof BatchGroup]
+
+
 export const BatchStatus = {
   ACTIVE: 'ACTIVE',
   INACTIVE: 'INACTIVE'
