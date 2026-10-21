@@ -40,3 +40,30 @@ export const SubGroup = {
 } as const
 
 export type SubGroup = (typeof SubGroup)[keyof typeof SubGroup]
+
+
+export const LectureStatus = {
+  SCHEDULED: 'SCHEDULED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type LectureStatus = (typeof LectureStatus)[keyof typeof LectureStatus]
+
+
+export const CancelReason = {
+  HOLIDAY: 'HOLIDAY',
+  ADMIN: 'ADMIN',
+  SHORTENED_DAY: 'SHORTENED_DAY',
+  PATTERN_CHANGE: 'PATTERN_CHANGE'
+} as const
+
+export type CancelReason = (typeof CancelReason)[keyof typeof CancelReason]
+
+
+export const LectureSource = {
+  TEMPLATE: 'TEMPLATE',
+  OVERRIDE: 'OVERRIDE',
+  EXTRA: 'EXTRA'
+} as const
+
+export type LectureSource = (typeof LectureSource)[keyof typeof LectureSource]

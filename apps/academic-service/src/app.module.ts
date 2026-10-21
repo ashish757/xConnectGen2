@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { SERVICES } from '@xconnect/contracts';
 import { HealthController } from './health.controller';
@@ -9,11 +10,13 @@ import { AuditModule } from './audit/audit.module';
 import { SubjectModule } from './subject/subject.module';
 import { BellScheduleModule } from './bell-schedule/bell-schedule.module';
 import { TimetableModule } from './timetable/timetable.module';
+import { LectureModule } from './lecture/lecture.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
 
 @Module({
   imports: [
+    ScheduleModule.forRoot(),
     ClientsModule.register({
       isGlobal: true,
       clients: [
@@ -35,6 +38,7 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
     SubjectModule,
     BellScheduleModule,
     TimetableModule,
+    LectureModule,
     CatalogModule,
   ],
   controllers: [HealthController],

@@ -54,6 +54,16 @@ export class ClockService {
   }
 
   /**
+   * Converts an IST calendar date string 'YYYY-MM-DD' and 'HH:MM' time to a UTC Date instant.
+   * e.g. '2026-10-21' and '08:50' IST converts to '2026-10-21T03:20:00.000Z'.
+   */
+  istTimeToUtcInstant(calendarDate: string, timeStr: string): Date {
+    const trimmedTime = timeStr.trim();
+    const dt = DateTime.fromISO(`${calendarDate}T${trimmedTime}:00`, { zone: this.timezone });
+    return dt.toJSDate();
+  }
+
+  /**
    * Converts 'HH:MM' 24-hour time to minutes from midnight (0 to 1439).
    */
   timeToMinutes(timeStr: string): number {

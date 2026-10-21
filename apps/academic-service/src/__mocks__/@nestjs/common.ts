@@ -8,6 +8,18 @@ export function Inject(token?: any): ParameterDecorator {
   return () => {};
 }
 
+export function Optional(): ParameterDecorator {
+  return () => {};
+}
+
+export function forwardRef<T = any>(fn: () => T): any {
+  try {
+    return fn();
+  } catch {
+    return undefined;
+  }
+}
+
 export function Controller(): ClassDecorator {
   return () => {};
 }

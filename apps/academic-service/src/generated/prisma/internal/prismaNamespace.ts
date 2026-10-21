@@ -402,7 +402,8 @@ export const ModelName = {
   TimetableSlot: 'TimetableSlot',
   BellSchedule: 'BellSchedule',
   BellPeriod: 'BellPeriod',
-  AuditEntry: 'AuditEntry'
+  AuditEntry: 'AuditEntry',
+  Lecture: 'Lecture'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -418,7 +419,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "subject" | "timetable" | "timetableSlot" | "bellSchedule" | "bellPeriod" | "auditEntry"
+    modelProps: "subject" | "timetable" | "timetableSlot" | "bellSchedule" | "bellPeriod" | "auditEntry" | "lecture"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -866,6 +867,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Lecture: {
+      payload: Prisma.$LecturePayload<ExtArgs>
+      fields: Prisma.LectureFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.LectureFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.LectureFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload>
+        }
+        findFirst: {
+          args: Prisma.LectureFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.LectureFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload>
+        }
+        findMany: {
+          args: Prisma.LectureFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload>[]
+        }
+        create: {
+          args: Prisma.LectureCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload>
+        }
+        createMany: {
+          args: Prisma.LectureCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.LectureCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload>[]
+        }
+        delete: {
+          args: Prisma.LectureDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload>
+        }
+        update: {
+          args: Prisma.LectureUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload>
+        }
+        deleteMany: {
+          args: Prisma.LectureDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.LectureUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.LectureUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload>[]
+        }
+        upsert: {
+          args: Prisma.LectureUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$LecturePayload>
+        }
+        aggregate: {
+          args: Prisma.LectureAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateLecture>
+        }
+        groupBy: {
+          args: Prisma.LectureGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LectureGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.LectureCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.LectureCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -993,6 +1068,38 @@ export const AuditEntryScalarFieldEnum = {
 } as const
 
 export type AuditEntryScalarFieldEnum = (typeof AuditEntryScalarFieldEnum)[keyof typeof AuditEntryScalarFieldEnum]
+
+
+export const LectureScalarFieldEnum = {
+  id: 'id',
+  batchId: 'batchId',
+  batchCode: 'batchCode',
+  batchGroup: 'batchGroup',
+  subGroupKey: 'subGroupKey',
+  subGroup: 'subGroup',
+  lectureDate: 'lectureDate',
+  periodNumber: 'periodNumber',
+  durationPeriods: 'durationPeriods',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  subjectId: 'subjectId',
+  subjectCode: 'subjectCode',
+  subjectName: 'subjectName',
+  teacherId: 'teacherId',
+  teacherName: 'teacherName',
+  room: 'room',
+  kind: 'kind',
+  status: 'status',
+  cancelReason: 'cancelReason',
+  source: 'source',
+  timetableId: 'timetableId',
+  slotId: 'slotId',
+  version: 'version',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LectureScalarFieldEnum = (typeof LectureScalarFieldEnum)[keyof typeof LectureScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1158,6 +1265,48 @@ export type JsonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'J
  * Reference to a field of type 'QueryMode'
  */
 export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+/**
+ * Reference to a field of type 'LectureStatus'
+ */
+export type EnumLectureStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LectureStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'LectureStatus[]'
+ */
+export type ListEnumLectureStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LectureStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'CancelReason'
+ */
+export type EnumCancelReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CancelReason'>
+    
+
+
+/**
+ * Reference to a field of type 'CancelReason[]'
+ */
+export type ListEnumCancelReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CancelReason[]'>
+    
+
+
+/**
+ * Reference to a field of type 'LectureSource'
+ */
+export type EnumLectureSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LectureSource'>
+    
+
+
+/**
+ * Reference to a field of type 'LectureSource[]'
+ */
+export type ListEnumLectureSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LectureSource[]'>
     
 
 
@@ -1331,6 +1480,7 @@ export type GlobalOmitConfig = {
   bellSchedule?: Prisma.BellScheduleOmit
   bellPeriod?: Prisma.BellPeriodOmit
   auditEntry?: Prisma.AuditEntryOmit
+  lecture?: Prisma.LectureOmit
 }
 
 /* Types for Logging */

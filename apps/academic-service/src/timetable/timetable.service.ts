@@ -1,4 +1,4 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional, forwardRef } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
 import {
@@ -34,6 +34,7 @@ import {
   ResolvedSlot,
   TimetableConflictService,
 } from './timetable-conflict.service';
+import { LectureGenerationService } from '../lecture/lecture-generation.service';
 import {
   BatchGroup as PrismaBatchGroup,
   SlotKind as PrismaSlotKind,
@@ -51,6 +52,9 @@ export class TimetableService {
     private readonly clockService: ClockService,
     private readonly conflictService: TimetableConflictService,
     @Inject(SERVICES.USER) private readonly userClient: ClientProxy,
+    @Optional()
+    @Inject(forwardRef(() => LectureGenerationService))
+    private readonly lectureGenService?: LectureGenerationService,
   ) {}
 
   /**
@@ -666,6 +670,14 @@ export class TimetableService {
 
       return timetable;
     });
+
+    if (status === TimetableStatus.ACTIVE && this.lectureGenService) {
+      try {
+        await this.lectureGenService.generateOnActivation(updated);
+      } catch (err: any) {
+        this.logger.warn(`Lecture generation on activation warned: ${err.message}`);
+      }
+    }
 
     return this.mapTimetableResponse(updated);
   }

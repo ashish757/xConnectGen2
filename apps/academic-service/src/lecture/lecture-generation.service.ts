@@ -1,0 +1,681 @@
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { Cron } from '@nestjs/schedule';
+import { RpcException } from '@nestjs/microservices';
+import { DateTime } from 'luxon';
+import {
+  ApplyTimetableFromPayload,
+  ApplyTimetableFromResponse,
+  BatchGroup,
+  BellPeriodItem,
+  CancelReason,
+  ErrorCode,
+  GenerateLecturesRangePayload,
+  GenerateLecturesResponse,
+  LectureSource,
+  LectureStatus,
+  SlotKind,
+  SubGroup,
+} from '@xconnect/contracts';
+import { PrismaService } from '../prisma/prisma.service';
+import { ClockService } from '../clock/clock.service';
+import { AuditService } from '../audit/audit.service';
+import {
+  ATTENDANCE_SESSION_CHECKER,
+  DefaultAttendanceSessionChecker,
+  IAttendanceSessionChecker,
+} from './interfaces/attendance-session-checker.interface';
+import {
+  CALENDAR_DAY_CHECKER,
+  DefaultCalendarDayChecker,
+  ICalendarDayChecker,
+} from './interfaces/calendar-day-checker.interface';
+import {
+  BatchGroup as PrismaBatchGroup,
+  CancelReason as PrismaCancelReason,
+  LectureSource as PrismaLectureSource,
+  LectureStatus as PrismaLectureStatus,
+  SlotKind as PrismaSlotKind,
+  SubGroup as PrismaSubGroup,
+  TimetableStatus as PrismaTimetableStatus,
+} from '../generated/prisma/client';
+
+export const GENERATION_HORIZON_DAYS = 21;
+export const ATTENDANCE_BACKDATING_LIMIT_DAYS = 30;
+
+@Injectable()
+export class LectureGenerationService {
+  private readonly logger = new Logger(LectureGenerationService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly clockService: ClockService,
+    private readonly auditService: AuditService,
+    @Optional()
+    @Inject(ATTENDANCE_SESSION_CHECKER)
+    private readonly attendanceChecker: IAttendanceSessionChecker = new DefaultAttendanceSessionChecker(),
+    @Optional()
+    @Inject(CALENDAR_DAY_CHECKER)
+    private readonly calendarDayChecker: ICalendarDayChecker = new DefaultCalendarDayChecker(),
+  ) {}
+
+  /**
+   * Helper to fetch bell schedule periods for a batch group.
+   */
+  private async getBellPeriods(batchGroup: BatchGroup): Promise<BellPeriodItem[]> {
+    const schedule = await this.prisma.bellSchedule.findUnique({
+      where: { batchGroup: batchGroup as PrismaBatchGroup },
+      include: {
+        periods: {
+          orderBy: { periodNumber: 'asc' },
+        },
+      },
+    });
+
+    if (!schedule || schedule.periods.length === 0) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Bell schedule for batch group ${batchGroup} not found`,
+      });
+    }
+
+    return schedule.periods.map((p) => ({
+      id: p.id,
+      periodNumber: p.periodNumber,
+      startTime: p.startTime,
+      endTime: p.endTime,
+      lunchAfter: p.lunchAfter,
+    }));
+  }
+
+  /**
+   * Generates lectures for a given active timetable across a calendar date range.
+   * Idempotent: existing lectures are never duplicated.
+   * Skips Saturday and Sunday.
+   * Respects calendar day holidays and shortened days via ICalendarDayChecker hook.
+   */
+  async generateForTimetable(
+    timetable: any,
+    fromDateStr: string,
+    toDateStr: string,
+  ): Promise<{ createdCount: number; skippedCount: number }> {
+    if (timetable.status !== PrismaTimetableStatus.ACTIVE) {
+      return { createdCount: 0, skippedCount: 0 };
+    }
+
+    const slots = timetable.slots || [];
+    if (slots.length === 0) {
+      return { createdCount: 0, skippedCount: 0 };
+    }
+
+    const bellPeriods = await this.getBellPeriods(timetable.batchGroup as BatchGroup);
+    const periodsByNum = new Map(bellPeriods.map((p) => [p.periodNumber, p]));
+
+    const ttEffectiveFrom = timetable.effectiveFrom.toISOString().slice(0, 10);
+    const ttEffectiveTo = timetable.effectiveTo
+      ? timetable.effectiveTo.toISOString().slice(0, 10)
+      : null;
+
+    // Constrain requested range within timetable effective range
+    const effectiveStartStr =
+      fromDateStr < ttEffectiveFrom ? ttEffectiveFrom : fromDateStr;
+    const effectiveEndStr =
+      ttEffectiveTo && toDateStr > ttEffectiveTo ? ttEffectiveTo : toDateStr;
+
+    if (effectiveStartStr > effectiveEndStr) {
+      return { createdCount: 0, skippedCount: 0 };
+    }
+
+    let startDt = DateTime.fromISO(effectiveStartStr, {
+      zone: this.clockService.timezone,
+    });
+    const endDt = DateTime.fromISO(effectiveEndStr, {
+      zone: this.clockService.timezone,
+    });
+
+    let createdCount = 0;
+    let skippedCount = 0;
+
+    while (startDt <= endDt) {
+      const weekday = startDt.weekday; // 1 (Mon) - 5 (Fri), 6 (Sat), 7 (Sun)
+
+      // Skip weekends
+      if (weekday > 5) {
+        startDt = startDt.plus({ days: 1 });
+        continue;
+      }
+
+      const currentDateStr = startDt.toFormat('yyyy-MM-dd');
+      const daySlots = slots.filter((s: any) => s.dayOfWeek === weekday);
+
+      if (daySlots.length > 0) {
+        const calDayInfo = await this.calendarDayChecker.getCalendarDayInfo(
+          currentDateStr,
+          timetable.batchId,
+          timetable.batchGroup as BatchGroup,
+        );
+
+        // Fetch existing lectures for this batch on this date to ensure idempotency
+        const existingLectures = await this.prisma.lecture.findMany({
+          where: {
+            batchId: timetable.batchId,
+            lectureDate: new Date(`${currentDateStr}T00:00:00.000Z`),
+          },
+        });
+
+        const existingMap = new Map<string, any>();
+        for (const el of existingLectures) {
+          existingMap.set(`${el.periodNumber}_${el.subGroupKey}`, el);
+        }
+
+        for (const slot of daySlots) {
+          const key = `${slot.periodNumber}_${slot.subGroupKey}`;
+
+          if (existingMap.has(key)) {
+            skippedCount++;
+            continue;
+          }
+
+          const duration = slot.durationPeriods || 1;
+          const startBp = periodsByNum.get(slot.periodNumber);
+          const endBp = periodsByNum.get(slot.periodNumber + duration - 1);
+
+          if (!startBp || !endBp) {
+            this.logger.warn(
+              `Periods missing in bell schedule for slot P${slot.periodNumber} duration ${duration}`,
+            );
+            continue;
+          }
+
+          const startsAt = this.clockService.istTimeToUtcInstant(
+            currentDateStr,
+            startBp.startTime,
+          );
+          const endsAt = this.clockService.istTimeToUtcInstant(
+            currentDateStr,
+            endBp.endTime,
+          );
+
+          let status: PrismaLectureStatus = PrismaLectureStatus.SCHEDULED;
+          let cancelReason: PrismaCancelReason | null = null;
+
+          if (calDayInfo?.isHoliday) {
+            status = PrismaLectureStatus.CANCELLED;
+            cancelReason = (calDayInfo.cancelReason as PrismaCancelReason) || PrismaCancelReason.HOLIDAY;
+          } else if (
+            calDayInfo?.isShortened &&
+            calDayInfo.shortenedAfterPeriod &&
+            slot.periodNumber > calDayInfo.shortenedAfterPeriod
+          ) {
+            status = PrismaLectureStatus.CANCELLED;
+            cancelReason = PrismaCancelReason.SHORTENED_DAY;
+          }
+
+          try {
+            await this.prisma.lecture.create({
+              data: {
+                batchId: timetable.batchId,
+                batchCode: timetable.batchCode,
+                batchGroup: timetable.batchGroup,
+                subGroupKey: slot.subGroupKey,
+                subGroup: slot.subGroup ? (slot.subGroup as PrismaSubGroup) : null,
+                lectureDate: new Date(`${currentDateStr}T00:00:00.000Z`),
+                periodNumber: slot.periodNumber,
+                durationPeriods: duration,
+                startsAt,
+                endsAt,
+                subjectId: slot.subjectId,
+                subjectCode: slot.subjectCode,
+                subjectName: slot.subjectName,
+                teacherId: slot.teacherId,
+                teacherName: slot.teacherName,
+                room: slot.room,
+                kind: slot.kind as PrismaSlotKind,
+                status,
+                cancelReason,
+                source: PrismaLectureSource.TEMPLATE,
+                timetableId: timetable.id,
+                slotId: slot.id,
+              },
+            });
+            createdCount++;
+          } catch (err: any) {
+            // If already created concurrently, skip
+            if (err?.code === 'P2002') {
+              skippedCount++;
+            } else {
+              throw err;
+            }
+          }
+        }
+      }
+
+      startDt = startDt.plus({ days: 1 });
+    }
+
+    return { createdCount, skippedCount };
+  }
+
+  /**
+   * Generates lectures when a timetable is activated.
+   * Range: from max(today - 30 days, effectiveFrom) up to min(effectiveTo ?? (today + 21 days), today + 21 days).
+   */
+  async generateOnActivation(
+    timetable: any,
+  ): Promise<{ createdCount: number; skippedCount: number }> {
+    const today = this.clockService.todayIst();
+    const backdateLimit = DateTime.fromISO(today, {
+      zone: this.clockService.timezone,
+    })
+      .minus({ days: ATTENDANCE_BACKDATING_LIMIT_DAYS })
+      .toFormat('yyyy-MM-dd');
+
+    const ttEffectiveFrom = timetable.effectiveFrom.toISOString().slice(0, 10);
+    const fromDate = ttEffectiveFrom > backdateLimit ? ttEffectiveFrom : backdateLimit;
+
+    const horizonDate = DateTime.fromISO(today, {
+      zone: this.clockService.timezone,
+    })
+      .plus({ days: GENERATION_HORIZON_DAYS })
+      .toFormat('yyyy-MM-dd');
+
+    const ttEffectiveTo = timetable.effectiveTo
+      ? timetable.effectiveTo.toISOString().slice(0, 10)
+      : null;
+
+    const toDate =
+      ttEffectiveTo && ttEffectiveTo < horizonDate ? ttEffectiveTo : horizonDate;
+
+    if (fromDate > toDate) {
+      return { createdCount: 0, skippedCount: 0 };
+    }
+
+    const loadedTimetable = timetable.slots
+      ? timetable
+      : await this.prisma.timetable.findUnique({
+          where: { id: timetable.id },
+          include: { slots: true },
+        });
+
+    return this.generateForTimetable(loadedTimetable, fromDate, toDate);
+  }
+
+  /**
+   * Nightly scheduled generation at 01:00 IST.
+   * Extends the 21-day horizon for all active timetables.
+   */
+  @Cron('0 1 * * *', { timeZone: 'Asia/Kolkata' })
+  async handleNightlyGeneration(): Promise<void> {
+    this.logger.log('Nightly lecture generation starting (01:00 IST)...');
+    try {
+      const result = await this.generateForActiveTimetables(GENERATION_HORIZON_DAYS);
+      this.logger.log(
+        `Nightly generation completed: created ${result.createdCount}, skipped ${result.skippedCount}`,
+      );
+    } catch (err: any) {
+      this.logger.error(`Nightly lecture generation error: ${err.message}`);
+    }
+  }
+
+  /**
+   * Generates lectures for all active timetables up to the horizon.
+   */
+  async generateForActiveTimetables(
+    horizonDays: number = GENERATION_HORIZON_DAYS,
+  ): Promise<{ createdCount: number; skippedCount: number }> {
+    const today = this.clockService.todayIst();
+    const toDate = DateTime.fromISO(today, {
+      zone: this.clockService.timezone,
+    })
+      .plus({ days: horizonDays })
+      .toFormat('yyyy-MM-dd');
+
+    const activeTimetables = await this.prisma.timetable.findMany({
+      where: { status: PrismaTimetableStatus.ACTIVE },
+      include: { slots: true },
+    });
+
+    let createdTotal = 0;
+    let skippedTotal = 0;
+
+    for (const tt of activeTimetables) {
+      const res = await this.generateForTimetable(tt, today, toDate);
+      createdTotal += res.createdCount;
+      skippedTotal += res.skippedCount;
+    }
+
+    return { createdCount: createdTotal, skippedCount: skippedTotal };
+  }
+
+  /**
+   * Admin triggered generation for a specific batch (or all active) and date range.
+   */
+  async generateRange(
+    payload: GenerateLecturesRangePayload,
+  ): Promise<GenerateLecturesResponse> {
+    const { actor, batchId, fromDate, toDate } = payload;
+
+    if (toDate < fromDate) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'toDate cannot be before fromDate',
+      });
+    }
+
+    let timetables: any[];
+
+    if (batchId) {
+      const tt = await this.prisma.timetable.findFirst({
+        where: {
+          batchId,
+          status: PrismaTimetableStatus.ACTIVE,
+        },
+        include: { slots: true },
+        orderBy: { effectiveFrom: 'desc' },
+      });
+
+      if (!tt) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `No active timetable found for batch '${batchId}'`,
+        });
+      }
+      timetables = [tt];
+    } else {
+      timetables = await this.prisma.timetable.findMany({
+        where: { status: PrismaTimetableStatus.ACTIVE },
+        include: { slots: true },
+      });
+    }
+
+    let createdTotal = 0;
+    let skippedTotal = 0;
+
+    for (const tt of timetables) {
+      const res = await this.generateForTimetable(tt, fromDate, toDate);
+      createdTotal += res.createdCount;
+      skippedTotal += res.skippedCount;
+    }
+
+    await this.auditService.record({
+      actor,
+      action: 'LECTURES_GENERATED',
+      entityType: 'LECTURE',
+      summary: `Generated lectures from ${fromDate} to ${toDate} (${createdTotal} created, ${skippedTotal} skipped)`,
+      changes: [
+        { field: 'fromDate', to: fromDate },
+        { field: 'toDate', to: toDate },
+        { field: 'createdCount', to: createdTotal },
+        { field: 'skippedCount', to: skippedTotal },
+      ],
+    });
+
+    return {
+      createdCount: createdTotal,
+      skippedCount: skippedTotal,
+      message: `Generated ${createdTotal} lecture(s), ${skippedTotal} skipped across ${timetables.length} timetable(s)`,
+    };
+  }
+
+  /**
+   * Applies pattern changes from a chosen date onwards.
+   * Updates in place, creates missing, or marks CANCELLED (PATTERN_CHANGE) if no longer in the pattern.
+   * Never touches OVERRIDE or EXTRA lectures.
+   * Never touches lectures that already have an attendance session.
+   */
+  async applyTimetableFrom(
+    payload: ApplyTimetableFromPayload,
+  ): Promise<ApplyTimetableFromResponse> {
+    const { actor, timetableId, fromDate } = payload;
+
+    const timetable = await this.prisma.timetable.findUnique({
+      where: { id: timetableId },
+      include: { slots: true },
+    });
+
+    if (!timetable) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Timetable with id '${timetableId}' not found`,
+      });
+    }
+
+    if (timetable.status !== PrismaTimetableStatus.ACTIVE) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Timetable must be ACTIVE to apply pattern changes',
+      });
+    }
+
+    const bellPeriods = await this.getBellPeriods(timetable.batchGroup as BatchGroup);
+    const periodsByNum = new Map(bellPeriods.map((p) => [p.periodNumber, p]));
+
+    const today = this.clockService.todayIst();
+    const horizonDate = DateTime.fromISO(today, {
+      zone: this.clockService.timezone,
+    })
+      .plus({ days: GENERATION_HORIZON_DAYS })
+      .toFormat('yyyy-MM-dd');
+
+    const ttEffectiveTo = timetable.effectiveTo
+      ? timetable.effectiveTo.toISOString().slice(0, 10)
+      : null;
+
+    const toDate =
+      ttEffectiveTo && ttEffectiveTo < horizonDate ? ttEffectiveTo : horizonDate;
+
+    if (fromDate > toDate) {
+      return {
+        createdCount: 0,
+        updatedCount: 0,
+        cancelledCount: 0,
+        skippedOverrideCount: 0,
+        skippedAttendanceCount: 0,
+        skippedLectures: [],
+      };
+    }
+
+    let startDt = DateTime.fromISO(fromDate, {
+      zone: this.clockService.timezone,
+    });
+    const endDt = DateTime.fromISO(toDate, {
+      zone: this.clockService.timezone,
+    });
+
+    let createdCount = 0;
+    let updatedCount = 0;
+    let cancelledCount = 0;
+    let skippedOverrideCount = 0;
+    let skippedAttendanceCount = 0;
+    const skippedLectures: string[] = [];
+
+    while (startDt <= endDt) {
+      const weekday = startDt.weekday;
+      if (weekday > 5) {
+        startDt = startDt.plus({ days: 1 });
+        continue;
+      }
+
+      const currentDateStr = startDt.toFormat('yyyy-MM-dd');
+      const targetDate = new Date(`${currentDateStr}T00:00:00.000Z`);
+
+      const desiredSlots = timetable.slots.filter(
+        (s: any) => s.dayOfWeek === weekday,
+      );
+      const desiredMap = new Map<string, any>();
+      for (const ds of desiredSlots) {
+        desiredMap.set(`${ds.periodNumber}_${ds.subGroupKey}`, ds);
+      }
+
+      // Fetch all existing lectures on this date for this batch
+      const existingLectures = await this.prisma.lecture.findMany({
+        where: {
+          batchId: timetable.batchId,
+          lectureDate: targetDate,
+        },
+      });
+
+      const existingMap = new Map<string, any>();
+      for (const el of existingLectures) {
+        existingMap.set(`${el.periodNumber}_${el.subGroupKey}`, el);
+      }
+
+      // 1. Process desired slots: update in place or create missing
+      for (const [key, slot] of desiredMap.entries()) {
+        const existing = existingMap.get(key);
+
+        const duration = slot.durationPeriods || 1;
+        const startBp = periodsByNum.get(slot.periodNumber);
+        const endBp = periodsByNum.get(slot.periodNumber + duration - 1);
+
+        if (!startBp || !endBp) continue;
+
+        const startsAt = this.clockService.istTimeToUtcInstant(
+          currentDateStr,
+          startBp.startTime,
+        );
+        const endsAt = this.clockService.istTimeToUtcInstant(
+          currentDateStr,
+          endBp.endTime,
+        );
+
+        if (existing) {
+          // Check if OVERRIDE or EXTRA
+          if (
+            existing.source === PrismaLectureSource.OVERRIDE ||
+            existing.source === PrismaLectureSource.EXTRA
+          ) {
+            skippedOverrideCount++;
+            skippedLectures.push(existing.id);
+            continue;
+          }
+
+          // Check if attendance session exists
+          const hasAttendance = await this.attendanceChecker.hasAttendanceSession(
+            existing.id,
+          );
+          if (hasAttendance) {
+            skippedAttendanceCount++;
+            skippedLectures.push(existing.id);
+            continue;
+          }
+
+          // Update in place from TEMPLATE
+          await this.prisma.lecture.update({
+            where: { id: existing.id },
+            data: {
+              subjectId: slot.subjectId,
+              subjectCode: slot.subjectCode,
+              subjectName: slot.subjectName,
+              teacherId: slot.teacherId,
+              teacherName: slot.teacherName,
+              room: slot.room,
+              kind: slot.kind as PrismaSlotKind,
+              durationPeriods: duration,
+              startsAt,
+              endsAt,
+              status: PrismaLectureStatus.SCHEDULED,
+              cancelReason: null,
+              timetableId: timetable.id,
+              slotId: slot.id,
+              version: { increment: 1 },
+            },
+          });
+          updatedCount++;
+        } else {
+          // Create missing
+          await this.prisma.lecture.create({
+            data: {
+              batchId: timetable.batchId,
+              batchCode: timetable.batchCode,
+              batchGroup: timetable.batchGroup,
+              subGroupKey: slot.subGroupKey,
+              subGroup: slot.subGroup ? (slot.subGroup as PrismaSubGroup) : null,
+              lectureDate: targetDate,
+              periodNumber: slot.periodNumber,
+              durationPeriods: duration,
+              startsAt,
+              endsAt,
+              subjectId: slot.subjectId,
+              subjectCode: slot.subjectCode,
+              subjectName: slot.subjectName,
+              teacherId: slot.teacherId,
+              teacherName: slot.teacherName,
+              room: slot.room,
+              kind: slot.kind as PrismaSlotKind,
+              status: PrismaLectureStatus.SCHEDULED,
+              cancelReason: null,
+              source: PrismaLectureSource.TEMPLATE,
+              timetableId: timetable.id,
+              slotId: slot.id,
+            },
+          });
+          createdCount++;
+        }
+      }
+
+      // 2. Process existing lectures that are NO LONGER in desired slots
+      for (const [key, existing] of existingMap.entries()) {
+        if (!desiredMap.has(key)) {
+          // Do not touch OVERRIDE or EXTRA
+          if (
+            existing.source === PrismaLectureSource.OVERRIDE ||
+            existing.source === PrismaLectureSource.EXTRA
+          ) {
+            skippedOverrideCount++;
+            skippedLectures.push(existing.id);
+            continue;
+          }
+
+          // Check if attendance exists
+          const hasAttendance = await this.attendanceChecker.hasAttendanceSession(
+            existing.id,
+          );
+          if (hasAttendance) {
+            skippedAttendanceCount++;
+            skippedLectures.push(existing.id);
+            continue;
+          }
+
+          if (existing.status !== PrismaLectureStatus.CANCELLED) {
+            await this.prisma.lecture.update({
+              where: { id: existing.id },
+              data: {
+                status: PrismaLectureStatus.CANCELLED,
+                cancelReason: PrismaCancelReason.PATTERN_CHANGE,
+                version: { increment: 1 },
+              },
+            });
+            cancelledCount++;
+          }
+        }
+      }
+
+      startDt = startDt.plus({ days: 1 });
+    }
+
+    await this.auditService.record({
+      actor,
+      action: 'TIMETABLE_PATTERN_APPLIED',
+      entityType: 'TIMETABLE',
+      entityId: timetable.id,
+      summary: `Applied pattern changes from ${fromDate} for batch ${timetable.batchCode} (${createdCount} created, ${updatedCount} updated, ${cancelledCount} cancelled, ${skippedLectures.length} skipped)`,
+      changes: [
+        { field: 'timetableId', to: timetable.id },
+        { field: 'fromDate', to: fromDate },
+        { field: 'createdCount', to: createdCount },
+        { field: 'updatedCount', to: updatedCount },
+        { field: 'cancelledCount', to: cancelledCount },
+        { field: 'skippedLecturesCount', to: skippedLectures.length },
+      ],
+    });
+
+    return {
+      createdCount,
+      updatedCount,
+      cancelledCount,
+      skippedOverrideCount,
+      skippedAttendanceCount,
+      skippedLectures,
+    };
+  }
+}

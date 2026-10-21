@@ -16,9 +16,12 @@ import {
   ACADEMIC_ADMIN_PATTERNS,
   ACADEMIC_CATALOG_PATTERNS,
   BatchGroup,
+  CancelReason,
   ErrorCode,
   HEALTH_PATTERNS,
   HEALTH_STATUS,
+  LectureSource,
+  LectureStatus,
   Role,
   SERVICES,
   SlotKind,
@@ -336,7 +339,175 @@ async function main() {
       throw new Error('Expected current timetable to match active timetable 1');
     }
 
-    console.log('\n=== ALL TIMETABLE AND CONFLICT CHECKS PASSED SUCCESSFULLY ===');
+    // 16. Lecture verification from activation (Task A5)
+    console.log('\n[16] Testing academic.admin.lecture.list after timetable activation:');
+    const lectureList = await send(ACADEMIC_ADMIN_PATTERNS.LECTURE.LIST, {
+      actor: adminActor,
+      batchId: testBatchId,
+      status: LectureStatus.SCHEDULED,
+      page: 1,
+      pageSize: 50,
+    });
+    console.log(`Generated lectures count for batch ME202: ${lectureList.total}`);
+    if (!lectureList || lectureList.total === 0 || !lectureList.items?.length) {
+      throw new Error('Expected lectures to be generated upon timetable activation');
+    }
+    const sampleLec = lectureList.items[0];
+    console.log(`Sample lecture: ID=${sampleLec.id}, Date=${sampleLec.lectureDate}, Period=${sampleLec.periodNumber}, StartsAt=${sampleLec.startsAt}, EndsAt=${sampleLec.endsAt}, Subject=${sampleLec.subjectCode}, Teacher=${sampleLec.teacherName}, Status=${sampleLec.status}`);
+    if (sampleLec.source !== LectureSource.TEMPLATE || sampleLec.status !== LectureStatus.SCHEDULED) {
+      throw new Error(`Unexpected lecture state: source=${sampleLec.source}, status=${sampleLec.status}`);
+    }
+
+    // 17. Lecture Idempotency test
+    console.log('\n[17] Testing academic.admin.lecture.generate-range idempotency:');
+    // First run extends beyond the 21-day activation horizon (2026-11-11 -> 2026-11-20)
+    const genRes1 = await send(ACADEMIC_ADMIN_PATTERNS.LECTURE.GENERATE_RANGE, {
+      actor: adminActor,
+      batchId: testBatchId,
+      fromDate: '2026-10-21',
+      toDate: '2026-11-20',
+    });
+    console.log(`Range extension run: createdCount=${genRes1.createdCount}, skippedCount=${genRes1.skippedCount}`);
+
+    // Second run with the exact same range must be strictly idempotent: createdCount=0, skippedCount>0
+    const idemRes = await send(ACADEMIC_ADMIN_PATTERNS.LECTURE.GENERATE_RANGE, {
+      actor: adminActor,
+      batchId: testBatchId,
+      fromDate: '2026-10-21',
+      toDate: '2026-11-20',
+    });
+    console.log(`Repeat idempotency run: createdCount=${idemRes.createdCount}, skippedCount=${idemRes.skippedCount}`);
+    if (idemRes.createdCount !== 0 || idemRes.skippedCount === 0) {
+      throw new Error(`Expected createdCount=0 and skippedCount>0 on repeat generation, got created=${idemRes.createdCount}, skipped=${idemRes.skippedCount}`);
+    }
+
+    // 18. Pattern Change: Apply Timetable From
+    console.log('\n[18] Testing academic.admin.timetable.apply-from (pattern change):');
+    // Add Wednesday P1 slot to timetable
+    const slotWed = await send(ACADEMIC_ADMIN_PATTERNS.SLOT.ADD, {
+      actor: adminActor,
+      timetableId: tt1.id,
+      dayOfWeek: 3, // Wednesday
+      periodNumber: 1,
+      durationPeriods: 1,
+      subjectId: sub1.id,
+      teacherId: teacherDavisId,
+      kind: SlotKind.LECTURE,
+    });
+    console.log(`Added Wednesday P1 slot for Prof. Davis (id: ${slotWed.id})`);
+
+    const applyRes = await send(ACADEMIC_ADMIN_PATTERNS.TIMETABLE.APPLY_FROM, {
+      actor: adminActor,
+      timetableId: tt1.id,
+      fromDate: '2026-10-26', // Next Monday
+    });
+    console.log(`Apply timetable from response: createdCount=${applyRes.createdCount}, updatedCount=${applyRes.updatedCount}, cancelledCount=${applyRes.cancelledCount}`);
+    if (applyRes.createdCount === 0) {
+      throw new Error('Expected new lectures to be created for Wednesday slot');
+    }
+
+    // 19. Exclusion Constraint verification (overlapping SCHEDULED lecture for same teacher)
+    console.log('\n[19] Testing PostgreSQL btree_gist exclusion constraint on overlapping teacher lectures:');
+    const adapter = new PrismaPg(
+      { connectionString: process.env.DATABASE_URL || 'postgresql://ashish@localhost:5432/xconnect?schema=academic' },
+      { schema: 'academic' },
+    );
+    const directPrisma = new PrismaClient({ adapter });
+    await directPrisma.$connect();
+
+    let exclusionTriggered = false;
+    try {
+      // Find an existing lecture for Prof. Davis
+      const davisLec = await directPrisma.lecture.findFirst({
+        where: { teacherId: teacherDavisId, status: LectureStatus.SCHEDULED },
+      });
+      if (!davisLec) {
+        throw new Error('Could not find existing scheduled lecture for Prof. Davis');
+      }
+
+      // Attempt to insert another scheduled lecture for Davis at the exact same startsAt / endsAt
+      await directPrisma.lecture.create({
+        data: {
+          batchId: testBatchId,
+          batchCode: 'ME202',
+          batchGroup: BatchGroup.GROUP_1,
+          subGroupKey: 'G2',
+          lectureDate: davisLec.lectureDate,
+          periodNumber: davisLec.periodNumber,
+          durationPeriods: davisLec.durationPeriods,
+          startsAt: davisLec.startsAt,
+          endsAt: davisLec.endsAt,
+          subjectId: sub1.id,
+          subjectCode: testSubjectCode1,
+          subjectName: 'Dev Smoke Subject 1',
+          teacherId: teacherDavisId,
+          teacherName: 'Prof. Davis',
+          kind: SlotKind.LECTURE,
+          status: LectureStatus.SCHEDULED,
+          source: LectureSource.EXTRA,
+        },
+      });
+    } catch (err: any) {
+      if (err.message?.includes('no_overlapping_teacher_scheduled_lectures') || err.message?.includes('exclusion constraint')) {
+        exclusionTriggered = true;
+        console.log('Confirmed exclusion constraint triggered correctly:', err.message.slice(0, 120));
+      } else {
+        throw err;
+      }
+    } finally {
+      await directPrisma.$disconnect();
+    }
+
+    if (!exclusionTriggered) {
+      throw new Error('Expected PostgreSQL exclusion constraint to reject overlapping scheduled lecture for same teacher');
+    }
+
+    // 20. Catalog lecture endpoints
+    console.log('\n[20] Testing academic.catalog.lectures.* endpoints:');
+    const batchLectures = await send(ACADEMIC_CATALOG_PATTERNS.LECTURES.LIST_BY_BATCH, {
+      actor: adminActor,
+      batchId: testBatchId,
+      fromDate: '2026-10-21',
+      toDate: '2026-10-31',
+    });
+    console.log(`Catalog batch lectures returned: ${batchLectures?.length}`);
+    if (!Array.isArray(batchLectures) || batchLectures.length === 0) {
+      throw new Error('Expected catalog batch lectures to return items');
+    }
+
+    const teacherLectures = await send(ACADEMIC_CATALOG_PATTERNS.LECTURES.LIST_BY_TEACHER, {
+      actor: adminActor,
+      teacherId: teacherDavisId,
+      fromDate: '2026-10-21',
+      toDate: '2026-10-31',
+    });
+    console.log(`Catalog teacher lectures returned for Prof. Davis: ${teacherLectures?.length}`);
+    if (!Array.isArray(teacherLectures) || teacherLectures.length === 0) {
+      throw new Error('Expected catalog teacher lectures to return items');
+    }
+
+    const singleLec = await send(ACADEMIC_CATALOG_PATTERNS.LECTURES.GET, {
+      actor: adminActor,
+      id: batchLectures[0].id,
+    });
+    console.log(`Catalog get lecture response: ID=${singleLec?.id}, Subject=${singleLec?.subjectCode}`);
+    if (!singleLec || singleLec.id !== batchLectures[0].id) {
+      throw new Error('Expected catalog get lecture to match requested ID');
+    }
+
+    // 62-day limit rejection test
+    const errTooLong = await send(ACADEMIC_CATALOG_PATTERNS.LECTURES.LIST_BY_BATCH, {
+      actor: adminActor,
+      batchId: testBatchId,
+      fromDate: '2026-01-01',
+      toDate: '2026-04-01',
+    });
+    console.log('Catalog 62-day limit rejection:', JSON.stringify(errTooLong));
+    if (!errTooLong.__isError || errTooLong.error?.code !== ErrorCode.VALIDATION_FAILED) {
+      throw new Error('Expected VALIDATION_FAILED when querying lecture range > 62 days');
+    }
+
+    console.log('\n=== ALL TIMETABLE, CONFLICT, AND LECTURE GENERATION CHECKS PASSED SUCCESSFULLY ===');
   } finally {
     await client.close();
 
@@ -348,6 +519,12 @@ async function main() {
       );
       const prisma = new PrismaClient({ adapter });
       await prisma.$connect();
+
+      // Delete lectures first
+      await prisma.lecture.deleteMany({
+        where: { batchId: testBatchId },
+      });
+      console.log('Cleaned up smoke test lectures');
 
       // Delete timetables (cascades to slots)
       if (createdTimetableIds.length > 0) {

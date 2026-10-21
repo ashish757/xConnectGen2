@@ -12,6 +12,24 @@ export enum SlotKind {
   LAB = 'LAB',
 }
 
+export enum LectureStatus {
+  SCHEDULED = 'SCHEDULED',
+  CANCELLED = 'CANCELLED',
+}
+
+export enum CancelReason {
+  HOLIDAY = 'HOLIDAY',
+  ADMIN = 'ADMIN',
+  SHORTENED_DAY = 'SHORTENED_DAY',
+  PATTERN_CHANGE = 'PATTERN_CHANGE',
+}
+
+export enum LectureSource {
+  TEMPLATE = 'TEMPLATE',
+  OVERRIDE = 'OVERRIDE',
+  EXTRA = 'EXTRA',
+}
+
 // Message Patterns
 export const ACADEMIC_ADMIN_PATTERNS = {
   BELL_SCHEDULE: {
@@ -31,12 +49,18 @@ export const ACADEMIC_ADMIN_PATTERNS = {
     GET: 'academic.admin.timetable.get',
     LIST: 'academic.admin.timetable.list',
     SET_STATUS: 'academic.admin.timetable.set-status',
+    APPLY_FROM: 'academic.admin.timetable.apply-from',
   },
   SLOT: {
     ADD: 'academic.admin.slot.add',
     UPDATE: 'academic.admin.slot.update',
     REMOVE: 'academic.admin.slot.remove',
     REPLACE_ALL: 'academic.admin.slot.replace-all',
+  },
+  LECTURE: {
+    GENERATE_RANGE: 'academic.admin.lecture.generate-range',
+    LIST: 'academic.admin.lecture.list',
+    GET: 'academic.admin.lecture.get',
   },
 } as const;
 
@@ -49,6 +73,11 @@ export const ACADEMIC_CATALOG_PATTERNS = {
   },
   TIMETABLE: {
     GET_CURRENT: 'academic.catalog.timetable.get-current',
+  },
+  LECTURES: {
+    LIST_BY_BATCH: 'academic.catalog.lectures.batch',
+    LIST_BY_TEACHER: 'academic.catalog.lectures.teacher',
+    GET: 'academic.catalog.lectures.get',
   },
 } as const;
 
@@ -307,4 +336,100 @@ export interface GetCatalogCurrentTimetablePayload {
   actor: ActorContext;
   batchId?: string;
 }
+
+// Lecture Interfaces
+export interface LectureResponse {
+  id: string;
+  batchId: string;
+  batchCode: string;
+  batchGroup: BatchGroup;
+  subGroupKey: string;
+  subGroup?: SubGroup | null;
+  lectureDate: string; // YYYY-MM-DD
+  periodNumber: number;
+  durationPeriods: number;
+  startsAt: string; // ISO UTC
+  endsAt: string;   // ISO UTC
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+  teacherId: string;
+  teacherName: string;
+  room?: string | null;
+  kind: SlotKind;
+  status: LectureStatus;
+  cancelReason?: CancelReason | null;
+  source: LectureSource;
+  timetableId?: string | null;
+  slotId?: string | null;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GenerateLecturesRangePayload {
+  actor: ActorContext;
+  batchId?: string;
+  fromDate: string; // YYYY-MM-DD
+  toDate: string;   // YYYY-MM-DD
+}
+
+export interface GenerateLecturesResponse {
+  createdCount: number;
+  skippedCount: number;
+  message: string;
+}
+
+export interface ApplyTimetableFromPayload {
+  actor: ActorContext;
+  timetableId: string;
+  fromDate: string; // YYYY-MM-DD
+}
+
+export interface ApplyTimetableFromResponse {
+  createdCount: number;
+  updatedCount: number;
+  cancelledCount: number;
+  skippedOverrideCount: number;
+  skippedAttendanceCount: number;
+  skippedLectures: string[];
+}
+
+export interface ListLecturesPayload {
+  actor: ActorContext;
+  batchId?: string;
+  teacherId?: string;
+  fromDate?: string; // YYYY-MM-DD
+  toDate?: string;   // YYYY-MM-DD
+  status?: LectureStatus;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ListLecturesResponse {
+  items: LectureResponse[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface GetLecturePayload {
+  actor: ActorContext;
+  id: string;
+}
+
+export interface CatalogListBatchLecturesPayload {
+  actor: ActorContext;
+  batchId?: string;
+  fromDate: string; // YYYY-MM-DD
+  toDate: string;   // YYYY-MM-DD
+}
+
+export interface CatalogListTeacherLecturesPayload {
+  actor: ActorContext;
+  teacherId?: string;
+  fromDate: string; // YYYY-MM-DD
+  toDate: string;   // YYYY-MM-DD
+}
+
 

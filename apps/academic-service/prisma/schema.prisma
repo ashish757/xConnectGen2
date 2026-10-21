@@ -29,6 +29,24 @@ enum SubGroup {
   G2
 }
 
+enum LectureStatus {
+  SCHEDULED
+  CANCELLED
+}
+
+enum CancelReason {
+  HOLIDAY
+  ADMIN
+  SHORTENED_DAY
+  PATTERN_CHANGE
+}
+
+enum LectureSource {
+  TEMPLATE
+  OVERRIDE
+  EXTRA
+}
+
 model Subject {
   id        String          @id @default(uuid())
   code      String          @unique
@@ -128,3 +146,40 @@ model AuditEntry {
   @@index([entityType, entityId])
   @@map("audit_entries")
 }
+
+model Lecture {
+  id              String        @id @default(uuid())
+  batchId         String
+  batchCode       String
+  batchGroup      BatchGroup
+  subGroupKey     String        @default("ALL") // "ALL", "G1", "G2"
+  subGroup        SubGroup?
+  lectureDate     DateTime      @db.Date
+  periodNumber    Int
+  durationPeriods Int           @default(1)
+  startsAt        DateTime      @db.Timestamptz
+  endsAt          DateTime      @db.Timestamptz
+  subjectId       String
+  subjectCode     String
+  subjectName     String
+  teacherId       String
+  teacherName     String
+  room            String?
+  kind            SlotKind      @default(LECTURE)
+  status          LectureStatus @default(SCHEDULED)
+  cancelReason    CancelReason?
+  source          LectureSource @default(TEMPLATE)
+  timetableId     String?
+  slotId          String?
+  version         Int           @default(1)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@unique([batchId, lectureDate, periodNumber, subGroupKey])
+  @@index([batchId, lectureDate])
+  @@index([teacherId, lectureDate])
+  @@index([status])
+  @@index([timetableId])
+  @@map("lectures")
+}
+

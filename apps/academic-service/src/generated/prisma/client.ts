@@ -69,3 +69,8 @@ export type BellPeriod = Prisma.BellPeriodModel
  * 
  */
 export type AuditEntry = Prisma.AuditEntryModel
+/**
+ * Model Lecture
+ * 
+ */
+export type Lecture = Prisma.LectureModel

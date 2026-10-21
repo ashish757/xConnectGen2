@@ -294,6 +294,57 @@ export type JsonNullableWithAggregatesFilterBase<$PrismaModel = never> = {
   _max?: Prisma.NestedJsonNullableFilter<$PrismaModel>
 }
 
+export type EnumLectureStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.LectureStatus | Prisma.EnumLectureStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.LectureStatus[] | Prisma.ListEnumLectureStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.LectureStatus[] | Prisma.ListEnumLectureStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumLectureStatusFilter<$PrismaModel> | $Enums.LectureStatus
+}
+
+export type EnumCancelReasonNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.CancelReason | Prisma.EnumCancelReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CancelReason[] | Prisma.ListEnumCancelReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CancelReason[] | Prisma.ListEnumCancelReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCancelReasonNullableFilter<$PrismaModel> | $Enums.CancelReason | null
+}
+
+export type EnumLectureSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.LectureSource | Prisma.EnumLectureSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.LectureSource[] | Prisma.ListEnumLectureSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.LectureSource[] | Prisma.ListEnumLectureSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumLectureSourceFilter<$PrismaModel> | $Enums.LectureSource
+}
+
+export type EnumLectureStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.LectureStatus | Prisma.EnumLectureStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.LectureStatus[] | Prisma.ListEnumLectureStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.LectureStatus[] | Prisma.ListEnumLectureStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumLectureStatusWithAggregatesFilter<$PrismaModel> | $Enums.LectureStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumLectureStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumLectureStatusFilter<$PrismaModel>
+}
+
+export type EnumCancelReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CancelReason | Prisma.EnumCancelReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CancelReason[] | Prisma.ListEnumCancelReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CancelReason[] | Prisma.ListEnumCancelReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCancelReasonNullableWithAggregatesFilter<$PrismaModel> | $Enums.CancelReason | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCancelReasonNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCancelReasonNullableFilter<$PrismaModel>
+}
+
+export type EnumLectureSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.LectureSource | Prisma.EnumLectureSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.LectureSource[] | Prisma.ListEnumLectureSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.LectureSource[] | Prisma.ListEnumLectureSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumLectureSourceWithAggregatesFilter<$PrismaModel> | $Enums.LectureSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumLectureSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumLectureSourceFilter<$PrismaModel>
+}
+
 export type NestedStringFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -558,6 +609,57 @@ export type NestedJsonNullableFilterBase<$PrismaModel = never> = {
   gt?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   gte?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   not?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel> | Prisma.JsonNullValueFilter
+}
+
+export type NestedEnumLectureStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.LectureStatus | Prisma.EnumLectureStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.LectureStatus[] | Prisma.ListEnumLectureStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.LectureStatus[] | Prisma.ListEnumLectureStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumLectureStatusFilter<$PrismaModel> | $Enums.LectureStatus
+}
+
+export type NestedEnumCancelReasonNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.CancelReason | Prisma.EnumCancelReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CancelReason[] | Prisma.ListEnumCancelReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CancelReason[] | Prisma.ListEnumCancelReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCancelReasonNullableFilter<$PrismaModel> | $Enums.CancelReason | null
+}
+
+export type NestedEnumLectureSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.LectureSource | Prisma.EnumLectureSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.LectureSource[] | Prisma.ListEnumLectureSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.LectureSource[] | Prisma.ListEnumLectureSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumLectureSourceFilter<$PrismaModel> | $Enums.LectureSource
+}
+
+export type NestedEnumLectureStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.LectureStatus | Prisma.EnumLectureStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.LectureStatus[] | Prisma.ListEnumLectureStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.LectureStatus[] | Prisma.ListEnumLectureStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumLectureStatusWithAggregatesFilter<$PrismaModel> | $Enums.LectureStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumLectureStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumLectureStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumCancelReasonNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CancelReason | Prisma.EnumCancelReasonFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CancelReason[] | Prisma.ListEnumCancelReasonFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CancelReason[] | Prisma.ListEnumCancelReasonFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCancelReasonNullableWithAggregatesFilter<$PrismaModel> | $Enums.CancelReason | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCancelReasonNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCancelReasonNullableFilter<$PrismaModel>
+}
+
+export type NestedEnumLectureSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.LectureSource | Prisma.EnumLectureSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.LectureSource[] | Prisma.ListEnumLectureSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.LectureSource[] | Prisma.ListEnumLectureSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumLectureSourceWithAggregatesFilter<$PrismaModel> | $Enums.LectureSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumLectureSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumLectureSourceFilter<$PrismaModel>
 }
 
 

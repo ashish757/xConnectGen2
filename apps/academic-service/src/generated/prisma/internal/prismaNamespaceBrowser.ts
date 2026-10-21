@@ -56,7 +56,8 @@ export const ModelName = {
   TimetableSlot: 'TimetableSlot',
   BellSchedule: 'BellSchedule',
   BellPeriod: 'BellPeriod',
-  AuditEntry: 'AuditEntry'
+  AuditEntry: 'AuditEntry',
+  Lecture: 'Lecture'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -163,6 +164,38 @@ export const AuditEntryScalarFieldEnum = {
 } as const
 
 export type AuditEntryScalarFieldEnum = (typeof AuditEntryScalarFieldEnum)[keyof typeof AuditEntryScalarFieldEnum]
+
+
+export const LectureScalarFieldEnum = {
+  id: 'id',
+  batchId: 'batchId',
+  batchCode: 'batchCode',
+  batchGroup: 'batchGroup',
+  subGroupKey: 'subGroupKey',
+  subGroup: 'subGroup',
+  lectureDate: 'lectureDate',
+  periodNumber: 'periodNumber',
+  durationPeriods: 'durationPeriods',
+  startsAt: 'startsAt',
+  endsAt: 'endsAt',
+  subjectId: 'subjectId',
+  subjectCode: 'subjectCode',
+  subjectName: 'subjectName',
+  teacherId: 'teacherId',
+  teacherName: 'teacherName',
+  room: 'room',
+  kind: 'kind',
+  status: 'status',
+  cancelReason: 'cancelReason',
+  source: 'source',
+  timetableId: 'timetableId',
+  slotId: 'slotId',
+  version: 'version',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type LectureScalarFieldEnum = (typeof LectureScalarFieldEnum)[keyof typeof LectureScalarFieldEnum]
 
 
 export const SortOrder = {
