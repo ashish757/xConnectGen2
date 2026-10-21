@@ -71,7 +71,8 @@ If a task conflicts with either file, stop and ask instead of choosing silently.
   - Task A3 (Subjects, bell schedules with confirmed times, append-only academic audit log with DB trigger, ClockService for IST, unit tests, and live TCP smoke tests) is complete.
   - Task A4 (Timetables and slots with conflict rules: Weekly Timetable & TimetableSlot models, subGroupKey indexing, slot kind & subgroup validation, lunch break boundary validation, intra-batch collision rules, teacher clock-time overlap detection across batch groups, activation conflict validation, append-only audit entries, unit tests and TCP smoke tests) is complete.
   - Task A5 (Lecture generation: Lecture model with PostgreSQL btree_gist exclusion constraint preventing overlapping teacher scheduled lectures, idempotent lecture generation for active timetables, weekend skipping, UTC instant conversions, activation triggers, nightly 01:00 IST cron, admin range generation, applyTimetableFrom atomic pattern updates, catalog lecture query endpoints, unit tests and TCP smoke test verification) is complete.
-- Next: Task A6 (Calendar days and one-day overrides).
+  - Task A6 (Calendar days and one-day overrides: CalendarDay model and migrations, scope kind filtering, holiday/shortened day lecture cancellation and restoration hooks, override operations for teacher/subject changes, lecture swaps, period moves, admin cancellation, extra lectures, and day reversion to timetable pattern, attendance session protection, append-only audit entries, unit tests and live TCP smoke tests) is complete.
+- Next: Task A7 (Timetable import from spreadsheet).
 
 ## Out of scope for now
 Redis, WebSockets, file uploads and image storage, anti-cheating measures, the management role, draft and substitute attendance, announcements, mobile client.

@@ -67,3 +67,21 @@ export const LectureSource = {
 } as const
 
 export type LectureSource = (typeof LectureSource)[keyof typeof LectureSource]
+
+
+export const CalendarDayType = {
+  HOLIDAY: 'HOLIDAY',
+  NO_CLASSES: 'NO_CLASSES',
+  SHORTENED: 'SHORTENED'
+} as const
+
+export type CalendarDayType = (typeof CalendarDayType)[keyof typeof CalendarDayType]
+
+
+export const CalendarDayScopeKind = {
+  ALL: 'ALL',
+  BATCH_GROUP: 'BATCH_GROUP',
+  BATCHES: 'BATCHES'
+} as const
+
+export type CalendarDayScopeKind = (typeof CalendarDayScopeKind)[keyof typeof CalendarDayScopeKind]

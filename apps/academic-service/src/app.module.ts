@@ -11,6 +11,8 @@ import { SubjectModule } from './subject/subject.module';
 import { BellScheduleModule } from './bell-schedule/bell-schedule.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { LectureModule } from './lecture/lecture.module';
+import { CalendarDayModule } from './calendar-day/calendar-day.module';
+import { OverrideModule } from './override/override.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
 
@@ -38,7 +40,9 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
     SubjectModule,
     BellScheduleModule,
     TimetableModule,
+    CalendarDayModule,
     LectureModule,
+    OverrideModule,
     CatalogModule,
   ],
   controllers: [HealthController],

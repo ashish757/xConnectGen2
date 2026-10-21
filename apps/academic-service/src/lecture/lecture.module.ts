@@ -12,21 +12,18 @@ import {
   DefaultCalendarDayChecker,
 } from './interfaces/calendar-day-checker.interface';
 
+import { CalendarDayModule } from '../calendar-day/calendar-day.module';
+
 @Module({
-  imports: [forwardRef(() => TimetableModule)],
+  imports: [forwardRef(() => TimetableModule), CalendarDayModule],
   controllers: [LectureAdminController],
   providers: [
     LectureService,
     LectureGenerationService,
     DefaultAttendanceSessionChecker,
-    DefaultCalendarDayChecker,
     {
       provide: ATTENDANCE_SESSION_CHECKER,
       useExisting: DefaultAttendanceSessionChecker,
-    },
-    {
-      provide: CALENDAR_DAY_CHECKER,
-      useExisting: DefaultCalendarDayChecker,
     },
   ],
   exports: [LectureService, LectureGenerationService],

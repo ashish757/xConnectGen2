@@ -403,7 +403,8 @@ export const ModelName = {
   BellSchedule: 'BellSchedule',
   BellPeriod: 'BellPeriod',
   AuditEntry: 'AuditEntry',
-  Lecture: 'Lecture'
+  Lecture: 'Lecture',
+  CalendarDay: 'CalendarDay'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -419,7 +420,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "subject" | "timetable" | "timetableSlot" | "bellSchedule" | "bellPeriod" | "auditEntry" | "lecture"
+    modelProps: "subject" | "timetable" | "timetableSlot" | "bellSchedule" | "bellPeriod" | "auditEntry" | "lecture" | "calendarDay"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -941,6 +942,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    CalendarDay: {
+      payload: Prisma.$CalendarDayPayload<ExtArgs>
+      fields: Prisma.CalendarDayFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CalendarDayFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CalendarDayFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload>
+        }
+        findFirst: {
+          args: Prisma.CalendarDayFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CalendarDayFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload>
+        }
+        findMany: {
+          args: Prisma.CalendarDayFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload>[]
+        }
+        create: {
+          args: Prisma.CalendarDayCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload>
+        }
+        createMany: {
+          args: Prisma.CalendarDayCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CalendarDayCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload>[]
+        }
+        delete: {
+          args: Prisma.CalendarDayDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload>
+        }
+        update: {
+          args: Prisma.CalendarDayUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload>
+        }
+        deleteMany: {
+          args: Prisma.CalendarDayDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CalendarDayUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CalendarDayUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload>[]
+        }
+        upsert: {
+          args: Prisma.CalendarDayUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CalendarDayPayload>
+        }
+        aggregate: {
+          args: Prisma.CalendarDayAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCalendarDay>
+        }
+        groupBy: {
+          args: Prisma.CalendarDayGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CalendarDayGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CalendarDayCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CalendarDayCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1100,6 +1175,23 @@ export const LectureScalarFieldEnum = {
 } as const
 
 export type LectureScalarFieldEnum = (typeof LectureScalarFieldEnum)[keyof typeof LectureScalarFieldEnum]
+
+
+export const CalendarDayScalarFieldEnum = {
+  id: 'id',
+  date: 'date',
+  type: 'type',
+  scopeKind: 'scopeKind',
+  batchGroup: 'batchGroup',
+  batchIds: 'batchIds',
+  shortenedAfterPeriod: 'shortenedAfterPeriod',
+  reason: 'reason',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CalendarDayScalarFieldEnum = (typeof CalendarDayScalarFieldEnum)[keyof typeof CalendarDayScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1311,6 +1403,34 @@ export type ListEnumLectureSourceFieldRefInput<$PrismaModel> = FieldRefInputType
 
 
 /**
+ * Reference to a field of type 'CalendarDayType'
+ */
+export type EnumCalendarDayTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CalendarDayType'>
+    
+
+
+/**
+ * Reference to a field of type 'CalendarDayType[]'
+ */
+export type ListEnumCalendarDayTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CalendarDayType[]'>
+    
+
+
+/**
+ * Reference to a field of type 'CalendarDayScopeKind'
+ */
+export type EnumCalendarDayScopeKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CalendarDayScopeKind'>
+    
+
+
+/**
+ * Reference to a field of type 'CalendarDayScopeKind[]'
+ */
+export type ListEnumCalendarDayScopeKindFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CalendarDayScopeKind[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -1481,6 +1601,7 @@ export type GlobalOmitConfig = {
   bellPeriod?: Prisma.BellPeriodOmit
   auditEntry?: Prisma.AuditEntryOmit
   lecture?: Prisma.LectureOmit
+  calendarDay?: Prisma.CalendarDayOmit
 }
 
 /* Types for Logging */

@@ -30,6 +30,18 @@ export enum LectureSource {
   EXTRA = 'EXTRA',
 }
 
+export enum CalendarDayType {
+  HOLIDAY = 'HOLIDAY',
+  NO_CLASSES = 'NO_CLASSES',
+  SHORTENED = 'SHORTENED',
+}
+
+export enum CalendarDayScopeKind {
+  ALL = 'ALL',
+  BATCH_GROUP = 'BATCH_GROUP',
+  BATCHES = 'BATCHES',
+}
+
 // Message Patterns
 export const ACADEMIC_ADMIN_PATTERNS = {
   BELL_SCHEDULE: {
@@ -62,6 +74,21 @@ export const ACADEMIC_ADMIN_PATTERNS = {
     LIST: 'academic.admin.lecture.list',
     GET: 'academic.admin.lecture.get',
   },
+  CALENDAR_DAY: {
+    CREATE: 'academic.admin.calendar-day.create',
+    REMOVE: 'academic.admin.calendar-day.remove',
+    LIST: 'academic.admin.calendar-day.list',
+    GET: 'academic.admin.calendar-day.get',
+  },
+  OVERRIDE: {
+    CHANGE_TEACHER: 'academic.admin.override.change-teacher',
+    CHANGE_SUBJECT: 'academic.admin.override.change-subject',
+    SWAP_LECTURES: 'academic.admin.override.swap-lectures',
+    MOVE_LECTURE: 'academic.admin.override.move-lecture',
+    CANCEL_LECTURE: 'academic.admin.override.cancel-lecture',
+    ADD_EXTRA_LECTURE: 'academic.admin.override.add-extra-lecture',
+    REVERT_DAY: 'academic.admin.override.revert-day',
+  },
 } as const;
 
 export const ACADEMIC_CATALOG_PATTERNS = {
@@ -78,6 +105,9 @@ export const ACADEMIC_CATALOG_PATTERNS = {
     LIST_BY_BATCH: 'academic.catalog.lectures.batch',
     LIST_BY_TEACHER: 'academic.catalog.lectures.teacher',
     GET: 'academic.catalog.lectures.get',
+  },
+  CALENDAR_DAYS: {
+    LIST: 'academic.catalog.calendar-days.list',
   },
 } as const;
 
@@ -431,5 +461,128 @@ export interface CatalogListTeacherLecturesPayload {
   fromDate: string; // YYYY-MM-DD
   toDate: string;   // YYYY-MM-DD
 }
+
+// Calendar Day Interfaces
+export interface CalendarDayResponse {
+  id: string;
+  date: string; // YYYY-MM-DD
+  type: CalendarDayType;
+  scopeKind: CalendarDayScopeKind;
+  batchGroup: BatchGroup | null;
+  batchIds: string[];
+  shortenedAfterPeriod: number | null;
+  reason: string | null;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCalendarDayPayload {
+  actor: ActorContext;
+  date: string; // YYYY-MM-DD
+  type: CalendarDayType;
+  scopeKind: CalendarDayScopeKind;
+  batchGroup?: BatchGroup;
+  batchIds?: string[];
+  shortenedAfterPeriod?: number;
+  reason?: string;
+}
+
+export interface RemoveCalendarDayPayload {
+  actor: ActorContext;
+  id: string;
+}
+
+export interface ListCalendarDaysPayload {
+  actor: ActorContext;
+  fromDate?: string; // YYYY-MM-DD
+  toDate?: string;   // YYYY-MM-DD
+  scopeKind?: CalendarDayScopeKind;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ListCalendarDaysResponse {
+  items: CalendarDayResponse[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface GetCalendarDayPayload {
+  actor: ActorContext;
+  id: string;
+}
+
+export interface CatalogListCalendarDaysPayload {
+  actor: ActorContext;
+  fromDate: string; // YYYY-MM-DD
+  toDate: string;   // YYYY-MM-DD
+}
+
+// One-Day Override Interfaces
+export interface OverrideChangeTeacherPayload {
+  actor: ActorContext;
+  lectureId: string;
+  teacherId: string;
+  reason?: string;
+}
+
+export interface OverrideChangeSubjectPayload {
+  actor: ActorContext;
+  lectureId: string;
+  subjectId: string;
+  reason?: string;
+}
+
+export interface OverrideSwapLecturesPayload {
+  actor: ActorContext;
+  lecture1Id: string;
+  lecture2Id: string;
+  reason?: string;
+}
+
+export interface OverrideMoveLecturePayload {
+  actor: ActorContext;
+  lectureId: string;
+  targetPeriodNumber: number;
+  reason?: string;
+}
+
+export interface OverrideCancelLecturePayload {
+  actor: ActorContext;
+  lectureId: string;
+  reason?: string;
+}
+
+export interface OverrideAddExtraLecturePayload {
+  actor: ActorContext;
+  batchId: string;
+  lectureDate: string; // YYYY-MM-DD
+  periodNumber: number;
+  durationPeriods?: number;
+  subjectId: string;
+  teacherId: string;
+  kind: SlotKind;
+  subGroup?: SubGroup;
+  room?: string;
+  reason?: string;
+}
+
+export interface OverrideRevertDayPayload {
+  actor: ActorContext;
+  batchId: string;
+  lectureDate: string; // YYYY-MM-DD
+  reason?: string;
+}
+
+export interface OverrideRevertDayResponse {
+  batchId: string;
+  lectureDate: string;
+  restoredLecturesCount: number;
+  removedExtrasCount: number;
+  message: string;
+}
+
 
 

@@ -57,7 +57,8 @@ export const ModelName = {
   BellSchedule: 'BellSchedule',
   BellPeriod: 'BellPeriod',
   AuditEntry: 'AuditEntry',
-  Lecture: 'Lecture'
+  Lecture: 'Lecture',
+  CalendarDay: 'CalendarDay'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -196,6 +197,23 @@ export const LectureScalarFieldEnum = {
 } as const
 
 export type LectureScalarFieldEnum = (typeof LectureScalarFieldEnum)[keyof typeof LectureScalarFieldEnum]
+
+
+export const CalendarDayScalarFieldEnum = {
+  id: 'id',
+  date: 'date',
+  type: 'type',
+  scopeKind: 'scopeKind',
+  batchGroup: 'batchGroup',
+  batchIds: 'batchIds',
+  shortenedAfterPeriod: 'shortenedAfterPeriod',
+  reason: 'reason',
+  createdBy: 'createdBy',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CalendarDayScalarFieldEnum = (typeof CalendarDayScalarFieldEnum)[keyof typeof CalendarDayScalarFieldEnum]
 
 
 export const SortOrder = {

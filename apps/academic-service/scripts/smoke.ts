@@ -16,6 +16,8 @@ import {
   ACADEMIC_ADMIN_PATTERNS,
   ACADEMIC_CATALOG_PATTERNS,
   BatchGroup,
+  CalendarDayScopeKind,
+  CalendarDayType,
   CancelReason,
   ErrorCode,
   HEALTH_PATTERNS,
@@ -246,6 +248,18 @@ async function main() {
     });
     console.log(`Added G2 Lab slot: ${slotG2.startTime}-${slotG2.endTime}, subGroupKey=${slotG2.subGroupKey}`);
 
+    const slotP4 = await send(ACADEMIC_ADMIN_PATTERNS.SLOT.ADD, {
+      actor: adminActor,
+      timetableId: tt1.id,
+      dayOfWeek: 1,
+      periodNumber: 4,
+      durationPeriods: 1,
+      subjectId: sub2.id,
+      teacherId: teacherAliceId,
+      kind: SlotKind.LECTURE,
+    });
+    console.log(`Added Day 1 P4 slot: id=${slotP4.id}, times=${slotP4.startTime}-${slotP4.endTime}`);
+
     // 11. Test Slot Conflict 4: Intra-timetable teacher collision
     // Try to assign Prof. Davis to another slot during P2-P3 on Day 1
     console.log('\n[11] Testing Slot Conflict 4: Teacher collision within timetable (expect CONFLICT):');
@@ -425,13 +439,13 @@ async function main() {
         throw new Error('Could not find existing scheduled lecture for Prof. Davis');
       }
 
-      // Attempt to insert another scheduled lecture for Davis at the exact same startsAt / endsAt
+      // Attempt to insert another scheduled lecture for Davis in a different batch at the exact same startsAt / endsAt
       await directPrisma.lecture.create({
         data: {
-          batchId: testBatchId,
-          batchCode: 'ME202',
+          batchId: '00000000-0000-0000-0000-000000000001',
+          batchCode: 'CS101',
           batchGroup: BatchGroup.GROUP_1,
-          subGroupKey: 'G2',
+          subGroupKey: 'ALL',
           lectureDate: davisLec.lectureDate,
           periodNumber: davisLec.periodNumber,
           durationPeriods: davisLec.durationPeriods,
@@ -507,7 +521,159 @@ async function main() {
       throw new Error('Expected VALIDATION_FAILED when querying lecture range > 62 days');
     }
 
-    console.log('\n=== ALL TIMETABLE, CONFLICT, AND LECTURE GENERATION CHECKS PASSED SUCCESSFULLY ===');
+    // 21. Calendar Day: Declare a holiday (Task A6)
+    console.log('\n[21] Testing academic.admin.calendar-day.create (declare holiday):');
+    const holidayRes = await send(ACADEMIC_ADMIN_PATTERNS.CALENDAR_DAY.CREATE, {
+      actor: adminActor,
+      date: '2026-10-26',
+      type: CalendarDayType.HOLIDAY,
+      scopeKind: CalendarDayScopeKind.ALL,
+      reason: 'College Founder Day Holiday',
+    });
+    console.log(`Created calendar day: ID=${holidayRes.id}, Date=${holidayRes.date}, Type=${holidayRes.type}`);
+
+    // Verify lectures on 2026-10-26 are now CANCELLED with reason HOLIDAY
+    const holLectures = await send(ACADEMIC_ADMIN_PATTERNS.LECTURE.LIST, {
+      actor: adminActor,
+      batchId: testBatchId,
+      fromDate: '2026-10-26',
+      toDate: '2026-10-26',
+    });
+    console.log(`Lectures on 2026-10-26 after holiday: ${holLectures.total} (all should be CANCELLED)`);
+    if (holLectures.items.some((l: any) => l.status !== LectureStatus.CANCELLED || l.cancelReason !== CancelReason.HOLIDAY)) {
+      throw new Error('Expected all lectures on holiday date to be CANCELLED with reason HOLIDAY');
+    }
+
+    // 22. Calendar Day: Remove holiday and restore lectures
+    console.log('\n[22] Testing academic.admin.calendar-day.remove (restore lectures):');
+    const remHoliday = await send(ACADEMIC_ADMIN_PATTERNS.CALENDAR_DAY.REMOVE, {
+      actor: adminActor,
+      id: holidayRes.id,
+    });
+    console.log(`Removed calendar day: ${remHoliday.message}, restored ${remHoliday.restoredLecturesCount} lectures`);
+    if (remHoliday.restoredLecturesCount === 0) {
+      throw new Error('Expected lectures to be restored upon holiday removal');
+    }
+
+    const restoredLectures = await send(ACADEMIC_ADMIN_PATTERNS.LECTURE.LIST, {
+      actor: adminActor,
+      batchId: testBatchId,
+      fromDate: '2026-10-26',
+      toDate: '2026-10-26',
+      status: LectureStatus.SCHEDULED,
+    });
+    console.log(`Scheduled lectures on 2026-10-26 after holiday removal: ${restoredLectures.total}`);
+    if (restoredLectures.total === 0) {
+      throw new Error('Expected scheduled lectures to be present after holiday removal');
+    }
+
+    // 23. Overrides: Change teacher and Change subject
+    console.log('\n[23] Testing academic.admin.override.change-teacher & change-subject:');
+    const p1Lec = restoredLectures.items.find((l: any) => l.periodNumber === 1);
+    const p4Lec = restoredLectures.items.find((l: any) => l.periodNumber === 4);
+    if (!p1Lec || !p4Lec) {
+      throw new Error(`Expected both P1 and P4 lectures to exist on 2026-10-26, found P1=${!!p1Lec}, P4=${!!p4Lec}`);
+    }
+    console.log(`Target lectures: P1=${p1Lec.id} (${p1Lec.teacherName}), P4=${p4Lec.id} (${p4Lec.teacherName})`);
+
+    const chgTeacherRes = await send(ACADEMIC_ADMIN_PATTERNS.OVERRIDE.CHANGE_TEACHER, {
+      actor: adminActor,
+      lectureId: p4Lec.id,
+      teacherId: teacherDavisId,
+      reason: 'Prof. Alice reassigned',
+    });
+    console.log('Changed teacher raw response:', JSON.stringify(chgTeacherRes));
+    if (chgTeacherRes.teacherId !== teacherDavisId || chgTeacherRes.source !== LectureSource.OVERRIDE) {
+      throw new Error('Expected teacher to be Davis and source to be OVERRIDE');
+    }
+
+    const chgSubRes = await send(ACADEMIC_ADMIN_PATTERNS.OVERRIDE.CHANGE_SUBJECT, {
+      actor: adminActor,
+      lectureId: p4Lec.id,
+      subjectId: sub1.id,
+      reason: 'Curriculum swap',
+    });
+    console.log(`Changed subject response: Subject=${chgSubRes.subjectCode}`);
+    if (chgSubRes.subjectId !== sub1.id) {
+      throw new Error('Expected subject to be updated to sub1');
+    }
+
+    // 24. Overrides: Swap lectures
+    console.log('\n[24] Testing academic.admin.override.swap-lectures:');
+    const swapRes = await send(ACADEMIC_ADMIN_PATTERNS.OVERRIDE.SWAP_LECTURES, {
+      actor: adminActor,
+      lecture1Id: p1Lec.id,
+      lecture2Id: p4Lec.id,
+      reason: 'Swap P1 and P4',
+    });
+    console.log(`Swapped lectures: Lec1 now P${swapRes.lecture1?.periodNumber}, Lec2 now P${swapRes.lecture2?.periodNumber}`);
+    if (swapRes.lecture1?.periodNumber !== 4 || swapRes.lecture2?.periodNumber !== 1) {
+      throw new Error('Expected period numbers to be swapped between P1 and P4');
+    }
+
+    // 25. Overrides: Move, Cancel, and Add Extra lecture
+    console.log('\n[25] Testing academic.admin.override.move-lecture, cancel-lecture & add-extra-lecture:');
+    const moveRes = await send(ACADEMIC_ADMIN_PATTERNS.OVERRIDE.MOVE_LECTURE, {
+      actor: adminActor,
+      lectureId: p4Lec.id,
+      targetPeriodNumber: 5,
+      reason: 'Move to afternoon period 5',
+    });
+    console.log(`Moved lecture: now at P${moveRes.periodNumber}, startsAt=${moveRes.startsAt}`);
+    if (moveRes.periodNumber !== 5) {
+      throw new Error('Expected lecture to be moved to period 5');
+    }
+
+    const cancelRes = await send(ACADEMIC_ADMIN_PATTERNS.OVERRIDE.CANCEL_LECTURE, {
+      actor: adminActor,
+      lectureId: p4Lec.id,
+      reason: 'Cancelled by admin for guest seminar',
+    });
+    console.log(`Cancelled lecture: Status=${cancelRes.status}, Reason=${cancelRes.cancelReason}`);
+    if (cancelRes.status !== LectureStatus.CANCELLED || cancelRes.cancelReason !== CancelReason.ADMIN) {
+      throw new Error('Expected lecture to be CANCELLED with reason ADMIN');
+    }
+
+    const extraRes = await send(ACADEMIC_ADMIN_PATTERNS.OVERRIDE.ADD_EXTRA_LECTURE, {
+      actor: adminActor,
+      batchId: testBatchId,
+      lectureDate: '2026-10-26',
+      periodNumber: 6,
+      subjectId: sub1.id,
+      teacherId: teacherAliceId,
+      kind: SlotKind.LECTURE,
+      reason: 'Remedial coaching session',
+    });
+    console.log(`Added extra lecture: ID=${extraRes.id}, Period=P${extraRes.periodNumber}, Source=${extraRes.source}`);
+    if (extraRes.source !== LectureSource.EXTRA || extraRes.periodNumber !== 6) {
+      throw new Error('Expected extra lecture to have source EXTRA');
+    }
+
+    // 26. Overrides: Revert day to weekly pattern
+    console.log('\n[26] Testing academic.admin.override.revert-day:');
+    const revertRes = await send(ACADEMIC_ADMIN_PATTERNS.OVERRIDE.REVERT_DAY, {
+      actor: adminActor,
+      batchId: testBatchId,
+      lectureDate: '2026-10-26',
+      reason: 'Reverting all overrides and extras',
+    });
+    console.log(`Reverted day response: ${revertRes.message}`);
+    if (revertRes.removedExtrasCount !== 1) {
+      throw new Error('Expected 1 extra lecture to be removed on revert');
+    }
+
+    const afterRevertLecs = await send(ACADEMIC_ADMIN_PATTERNS.LECTURE.LIST, {
+      actor: adminActor,
+      batchId: testBatchId,
+      fromDate: '2026-10-26',
+      toDate: '2026-10-26',
+    });
+    console.log(`Lectures after revert: ${afterRevertLecs.total} (all should be TEMPLATE source)`);
+    if (afterRevertLecs.items.some((l: any) => l.source !== LectureSource.TEMPLATE)) {
+      throw new Error('Expected all lectures after revert to have source TEMPLATE');
+    }
+
+    console.log('\n=== ALL TASK A4, A5, AND A6 SMOKE TESTS PASSED SUCCESSFULLY ===');
   } finally {
     await client.close();
 
@@ -520,7 +686,11 @@ async function main() {
       const prisma = new PrismaClient({ adapter });
       await prisma.$connect();
 
-      // Delete lectures first
+      // Clean up calendar days
+      await prisma.calendarDay.deleteMany({});
+      console.log('Cleaned up smoke test calendar days');
+
+      // Delete lectures
       await prisma.lecture.deleteMany({
         where: { batchId: testBatchId },
       });

@@ -47,6 +47,18 @@ enum LectureSource {
   EXTRA
 }
 
+enum CalendarDayType {
+  HOLIDAY
+  NO_CLASSES
+  SHORTENED
+}
+
+enum CalendarDayScopeKind {
+  ALL
+  BATCH_GROUP
+  BATCHES
+}
+
 model Subject {
   id        String          @id @default(uuid())
   code      String          @unique
@@ -182,4 +194,23 @@ model Lecture {
   @@index([timetableId])
   @@map("lectures")
 }
+
+model CalendarDay {
+  id                   String               @id @default(uuid())
+  date                 DateTime             @db.Date
+  type                 CalendarDayType
+  scopeKind            CalendarDayScopeKind
+  batchGroup           BatchGroup?
+  batchIds             String[]             @default([])
+  shortenedAfterPeriod Int?
+  reason               String?
+  createdBy            String
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+
+  @@index([date])
+  @@index([scopeKind])
+  @@map("calendar_days")
+}
+
 

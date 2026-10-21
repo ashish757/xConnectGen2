@@ -18,10 +18,12 @@ import { SubjectService } from '../subject/subject.service';
 import { BellScheduleService } from '../bell-schedule/bell-schedule.service';
 import { TimetableService } from '../timetable/timetable.service';
 import { LectureService } from '../lecture/lecture.service';
+import { CalendarDayService } from '../calendar-day/calendar-day.service';
 import { CatalogGetBellScheduleDto } from './dto/catalog-get-bell-schedule.dto';
 import { GetCatalogCurrentTimetableDto } from '../timetable/dto/get-catalog-current-timetable.dto';
 import { CatalogListBatchLecturesDto } from '../lecture/dto/catalog-list-batch-lectures.dto';
 import { CatalogListTeacherLecturesDto } from '../lecture/dto/catalog-list-teacher-lectures.dto';
+import { CatalogListCalendarDaysDto } from '../calendar-day/dto/catalog-list-calendar-days.dto';
 import { GetLectureDto } from '../lecture/dto/get-lecture.dto';
 import { Actor, AllowedRoles } from '../common/decorators';
 
@@ -33,6 +35,7 @@ export class AcademicCatalogController {
     private readonly bellScheduleService: BellScheduleService,
     private readonly timetableService: TimetableService,
     private readonly lectureService: LectureService,
+    private readonly calendarDayService: CalendarDayService,
     @Inject(SERVICES.USER) private readonly userClient: ClientProxy,
   ) {}
 
@@ -204,6 +207,14 @@ export class AcademicCatalogController {
     @Actor() actor: ActorContext,
   ): Promise<any> {
     return this.lectureService.get({ ...dto, actor });
+  }
+
+  @MessagePattern(ACADEMIC_CATALOG_PATTERNS.CALENDAR_DAYS.LIST)
+  async listCalendarDays(
+    @Payload() dto: CatalogListCalendarDaysDto,
+    @Actor() actor: ActorContext,
+  ): Promise<any[]> {
+    return this.calendarDayService.listCatalog(dto.fromDate, dto.toDate);
   }
 }
 

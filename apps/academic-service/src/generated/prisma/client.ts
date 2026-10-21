@@ -74,3 +74,8 @@ export type AuditEntry = Prisma.AuditEntryModel
  * 
  */
 export type Lecture = Prisma.LectureModel
+/**
+ * Model CalendarDay
+ * 
+ */
+export type CalendarDay = Prisma.CalendarDayModel

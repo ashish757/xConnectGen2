@@ -65,3 +65,13 @@
 - Sub-group assignment: For lab splits, batch students ordered alphabetically by name; first half assigned to G1, second half to G2. Students without a sub-group are omitted from lab rosters and flagged.
 - Quiz-attendance integration: Passively linked with teacher control. Attempts are always captured; evaluation marks countedScore to 0 with voidReason ATTENDANCE if the student was marked absent.
 - Development focus: Year 1 batches and students initially. Batch `ME202` mapped to `GROUP_1`.
+
+## Calendar Days & One-Day Overrides (Task A6 Decisions)
+- Creation Date Bounds: Past dates are allowed if and only if no attendance sessions exist in scope.
+- Reason: Optional for both calendar days and overrides (can be blank or omitted).
+- Calendar Day Scopes: `ALL` (entire college), `BATCH_GROUP` (`GROUP_1` or `GROUP_2`), and `BATCHES` (array of batch IDs).
+- Calendar Day Types: `HOLIDAY` (all lectures in scope cancelled with reason `HOLIDAY`), `NO_CLASSES` (cancelled with reason `HOLIDAY`), `SHORTENED` (cancelled for periods strictly after `shortenedAfterPeriod` with reason `SHORTENED_DAY`).
+- Restoring on Removal: Removing a CalendarDay restores lectures cancelled due to that day (`HOLIDAY` or `SHORTENED_DAY`) by regenerating them from the active weekly timetable pattern, leaving lectures cancelled for other reasons or overrides intact.
+- One-Day Overrides: Support change teacher, change subject, swap two lectures of the same batch and date, move a lecture to a free period, cancel a lecture, add an extra lecture (source `EXTRA`), and revert a batch and date to the weekly pattern.
+- Overrides Attendance Protection: Lectures with attendance sessions cannot be cancelled, swapped, or moved. Their teacher or subject can be changed.
+- Overrides Conflict Validation: Teacher clock-time overlap across batch groups and batch period collisions must be strictly checked and rejected with `CONFLICT`.
