@@ -33,6 +33,24 @@ import {
   type ImportJobType,
   type ImportJobStatus,
   type ImportRowStatus,
+  type SubjectResponse,
+  type ListSubjectsResponse,
+  type BellScheduleResponse,
+  type BellPeriodItem,
+  type TimetableResponse,
+  type TimetableSlotResponse,
+  type TimetableStatus,
+  type ApplyTimetableFromResponse,
+  type LectureResponse,
+  type ListLecturesResponse,
+  type GenerateLecturesResponse,
+  type OverrideRevertDayResponse,
+  type CalendarDayResponse,
+  type ListCalendarDaysResponse,
+  type CalendarDayType,
+  type CalendarDayScopeKind,
+  BatchGroup,
+  SlotKind,
 } from '@xconnect/contracts';
 
 export interface LoginRequest {
@@ -119,6 +137,14 @@ export const apiSlice = createApi({
     'ImportRows',
     'Audit',
     'Quizzes',
+    'Subjects',
+    'BellSchedules',
+    'Timetables',
+    'Lectures',
+    'CalendarDays',
+    'AcademicImports',
+    'AcademicImportRows',
+    'AcademicAudit',
   ],
   endpoints: (builder) => ({
     // Auth
@@ -676,6 +702,457 @@ export const apiSlice = createApi({
       query: (id) => `/admin/quizzes/${id}/results`,
       providesTags: (_result, _error, id) => [{ type: 'Quizzes', id: `${id}-results` }],
     }),
+
+    // --- Subjects ---
+    getSubjects: builder.query<
+      ListSubjectsResponse,
+      { search?: string; active?: boolean; page?: number; pageSize?: number } | void
+    >({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.search) searchParams.append('search', params.search);
+        if (params?.active !== undefined) searchParams.append('active', String(params.active));
+        if (params?.page) searchParams.append('page', params.page.toString());
+        if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
+        const qs = searchParams.toString();
+        return `/admin/subjects${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['Subjects'],
+    }),
+    getSubject: builder.query<SubjectResponse, string>({
+      query: (id) => `/admin/subjects/${id}`,
+      providesTags: (_res, _err, id) => [{ type: 'Subjects', id }],
+    }),
+    createSubject: builder.mutation<SubjectResponse, { code: string; name: string }>({
+      query: (body) => ({
+        url: '/admin/subjects',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Subjects'],
+    }),
+    updateSubject: builder.mutation<SubjectResponse, { id: string; name?: string }>({
+      query: ({ id, ...body }) => ({
+        url: `/admin/subjects/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['Subjects'],
+    }),
+    setSubjectActive: builder.mutation<SubjectResponse, { id: string; active: boolean }>({
+      query: ({ id, active }) => ({
+        url: `/admin/subjects/${id}/active`,
+        method: 'PATCH',
+        body: { active },
+      }),
+      invalidatesTags: ['Subjects'],
+    }),
+
+    // --- Bell Schedules ---
+    getBellSchedule: builder.query<BellScheduleResponse, BatchGroup>({
+      query: (batchGroup) => `/admin/bell-schedules/${batchGroup}`,
+      providesTags: (_res, _err, bg) => [{ type: 'BellSchedules', id: bg }],
+    }),
+    replaceBellSchedule: builder.mutation<
+      BellScheduleResponse,
+      { batchGroup: BatchGroup; periods: BellPeriodItem[] }
+    >({
+      query: ({ batchGroup, periods }) => ({
+        url: `/admin/bell-schedules/${batchGroup}`,
+        method: 'PUT',
+        body: { periods },
+      }),
+      invalidatesTags: ['BellSchedules', 'Timetables', 'Lectures'],
+    }),
+
+    // --- Timetables & Slots ---
+    getTimetables: builder.query<
+      PaginatedResult<TimetableResponse>,
+      { batchId?: string; status?: TimetableStatus; page?: number; pageSize?: number } | void
+    >({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.batchId) searchParams.append('batchId', params.batchId);
+        if (params?.status) searchParams.append('status', params.status);
+        if (params?.page) searchParams.append('page', params.page.toString());
+        if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
+        const qs = searchParams.toString();
+        return `/admin/timetables${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['Timetables'],
+    }),
+    getTimetable: builder.query<TimetableResponse, string>({
+      query: (id) => `/admin/timetables/${id}`,
+      providesTags: (_res, _err, id) => [{ type: 'Timetables', id }],
+    }),
+    createTimetable: builder.mutation<
+      TimetableResponse,
+      { batchId: string; name: string; effectiveFrom: string; effectiveTo?: string | null }
+    >({
+      query: (body) => ({
+        url: '/admin/timetables',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Timetables'],
+    }),
+    updateTimetable: builder.mutation<
+      TimetableResponse,
+      { id: string; name?: string; effectiveFrom?: string; effectiveTo?: string | null }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/admin/timetables/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['Timetables'],
+    }),
+    setTimetableStatus: builder.mutation<
+      TimetableResponse,
+      { id: string; status: TimetableStatus }
+    >({
+      query: ({ id, status }) => ({
+        url: `/admin/timetables/${id}/status`,
+        method: 'PATCH',
+        body: { status },
+      }),
+      invalidatesTags: ['Timetables', 'Lectures'],
+    }),
+    applyTimetableFrom: builder.mutation<
+      ApplyTimetableFromResponse,
+      { id: string; fromDate: string }
+    >({
+      query: ({ id, fromDate }) => ({
+        url: `/admin/timetables/${id}/apply-from`,
+        method: 'POST',
+        body: { fromDate },
+      }),
+      invalidatesTags: ['Timetables', 'Lectures'],
+    }),
+    addSlot: builder.mutation<
+      TimetableSlotResponse,
+      {
+        timetableId: string;
+        dayOfWeek: number;
+        periodNumber: number;
+        durationPeriods?: number;
+        kind: SlotKind;
+        subGroup?: SubGroup | null;
+        subjectId: string;
+        teacherId: string;
+        room?: string | null;
+      }
+    >({
+      query: ({ timetableId, ...body }) => ({
+        url: `/admin/timetables/${timetableId}/slots`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Timetables'],
+    }),
+    updateSlot: builder.mutation<
+      TimetableSlotResponse,
+      {
+        timetableId: string;
+        slotId: string;
+        dayOfWeek?: number;
+        periodNumber?: number;
+        durationPeriods?: number;
+        kind?: SlotKind;
+        subGroup?: SubGroup | null;
+        subjectId?: string;
+        teacherId?: string;
+        room?: string | null;
+      }
+    >({
+      query: ({ timetableId, slotId, ...body }) => ({
+        url: `/admin/timetables/${timetableId}/slots/${slotId}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['Timetables'],
+    }),
+    removeSlot: builder.mutation<
+      { success: boolean; message: string },
+      { timetableId: string; slotId: string }
+    >({
+      query: ({ timetableId, slotId }) => ({
+        url: `/admin/timetables/${timetableId}/slots/${slotId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Timetables'],
+    }),
+    replaceAllSlots: builder.mutation<
+      TimetableResponse,
+      { timetableId: string; slots: any[] }
+    >({
+      query: ({ timetableId, slots }) => ({
+        url: `/admin/timetables/${timetableId}/slots/replace-all`,
+        method: 'PUT',
+        body: { slots },
+      }),
+      invalidatesTags: ['Timetables'],
+    }),
+
+    // --- Lectures & Overrides ---
+    getLectures: builder.query<
+      ListLecturesResponse,
+      {
+        date?: string;
+        fromDate?: string;
+        toDate?: string;
+        batchId?: string;
+        teacherId?: string;
+        status?: string;
+        page?: number;
+        pageSize?: number;
+      } | void
+    >({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.date) searchParams.append('date', params.date);
+        if (params?.fromDate) searchParams.append('fromDate', params.fromDate);
+        if (params?.toDate) searchParams.append('toDate', params.toDate);
+        if (params?.batchId) searchParams.append('batchId', params.batchId);
+        if (params?.teacherId) searchParams.append('teacherId', params.teacherId);
+        if (params?.status) searchParams.append('status', params.status);
+        if (params?.page) searchParams.append('page', params.page.toString());
+        if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
+        const qs = searchParams.toString();
+        return `/admin/lectures${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['Lectures'],
+    }),
+    getLecture: builder.query<LectureResponse, string>({
+      query: (id) => `/admin/lectures/${id}`,
+      providesTags: (_res, _err, id) => [{ type: 'Lectures', id }],
+    }),
+    generateLecturesRange: builder.mutation<
+      GenerateLecturesResponse,
+      { batchId?: string; fromDate: string; toDate: string }
+    >({
+      query: (body) => ({
+        url: '/admin/lectures/generate-range',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Lectures'],
+    }),
+    overrideChangeTeacher: builder.mutation<
+      LectureResponse,
+      { lectureId: string; teacherId: string; reason: string }
+    >({
+      query: ({ lectureId, ...body }) => ({
+        url: `/admin/lectures/${lectureId}/override/change-teacher`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Lectures', 'AcademicAudit'],
+    }),
+    overrideChangeSubject: builder.mutation<
+      LectureResponse,
+      { lectureId: string; subjectId: string; reason: string }
+    >({
+      query: ({ lectureId, ...body }) => ({
+        url: `/admin/lectures/${lectureId}/override/change-subject`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Lectures', 'AcademicAudit'],
+    }),
+    overrideSwapLectures: builder.mutation<
+      { lecture1: LectureResponse; lecture2: LectureResponse },
+      { lectureId: string; targetLectureId: string; reason: string }
+    >({
+      query: ({ lectureId, targetLectureId, reason }) => ({
+        url: `/admin/lectures/${lectureId}/override/swap`,
+        method: 'POST',
+        body: { targetLectureId, reason },
+      }),
+      invalidatesTags: ['Lectures', 'AcademicAudit'],
+    }),
+    overrideMoveLecture: builder.mutation<
+      LectureResponse,
+      { lectureId: string; targetPeriodNumber: number; reason: string }
+    >({
+      query: ({ lectureId, ...body }) => ({
+        url: `/admin/lectures/${lectureId}/override/move`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Lectures', 'AcademicAudit'],
+    }),
+    overrideCancelLecture: builder.mutation<
+      LectureResponse,
+      { lectureId: string; reason: string }
+    >({
+      query: ({ lectureId, ...body }) => ({
+        url: `/admin/lectures/${lectureId}/override/cancel`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Lectures', 'AcademicAudit'],
+    }),
+    overrideAddExtraLecture: builder.mutation<
+      LectureResponse,
+      {
+        batchId: string;
+        date: string;
+        periodNumber: number;
+        durationPeriods?: number;
+        kind: SlotKind;
+        subGroup?: SubGroup | null;
+        subjectId: string;
+        teacherId: string;
+        room?: string | null;
+        reason: string;
+      }
+    >({
+      query: (body) => ({
+        url: '/admin/lectures/override/extra',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Lectures', 'AcademicAudit'],
+    }),
+    overrideRevertDay: builder.mutation<
+      OverrideRevertDayResponse,
+      { batchId: string; date: string; reason: string }
+    >({
+      query: (body) => ({
+        url: '/admin/lectures/override/revert',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Lectures', 'AcademicAudit'],
+    }),
+
+    // --- Calendar Days ---
+    getCalendarDays: builder.query<
+      ListCalendarDaysResponse,
+      { fromDate?: string; toDate?: string; scopeKind?: string; dayKind?: string; page?: number; pageSize?: number } | void
+    >({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.fromDate) searchParams.append('fromDate', params.fromDate);
+        if (params?.toDate) searchParams.append('toDate', params.toDate);
+        if (params?.scopeKind) searchParams.append('scopeKind', params.scopeKind);
+        if (params?.dayKind) searchParams.append('dayKind', params.dayKind);
+        if (params?.page) searchParams.append('page', params.page.toString());
+        if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
+        const qs = searchParams.toString();
+        return `/admin/calendar${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['CalendarDays'],
+    }),
+    getCalendarDay: builder.query<CalendarDayResponse, string>({
+      query: (id) => `/admin/calendar/${id}`,
+      providesTags: (_res, _err, id) => [{ type: 'CalendarDays', id }],
+    }),
+    createCalendarDay: builder.mutation<
+      CalendarDayResponse,
+      {
+        date: string;
+        scopeKind: CalendarDayScopeKind;
+        type: CalendarDayType;
+        reason?: string;
+        batchGroup?: BatchGroup;
+        batchIds?: string[];
+        shortenedAfterPeriod?: number;
+      }
+    >({
+      query: (body) => ({
+        url: '/admin/calendar',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['CalendarDays', 'Lectures', 'AcademicAudit'],
+    }),
+    deleteCalendarDay: builder.mutation<{ success: boolean; message: string }, string>({
+      query: (id) => ({
+        url: `/admin/calendar/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['CalendarDays', 'Lectures', 'AcademicAudit'],
+    }),
+
+    // --- Academic Timetable Imports ---
+    uploadAcademicImport: builder.mutation<ImportJobResponse, FormData>({
+      query: (formData) => ({
+        url: '/admin/academic-imports/timetables',
+        method: 'POST',
+        body: formData,
+      }),
+      invalidatesTags: ['AcademicImports'],
+    }),
+    getAcademicImportJobs: builder.query<
+      PaginatedResult<ImportJobResponse>,
+      { type?: ImportJobType; status?: ImportJobStatus; page?: number; pageSize?: number } | void
+    >({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.type) searchParams.append('type', params.type);
+        if (params?.status) searchParams.append('status', params.status);
+        if (params?.page) searchParams.append('page', params.page.toString());
+        if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
+        const qs = searchParams.toString();
+        return `/admin/academic-imports${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['AcademicImports'],
+    }),
+    getAcademicImportJob: builder.query<ImportJobResponse, string>({
+      query: (id) => `/admin/academic-imports/${id}`,
+      providesTags: (_res, _err, id) => [{ type: 'AcademicImports', id }],
+    }),
+    getAcademicImportRows: builder.query<
+      PaginatedResult<ImportRowResponse>,
+      { jobId: string; status?: ImportRowStatus; page?: number; pageSize?: number }
+    >({
+      query: ({ jobId, status, page, pageSize }) => {
+        const searchParams = new URLSearchParams();
+        if (status) searchParams.append('status', status);
+        if (page) searchParams.append('page', page.toString());
+        if (pageSize) searchParams.append('pageSize', pageSize.toString());
+        const qs = searchParams.toString();
+        return `/admin/academic-imports/${jobId}/rows${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['AcademicImportRows'],
+    }),
+    updateAcademicImportRow: builder.mutation<
+      ImportRowResponse,
+      { jobId: string; rowId: string; rawData: Record<string, any> }
+    >({
+      query: ({ jobId, rowId, rawData }) => ({
+        url: `/admin/academic-imports/${jobId}/rows/${rowId}`,
+        method: 'PATCH',
+        body: { rawData },
+      }),
+      invalidatesTags: ['AcademicImportRows', 'AcademicImports'],
+    }),
+    removeAcademicImportRow: builder.mutation<
+      { success: boolean; message: string },
+      { jobId: string; rowId: string }
+    >({
+      query: ({ jobId, rowId }) => ({
+        url: `/admin/academic-imports/${jobId}/rows/${rowId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['AcademicImportRows', 'AcademicImports'],
+    }),
+    commitAcademicImport: builder.mutation<ImportJobResponse, string>({
+      query: (id) => ({
+        url: `/admin/academic-imports/${id}/commit`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['AcademicImports', 'Timetables', 'Lectures', 'AcademicAudit'],
+    }),
+    cancelAcademicImport: builder.mutation<ImportJobResponse, string>({
+      query: (id) => ({
+        url: `/admin/academic-imports/${id}/cancel`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['AcademicImports'],
+    }),
   }),
 });
 
@@ -722,5 +1199,50 @@ export const {
   useGetAdminQuizzesQuery,
   useGetAdminQuizQuery,
   useGetAdminQuizResultsQuery,
+  // Subjects
+  useGetSubjectsQuery,
+  useGetSubjectQuery,
+  useCreateSubjectMutation,
+  useUpdateSubjectMutation,
+  useSetSubjectActiveMutation,
+  // Bell Schedules
+  useGetBellScheduleQuery,
+  useReplaceBellScheduleMutation,
+  // Timetables & Slots
+  useGetTimetablesQuery,
+  useGetTimetableQuery,
+  useCreateTimetableMutation,
+  useUpdateTimetableMutation,
+  useSetTimetableStatusMutation,
+  useApplyTimetableFromMutation,
+  useAddSlotMutation,
+  useUpdateSlotMutation,
+  useRemoveSlotMutation,
+  useReplaceAllSlotsMutation,
+  // Lectures & Overrides
+  useGetLecturesQuery,
+  useGetLectureQuery,
+  useGenerateLecturesRangeMutation,
+  useOverrideChangeTeacherMutation,
+  useOverrideChangeSubjectMutation,
+  useOverrideSwapLecturesMutation,
+  useOverrideMoveLectureMutation,
+  useOverrideCancelLectureMutation,
+  useOverrideAddExtraLectureMutation,
+  useOverrideRevertDayMutation,
+  // Calendar Days
+  useGetCalendarDaysQuery,
+  useGetCalendarDayQuery,
+  useCreateCalendarDayMutation,
+  useDeleteCalendarDayMutation,
+  // Academic Imports
+  useUploadAcademicImportMutation,
+  useGetAcademicImportJobsQuery,
+  useGetAcademicImportJobQuery,
+  useGetAcademicImportRowsQuery,
+  useUpdateAcademicImportRowMutation,
+  useRemoveAcademicImportRowMutation,
+  useCommitAcademicImportMutation,
+  useCancelAcademicImportMutation,
 } = apiSlice;
 

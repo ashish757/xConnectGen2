@@ -13,6 +13,12 @@ import {
   LogOut,
   Sparkles,
   KeyRound,
+  BookOpen,
+  Clock,
+  CalendarDays,
+  CalendarRange,
+  Calendar,
+  FileUp,
 } from 'lucide-react';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { performLogout } from '../../api/sessionManager';
@@ -40,6 +46,17 @@ export const AdminLayout: React.FC = () => {
         { to: '/departments', label: 'Departments', icon: Building2 },
         { to: '/clusters', label: 'Clusters', icon: Layers },
         { to: '/batches', label: 'Batches', icon: GraduationCap },
+        { to: '/subjects', label: 'Subjects', icon: BookOpen },
+        { to: '/bell-schedules', label: 'Bell Schedules', icon: Clock },
+      ],
+    },
+    {
+      group: 'Timetables & Scheduling',
+      items: [
+        { to: '/timetables', label: 'Weekly Timetables', icon: CalendarDays },
+        { to: '/day-overview', label: 'Day Matrix Overview', icon: CalendarRange },
+        { to: '/teacher-week', label: 'Teacher Schedule', icon: UserCheck },
+        { to: '/calendar', label: 'Academic Calendar', icon: Calendar },
       ],
     },
     {
@@ -59,6 +76,7 @@ export const AdminLayout: React.FC = () => {
       group: 'Operations',
       items: [
         { to: '/imports', label: 'Bulk Imports', icon: FileSpreadsheet },
+        { to: '/timetable-imports', label: 'Timetable Import', icon: FileUp },
       ],
     },
     {

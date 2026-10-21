@@ -16,6 +16,14 @@ import { ImportWizardPage } from './pages/ImportWizardPage';
 import { AuditLogsPage } from './pages/AuditLogsPage';
 import { AdminQuizzesPage } from './pages/AdminQuizzesPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
+import { SubjectsPage } from './pages/SubjectsPage';
+import { BellSchedulesPage } from './pages/BellSchedulesPage';
+import { TimetablesPage } from './pages/TimetablesPage';
+import { TimetableEditorPage } from './pages/TimetableEditorPage';
+import { DayOverviewPage } from './pages/DayOverviewPage';
+import { TeacherWeekPage } from './pages/TeacherWeekPage';
+import { CalendarPage } from './pages/CalendarPage';
+import { TimetableImportWizardPage } from './pages/TimetableImportWizardPage';
 import { LoadingState } from './components/common/LoadingState';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { Role } from '@xconnect/contracts';
@@ -101,9 +109,17 @@ export const App: React.FC = () => {
           <Route path="/departments" element={<DepartmentsPage />} />
           <Route path="/clusters" element={<ClustersPage />} />
           <Route path="/batches" element={<BatchesPage />} />
+          <Route path="/subjects" element={<SubjectsPage />} />
+          <Route path="/bell-schedules" element={<BellSchedulesPage />} />
+          <Route path="/timetables" element={<TimetablesPage />} />
+          <Route path="/timetables/:id/edit" element={<TimetableEditorPage />} />
+          <Route path="/day-overview" element={<DayOverviewPage />} />
+          <Route path="/teacher-week" element={<TeacherWeekPage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/teachers" element={<TeachersPage />} />
           <Route path="/students" element={<StudentsPage />} />
           <Route path="/imports" element={<ImportWizardPage />} />
+          <Route path="/timetable-imports" element={<TimetableImportWizardPage />} />
           <Route path="/quizzes" element={<AdminQuizzesPage />} />
           <Route path="/audit" element={<AuditLogsPage />} />
         </Route>

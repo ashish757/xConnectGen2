@@ -1,6 +1,5 @@
 import {
   BatchGroup,
-  DayOfWeek,
   SlotKind,
   SubGroup,
   type TimetableSlotResponse,
@@ -101,22 +100,14 @@ export function getSubjectColor(code: string = ''): SubjectColor {
   return PALETTES[index];
 }
 
-export const DAYS_OF_WEEK: DayOfWeek[] = [
-  DayOfWeek.MONDAY,
-  DayOfWeek.TUESDAY,
-  DayOfWeek.WEDNESDAY,
-  DayOfWeek.THURSDAY,
-  DayOfWeek.FRIDAY,
-];
+export const DAYS_OF_WEEK: number[] = [1, 2, 3, 4, 5];
 
-export const DAY_LABELS: Record<DayOfWeek, string> = {
-  [DayOfWeek.MONDAY]: 'Monday',
-  [DayOfWeek.TUESDAY]: 'Tuesday',
-  [DayOfWeek.WEDNESDAY]: 'Wednesday',
-  [DayOfWeek.THURSDAY]: 'Thursday',
-  [DayOfWeek.FRIDAY]: 'Friday',
-  [DayOfWeek.SATURDAY]: 'Saturday',
-  [DayOfWeek.SUNDAY]: 'Sunday',
+export const DAY_LABELS: Record<number, string> = {
+  1: 'Monday',
+  2: 'Tuesday',
+  3: 'Wednesday',
+  4: 'Thursday',
+  5: 'Friday',
 };
 
 /**
@@ -138,23 +129,23 @@ export interface GridCellSlotInfo {
 }
 
 export interface GridCell {
-  day: DayOfWeek;
+  day: number;
   period: number;
   slots: GridCellSlotInfo[];
   isLunchBreakAfter?: boolean;
 }
 
 /**
- * Builds a structured weekly grid for Periods 1..periodsCount (default 8) across Mon-Fri.
+ * Builds a structured weekly grid for Periods 1..periodsCount (default 8) across Mon-Fri (1..5).
  */
 export function buildWeeklyGridMatrix(
   slots: TimetableSlotResponse[] = [],
   batchGroup: BatchGroup = BatchGroup.GROUP_1,
   periodsCount: number = 8,
-): Record<DayOfWeek, Record<number, GridCell>> {
+): Record<number, Record<number, GridCell>> {
   const lunchAfter = getLunchBreakAfterPeriod(batchGroup);
 
-  const grid: Record<DayOfWeek, Record<number, GridCell>> = {} as any;
+  const grid: Record<number, Record<number, GridCell>> = {};
 
   for (const day of DAYS_OF_WEEK) {
     grid[day] = {};
@@ -193,7 +184,7 @@ export function buildWeeklyGridMatrix(
 export interface ClientSlotConflict {
   slotId1: string;
   slotId2: string;
-  day: DayOfWeek;
+  day: number;
   period: number;
   message: string;
 }
@@ -245,7 +236,7 @@ export function findIntraTimetableConflicts(
     if (periodSlots.length <= 1) continue;
 
     const [dayStr, pStr] = key.split('-');
-    const day = dayStr as DayOfWeek;
+    const day = parseInt(dayStr, 10);
     const period = parseInt(pStr, 10);
 
     for (let i = 0; i < periodSlots.length; i++) {
@@ -255,7 +246,7 @@ export function findIntraTimetableConflicts(
 
         // Valid coexistence: LAB with G1 and LAB with G2
         const isSplitLab =
-          (s1.slotKind === SlotKind.LAB || s2.slotKind === SlotKind.LAB) &&
+          (s1.kind === SlotKind.LAB || s2.kind === SlotKind.LAB) &&
           ((s1.subGroup === SubGroup.G1 && s2.subGroup === SubGroup.G2) ||
             (s1.subGroup === SubGroup.G2 && s2.subGroup === SubGroup.G1));
 
@@ -265,7 +256,7 @@ export function findIntraTimetableConflicts(
             slotId2: s2.id,
             day,
             period,
-            message: `Overlapping slot conflict between ${s1.subject?.code || 'Subject'} and ${s2.subject?.code || 'Subject'}`,
+            message: `Overlapping slot conflict between ${s1.subjectCode || 'Subject'} and ${s2.subjectCode || 'Subject'}`,
           });
         }
       }
