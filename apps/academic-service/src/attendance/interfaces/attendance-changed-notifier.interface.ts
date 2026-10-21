@@ -1,4 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ClientProxy } from '@nestjs/microservices';
+import { QUIZ_PATTERNS, SERVICES } from '@xconnect/contracts';
 
 export const ATTENDANCE_CHANGED_NOTIFIER = 'ATTENDANCE_CHANGED_NOTIFIER';
 
@@ -16,3 +18,30 @@ export class NoopAttendanceChangedNotifier implements IAttendanceChangedNotifier
     );
   }
 }
+
+@Injectable()
+export class TcpAttendanceChangedNotifier implements IAttendanceChangedNotifier {
+  private readonly logger = new Logger(TcpAttendanceChangedNotifier.name);
+
+  constructor(
+    @Inject(SERVICES.QUIZ) private readonly quizClient: ClientProxy,
+  ) {}
+
+  notifyAttendanceChanged(lectureId: string): void {
+    try {
+      this.quizClient.emit(QUIZ_PATTERNS.ATTENDANCE_CHANGED, { lectureId }).subscribe({
+        error: (err) => {
+          this.logger.warn(
+            `Failed to emit quiz.attendance.changed for lecture ${lectureId}: ${err?.message}`,
+          );
+        },
+      });
+      this.logger.log(`Emitted quiz.attendance.changed for lecture ${lectureId}`);
+    } catch (err: any) {
+      this.logger.warn(
+        `Failed to emit quiz.attendance.changed for lecture ${lectureId}: ${err?.message}`,
+      );
+    }
+  }
+}
+

@@ -1,7 +1,10 @@
 import { QuizService } from './quiz.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
+  ACADEMIC_ATTENDANCE_PATTERNS,
   ACADEMIC_LECTURE_PATTERNS,
+  AttendanceCheckStatus,
+  AttendanceRecordStatus,
   AttendanceRule,
   AttemptStatus,
   ErrorCode,
@@ -17,6 +20,8 @@ describe('QuizService', () => {
   let service: QuizService;
   let prisma: any;
   let userClient: any;
+  let academicClient: any;
+  let reconciliationService: any;
 
   const teacherActor = {
     userId: '11111111-1111-1111-1111-111111111111',
@@ -94,12 +99,21 @@ describe('QuizService', () => {
       send: jest.fn(),
     };
 
-    const academicClient = {
+    academicClient = {
       send: jest.fn(),
     };
 
-    service = new QuizService(prisma as any, userClient as any, academicClient as any);
-    (service as any).academicClient = academicClient;
+    reconciliationService = {
+      reconcileQuiz: jest.fn().mockResolvedValue(undefined),
+      handleAttendanceChanged: jest.fn().mockResolvedValue(undefined),
+    };
+
+    service = new QuizService(
+      prisma as any,
+      userClient as any,
+      academicClient as any,
+      reconciliationService as any,
+    );
   });
 
   describe('createDraft', () => {
@@ -657,6 +671,179 @@ describe('QuizService', () => {
         await expect(
           service.startStudentQuiz('quiz-1', studentActor),
         ).rejects.toThrow(RpcException);
+      });
+
+      describe('attendance gate for linked quizzes (A15)', () => {
+        const liveStartsAt = new Date(Date.now() - 60000);
+        const linkedQuiz = {
+          id: 'quiz-linked-1',
+          title: 'Linked Quiz',
+          batchId: 'batch-1',
+          batchCode: 'CS-2024-A',
+          batchYear: 2024,
+          subGroup: null,
+          startsAt: liveStartsAt,
+          durationMinutes: 45,
+          status: QuizStatus.PUBLISHED,
+          attendanceRule: AttendanceRule.ENFORCED,
+          lectureId: 'lecture-123',
+          questions: [],
+          attempts: [],
+        };
+
+        it('blocks student when marked ABSENT with ATTENDANCE_BLOCKED error', async () => {
+          userClient.send.mockReturnValue(of(mockStudentProfile));
+          prisma.quiz.findUnique.mockResolvedValue(linkedQuiz);
+          academicClient.send.mockReturnValue(
+            of({
+              lectureId: 'lecture-123',
+              studentId: studentActor.userId,
+              status: AttendanceRecordStatus.ABSENT,
+              sessionState: 'MARKED',
+            }),
+          );
+
+          try {
+            await service.startStudentQuiz('quiz-linked-1', studentActor);
+            fail('Expected ATTENDANCE_BLOCKED RpcException');
+          } catch (err: any) {
+            const errorObj = err.getError ? err.getError() : err;
+            expect(errorObj.code).toBe(ErrorCode.ATTENDANCE_BLOCKED);
+          }
+        });
+
+        it('blocks student when marked LEAVE with ATTENDANCE_BLOCKED error', async () => {
+          userClient.send.mockReturnValue(of(mockStudentProfile));
+          prisma.quiz.findUnique.mockResolvedValue(linkedQuiz);
+          academicClient.send.mockReturnValue(
+            of({
+              lectureId: 'lecture-123',
+              studentId: studentActor.userId,
+              status: AttendanceRecordStatus.LEAVE,
+              sessionState: 'MARKED',
+            }),
+          );
+
+          try {
+            await service.startStudentQuiz('quiz-linked-1', studentActor);
+            fail('Expected ATTENDANCE_BLOCKED RpcException');
+          } catch (err: any) {
+            const errorObj = err.getError ? err.getError() : err;
+            expect(errorObj.code).toBe(ErrorCode.ATTENDANCE_BLOCKED);
+          }
+        });
+
+        it('allows student when marked PRESENT and marks attendanceCheck as CHECKED', async () => {
+          userClient.send.mockReturnValue(of(mockStudentProfile));
+          prisma.quiz.findUnique.mockResolvedValue(linkedQuiz);
+          academicClient.send.mockReturnValue(
+            of({
+              lectureId: 'lecture-123',
+              studentId: studentActor.userId,
+              status: AttendanceRecordStatus.PRESENT,
+              sessionState: 'MARKED',
+            }),
+          );
+          prisma.attempt.create.mockResolvedValue({
+            id: 'att-present',
+            quizId: 'quiz-linked-1',
+            studentId: studentActor.userId,
+            status: AttemptStatus.IN_PROGRESS,
+            attendanceCheck: AttendanceCheckStatus.CHECKED,
+            startedAt: new Date(),
+          });
+
+          const res = await service.startStudentQuiz('quiz-linked-1', studentActor);
+          expect(res.attempt?.status).toBe(AttemptStatus.IN_PROGRESS);
+          expect(prisma.attempt.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+              data: expect.objectContaining({
+                attendanceCheck: AttendanceCheckStatus.CHECKED,
+              }),
+            }),
+          );
+        });
+
+        it('allows student when marked EXEMPT and marks attendanceCheck as CHECKED', async () => {
+          userClient.send.mockReturnValue(of(mockStudentProfile));
+          prisma.quiz.findUnique.mockResolvedValue(linkedQuiz);
+          academicClient.send.mockReturnValue(
+            of({
+              lectureId: 'lecture-123',
+              studentId: studentActor.userId,
+              status: AttendanceRecordStatus.EXEMPT,
+              sessionState: 'MARKED',
+            }),
+          );
+          prisma.attempt.create.mockResolvedValue({
+            id: 'att-exempt',
+            quizId: 'quiz-linked-1',
+            studentId: studentActor.userId,
+            status: AttemptStatus.IN_PROGRESS,
+            attendanceCheck: AttendanceCheckStatus.CHECKED,
+            startedAt: new Date(),
+          });
+
+          const res = await service.startStudentQuiz('quiz-linked-1', studentActor);
+          expect(res.attempt?.status).toBe(AttemptStatus.IN_PROGRESS);
+          expect(prisma.attempt.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+              data: expect.objectContaining({
+                attendanceCheck: AttendanceCheckStatus.CHECKED,
+              }),
+            }),
+          );
+        });
+
+        it('allows student when UNMARKED and marks attendanceCheck as CHECKED', async () => {
+          userClient.send.mockReturnValue(of(mockStudentProfile));
+          prisma.quiz.findUnique.mockResolvedValue(linkedQuiz);
+          academicClient.send.mockReturnValue(
+            of({
+              lectureId: 'lecture-123',
+              studentId: studentActor.userId,
+              status: null,
+              sessionState: 'UNMARKED',
+            }),
+          );
+          prisma.attempt.create.mockResolvedValue({
+            id: 'att-unmarked',
+            quizId: 'quiz-linked-1',
+            studentId: studentActor.userId,
+            status: AttemptStatus.IN_PROGRESS,
+            attendanceCheck: AttendanceCheckStatus.CHECKED,
+            startedAt: new Date(),
+          });
+
+          const res = await service.startStudentQuiz('quiz-linked-1', studentActor);
+          expect(res.attempt?.status).toBe(AttemptStatus.IN_PROGRESS);
+        });
+
+        it('fails open when academic service errors/times out and sets attendanceCheck to SKIPPED', async () => {
+          userClient.send.mockReturnValue(of(mockStudentProfile));
+          prisma.quiz.findUnique.mockResolvedValue(linkedQuiz);
+          academicClient.send.mockReturnValue(
+            throwError(() => new Error('Academic service timeout')),
+          );
+          prisma.attempt.create.mockResolvedValue({
+            id: 'att-skipped',
+            quizId: 'quiz-linked-1',
+            studentId: studentActor.userId,
+            status: AttemptStatus.IN_PROGRESS,
+            attendanceCheck: AttendanceCheckStatus.SKIPPED,
+            startedAt: new Date(),
+          });
+
+          const res = await service.startStudentQuiz('quiz-linked-1', studentActor);
+          expect(res.attempt?.status).toBe(AttemptStatus.IN_PROGRESS);
+          expect(prisma.attempt.create).toHaveBeenCalledWith(
+            expect.objectContaining({
+              data: expect.objectContaining({
+                attendanceCheck: AttendanceCheckStatus.SKIPPED,
+              }),
+            }),
+          );
+        });
       });
     });
 

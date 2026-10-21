@@ -4,6 +4,8 @@ import { SERVICES } from '@xconnect/contracts';
 import { QuizController } from './quiz.controller';
 import { QuizService } from './quiz.service';
 import { SweeperService } from './sweeper.service';
+import { ReconciliationService } from './reconciliation.service';
+import { QuizAttendanceController } from './quiz-attendance.controller';
 
 @Module({
   imports: [
@@ -30,8 +32,9 @@ import { SweeperService } from './sweeper.service';
       },
     ]),
   ],
-  controllers: [QuizController],
-  providers: [QuizService, SweeperService],
-  exports: [QuizService],
+  controllers: [QuizController, QuizAttendanceController],
+  providers: [QuizService, SweeperService, ReconciliationService],
+  exports: [QuizService, ReconciliationService],
 })
 export class QuizModule {}
+

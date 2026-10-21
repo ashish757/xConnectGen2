@@ -30,6 +30,22 @@ enum AttendanceRule {
   ENFORCED
 }
 
+enum QuizAttendanceState {
+  NOT_APPLICABLE
+  UNMARKED
+  MARKED
+  FINAL
+}
+
+enum AttendanceCheckStatus {
+  CHECKED
+  SKIPPED
+}
+
+enum VoidReason {
+  ATTENDANCE
+}
+
 model Quiz {
   id              String         @id @default(uuid())
   title           String         @db.VarChar(200)
@@ -50,6 +66,7 @@ model Quiz {
   subjectCode     String?        @db.VarChar(50)
   subjectName     String?        @db.VarChar(100)
   periodNumber    Int?
+  attendanceState QuizAttendanceState @default(NOT_APPLICABLE)
   questions       Question[]
   attempts        Attempt[]
   keyChangeLogs   KeyChangeLog[]
@@ -60,6 +77,7 @@ model Quiz {
   @@index([batchId, startsAt])
   @@index([status])
   @@index([lectureId])
+  @@index([attendanceRule, attendanceState])
 }
 
 model Question {
@@ -98,10 +116,13 @@ model Attempt {
   studentId      String
   startedAt      DateTime      @default(now()) @db.Timestamptz
   submittedAt    DateTime?     @db.Timestamptz
-  status         AttemptStatus @default(IN_PROGRESS)
-  score          Int?
-  totalQuestions Int?
-  responses      Response[]
+  status          AttemptStatus          @default(IN_PROGRESS)
+  score           Int?
+  countedScore    Int?
+  voidReason      VoidReason?
+  attendanceCheck AttendanceCheckStatus?
+  totalQuestions  Int?
+  responses       Response[]
   createdAt      DateTime      @default(now()) @db.Timestamptz
   updatedAt      DateTime      @updatedAt @db.Timestamptz
 

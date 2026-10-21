@@ -34,6 +34,16 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
               : 4002,
           },
         },
+        {
+          name: SERVICES.QUIZ,
+          transport: Transport.TCP,
+          options: {
+            host: process.env.QUIZ_HOST || '127.0.0.1',
+            port: process.env.QUIZ_PORT
+              ? parseInt(process.env.QUIZ_PORT, 10)
+              : 4003,
+          },
+        },
       ],
     }),
     PrismaModule,

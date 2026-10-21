@@ -1,8 +1,9 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ClientProxy, RpcException } from '@nestjs/microservices';
 import {
+  ACADEMIC_ATTENDANCE_PATTERNS,
   ACADEMIC_LECTURE_PATTERNS,
   ActorContext,
+  AttendanceCheckStatus,
+  AttendanceRecordStatus,
   AttendanceRule,
   AttemptStatus,
   CancelQuizInput,
@@ -21,6 +22,7 @@ import {
   PaginatedQuizzesResponse,
   PublishQuizInput,
   QUIZ_PATTERNS,
+  QuizAttendanceState,
   QuizDerivedState,
   QuizDetailResponse,
   QuizStatus,
@@ -29,6 +31,7 @@ import {
   Role,
   SERVICES,
   SaveAnswerInput,
+  StudentLectureAttendanceStatusResponse,
   StudentProfileDetail,
   StudentQuestionOption,
   StudentQuizDetail,
@@ -43,23 +46,32 @@ import {
   USER_CATALOG_PATTERNS,
   UpdateQuizInput,
   ValidateLectureForQuizResponse,
+  VoidReason,
 } from '@xconnect/contracts';
+import { Inject, Injectable, Logger } from '@nestjs/common';
+import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
+import { ReconciliationService } from './reconciliation.service';
 
 @Injectable()
 export class QuizService {
   private readonly logger = new Logger(QuizService.name);
   private readonly defaultTimeoutMs: number;
+  private readonly academicAttendanceTimeoutMs: number;
 
   constructor(
     private readonly prisma: PrismaService,
     @Inject(SERVICES.USER) private readonly userClient: ClientProxy,
     @Inject(SERVICES.ACADEMIC) private readonly academicClient: ClientProxy,
+    private readonly reconciliationService: ReconciliationService,
   ) {
     this.defaultTimeoutMs = process.env.TIMEOUT_MS
       ? parseInt(process.env.TIMEOUT_MS, 10)
       : 5000;
+    this.academicAttendanceTimeoutMs = process.env.ACADEMIC_ATTENDANCE_TIMEOUT_MS
+      ? parseInt(process.env.ACADEMIC_ATTENDANCE_TIMEOUT_MS, 10)
+      : 1500;
   }
 
   private getIstDateString(date: Date): string {
@@ -205,6 +217,7 @@ export class QuizService {
       subjectName: quiz.subjectName ?? null,
       periodNumber: quiz.periodNumber ?? null,
       linkedLecture,
+      attendanceState: (quiz.attendanceState as QuizAttendanceState) ?? QuizAttendanceState.NOT_APPLICABLE,
       createdAt: quiz.createdAt.toISOString(),
       updatedAt: quiz.updatedAt.toISOString(),
     };
@@ -277,6 +290,10 @@ export class QuizService {
 
     const batch = await this.getBatchSnapshot(batchId, input.actor);
 
+    const initialAttendanceState = lectureId
+      ? QuizAttendanceState.UNMARKED
+      : QuizAttendanceState.NOT_APPLICABLE;
+
     const created = await this.prisma.quiz.create({
       data: {
         title: input.title,
@@ -291,6 +308,7 @@ export class QuizService {
         lectureId,
         lectureDate,
         attendanceRule,
+        attendanceState: initialAttendanceState,
         subjectCode,
         subjectName,
         periodNumber,
@@ -364,6 +382,7 @@ export class QuizService {
         data.lectureId = null;
         data.lectureDate = null;
         data.attendanceRule = AttendanceRule.NONE;
+        data.attendanceState = QuizAttendanceState.NOT_APPLICABLE;
         data.subjectCode = null;
         data.subjectName = null;
         data.periodNumber = null;
@@ -399,6 +418,7 @@ export class QuizService {
         data.lectureId = lecture.lectureId;
         data.lectureDate = new Date(`${lecture.lectureDate}T00:00:00.000Z`);
         data.attendanceRule = AttendanceRule.ENFORCED;
+        data.attendanceState = QuizAttendanceState.UNMARKED;
         data.subjectCode = lecture.subjectCode;
         data.subjectName = lecture.subjectName;
         data.periodNumber = lecture.periodNumber;
@@ -1081,12 +1101,65 @@ export class QuizService {
         });
       }
     } else {
+      let attendanceCheck: AttendanceCheckStatus | null = null;
+      if (quiz.attendanceRule === AttendanceRule.ENFORCED && quiz.lectureId) {
+        try {
+          const statusRes = await firstValueFrom(
+            this.academicClient
+              .send<StudentLectureAttendanceStatusResponse>(
+                ACADEMIC_ATTENDANCE_PATTERNS.STATUS_FOR_STUDENT,
+                {
+                  lectureId: quiz.lectureId,
+                  studentId: actor.userId,
+                  actor,
+                },
+              )
+              .pipe(timeout(this.academicAttendanceTimeoutMs)),
+          );
+
+          if (
+            statusRes?.status === AttendanceRecordStatus.ABSENT ||
+            statusRes?.status === AttendanceRecordStatus.LEAVE
+          ) {
+            throw new RpcException({
+              code: ErrorCode.ATTENDANCE_BLOCKED,
+              message:
+                'You are marked absent or on leave for this lecture and cannot attempt this quiz',
+            });
+          }
+
+          attendanceCheck = AttendanceCheckStatus.CHECKED;
+        } catch (err: any) {
+          if (
+            err instanceof RpcException ||
+            err?.error?.code === ErrorCode.ATTENDANCE_BLOCKED ||
+            err?.code === ErrorCode.ATTENDANCE_BLOCKED
+          ) {
+            const rpcErr =
+              err instanceof RpcException
+                ? (err.getError() as any)
+                : err?.error || err;
+            if (rpcErr?.code === ErrorCode.ATTENDANCE_BLOCKED) {
+              throw err instanceof RpcException ? err : new RpcException(rpcErr);
+            }
+          }
+
+          // Fail open on error or timeout
+          this.logger.warn(
+            `Academic service attendance check failed or timed out for student ${actor.userId} on lecture ${quiz.lectureId}; failing open`,
+            err?.message,
+          );
+          attendanceCheck = AttendanceCheckStatus.SKIPPED;
+        }
+      }
+
       attempt = await this.prisma.attempt.create({
         data: {
           quizId,
           studentId: actor.userId,
           status: AttemptStatus.IN_PROGRESS,
           startedAt: new Date(),
+          attendanceCheck,
         },
       });
     }
@@ -1270,6 +1343,7 @@ export class QuizService {
           status: AttemptStatus.SUBMITTED,
           submittedAt,
           score: correctCount,
+          countedScore: correctCount,
           totalQuestions,
         },
       });
@@ -1523,12 +1597,27 @@ export class QuizService {
           },
         });
 
+        const fullAtt = await tx.attempt.findUnique({
+          where: { id: att.id },
+          select: { voidReason: true },
+        });
+
+        const countedScore = fullAtt?.voidReason ? 0 : score;
+
         await tx.attempt.update({
           where: { id: att.id },
-          data: { score },
+          data: { score, countedScore },
         });
       }
     });
+
+    if (quiz.attendanceRule === AttendanceRule.ENFORCED && quiz.lectureId) {
+      try {
+        await this.reconciliationService.reconcileQuiz(quiz.id);
+      } catch (err: any) {
+        this.logger.warn(`Reconciliation on correctKey failed for quiz ${quiz.id}: ${err?.message}`);
+      }
+    }
 
     this.logger.log(
       `Operation: ${QUIZ_PATTERNS.TEACHER.CORRECT_KEY}, quiz: ${input.quizId}, question: ${input.questionId}, oldOption: ${oldOptionId}, newOption: ${input.newOptionId}, attempts: ${updatedAttemptsCount}`,
@@ -1580,6 +1669,30 @@ export class QuizService {
       });
     }
 
+    if (quiz.attendanceRule === AttendanceRule.ENFORCED && quiz.lectureId) {
+      try {
+        await this.reconciliationService.reconcileQuiz(quiz.id);
+      } catch (err: any) {
+        this.logger.warn(
+          `Reconciliation failed during getTeacherQuizResults for quiz ${quiz.id}: ${err?.message}`,
+        );
+      }
+    }
+
+    const refreshedQuiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+      include: {
+        attempts: {
+          include: {
+            responses: true,
+          },
+        },
+      },
+    });
+
+    const currentAttempts = refreshedQuiz?.attempts || quiz.attempts;
+    const currentAttendanceState = (refreshedQuiz?.attendanceState || quiz.attendanceState) as QuizAttendanceState;
+
     let batchStudents: CatalogBatchStudentItem[] = [];
     try {
       batchStudents = await firstValueFrom(
@@ -1604,7 +1717,7 @@ export class QuizService {
       );
     }
 
-    const attemptsMap = new Map(quiz.attempts.map((a) => [a.studentId, a]));
+    const attemptsMap = new Map(currentAttempts.map((a) => [a.studentId, a]));
 
     const attemptDetails: TeacherAttemptDetail[] = eligibleStudents.map((student) => {
       const attempt = attemptsMap.get(student.id);
@@ -1617,6 +1730,10 @@ export class QuizService {
           subGroup: student.subGroup as any,
           status: 'NOT_ATTEMPTED',
           score: null,
+          rawScore: null,
+          countedScore: null,
+          voidReason: null,
+          attendanceStatus: null,
           totalQuestions: quiz.questions.length,
           percentage: null,
           startedAt: null,
@@ -1624,9 +1741,10 @@ export class QuizService {
         };
       }
 
+      const countedScore = attempt.countedScore ?? (attempt.voidReason ? 0 : attempt.score);
       const percentage =
-        attempt.totalQuestions && attempt.totalQuestions > 0 && attempt.score != null
-          ? Math.round((attempt.score / attempt.totalQuestions) * 100)
+        attempt.totalQuestions && attempt.totalQuestions > 0 && countedScore != null
+          ? Math.round((countedScore / attempt.totalQuestions) * 100)
           : null;
 
       return {
@@ -1638,6 +1756,10 @@ export class QuizService {
         subGroup: student.subGroup as any,
         status: attempt.status as any,
         score: attempt.score,
+        rawScore: attempt.score,
+        countedScore,
+        voidReason: attempt.voidReason ?? null,
+        attendanceStatus: null,
         totalQuestions: attempt.totalQuestions ?? quiz.questions.length,
         percentage,
         startedAt: attempt.startedAt.toISOString(),
@@ -1706,11 +1828,21 @@ export class QuizService {
     const highestScore = scores.length > 0 ? Math.max(...scores) : 0;
     const lowestScore = scores.length > 0 ? Math.min(...scores) : 0;
 
+    const isProvisional =
+      quiz.attendanceRule === AttendanceRule.ENFORCED &&
+      currentAttendanceState !== QuizAttendanceState.FINAL;
+
     return {
-      quiz: this.mapSummary({ ...quiz, _count: { questions: quiz.questions.length } }),
+      quiz: this.mapSummary({
+        ...quiz,
+        attendanceState: currentAttendanceState,
+        _count: { questions: quiz.questions.length },
+      }),
+      attendanceState: currentAttendanceState,
+      isProvisional,
       summary: {
         totalEnrolled: eligibleStudents.length,
-        totalAttempts: quiz.attempts.length,
+        totalAttempts: currentAttempts.length,
         totalSubmitted: submittedAttempts.length,
         averageScore,
         highestScore,
@@ -1753,14 +1885,17 @@ export class QuizService {
     }
 
     const totalQuestions = attempt.totalQuestions ?? 0;
-    const score = attempt.score ?? 0;
+    const rawScore = attempt.score ?? 0;
+    const countedScore =
+      attempt.countedScore ?? (attempt.voidReason ? 0 : rawScore);
+    const score = countedScore;
     const percentage =
-      totalQuestions > 0 ? Math.round((score / totalQuestions) * 100) : 0;
+      totalQuestions > 0 ? Math.round((countedScore / totalQuestions) * 100) : 0;
 
     const higherScoreCount = await this.prisma.attempt.count({
       where: {
         quizId: input.quizId,
-        score: { gt: score },
+        countedScore: { gt: countedScore },
       },
     });
 
@@ -1771,6 +1906,19 @@ export class QuizService {
       },
     });
 
+    const isProvisional =
+      quiz.attendanceRule === AttendanceRule.ENFORCED &&
+      quiz.attendanceState !== QuizAttendanceState.FINAL;
+
+    const voidMessage =
+      attempt.voidReason === VoidReason.ATTENDANCE
+        ? 'Not counted: marked absent for this lecture'
+        : null;
+
+    const provisionalNote = isProvisional
+      ? 'Results are provisional until attendance is finalised'
+      : null;
+
     return {
       quizId: quiz.id,
       title: quiz.title,
@@ -1778,6 +1926,13 @@ export class QuizService {
       durationMinutes: quiz.durationMinutes,
       attemptStatus: attempt.status as any,
       score,
+      rawScore,
+      countedScore,
+      voidReason: attempt.voidReason ?? null,
+      voidMessage,
+      isProvisional,
+      provisionalNote,
+      attendanceState: quiz.attendanceState as QuizAttendanceState,
       totalQuestions,
       percentage,
       rank: higherScoreCount + 1,

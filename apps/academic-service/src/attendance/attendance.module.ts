@@ -14,7 +14,10 @@ import { AttendanceReportController } from './attendance-report.controller';
 import {
   ATTENDANCE_CHANGED_NOTIFIER,
   NoopAttendanceChangedNotifier,
+  TcpAttendanceChangedNotifier,
 } from './interfaces/attendance-changed-notifier.interface';
+
+import { AttendanceInternalController } from './attendance-internal.controller';
 
 @Module({
   imports: [PrismaModule, AuditModule, ClockModule],
@@ -23,6 +26,7 @@ import {
     TeacherLectureController,
     StudentAttendanceController,
     AttendanceReportController,
+    AttendanceInternalController,
   ],
   providers: [
     AttendancePolicyService,
@@ -32,7 +36,7 @@ import {
     AttendanceReportService,
     {
       provide: ATTENDANCE_CHANGED_NOTIFIER,
-      useClass: NoopAttendanceChangedNotifier,
+      useClass: TcpAttendanceChangedNotifier,
     },
   ],
   exports: [

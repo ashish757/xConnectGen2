@@ -19,6 +19,12 @@ export enum AttendanceState {
   LOCKED = 'LOCKED',
 }
 
+export enum LectureAttendanceSessionState {
+  UNMARKED = 'UNMARKED',
+  MARKED = 'MARKED',
+  FINAL = 'FINAL',
+}
+
 // ==========================================
 // Pattern Namespaces
 // ==========================================
@@ -30,6 +36,11 @@ export const ACADEMIC_TEACHER_PATTERNS = {
   LECTURE_ROSTER: 'academic.teacher.lecture.roster',
   MARK: 'academic.attendance.mark',
   EDIT: 'academic.attendance.edit',
+} as const;
+
+export const ACADEMIC_ATTENDANCE_PATTERNS = {
+  STATUS_FOR_STUDENT: 'academic.attendance.status-for-student',
+  STATUSES_FOR_LECTURE: 'academic.attendance.statuses-for-lecture',
 } as const;
 
 export const ACADEMIC_STUDENT_PATTERNS = {
@@ -55,8 +66,8 @@ export const ACADEMIC_REPORT_PATTERNS = {
 } as const;
 
 export const ACADEMIC_INTERNAL_PATTERNS = {
-  STUDENT_STATUS: 'academic.internal.attendance.student-status',
-  LECTURE_STATUSES: 'academic.internal.attendance.lecture-statuses',
+  STUDENT_STATUS: 'academic.attendance.status-for-student',
+  LECTURE_STATUSES: 'academic.attendance.statuses-for-lecture',
   VALIDATE_FOR_QUIZ: 'academic.lecture.validate-for-quiz',
 } as const;
 
@@ -521,4 +532,33 @@ export interface ReportExportCsvResponse {
   contentType: string;
   csvContent: string;
 }
+
+// ==========================================
+// Internal Attendance Query Types (Task A15)
+// ==========================================
+
+export interface StudentLectureAttendanceStatusInput {
+  lectureId: string;
+  studentId: string;
+  actor: ActorContext;
+}
+
+export interface StudentLectureAttendanceStatusResponse {
+  lectureId: string;
+  studentId: string;
+  status: AttendanceRecordStatus | 'UNMARKED';
+  sessionState: LectureAttendanceSessionState;
+}
+
+export interface LectureAttendanceStatusesInput {
+  lectureId: string;
+  actor: ActorContext;
+}
+
+export interface LectureAttendanceStatusesResponse {
+  lectureId: string;
+  sessionState: LectureAttendanceSessionState;
+  statuses: Record<string, AttendanceRecordStatus>;
+}
+
 

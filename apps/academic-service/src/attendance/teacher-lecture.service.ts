@@ -8,10 +8,13 @@ import {
   AttendanceState,
   CatalogRosterResponse,
   ErrorCode,
+  LectureAttendanceSessionState,
+  LectureAttendanceStatusesResponse,
   LectureRosterResponse,
   LectureRosterStudentItem,
   LectureStatus,
   SERVICES,
+  StudentLectureAttendanceStatusResponse,
   TeacherLectureItem,
   USER_CATALOG_PATTERNS,
 } from '@xconnect/contracts';
@@ -315,6 +318,112 @@ export class TeacherLectureService {
       cancelReason: lecture.cancelReason,
       attendanceState: state,
       editableUntil,
+    };
+  }
+
+  async getStatusForStudent(
+    lectureId: string,
+    studentId: string,
+  ): Promise<StudentLectureAttendanceStatusResponse> {
+    const lecture = await this.prisma.lecture.findUnique({
+      where: { id: lectureId },
+      include: {
+        attendanceSession: {
+          include: {
+            records: {
+              where: { studentId },
+            },
+          },
+        },
+      },
+    });
+
+    if (!lecture) {
+      throw new RpcException({
+        code: ErrorCode.LECTURE_NOT_FOUND,
+        message: `Lecture with ID '${lectureId}' not found`,
+      });
+    }
+
+    let sessionState = LectureAttendanceSessionState.UNMARKED;
+    let studentStatus: AttendanceRecordStatus | 'UNMARKED' = 'UNMARKED';
+
+    if (lecture.attendanceSession) {
+      const session = lecture.attendanceSession;
+      const nowIST = this.clockService.nowIst();
+      const firstMarkedAtIST = DateTime.fromJSDate(session.firstMarkedAt, {
+        zone: this.clockService.timezone,
+      });
+      const markedDayStr = firstMarkedAtIST.toISODate()!;
+      const endOfMarkedDayIST = firstMarkedAtIST.endOf('day');
+
+      if (nowIST.toISODate() === markedDayStr && nowIST <= endOfMarkedDayIST) {
+        sessionState = LectureAttendanceSessionState.MARKED;
+      } else {
+        sessionState = LectureAttendanceSessionState.FINAL;
+      }
+
+      if (session.records && session.records.length > 0) {
+        studentStatus = session.records[0].status as AttendanceRecordStatus;
+      }
+    }
+
+    return {
+      lectureId,
+      studentId,
+      status: studentStatus,
+      sessionState,
+    };
+  }
+
+  async getStatusesForLecture(
+    lectureId: string,
+  ): Promise<LectureAttendanceStatusesResponse> {
+    const lecture = await this.prisma.lecture.findUnique({
+      where: { id: lectureId },
+      include: {
+        attendanceSession: {
+          include: {
+            records: true,
+          },
+        },
+      },
+    });
+
+    if (!lecture) {
+      throw new RpcException({
+        code: ErrorCode.LECTURE_NOT_FOUND,
+        message: `Lecture with ID '${lectureId}' not found`,
+      });
+    }
+
+    let sessionState = LectureAttendanceSessionState.UNMARKED;
+    const statuses: Record<string, AttendanceRecordStatus> = {};
+
+    if (lecture.attendanceSession) {
+      const session = lecture.attendanceSession;
+      const nowIST = this.clockService.nowIst();
+      const firstMarkedAtIST = DateTime.fromJSDate(session.firstMarkedAt, {
+        zone: this.clockService.timezone,
+      });
+      const markedDayStr = firstMarkedAtIST.toISODate()!;
+      const endOfMarkedDayIST = firstMarkedAtIST.endOf('day');
+
+      if (nowIST.toISODate() === markedDayStr && nowIST <= endOfMarkedDayIST) {
+        sessionState = LectureAttendanceSessionState.MARKED;
+      } else {
+        sessionState = LectureAttendanceSessionState.FINAL;
+      }
+
+      for (const rec of session.records) {
+        statuses[rec.studentId] = rec.status as AttendanceRecordStatus;
+      }
+    }
+
+    return {
+      lectureId,
+      sessionState,
+      statuses,
     };
   }
 }

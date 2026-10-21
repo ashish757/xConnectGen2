@@ -925,6 +925,7 @@ export const QuizScalarFieldEnum = {
   subjectCode: 'subjectCode',
   subjectName: 'subjectName',
   periodNumber: 'periodNumber',
+  attendanceState: 'attendanceState',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -965,6 +966,9 @@ export const AttemptScalarFieldEnum = {
   submittedAt: 'submittedAt',
   status: 'status',
   score: 'score',
+  countedScore: 'countedScore',
+  voidReason: 'voidReason',
+  attendanceCheck: 'attendanceCheck',
   totalQuestions: 'totalQuestions',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1114,6 +1118,20 @@ export type ListEnumAttendanceRuleFieldRefInput<$PrismaModel> = FieldRefInputTyp
 
 
 /**
+ * Reference to a field of type 'QuizAttendanceState'
+ */
+export type EnumQuizAttendanceStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QuizAttendanceState'>
+    
+
+
+/**
+ * Reference to a field of type 'QuizAttendanceState[]'
+ */
+export type ListEnumQuizAttendanceStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QuizAttendanceState[]'>
+    
+
+
+/**
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
@@ -1131,6 +1149,34 @@ export type EnumAttemptStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$Pr
  * Reference to a field of type 'AttemptStatus[]'
  */
 export type ListEnumAttemptStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AttemptStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VoidReason'
+ */
+export type EnumVoidReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VoidReason'>
+    
+
+
+/**
+ * Reference to a field of type 'VoidReason[]'
+ */
+export type ListEnumVoidReasonFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VoidReason[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AttendanceCheckStatus'
+ */
+export type EnumAttendanceCheckStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AttendanceCheckStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'AttendanceCheckStatus[]'
+ */
+export type ListEnumAttendanceCheckStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AttendanceCheckStatus[]'>
     
 
 

@@ -41,3 +41,28 @@ export const AttendanceRule = {
 } as const
 
 export type AttendanceRule = (typeof AttendanceRule)[keyof typeof AttendanceRule]
+
+
+export const QuizAttendanceState = {
+  NOT_APPLICABLE: 'NOT_APPLICABLE',
+  UNMARKED: 'UNMARKED',
+  MARKED: 'MARKED',
+  FINAL: 'FINAL'
+} as const
+
+export type QuizAttendanceState = (typeof QuizAttendanceState)[keyof typeof QuizAttendanceState]
+
+
+export const AttendanceCheckStatus = {
+  CHECKED: 'CHECKED',
+  SKIPPED: 'SKIPPED'
+} as const
+
+export type AttendanceCheckStatus = (typeof AttendanceCheckStatus)[keyof typeof AttendanceCheckStatus]
+
+
+export const VoidReason = {
+  ATTENDANCE: 'ATTENDANCE'
+} as const
+
+export type VoidReason = (typeof VoidReason)[keyof typeof VoidReason]

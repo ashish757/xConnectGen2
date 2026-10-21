@@ -87,20 +87,33 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
           case ErrorCode.TOO_OLD:
           case ErrorCode.ROSTER_MISMATCH:
           case ErrorCode.QUIZ_LECTURE_MISMATCH:
+          case ErrorCode.QUIZ_NOT_LIVE:
+          case ErrorCode.QUIZ_TIME_EXPIRED:
+          case ErrorCode.QUIZ_NOT_EDITABLE:
+          case ErrorCode.QUIZ_NOT_CLOSED:
+          case ErrorCode.QUIZ_CANNOT_CANCEL:
+          case ErrorCode.QUIZ_CANNOT_DELETE:
+          case ErrorCode.QUIZ_INVALID_QUESTION_COUNT:
+          case ErrorCode.QUIZ_INVALID_OPTIONS:
             status = HttpStatus.BAD_REQUEST;
             code = rpcCode;
             message = rpcError.message || 'Validation failed';
             break;
           case ErrorCode.LECTURE_NOT_FOUND:
+          case ErrorCode.QUIZ_NOT_FOUND:
+          case ErrorCode.QUIZ_OPTION_NOT_FOUND:
+          case ErrorCode.QUIZ_ATTEMPT_NOT_FOUND:
             status = HttpStatus.NOT_FOUND;
             code = rpcCode;
-            message = rpcError.message || 'Lecture not found';
+            message = rpcError.message || 'Resource not found';
             break;
           case ErrorCode.LECTURE_CANCELLED:
           case ErrorCode.ATTENDANCE_LOCKED:
           case ErrorCode.VERSION_MISMATCH:
           case ErrorCode.ALREADY_MARKED:
           case ErrorCode.CANNOT_CHANGE_PUBLISHED_QUIZ_LECTURE:
+          case ErrorCode.QUIZ_ALREADY_SUBMITTED:
+          case ErrorCode.QUIZ_ALREADY_PUBLISHED:
             status = HttpStatus.CONFLICT;
             code = rpcCode;
             message = rpcError.message || 'Conflict';
@@ -182,6 +195,7 @@ export class GlobalHttpExceptionFilter implements ExceptionFilter {
     }
 
     // Never log bodies, passwords, tokens, cookies or Authorization headers
+    if (status >= 500) this.logger.error('DEBUG EXCEPTION:', exception);
     this.logger.error(`${request?.method} ${request?.url} -> ${status} [${code}]`);
 
     response.status(status).json({

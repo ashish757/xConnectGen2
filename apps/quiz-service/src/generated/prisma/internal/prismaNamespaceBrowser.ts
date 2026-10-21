@@ -95,6 +95,7 @@ export const QuizScalarFieldEnum = {
   subjectCode: 'subjectCode',
   subjectName: 'subjectName',
   periodNumber: 'periodNumber',
+  attendanceState: 'attendanceState',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -135,6 +136,9 @@ export const AttemptScalarFieldEnum = {
   submittedAt: 'submittedAt',
   status: 'status',
   score: 'score',
+  countedScore: 'countedScore',
+  voidReason: 'voidReason',
+  attendanceCheck: 'attendanceCheck',
   totalQuestions: 'totalQuestions',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

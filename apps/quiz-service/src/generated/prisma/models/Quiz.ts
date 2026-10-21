@@ -58,6 +58,7 @@ export type QuizMinAggregateOutputType = {
   subjectCode: string | null
   subjectName: string | null
   periodNumber: number | null
+  attendanceState: $Enums.QuizAttendanceState | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -82,6 +83,7 @@ export type QuizMaxAggregateOutputType = {
   subjectCode: string | null
   subjectName: string | null
   periodNumber: number | null
+  attendanceState: $Enums.QuizAttendanceState | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -106,6 +108,7 @@ export type QuizCountAggregateOutputType = {
   subjectCode: number
   subjectName: number
   periodNumber: number
+  attendanceState: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -144,6 +147,7 @@ export type QuizMinAggregateInputType = {
   subjectCode?: true
   subjectName?: true
   periodNumber?: true
+  attendanceState?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -168,6 +172,7 @@ export type QuizMaxAggregateInputType = {
   subjectCode?: true
   subjectName?: true
   periodNumber?: true
+  attendanceState?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -192,6 +197,7 @@ export type QuizCountAggregateInputType = {
   subjectCode?: true
   subjectName?: true
   periodNumber?: true
+  attendanceState?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -303,6 +309,7 @@ export type QuizGroupByOutputType = {
   subjectCode: string | null
   subjectName: string | null
   periodNumber: number | null
+  attendanceState: $Enums.QuizAttendanceState
   createdAt: Date
   updatedAt: Date
   _count: QuizCountAggregateOutputType | null
@@ -350,6 +357,7 @@ export type QuizWhereInput = {
   subjectCode?: Prisma.StringNullableFilter<"Quiz"> | string | null
   subjectName?: Prisma.StringNullableFilter<"Quiz"> | string | null
   periodNumber?: Prisma.IntNullableFilter<"Quiz"> | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFilter<"Quiz"> | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFilter<"Quiz"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Quiz"> | Date | string
   questions?: Prisma.QuestionListRelationFilter
@@ -377,6 +385,7 @@ export type QuizOrderByWithRelationInput = {
   subjectCode?: Prisma.SortOrderInput | Prisma.SortOrder
   subjectName?: Prisma.SortOrderInput | Prisma.SortOrder
   periodNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  attendanceState?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   questions?: Prisma.QuestionOrderByRelationAggregateInput
@@ -407,6 +416,7 @@ export type QuizWhereUniqueInput = Prisma.AtLeast<{
   subjectCode?: Prisma.StringNullableFilter<"Quiz"> | string | null
   subjectName?: Prisma.StringNullableFilter<"Quiz"> | string | null
   periodNumber?: Prisma.IntNullableFilter<"Quiz"> | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFilter<"Quiz"> | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFilter<"Quiz"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Quiz"> | Date | string
   questions?: Prisma.QuestionListRelationFilter
@@ -434,6 +444,7 @@ export type QuizOrderByWithAggregationInput = {
   subjectCode?: Prisma.SortOrderInput | Prisma.SortOrder
   subjectName?: Prisma.SortOrderInput | Prisma.SortOrder
   periodNumber?: Prisma.SortOrderInput | Prisma.SortOrder
+  attendanceState?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.QuizCountOrderByAggregateInput
@@ -466,6 +477,7 @@ export type QuizScalarWhereWithAggregatesInput = {
   subjectCode?: Prisma.StringNullableWithAggregatesFilter<"Quiz"> | string | null
   subjectName?: Prisma.StringNullableWithAggregatesFilter<"Quiz"> | string | null
   periodNumber?: Prisma.IntNullableWithAggregatesFilter<"Quiz"> | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateWithAggregatesFilter<"Quiz"> | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Quiz"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Quiz"> | Date | string
 }
@@ -490,6 +502,7 @@ export type QuizCreateInput = {
   subjectCode?: string | null
   subjectName?: string | null
   periodNumber?: number | null
+  attendanceState?: $Enums.QuizAttendanceState
   createdAt?: Date | string
   updatedAt?: Date | string
   questions?: Prisma.QuestionCreateNestedManyWithoutQuizInput
@@ -517,6 +530,7 @@ export type QuizUncheckedCreateInput = {
   subjectCode?: string | null
   subjectName?: string | null
   periodNumber?: number | null
+  attendanceState?: $Enums.QuizAttendanceState
   createdAt?: Date | string
   updatedAt?: Date | string
   questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutQuizInput
@@ -544,6 +558,7 @@ export type QuizUpdateInput = {
   subjectCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   periodNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFieldUpdateOperationsInput | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   questions?: Prisma.QuestionUpdateManyWithoutQuizNestedInput
@@ -571,6 +586,7 @@ export type QuizUncheckedUpdateInput = {
   subjectCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   periodNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFieldUpdateOperationsInput | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   questions?: Prisma.QuestionUncheckedUpdateManyWithoutQuizNestedInput
@@ -598,6 +614,7 @@ export type QuizCreateManyInput = {
   subjectCode?: string | null
   subjectName?: string | null
   periodNumber?: number | null
+  attendanceState?: $Enums.QuizAttendanceState
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -622,6 +639,7 @@ export type QuizUpdateManyMutationInput = {
   subjectCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   periodNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFieldUpdateOperationsInput | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -646,6 +664,7 @@ export type QuizUncheckedUpdateManyInput = {
   subjectCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   periodNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFieldUpdateOperationsInput | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -670,6 +689,7 @@ export type QuizCountOrderByAggregateInput = {
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   periodNumber?: Prisma.SortOrder
+  attendanceState?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -700,6 +720,7 @@ export type QuizMaxOrderByAggregateInput = {
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   periodNumber?: Prisma.SortOrder
+  attendanceState?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -724,6 +745,7 @@ export type QuizMinOrderByAggregateInput = {
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   periodNumber?: Prisma.SortOrder
+  attendanceState?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -781,6 +803,10 @@ export type NullableIntFieldUpdateOperationsInput = {
   decrement?: number
   multiply?: number
   divide?: number
+}
+
+export type EnumQuizAttendanceStateFieldUpdateOperationsInput = {
+  set?: $Enums.QuizAttendanceState
 }
 
 export type QuizCreateNestedOneWithoutQuestionsInput = {
@@ -845,6 +871,7 @@ export type QuizCreateWithoutQuestionsInput = {
   subjectCode?: string | null
   subjectName?: string | null
   periodNumber?: number | null
+  attendanceState?: $Enums.QuizAttendanceState
   createdAt?: Date | string
   updatedAt?: Date | string
   attempts?: Prisma.AttemptCreateNestedManyWithoutQuizInput
@@ -871,6 +898,7 @@ export type QuizUncheckedCreateWithoutQuestionsInput = {
   subjectCode?: string | null
   subjectName?: string | null
   periodNumber?: number | null
+  attendanceState?: $Enums.QuizAttendanceState
   createdAt?: Date | string
   updatedAt?: Date | string
   attempts?: Prisma.AttemptUncheckedCreateNestedManyWithoutQuizInput
@@ -913,6 +941,7 @@ export type QuizUpdateWithoutQuestionsInput = {
   subjectCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   periodNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFieldUpdateOperationsInput | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attempts?: Prisma.AttemptUpdateManyWithoutQuizNestedInput
@@ -939,6 +968,7 @@ export type QuizUncheckedUpdateWithoutQuestionsInput = {
   subjectCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   periodNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFieldUpdateOperationsInput | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   attempts?: Prisma.AttemptUncheckedUpdateManyWithoutQuizNestedInput
@@ -965,6 +995,7 @@ export type QuizCreateWithoutAttemptsInput = {
   subjectCode?: string | null
   subjectName?: string | null
   periodNumber?: number | null
+  attendanceState?: $Enums.QuizAttendanceState
   createdAt?: Date | string
   updatedAt?: Date | string
   questions?: Prisma.QuestionCreateNestedManyWithoutQuizInput
@@ -991,6 +1022,7 @@ export type QuizUncheckedCreateWithoutAttemptsInput = {
   subjectCode?: string | null
   subjectName?: string | null
   periodNumber?: number | null
+  attendanceState?: $Enums.QuizAttendanceState
   createdAt?: Date | string
   updatedAt?: Date | string
   questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutQuizInput
@@ -1033,6 +1065,7 @@ export type QuizUpdateWithoutAttemptsInput = {
   subjectCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   periodNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFieldUpdateOperationsInput | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   questions?: Prisma.QuestionUpdateManyWithoutQuizNestedInput
@@ -1059,6 +1092,7 @@ export type QuizUncheckedUpdateWithoutAttemptsInput = {
   subjectCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   periodNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFieldUpdateOperationsInput | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   questions?: Prisma.QuestionUncheckedUpdateManyWithoutQuizNestedInput
@@ -1085,6 +1119,7 @@ export type QuizCreateWithoutKeyChangeLogsInput = {
   subjectCode?: string | null
   subjectName?: string | null
   periodNumber?: number | null
+  attendanceState?: $Enums.QuizAttendanceState
   createdAt?: Date | string
   updatedAt?: Date | string
   questions?: Prisma.QuestionCreateNestedManyWithoutQuizInput
@@ -1111,6 +1146,7 @@ export type QuizUncheckedCreateWithoutKeyChangeLogsInput = {
   subjectCode?: string | null
   subjectName?: string | null
   periodNumber?: number | null
+  attendanceState?: $Enums.QuizAttendanceState
   createdAt?: Date | string
   updatedAt?: Date | string
   questions?: Prisma.QuestionUncheckedCreateNestedManyWithoutQuizInput
@@ -1153,6 +1189,7 @@ export type QuizUpdateWithoutKeyChangeLogsInput = {
   subjectCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   periodNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFieldUpdateOperationsInput | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   questions?: Prisma.QuestionUpdateManyWithoutQuizNestedInput
@@ -1179,6 +1216,7 @@ export type QuizUncheckedUpdateWithoutKeyChangeLogsInput = {
   subjectCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   periodNumber?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  attendanceState?: Prisma.EnumQuizAttendanceStateFieldUpdateOperationsInput | $Enums.QuizAttendanceState
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   questions?: Prisma.QuestionUncheckedUpdateManyWithoutQuizNestedInput
@@ -1254,6 +1292,7 @@ export type QuizSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   subjectCode?: boolean
   subjectName?: boolean
   periodNumber?: boolean
+  attendanceState?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   questions?: boolean | Prisma.Quiz$questionsArgs<ExtArgs>
@@ -1282,6 +1321,7 @@ export type QuizSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   subjectCode?: boolean
   subjectName?: boolean
   periodNumber?: boolean
+  attendanceState?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["quiz"]>
@@ -1306,6 +1346,7 @@ export type QuizSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   subjectCode?: boolean
   subjectName?: boolean
   periodNumber?: boolean
+  attendanceState?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["quiz"]>
@@ -1330,11 +1371,12 @@ export type QuizSelectScalar = {
   subjectCode?: boolean
   subjectName?: boolean
   periodNumber?: boolean
+  attendanceState?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type QuizOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "ownerTeacherId" | "batchId" | "batchCode" | "batchYear" | "subGroup" | "startsAt" | "durationMinutes" | "status" | "publishedAt" | "cancelledAt" | "cancelReason" | "lectureId" | "lectureDate" | "attendanceRule" | "subjectCode" | "subjectName" | "periodNumber" | "createdAt" | "updatedAt", ExtArgs["result"]["quiz"]>
+export type QuizOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "ownerTeacherId" | "batchId" | "batchCode" | "batchYear" | "subGroup" | "startsAt" | "durationMinutes" | "status" | "publishedAt" | "cancelledAt" | "cancelReason" | "lectureId" | "lectureDate" | "attendanceRule" | "subjectCode" | "subjectName" | "periodNumber" | "attendanceState" | "createdAt" | "updatedAt", ExtArgs["result"]["quiz"]>
 export type QuizInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   questions?: boolean | Prisma.Quiz$questionsArgs<ExtArgs>
   attempts?: boolean | Prisma.Quiz$attemptsArgs<ExtArgs>
@@ -1371,6 +1413,7 @@ export type $QuizPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     subjectCode: string | null
     subjectName: string | null
     periodNumber: number | null
+    attendanceState: $Enums.QuizAttendanceState
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["quiz"]>
@@ -1818,6 +1861,7 @@ export interface QuizFieldRefs {
   readonly subjectCode: Prisma.FieldRef<"Quiz", 'String'>
   readonly subjectName: Prisma.FieldRef<"Quiz", 'String'>
   readonly periodNumber: Prisma.FieldRef<"Quiz", 'Int'>
+  readonly attendanceState: Prisma.FieldRef<"Quiz", 'QuizAttendanceState'>
   readonly createdAt: Prisma.FieldRef<"Quiz", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Quiz", 'DateTime'>
 }

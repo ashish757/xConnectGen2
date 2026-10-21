@@ -25,6 +25,7 @@ export const QUIZ_PATTERNS = {
     SAVE_ANSWER: 'quiz.student.save-answer',
     GET_RESULT: 'quiz.student.get-result',
   },
+  ATTENDANCE_CHANGED: 'quiz.attendance.changed',
 } as const;
 
 export const QUIZ_MESSAGES = QUIZ_PATTERNS;
@@ -39,6 +40,22 @@ export enum QuizStatus {
 export enum AttendanceRule {
   NONE = 'NONE',
   ENFORCED = 'ENFORCED',
+}
+
+export enum QuizAttendanceState {
+  NOT_APPLICABLE = 'NOT_APPLICABLE',
+  UNMARKED = 'UNMARKED',
+  MARKED = 'MARKED',
+  FINAL = 'FINAL',
+}
+
+export enum AttendanceCheckStatus {
+  CHECKED = 'CHECKED',
+  SKIPPED = 'SKIPPED',
+}
+
+export enum VoidReason {
+  ATTENDANCE = 'ATTENDANCE',
 }
 
 export interface LinkedLectureSummary {
@@ -176,6 +193,7 @@ export interface QuizSummary {
   subjectName?: string | null;
   periodNumber?: number | null;
   linkedLecture?: LinkedLectureSummary | null;
+  attendanceState?: QuizAttendanceState;
   createdAt: string;
   updatedAt: string;
 }
@@ -367,6 +385,10 @@ export interface TeacherAttemptDetail {
   subGroup?: SubGroup | null;
   status: AttemptStatus | 'NOT_ATTEMPTED';
   score?: number | null;
+  rawScore?: number | null;
+  countedScore?: number | null;
+  voidReason?: string | null;
+  attendanceStatus?: string | null;
   totalQuestions?: number | null;
   percentage?: number | null;
   startedAt?: string | null;
@@ -380,6 +402,8 @@ export interface TeacherAttemptDetail {
 
 export interface TeacherQuizResults {
   quiz: QuizSummary;
+  attendanceState?: QuizAttendanceState;
+  isProvisional?: boolean;
   summary: {
     totalEnrolled: number;
     totalAttempts: number;
@@ -399,6 +423,13 @@ export interface StudentQuizScoreCard {
   durationMinutes: number;
   attemptStatus: AttemptStatus;
   score: number;
+  rawScore?: number;
+  countedScore?: number;
+  voidReason?: string | null;
+  voidMessage?: string | null;
+  isProvisional?: boolean;
+  provisionalNote?: string | null;
+  attendanceState?: QuizAttendanceState;
   totalQuestions: number;
   percentage: number;
   rank: number;

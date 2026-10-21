@@ -419,4 +419,85 @@ describe('TeacherLectureService & Controller (A10)', () => {
       ).rejects.toThrow(RpcException);
     });
   });
+
+  describe('getStatusForStudent and getStatusesForLecture (Task A15)', () => {
+    it('throws LECTURE_NOT_FOUND when lecture is missing', async () => {
+      prisma.lecture.findUnique.mockResolvedValue(null);
+
+      await expect(
+        service.getStatusForStudent('missing-lec', 'student-1'),
+      ).rejects.toThrow(RpcException);
+
+      await expect(
+        service.getStatusesForLecture('missing-lec'),
+      ).rejects.toThrow(RpcException);
+    });
+
+    it('returns UNMARKED status and UNMARKED sessionState when lecture has no session', async () => {
+      prisma.lecture.findUnique.mockResolvedValue({
+        id: 'lec-1',
+        attendanceSession: null,
+      });
+
+      const res = await service.getStatusForStudent('lec-1', 'student-1');
+      expect(res.status).toBe('UNMARKED');
+      expect(res.sessionState).toBe('UNMARKED');
+
+      const allRes = await service.getStatusesForLecture('lec-1');
+      expect(allRes.sessionState).toBe('UNMARKED');
+      expect(allRes.statuses).toEqual({});
+    });
+
+    it('returns student status and MARKED sessionState when within edit window', async () => {
+      const nowIST = DateTime.fromISO('2026-10-21T14:00:00', { zone: 'Asia/Kolkata' });
+      clock.nowIst.mockReturnValue(nowIST);
+
+      prisma.lecture.findUnique.mockResolvedValue({
+        id: 'lec-1',
+        attendanceSession: {
+          id: 'sess-1',
+          firstMarkedAt: new Date('2026-10-21T06:00:00.000Z'),
+          records: [
+            { studentId: 'student-1', status: 'PRESENT' },
+            { studentId: 'student-2', status: 'ABSENT' },
+          ],
+        },
+      });
+
+      const res = await service.getStatusForStudent('lec-1', 'student-1');
+      expect(res.status).toBe('PRESENT');
+      expect(res.sessionState).toBe('MARKED');
+
+      const allRes = await service.getStatusesForLecture('lec-1');
+      expect(allRes.sessionState).toBe('MARKED');
+      expect(allRes.statuses).toEqual({
+        'student-1': 'PRESENT',
+        'student-2': 'ABSENT',
+      });
+    });
+
+    it('returns FINAL sessionState when past midnight IST of marking day', async () => {
+      const nowIST = DateTime.fromISO('2026-10-22T08:00:00', { zone: 'Asia/Kolkata' });
+      clock.nowIst.mockReturnValue(nowIST);
+
+      prisma.lecture.findUnique.mockResolvedValue({
+        id: 'lec-1',
+        attendanceSession: {
+          id: 'sess-1',
+          firstMarkedAt: new Date('2026-10-21T06:00:00.000Z'), // marked yesterday
+          records: [
+            { studentId: 'student-1', status: 'ABSENT' },
+          ],
+        },
+      });
+
+      const res = await service.getStatusForStudent('lec-1', 'student-1');
+      expect(res.status).toBe('ABSENT');
+      expect(res.sessionState).toBe('FINAL');
+
+      const allRes = await service.getStatusesForLecture('lec-1');
+      expect(allRes.sessionState).toBe('FINAL');
+      expect(allRes.statuses['student-1']).toBe('ABSENT');
+    });
+  });
 });

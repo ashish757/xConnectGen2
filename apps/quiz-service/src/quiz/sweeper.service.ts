@@ -101,6 +101,7 @@ export class SweeperService implements OnModuleInit, OnModuleDestroy {
                 status: AttemptStatus.TIMED_OUT,
                 submittedAt: new Date(endTime),
                 score: correctCount,
+                countedScore: correctCount,
                 totalQuestions,
               },
             });
