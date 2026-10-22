@@ -79,3 +79,30 @@ model PasswordResetOtp {
 
   @@index([userId])
 }
+
+enum SecurityEventType {
+  LOGIN_SUCCESS
+  LOGIN_FAILURE
+  ACCOUNT_LOCKOUT
+  REFRESH_REUSE_DETECTED
+  PASSWORD_CHANGED
+  PASSWORD_RESET_REQUESTED
+  PASSWORD_RESET_COMPLETED
+  SESSION_REVOKED
+  SESSIONS_REVOKED_ALL
+}
+
+model SecurityEvent {
+  id        String            @id @default(uuid())
+  eventType SecurityEventType
+  userId    String?
+  ipAddress String?
+  userAgent String?
+  details   Json?
+  createdAt DateTime          @default(now())
+
+  @@index([eventType, createdAt])
+  @@index([userId, createdAt])
+  @@index([createdAt])
+}
+

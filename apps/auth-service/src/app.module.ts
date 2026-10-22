@@ -7,6 +7,7 @@ import { TokenModule } from './token/token.module';
 import { SessionModule } from './session/session.module';
 import { MailModule } from './mail/mail.module';
 import { ForgotPasswordModule } from './forgot-password/forgot-password.module';
+import { SecurityEventModule } from './security-event/security-event.module';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { ForgotPasswordModule } from './forgot-password/forgot-password.module';
     SessionModule,
     MailModule,
     ForgotPasswordModule,
+    SecurityEventModule,
   ],
   controllers: [HealthController],
   providers: [],

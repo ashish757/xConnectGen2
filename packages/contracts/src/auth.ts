@@ -24,6 +24,12 @@ export const AUTH_PATTERNS = {
       RESET: 'auth.password.forgot.reset',
     },
   },
+  SECURITY_EVENT: {
+    RECORD: 'auth.security-event.record',
+    LIST: 'auth.security-event.list',
+    GET_SUMMARY: 'auth.security-event.summary',
+    PURGE: 'auth.security-event.purge',
+  },
 } as const;
 
 export const AUTH_MESSAGES = AUTH_PATTERNS;
@@ -196,4 +202,59 @@ export interface ChangePasswordInput {
 export interface ChangePasswordResponse {
   userId: string;
   mustResetPassword: boolean;
+}
+
+export enum SecurityEventType {
+  LOGIN_SUCCESS = 'LOGIN_SUCCESS',
+  LOGIN_FAILURE = 'LOGIN_FAILURE',
+  ACCOUNT_LOCKOUT = 'ACCOUNT_LOCKOUT',
+  REFRESH_REUSE_DETECTED = 'REFRESH_REUSE_DETECTED',
+  PASSWORD_CHANGED = 'PASSWORD_CHANGED',
+  PASSWORD_RESET_REQUESTED = 'PASSWORD_RESET_REQUESTED',
+  PASSWORD_RESET_COMPLETED = 'PASSWORD_RESET_COMPLETED',
+  SESSION_REVOKED = 'SESSION_REVOKED',
+  SESSIONS_REVOKED_ALL = 'SESSIONS_REVOKED_ALL',
+}
+
+export interface SecurityEventItem {
+  id: string;
+  eventType: SecurityEventType;
+  userId: string | null;
+  ipAddress: string | null;
+  userAgent: string | null;
+  details: Record<string, any> | null;
+  createdAt: string;
+}
+
+export interface RecordSecurityEventInput {
+  eventType: SecurityEventType;
+  userId?: string | null;
+  ipAddress?: string | null;
+  userAgent?: string | null;
+  details?: Record<string, any> | null;
+}
+
+export interface ListSecurityEventsInput {
+  eventType?: SecurityEventType;
+  userId?: string;
+  startDate?: string;
+  endDate?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface ListSecurityEventsResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  items: SecurityEventItem[];
+}
+
+export interface SecurityEventsSummaryResponse {
+  loginSuccessCount: number;
+  loginFailureCount: number;
+  lockoutCount: number;
+  refreshReuseCount: number;
+  passwordChangedCount: number;
+  recentEvents: SecurityEventItem[];
 }

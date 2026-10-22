@@ -19,6 +19,7 @@ import { AcademicImportController } from './academic-import.controller';
 import { AcademicAuditController } from './academic-audit.controller';
 import { AttendanceController } from './attendance.controller';
 import { ReportController } from './report.controller';
+import { SecurityEventController } from './security-event.controller';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { ReportController } from './report.controller';
     AcademicAuditController,
     AttendanceController,
     ReportController,
+    SecurityEventController,
   ],
 })
 export class AdminModule {}

@@ -11,4 +11,5 @@
 export type * from './models/Credential'
 export type * from './models/RefreshSession'
 export type * from './models/PasswordResetOtp'
+export type * from './models/SecurityEvent'
 export type * from './commonInputTypes'

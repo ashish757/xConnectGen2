@@ -20,12 +20,17 @@ import {
   performDummyHashComparison,
   verifyPassword,
 } from '../common/password.util';
+import { SecurityEventService } from '../security-event/security-event.service';
+import { SecurityEventType } from '@xconnect/contracts';
 
 @Injectable()
 export class CredentialService {
   private readonly logger = new Logger(CredentialService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly securityEvents?: SecurityEventService,
+  ) {}
 
   async create(dto: CreateCredentialDto): Promise<CredentialResponse> {
     const loginIdentifier = dto.loginIdentifier.trim();
@@ -218,6 +223,10 @@ export class CredentialService {
     if (!credential) {
       await performDummyHashComparison(dto.password);
       this.logger.warn(`Operation: ${AUTH_PATTERNS.CREDENTIALS.VERIFY}, failed`);
+      await this.securityEvents?.record({
+        eventType: SecurityEventType.LOGIN_FAILURE,
+        details: { reason: 'unknown_identifier' },
+      });
       throw new RpcException({
         code: ErrorCode.AUTHENTICATION_FAILED,
         message: 'Invalid credentials',
@@ -232,6 +241,11 @@ export class CredentialService {
       this.logger.warn(
         `Operation: ${AUTH_PATTERNS.CREDENTIALS.VERIFY}, userId: ${credential.userId}, locked`,
       );
+      await this.securityEvents?.record({
+        eventType: SecurityEventType.LOGIN_FAILURE,
+        userId: credential.userId,
+        details: { reason: 'account_locked' },
+      });
       throw new RpcException({
         code: ErrorCode.AUTHENTICATION_FAILED,
         message: 'Invalid credentials',
@@ -244,6 +258,11 @@ export class CredentialService {
       this.logger.warn(
         `Operation: ${AUTH_PATTERNS.CREDENTIALS.VERIFY}, userId: ${credential.userId}, inactive`,
       );
+      await this.securityEvents?.record({
+        eventType: SecurityEventType.LOGIN_FAILURE,
+        userId: credential.userId,
+        details: { reason: 'account_inactive' },
+      });
       throw new RpcException({
         code: ErrorCode.AUTHENTICATION_FAILED,
         message: 'Invalid credentials',
@@ -275,6 +294,19 @@ export class CredentialService {
         `Operation: ${AUTH_PATTERNS.CREDENTIALS.VERIFY}, userId: ${credential.userId}, wrong password, attempts: ${newAttempts}`,
       );
 
+      await this.securityEvents?.record({
+        eventType: SecurityEventType.LOGIN_FAILURE,
+        details: { reason: 'bad_password', attempts: newAttempts },
+      });
+
+      if (newAttempts >= 5) {
+        await this.securityEvents?.record({
+          eventType: SecurityEventType.ACCOUNT_LOCKOUT,
+          userId: credential.userId,
+          details: { attempts: newAttempts },
+        });
+      }
+
       throw new RpcException({
         code: ErrorCode.AUTHENTICATION_FAILED,
         message: 'Invalid credentials',
@@ -294,6 +326,12 @@ export class CredentialService {
     this.logger.log(
       `Operation: ${AUTH_PATTERNS.CREDENTIALS.VERIFY}, userId: ${credential.userId}`,
     );
+
+    await this.securityEvents?.record({
+      eventType: SecurityEventType.LOGIN_SUCCESS,
+      userId: credential.userId,
+      details: { role: credential.role },
+    });
 
     return {
       userId: credential.userId,
@@ -380,6 +418,11 @@ export class CredentialService {
     this.logger.log(
       `Operation: ${AUTH_PATTERNS.PASSWORD.CHANGE}, userId: ${credential.userId}`,
     );
+
+    await this.securityEvents?.record({
+      eventType: SecurityEventType.PASSWORD_CHANGED,
+      userId: credential.userId,
+    });
 
     return {
       userId: credential.userId,

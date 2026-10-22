@@ -11,6 +11,8 @@ import {
 import { hashPassword, verifyPassword } from '../common/password.util';
 import { MAIL_PROVIDER, MailProvider } from '../mail/mail.interface';
 import { PrismaService } from '../prisma/prisma.service';
+import { SecurityEventService } from '../security-event/security-event.service';
+import { SecurityEventType } from '@xconnect/contracts';
 import { ForgotPasswordRequestDto } from './dto/forgot-password-request.dto';
 import { ForgotPasswordResetDto } from './dto/forgot-password-reset.dto';
 
@@ -21,6 +23,7 @@ export class ForgotPasswordService {
   constructor(
     private readonly prisma: PrismaService,
     @Inject(MAIL_PROVIDER) private readonly mailProvider: MailProvider,
+    private readonly securityEvents?: SecurityEventService,
   ) {}
 
   async processRequest(dto: ForgotPasswordRequestDto): Promise<void> {
@@ -104,6 +107,11 @@ export class ForgotPasswordService {
 
       await this.mailProvider.send(targetEmail, subject, body);
       this.logger.log(`Password reset code dispatched for userId: ${credential.userId}`);
+
+      await this.securityEvents?.record({
+        eventType: SecurityEventType.PASSWORD_RESET_REQUESTED,
+        userId: credential.userId,
+      });
     } catch (err: any) {
       // Catch and log errors safely without revealing the OTP
       this.logger.error(`Error processing password reset request: ${err?.message || err}`);
@@ -214,6 +222,11 @@ export class ForgotPasswordService {
     ]);
 
     this.logger.log(`Password reset completed successfully for userId: ${credential.userId}`);
+
+    await this.securityEvents?.record({
+      eventType: SecurityEventType.PASSWORD_RESET_COMPLETED,
+      userId: credential.userId,
+    });
   }
 
   @Cron(CronExpression.EVERY_HOUR)

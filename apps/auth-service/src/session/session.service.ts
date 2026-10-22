@@ -12,6 +12,8 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { TokenService } from '../token/token.service';
 import { CredentialService } from '../credential/credential.service';
+import { SecurityEventService } from '../security-event/security-event.service';
+import { SecurityEventType } from '@xconnect/contracts';
 import { LoginDto } from './dto/login.dto';
 import { RefreshTokenDto } from './dto/refresh-token.dto';
 import { LogoutDto } from './dto/logout.dto';
@@ -47,6 +49,7 @@ export class SessionService {
     private readonly prisma: PrismaService,
     private readonly tokenService: TokenService,
     private readonly credentialService: CredentialService,
+    private readonly securityEvents?: SecurityEventService,
   ) {}
 
   async login(dto: LoginDto): Promise<AuthTokensResponse> {
@@ -212,6 +215,12 @@ export class SessionService {
       this.logger.warn(
         `Operation: ${AUTH_PATTERNS.TOKEN.REFRESH}, userId: ${session.userId}, revokedReason: ROTATED_REUSE_DETECTED`,
       );
+
+      await this.securityEvents?.record({
+        eventType: SecurityEventType.REFRESH_REUSE_DETECTED,
+        userId: session.userId,
+        details: { familyId: session.familyId },
+      });
 
       throw new RpcException({
         code: ErrorCode.AUTHENTICATION_FAILED,
@@ -386,6 +395,10 @@ export class SessionService {
       this.logger.log(
         `Operation: ${AUTH_PATTERNS.LOGOUT}, userId: ${session.userId}, revokedReason: LOGOUT`,
       );
+      await this.securityEvents?.record({
+        eventType: SecurityEventType.SESSION_REVOKED,
+        userId: session.userId,
+      });
     }
 
     return { success: true };
@@ -410,6 +423,12 @@ export class SessionService {
     this.logger.log(
       `Operation: ${AUTH_PATTERNS.LOGOUT_ALL}, userId: ${userId}, revokedReason: ${reason}, count: ${updated.count}`,
     );
+
+    await this.securityEvents?.record({
+      eventType: SecurityEventType.SESSIONS_REVOKED_ALL,
+      userId,
+      details: { reason, count: updated.count },
+    });
 
     return { success: true, count: updated.count };
   }

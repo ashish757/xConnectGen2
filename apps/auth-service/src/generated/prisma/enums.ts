@@ -43,3 +43,18 @@ export const SessionProfile = {
 } as const
 
 export type SessionProfile = (typeof SessionProfile)[keyof typeof SessionProfile]
+
+
+export const SecurityEventType = {
+  LOGIN_SUCCESS: 'LOGIN_SUCCESS',
+  LOGIN_FAILURE: 'LOGIN_FAILURE',
+  ACCOUNT_LOCKOUT: 'ACCOUNT_LOCKOUT',
+  REFRESH_REUSE_DETECTED: 'REFRESH_REUSE_DETECTED',
+  PASSWORD_CHANGED: 'PASSWORD_CHANGED',
+  PASSWORD_RESET_REQUESTED: 'PASSWORD_RESET_REQUESTED',
+  PASSWORD_RESET_COMPLETED: 'PASSWORD_RESET_COMPLETED',
+  SESSION_REVOKED: 'SESSION_REVOKED',
+  SESSIONS_REVOKED_ALL: 'SESSIONS_REVOKED_ALL'
+} as const
+
+export type SecurityEventType = (typeof SecurityEventType)[keyof typeof SecurityEventType]
