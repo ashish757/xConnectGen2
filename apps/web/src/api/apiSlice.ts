@@ -35,9 +35,24 @@ import {
   type ReportShortageResponse,
   type ReportUnmarkedLecturesResponse,
   type ReportLateMarkedLecturesResponse,
+  type StudentAttendanceSummaryResponse,
+  type StudentAttendanceCalendarResponse,
+  type StudentAttendanceListResponse,
+  type StudentTimetableWeekResponse,
+  type StudentAttendanceSummarySubjectItem,
+  type StudentAttendanceCalendarDayItem,
+  type StudentAttendanceListItem,
+  type StudentTimetableWeekLectureItem,
 } from '@xconnect/contracts';
 
-export { AttendanceRecordStatus, AttendanceState };
+export {
+  AttendanceRecordStatus,
+  AttendanceState,
+  type StudentAttendanceSummarySubjectItem,
+  type StudentAttendanceCalendarDayItem,
+  type StudentAttendanceListItem,
+  type StudentTimetableWeekLectureItem,
+};
 
 export interface ServiceHealth {
   service?: string;
@@ -199,6 +214,28 @@ export interface TeacherReportFilterParams {
   pageSize?: number;
 }
 
+export interface StudentAttendanceSummaryParams {
+  startDate?: string;
+  endDate?: string;
+  semester?: string;
+}
+
+export interface StudentAttendanceCalendarParams {
+  month: string;
+}
+
+export interface StudentAttendanceRecordsParams {
+  startDate?: string;
+  endDate?: string;
+  subjectCode?: string;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface StudentTimetableParams {
+  weekStart?: string;
+}
+
 export interface ListQuizzesParams {
   status?: QuizStatus;
   derivedState?: QuizDerivedState;
@@ -243,6 +280,8 @@ export const apiSlice = createApi({
     'TeacherLectures',
     'TeacherRoster',
     'TeacherReports',
+    'StudentAttendance',
+    'StudentTimetable',
   ],
   endpoints: (builder) => ({
     getHealth: builder.query<HealthApiResponse, void>({
@@ -431,6 +470,48 @@ export const apiSlice = createApi({
       providesTags: (_res, _err, id) => [{ type: 'StudentQuiz', id }],
     }),
 
+    // Student Attendance & Timetable Endpoints
+    getStudentAttendanceSummary: builder.query<
+      StudentAttendanceSummaryResponse,
+      StudentAttendanceSummaryParams | void
+    >({
+      query: (params) => ({
+        url: '/me/attendance/summary',
+        params: params || {},
+      }),
+      providesTags: ['StudentAttendance'],
+    }),
+    getStudentAttendanceCalendar: builder.query<
+      StudentAttendanceCalendarResponse,
+      StudentAttendanceCalendarParams
+    >({
+      query: ({ month }) => ({
+        url: '/me/attendance/calendar',
+        params: { month },
+      }),
+      providesTags: ['StudentAttendance'],
+    }),
+    getStudentAttendanceRecords: builder.query<
+      StudentAttendanceListResponse,
+      StudentAttendanceRecordsParams | void
+    >({
+      query: (params) => ({
+        url: '/me/attendance/records',
+        params: params || {},
+      }),
+      providesTags: ['StudentAttendance'],
+    }),
+    getStudentTimetable: builder.query<
+      StudentTimetableWeekResponse,
+      StudentTimetableParams | void
+    >({
+      query: (params) => ({
+        url: '/me/timetable',
+        params: params || {},
+      }),
+      providesTags: ['StudentTimetable'],
+    }),
+
     // Teacher Results & Key Correction
     getTeacherQuizResults: builder.query<TeacherQuizResults, string>({
       query: (id) => `/quizzes/${id}/results`,
@@ -596,4 +677,8 @@ export const {
   useGetTeacherReportShortageQuery,
   useGetTeacherReportUnmarkedQuery,
   useGetTeacherReportLateMarkedQuery,
+  useGetStudentAttendanceSummaryQuery,
+  useGetStudentAttendanceCalendarQuery,
+  useGetStudentAttendanceRecordsQuery,
+  useGetStudentTimetableQuery,
 } = apiSlice;

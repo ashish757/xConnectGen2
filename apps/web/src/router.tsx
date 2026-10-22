@@ -6,6 +6,8 @@ import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { ForgotPasswordPage } from './pages/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/ResetPasswordPage';
 import { StudentDashboardPage } from './pages/StudentDashboardPage';
+import { StudentAttendancePage } from './pages/StudentAttendancePage';
+import { StudentTimetablePage } from './pages/StudentTimetablePage';
 import { TeacherDashboardPage } from './pages/TeacherDashboardPage';
 import { AttendanceMarkingPage } from './pages/AttendanceMarkingPage';
 import { TeacherReportsPage } from './pages/TeacherReportsPage';
@@ -60,6 +62,22 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={[Role.STUDENT]}>
             <StudentDashboardPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'student/attendance',
+        element: (
+          <ProtectedRoute allowedRoles={[Role.STUDENT]}>
+            <StudentAttendancePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'student/timetable',
+        element: (
+          <ProtectedRoute allowedRoles={[Role.STUDENT]}>
+            <StudentTimetablePage />
           </ProtectedRoute>
         ),
       },

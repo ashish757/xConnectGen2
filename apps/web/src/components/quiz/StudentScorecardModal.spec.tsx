@@ -80,4 +80,71 @@ describe('StudentScorecardModal', () => {
     expect(screen.getByText(/of 35 students/i)).toBeInTheDocument();
     expect(screen.getByText(/academic integrity/i)).toBeInTheDocument();
   });
+
+  it('renders voided attendance message and counted score 0 when marked absent', async () => {
+    const voidedScorecard: StudentQuizScoreCard = {
+      ...mockScorecard,
+      score: 9,
+      rawScore: 9,
+      countedScore: 0,
+      voidReason: 'ATTENDANCE',
+      voidMessage: 'Not counted: marked absent for this lecture',
+    };
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : (input as Request).url;
+      if (url.includes('/student/quizzes/quiz-1/result')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(voidedScorecard), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`Unhandled URL: ${url}`));
+    });
+
+    renderModal({ isOpen: true, onClose: vi.fn(), quizId: 'quiz-1' });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Not counted: marked absent for this lecture'),
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Zero counted score due to lecture absence')).toBeInTheDocument();
+    expect(screen.getByText(/Raw Score: 9/i)).toBeInTheDocument();
+  });
+
+  it('renders provisional note while attendance is not finalised', async () => {
+    const provisionalScorecard: StudentQuizScoreCard = {
+      ...mockScorecard,
+      isProvisional: true,
+      provisionalNote: 'Results are provisional until attendance is finalised',
+    };
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : (input as Request).url;
+      if (url.includes('/student/quizzes/quiz-1/result')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(provisionalScorecard), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      return Promise.reject(new Error(`Unhandled URL: ${url}`));
+    });
+
+    renderModal({ isOpen: true, onClose: vi.fn(), quizId: 'quiz-1' });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Results are provisional until attendance is finalised'),
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getByText('Provisional')).toBeInTheDocument();
+  });
 });
+

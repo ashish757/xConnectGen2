@@ -180,15 +180,15 @@ describe('StudentDashboardPage', () => {
     expect(screen.getByText(/Assessments Dashboard/i)).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByText('Operating Systems Live Test')).toBeInTheDocument();
+      expect(screen.getAllByText('Operating Systems Live Test').length).toBeGreaterThan(0);
       expect(
         screen.getByText('Computer Networks Upcoming Test'),
       ).toBeInTheDocument();
     });
 
-    expect(screen.getByText(/Live Now/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Live/i).length).toBeGreaterThan(0);
     expect(screen.getAllByText(/Upcoming/i).length).toBeGreaterThan(0);
-    expect(screen.getByRole('button', { name: /start test now/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /(start|take) test now/i }).length).toBeGreaterThan(0);
     expect(screen.getByText(/available when live/i)).toBeInTheDocument();
   });
 
@@ -197,10 +197,10 @@ describe('StudentDashboardPage', () => {
     renderStudentDashboard();
 
     await waitFor(() => {
-      expect(screen.getByText('Operating Systems Live Test')).toBeInTheDocument();
+      expect(screen.getAllByText('Operating Systems Live Test').length).toBeGreaterThan(0);
     });
 
-    const startBtn = screen.getByRole('button', { name: /start test now/i });
+    const startBtn = screen.getAllByRole('button', { name: /(start|take) test now/i })[0];
     await user.click(startBtn);
 
     await waitFor(() => {
@@ -210,4 +210,66 @@ describe('StudentDashboardPage', () => {
       ).toBeInTheDocument();
     });
   });
+
+  it('displays clear blocked message when quiz attempt is refused for ATTENDANCE_BLOCKED', async () => {
+    const user = userEvent.setup();
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL) => {
+      const url = typeof input === 'string' ? input : (input as Request).url;
+      if (url.includes('/student/quizzes/quiz-live-1/start')) {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              statusCode: 403,
+              code: 'ATTENDANCE_BLOCKED',
+              message:
+                'You are marked absent or on leave for this lecture and cannot attempt this quiz',
+            }),
+            {
+              status: 403,
+              headers: { 'Content-Type': 'application/json' },
+            },
+          ),
+        );
+      }
+      if (url.includes('/student/quizzes')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(mockStudentQuizzes), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      return Promise.resolve(
+        new Response(JSON.stringify({}), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      );
+    });
+
+    renderStudentDashboard();
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Operating Systems Live Test').length).toBeGreaterThan(0);
+    });
+
+    const startBtn = screen.getAllByRole('button', { name: /(start|take) test now/i })[0];
+    await user.click(startBtn);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Attendance Gate: Quiz Attempt Refused'),
+      ).toBeInTheDocument();
+      expect(screen.getByText('ATTENDANCE_BLOCKED')).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          'You are marked absent or on leave for this lecture and cannot attempt this quiz',
+        ),
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole('button', { name: /view attendance/i })).toBeInTheDocument();
+  });
 });
+

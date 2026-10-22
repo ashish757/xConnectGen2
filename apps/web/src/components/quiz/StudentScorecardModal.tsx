@@ -8,6 +8,7 @@ import {
   Trophy,
   Loader2,
   AlertCircle,
+  AlertTriangle,
   ShieldCheck,
 } from 'lucide-react';
 
@@ -28,9 +29,28 @@ export function StudentScorecardModal({
 
   if (!isOpen) return null;
 
+  const isVoided = Boolean(
+    scorecard &&
+      (scorecard.voidReason ||
+        (scorecard.voidMessage && scorecard.voidMessage.length > 0) ||
+        (scorecard.countedScore === 0 && (scorecard.rawScore ?? scorecard.score) > 0))
+  );
+
+  const voidMessage =
+    scorecard?.voidMessage ||
+    (isVoided ? 'Not counted: marked absent for this lecture' : null);
+
+  const isProvisional = Boolean(
+    scorecard && (scorecard.isProvisional || scorecard.provisionalNote)
+  );
+
+  const provisionalNote =
+    scorecard?.provisionalNote ||
+    (isProvisional ? 'Results are provisional until attendance is finalised' : null);
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-md bg-card border rounded-3xl shadow-2xl overflow-hidden p-6 space-y-6">
+      <div className="relative w-full max-w-md bg-card border rounded-3xl shadow-2xl overflow-hidden p-6 space-y-5 max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -49,6 +69,7 @@ export function StudentScorecardModal({
           <button
             onClick={onClose}
             className="p-1.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground"
+            aria-label="Close scorecard"
           >
             <X className="w-4 h-4" />
           </button>
@@ -67,28 +88,97 @@ export function StudentScorecardModal({
             </p>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-5">
             {/* Title & Badge */}
             <div className="text-center space-y-1">
               <h3 className="text-lg font-bold text-foreground">
                 {scorecard.title}
               </h3>
-              <Badge variant="outline" className="text-xs font-medium">
-                {scorecard.attemptStatus === 'SUBMITTED' ? 'Submitted' : 'Timed Out'}
-              </Badge>
+              <div className="flex items-center justify-center gap-2">
+                <Badge variant="outline" className="text-xs font-medium">
+                  {scorecard.attemptStatus === 'SUBMITTED' ? 'Submitted' : 'Timed Out'}
+                </Badge>
+                {isVoided && (
+                  <Badge variant="destructive" className="text-xs font-semibold">
+                    Voided
+                  </Badge>
+                )}
+                {isProvisional && (
+                  <Badge variant="secondary" className="text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20">
+                    Provisional
+                  </Badge>
+                )}
+              </div>
             </div>
 
+            {/* Voided Alert Message */}
+            {isVoided && (
+              <div
+                role="alert"
+                aria-label="Attendance void notice"
+                className="p-3.5 bg-destructive/10 border border-destructive/20 rounded-2xl flex items-start gap-3 text-destructive"
+              >
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5 text-destructive" />
+                <div className="space-y-0.5 text-left">
+                  <div className="text-xs font-bold">Attendance Notice</div>
+                  <div className="text-xs text-destructive/90 font-medium">
+                    {voidMessage}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Provisional Note */}
+            {isProvisional && !isVoided && (
+              <div
+                role="note"
+                aria-label="Provisional result note"
+                className="p-3 bg-amber-500/10 border border-amber-500/20 rounded-2xl flex items-start gap-2.5 text-amber-700 dark:text-amber-400 text-xs text-left"
+              >
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-500" />
+                <div>
+                  <span className="font-semibold">Provisional: </span>
+                  <span>{provisionalNote}</span>
+                </div>
+              </div>
+            )}
+
             {/* Score Ring / Hero Metric */}
-            <div className="bg-gradient-to-b from-primary/15 via-primary/5 to-transparent border rounded-2xl p-6 text-center space-y-2">
+            <div
+              className={`border rounded-2xl p-6 text-center space-y-2 ${
+                isVoided
+                  ? 'bg-destructive/5 border-destructive/20'
+                  : 'bg-gradient-to-b from-primary/15 via-primary/5 to-transparent'
+              }`}
+            >
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Counted Score
+              </div>
               <div className="text-4xl sm:text-5xl font-extrabold text-foreground tracking-tight">
-                {scorecard.score}{' '}
+                {scorecard.countedScore !== undefined && scorecard.countedScore !== null
+                  ? scorecard.countedScore
+                  : isVoided
+                  ? 0
+                  : scorecard.score}{' '}
                 <span className="text-xl sm:text-2xl font-normal text-muted-foreground">
                   / {scorecard.totalQuestions}
                 </span>
               </div>
-              <div className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
-                {scorecard.percentage}% Accuracy
-              </div>
+
+              {isVoided ? (
+                <div className="space-y-0.5 pt-1">
+                  <div className="text-xs font-semibold text-destructive">
+                    Raw Score: {scorecard.rawScore ?? scorecard.score} / {scorecard.totalQuestions}
+                  </div>
+                  <div className="text-[11px] text-muted-foreground">
+                    Zero counted score due to lecture absence
+                  </div>
+                </div>
+              ) : (
+                <div className="text-sm font-semibold text-emerald-600 dark:text-emerald-400">
+                  {scorecard.percentage}% Accuracy
+                </div>
+              )}
             </div>
 
             {/* Metrics Grid */}
@@ -128,7 +218,7 @@ export function StudentScorecardModal({
             </div>
 
             {/* Integrity Notice */}
-            <div className="p-3 bg-muted/40 rounded-xl flex items-start gap-2.5 text-xs text-muted-foreground">
+            <div className="p-3 bg-muted/40 rounded-xl flex items-start gap-2.5 text-xs text-muted-foreground text-left">
               <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
               <span>
                 To preserve academic integrity and prevent answer dissemination, correct keys are not published to student accounts.
