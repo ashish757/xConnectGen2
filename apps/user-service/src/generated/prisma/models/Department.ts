@@ -312,9 +312,9 @@ export type DepartmentMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
 }
 
-export type DepartmentScalarRelationFilter = {
-  is?: Prisma.DepartmentWhereInput
-  isNot?: Prisma.DepartmentWhereInput
+export type DepartmentNullableScalarRelationFilter = {
+  is?: Prisma.DepartmentWhereInput | null
+  isNot?: Prisma.DepartmentWhereInput | null
 }
 
 export type StringFieldUpdateOperationsInput = {
@@ -331,10 +331,12 @@ export type DepartmentCreateNestedOneWithoutBatchesInput = {
   connect?: Prisma.DepartmentWhereUniqueInput
 }
 
-export type DepartmentUpdateOneRequiredWithoutBatchesNestedInput = {
+export type DepartmentUpdateOneWithoutBatchesNestedInput = {
   create?: Prisma.XOR<Prisma.DepartmentCreateWithoutBatchesInput, Prisma.DepartmentUncheckedCreateWithoutBatchesInput>
   connectOrCreate?: Prisma.DepartmentCreateOrConnectWithoutBatchesInput
   upsert?: Prisma.DepartmentUpsertWithoutBatchesInput
+  disconnect?: Prisma.DepartmentWhereInput | boolean
+  delete?: Prisma.DepartmentWhereInput | boolean
   connect?: Prisma.DepartmentWhereUniqueInput
   update?: Prisma.XOR<Prisma.XOR<Prisma.DepartmentUpdateToOneWithWhereWithoutBatchesInput, Prisma.DepartmentUpdateWithoutBatchesInput>, Prisma.DepartmentUncheckedUpdateWithoutBatchesInput>
 }

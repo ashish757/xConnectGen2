@@ -52,4 +52,11 @@ export class CatalogController {
       role: user.role,
     });
   }
+
+  @Get('branches')
+  async listBranches(
+    @Query('year') year?: number,
+  ): Promise<any> {
+    return this.catalogService.listBranches(year ? { year: Number(year) } : {});
+  }
 }

@@ -61,4 +61,12 @@ export class CatalogService {
         .pipe(timeout(this.defaultTimeoutMs)),
     );
   }
+
+  async listBranches(query: { year?: number }): Promise<any> {
+    return firstValueFrom(
+      this.userClient
+        .send(USER_CATALOG_PATTERNS.BRANCHES.LIST, query)
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
 }

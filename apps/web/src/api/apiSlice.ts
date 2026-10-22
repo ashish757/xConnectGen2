@@ -262,6 +262,7 @@ export interface CancelQuizRequest {
 export interface ListCatalogBatchesParams {
   year?: number;
   departmentId?: string;
+  branchId?: string;
   clusterId?: string;
   page?: number;
   pageSize?: number;

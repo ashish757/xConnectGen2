@@ -82,7 +82,7 @@ export const BatchesPage: React.FC = () => {
     setCode(b.code);
     setYear(b.year);
     setClusterId(b.clusterId);
-    setDepartmentId(b.departmentId);
+    setDepartmentId(b.departmentId || '');
     setBatchGroup(b.batchGroup || '');
     setErrorMsg(null);
     setIsModalOpen(true);
@@ -238,7 +238,9 @@ export const BatchesPage: React.FC = () => {
                       <span>{batch.code}</span>
                     </td>
                     <td className="px-6 py-4 text-slate-300">
-                      {deptMap.get(batch.departmentId) || batch.departmentId.slice(0, 8)}
+                      {batch.departmentId
+                        ? deptMap.get(batch.departmentId) || batch.departmentId.slice(0, 8)
+                        : '—'}
                     </td>
                     <td className="px-6 py-4 text-slate-300">
                       {clusterMap.get(batch.clusterId) || batch.clusterId.slice(0, 8)}
@@ -316,7 +318,7 @@ export const BatchesPage: React.FC = () => {
                 <div>
                   <h2 className="text-lg font-bold text-white">{detailBatch.code}</h2>
                   <p className="text-xs text-slate-400">
-                    {deptMap.get(detailBatch.departmentId)} • {formatAcademicYear(detailBatch.year)}
+                    {(detailBatch.departmentId && deptMap.get(detailBatch.departmentId)) || '—'} • {formatAcademicYear(detailBatch.year)}
                   </p>
                 </div>
               </div>
@@ -337,7 +339,7 @@ export const BatchesPage: React.FC = () => {
                   <span className="text-slate-400 block mb-1">Department</span>
                   <span className="font-semibold text-slate-200 flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-indigo-400" />
-                    {deptMap.get(detailBatch.departmentId) || 'Unknown'}
+                    {(detailBatch.departmentId && deptMap.get(detailBatch.departmentId)) || 'None'}
                   </span>
                 </div>
                 <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">

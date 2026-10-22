@@ -261,7 +261,7 @@ export function QuizModal({ isOpen, onClose, quiz }: QuizModalProps) {
                 </option>
                 {batchesData?.items?.map((b) => (
                   <option key={b.id} value={b.id}>
-                    {b.department?.code} • {b.code} ({b.year})
+                    {(b.branch?.code || b.department?.code) ? `${b.branch?.code || b.department?.code} • ` : ''}{b.code} ({b.year})
                   </option>
                 ))}
               </select>

@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Department: 'Department',
+  Branch: 'Branch',
   Cluster: 'Cluster',
   Batch: 'Batch',
   Student: 'Student',
@@ -88,6 +89,19 @@ export const DepartmentScalarFieldEnum = {
 export type DepartmentScalarFieldEnum = (typeof DepartmentScalarFieldEnum)[keyof typeof DepartmentScalarFieldEnum]
 
 
+export const BranchScalarFieldEnum = {
+  id: 'id',
+  year: 'year',
+  name: 'name',
+  code: 'code',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BranchScalarFieldEnum = (typeof BranchScalarFieldEnum)[keyof typeof BranchScalarFieldEnum]
+
+
 export const ClusterScalarFieldEnum = {
   id: 'id',
   year: 'year',
@@ -105,6 +119,7 @@ export const BatchScalarFieldEnum = {
   year: 'year',
   clusterId: 'clusterId',
   departmentId: 'departmentId',
+  branchId: 'branchId',
   batchGroup: 'batchGroup',
   status: 'status',
   createdAt: 'createdAt',

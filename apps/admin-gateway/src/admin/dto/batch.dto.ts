@@ -23,8 +23,13 @@ export class CreateBatchDto {
   @IsUUID()
   clusterId!: string;
 
+  @IsOptional()
   @IsUUID()
-  departmentId!: string;
+  departmentId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 
   @IsOptional()
   @IsEnum(BatchGroup)
@@ -53,6 +58,10 @@ export class UpdateBatchDto {
   @IsOptional()
   @IsUUID()
   departmentId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 
   @IsOptional()
   @IsEnum(BatchGroup)
@@ -94,6 +103,10 @@ export class ListBatchesQueryDto {
   @IsOptional()
   @IsUUID()
   departmentId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  branchId?: string;
 
   @IsOptional()
   @IsEnum(BatchStatus)

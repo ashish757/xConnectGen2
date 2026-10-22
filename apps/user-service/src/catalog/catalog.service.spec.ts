@@ -17,6 +17,9 @@ describe('CatalogService', () => {
       department: {
         findMany: jest.fn(),
       },
+      branch: {
+        findMany: jest.fn(),
+      },
       cluster: {
         findMany: jest.fn(),
       },
@@ -83,6 +86,7 @@ describe('CatalogService', () => {
           code: true,
           year: true,
           batchGroup: true,
+          branchId: true,
           cluster: {
             select: {
               id: true,
@@ -92,6 +96,14 @@ describe('CatalogService', () => {
           department: {
             select: {
               id: true,
+              code: true,
+              name: true,
+            },
+          },
+          branch: {
+            select: {
+              id: true,
+              year: true,
               code: true,
               name: true,
             },
@@ -158,6 +170,7 @@ describe('CatalogService', () => {
           year: true,
           batchGroup: true,
           status: true,
+          branchId: true,
           cluster: {
             select: {
               id: true,
@@ -167,6 +180,14 @@ describe('CatalogService', () => {
           department: {
             select: {
               id: true,
+              code: true,
+              name: true,
+            },
+          },
+          branch: {
+            select: {
+              id: true,
+              year: true,
               code: true,
               name: true,
             },
@@ -213,6 +234,9 @@ describe('CatalogService', () => {
       (prisma.cluster.findMany as jest.Mock).mockResolvedValue([
         { id: 'c-1', year: 1, name: 'Cluster 1' },
       ]);
+      (prisma.branch.findMany as jest.Mock).mockResolvedValue([
+        { id: 'br-1', year: 1, code: 'CSE', name: 'Computer Science' },
+      ]);
 
       const result = await service.getFilters();
 
@@ -221,6 +245,9 @@ describe('CatalogService', () => {
       ]);
       expect(result.clusters).toEqual([
         { id: 'c-1', year: 1, name: 'Cluster 1' },
+      ]);
+      expect(result.branches).toEqual([
+        { id: 'br-1', year: 1, code: 'CSE', name: 'Computer Science' },
       ]);
 
       // Strict check: verify NO personal data

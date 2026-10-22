@@ -44,6 +44,9 @@ export class CatalogService {
     if (query.departmentId) {
       where.departmentId = query.departmentId;
     }
+    if (query.branchId) {
+      where.branchId = query.branchId;
+    }
     if (query.clusterId) {
       where.clusterId = query.clusterId;
     }
@@ -64,6 +67,7 @@ export class CatalogService {
           code: true,
           year: true,
           batchGroup: true,
+          branchId: true,
           cluster: {
             select: {
               id: true,
@@ -73,6 +77,14 @@ export class CatalogService {
           department: {
             select: {
               id: true,
+              code: true,
+              name: true,
+            },
+          },
+          branch: {
+            select: {
+              id: true,
+              year: true,
               code: true,
               name: true,
             },
@@ -91,15 +103,26 @@ export class CatalogService {
         code: batch.code,
         year: batch.year,
         batchGroup: batch.batchGroup as BatchGroup | null,
+        branchId: batch.branchId ?? undefined,
         cluster: {
           id: batch.cluster.id,
           name: batch.cluster.name,
         },
-        department: {
-          id: batch.department.id,
-          code: batch.department.code,
-          name: batch.department.name,
-        },
+        department: batch.department
+          ? {
+              id: batch.department.id,
+              code: batch.department.code,
+              name: batch.department.name,
+            }
+          : undefined,
+        branch: batch.branch
+          ? {
+              id: batch.branch.id,
+              year: batch.branch.year,
+              code: batch.branch.code,
+              name: batch.branch.name,
+            }
+          : undefined,
       })),
       total,
       page,
@@ -116,6 +139,7 @@ export class CatalogService {
         year: true,
         batchGroup: true,
         status: true,
+        branchId: true,
         cluster: {
           select: {
             id: true,
@@ -125,6 +149,14 @@ export class CatalogService {
         department: {
           select: {
             id: true,
+            code: true,
+            name: true,
+          },
+        },
+        branch: {
+          select: {
+            id: true,
+            year: true,
             code: true,
             name: true,
           },
@@ -149,20 +181,31 @@ export class CatalogService {
       year: batch.year,
       batchGroup: batch.batchGroup as BatchGroup | null,
       status: batch.status as BatchStatus,
+      branchId: batch.branchId ?? undefined,
       cluster: {
         id: batch.cluster.id,
         name: batch.cluster.name,
       },
-      department: {
-        id: batch.department.id,
-        code: batch.department.code,
-        name: batch.department.name,
-      },
+      department: batch.department
+        ? {
+            id: batch.department.id,
+            code: batch.department.code,
+            name: batch.department.name,
+          }
+        : undefined,
+      branch: batch.branch
+        ? {
+            id: batch.branch.id,
+            year: batch.branch.year,
+            code: batch.branch.code,
+            name: batch.branch.name,
+          }
+        : undefined,
     };
   }
 
   async getFilters(): Promise<CatalogFiltersResponse> {
-    const [departments, clusters] = await Promise.all([
+    const [departments, clusters, branches] = await Promise.all([
       this.prisma.department.findMany({
         select: {
           id: true,
@@ -179,6 +222,16 @@ export class CatalogService {
         },
         orderBy: [{ year: 'asc' }, { name: 'asc' }],
       }),
+      this.prisma.branch.findMany({
+        where: { status: 'ACTIVE' },
+        select: {
+          id: true,
+          year: true,
+          code: true,
+          name: true,
+        },
+        orderBy: [{ year: 'asc' }, { code: 'asc' }],
+      }),
     ]);
 
     this.logger.log(`Operation: ${USER_CATALOG_PATTERNS.FILTERS.GET}`);
@@ -186,6 +239,7 @@ export class CatalogService {
     return {
       departments,
       clusters,
+      branches,
     };
   }
 

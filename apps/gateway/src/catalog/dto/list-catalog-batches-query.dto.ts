@@ -12,6 +12,10 @@ export class ListCatalogBatchesQueryDto {
   departmentId?: string;
 
   @IsOptional()
+  @IsUUID('4', { message: 'branchId must be a valid UUID' })
+  branchId?: string;
+
+  @IsOptional()
   @IsUUID('4', { message: 'clusterId must be a valid UUID' })
   clusterId?: string;
 

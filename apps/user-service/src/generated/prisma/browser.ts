@@ -23,6 +23,11 @@ export * from './enums';
  */
 export type Department = Prisma.DepartmentModel
 /**
+ * Model Branch
+ * 
+ */
+export type Branch = Prisma.BranchModel
+/**
  * Model Cluster
  * 
  */

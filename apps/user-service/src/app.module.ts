@@ -5,6 +5,7 @@ import { SERVICES } from '@xconnect/contracts';
 import { HealthController } from './health.controller';
 import { PrismaModule } from './prisma/prisma.module';
 import { DepartmentModule } from './department/department.module';
+import { BranchModule } from './branch/branch.module';
 import { ClusterModule } from './cluster/cluster.module';
 import { BatchModule } from './batch/batch.module';
 import { StudentModule } from './student/student.module';
@@ -34,6 +35,7 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
     }),
     PrismaModule,
     DepartmentModule,
+    BranchModule,
     ClusterModule,
     BatchModule,
     StudentModule,

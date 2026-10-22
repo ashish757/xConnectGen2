@@ -40,6 +40,7 @@ export type BatchMinAggregateOutputType = {
   year: number | null
   clusterId: string | null
   departmentId: string | null
+  branchId: string | null
   batchGroup: $Enums.BatchGroup | null
   status: $Enums.BatchStatus | null
   createdAt: Date | null
@@ -52,6 +53,7 @@ export type BatchMaxAggregateOutputType = {
   year: number | null
   clusterId: string | null
   departmentId: string | null
+  branchId: string | null
   batchGroup: $Enums.BatchGroup | null
   status: $Enums.BatchStatus | null
   createdAt: Date | null
@@ -64,6 +66,7 @@ export type BatchCountAggregateOutputType = {
   year: number
   clusterId: number
   departmentId: number
+  branchId: number
   batchGroup: number
   status: number
   createdAt: number
@@ -86,6 +89,7 @@ export type BatchMinAggregateInputType = {
   year?: true
   clusterId?: true
   departmentId?: true
+  branchId?: true
   batchGroup?: true
   status?: true
   createdAt?: true
@@ -98,6 +102,7 @@ export type BatchMaxAggregateInputType = {
   year?: true
   clusterId?: true
   departmentId?: true
+  branchId?: true
   batchGroup?: true
   status?: true
   createdAt?: true
@@ -110,6 +115,7 @@ export type BatchCountAggregateInputType = {
   year?: true
   clusterId?: true
   departmentId?: true
+  branchId?: true
   batchGroup?: true
   status?: true
   createdAt?: true
@@ -208,7 +214,8 @@ export type BatchGroupByOutputType = {
   code: string
   year: number
   clusterId: string
-  departmentId: string
+  departmentId: string | null
+  branchId: string | null
   batchGroup: $Enums.BatchGroup | null
   status: $Enums.BatchStatus
   createdAt: Date
@@ -243,13 +250,15 @@ export type BatchWhereInput = {
   code?: Prisma.StringFilter<"Batch"> | string
   year?: Prisma.IntFilter<"Batch"> | number
   clusterId?: Prisma.StringFilter<"Batch"> | string
-  departmentId?: Prisma.StringFilter<"Batch"> | string
+  departmentId?: Prisma.StringNullableFilter<"Batch"> | string | null
+  branchId?: Prisma.StringNullableFilter<"Batch"> | string | null
   batchGroup?: Prisma.EnumBatchGroupNullableFilter<"Batch"> | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFilter<"Batch"> | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
   cluster?: Prisma.XOR<Prisma.ClusterScalarRelationFilter, Prisma.ClusterWhereInput>
-  department?: Prisma.XOR<Prisma.DepartmentScalarRelationFilter, Prisma.DepartmentWhereInput>
+  department?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
+  branch?: Prisma.XOR<Prisma.BranchNullableScalarRelationFilter, Prisma.BranchWhereInput> | null
   students?: Prisma.StudentListRelationFilter
 }
 
@@ -258,13 +267,15 @@ export type BatchOrderByWithRelationInput = {
   code?: Prisma.SortOrder
   year?: Prisma.SortOrder
   clusterId?: Prisma.SortOrder
-  departmentId?: Prisma.SortOrder
+  departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  branchId?: Prisma.SortOrderInput | Prisma.SortOrder
   batchGroup?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   cluster?: Prisma.ClusterOrderByWithRelationInput
   department?: Prisma.DepartmentOrderByWithRelationInput
+  branch?: Prisma.BranchOrderByWithRelationInput
   students?: Prisma.StudentOrderByRelationAggregateInput
 }
 
@@ -276,13 +287,15 @@ export type BatchWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.BatchWhereInput | Prisma.BatchWhereInput[]
   year?: Prisma.IntFilter<"Batch"> | number
   clusterId?: Prisma.StringFilter<"Batch"> | string
-  departmentId?: Prisma.StringFilter<"Batch"> | string
+  departmentId?: Prisma.StringNullableFilter<"Batch"> | string | null
+  branchId?: Prisma.StringNullableFilter<"Batch"> | string | null
   batchGroup?: Prisma.EnumBatchGroupNullableFilter<"Batch"> | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFilter<"Batch"> | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
   cluster?: Prisma.XOR<Prisma.ClusterScalarRelationFilter, Prisma.ClusterWhereInput>
-  department?: Prisma.XOR<Prisma.DepartmentScalarRelationFilter, Prisma.DepartmentWhereInput>
+  department?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
+  branch?: Prisma.XOR<Prisma.BranchNullableScalarRelationFilter, Prisma.BranchWhereInput> | null
   students?: Prisma.StudentListRelationFilter
 }, "id" | "code">
 
@@ -291,7 +304,8 @@ export type BatchOrderByWithAggregationInput = {
   code?: Prisma.SortOrder
   year?: Prisma.SortOrder
   clusterId?: Prisma.SortOrder
-  departmentId?: Prisma.SortOrder
+  departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  branchId?: Prisma.SortOrderInput | Prisma.SortOrder
   batchGroup?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -311,7 +325,8 @@ export type BatchScalarWhereWithAggregatesInput = {
   code?: Prisma.StringWithAggregatesFilter<"Batch"> | string
   year?: Prisma.IntWithAggregatesFilter<"Batch"> | number
   clusterId?: Prisma.StringWithAggregatesFilter<"Batch"> | string
-  departmentId?: Prisma.StringWithAggregatesFilter<"Batch"> | string
+  departmentId?: Prisma.StringNullableWithAggregatesFilter<"Batch"> | string | null
+  branchId?: Prisma.StringNullableWithAggregatesFilter<"Batch"> | string | null
   batchGroup?: Prisma.EnumBatchGroupNullableWithAggregatesFilter<"Batch"> | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusWithAggregatesFilter<"Batch"> | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Batch"> | Date | string
@@ -327,7 +342,8 @@ export type BatchCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   cluster: Prisma.ClusterCreateNestedOneWithoutBatchesInput
-  department: Prisma.DepartmentCreateNestedOneWithoutBatchesInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutBatchesInput
+  branch?: Prisma.BranchCreateNestedOneWithoutBatchesInput
   students?: Prisma.StudentCreateNestedManyWithoutBatchInput
 }
 
@@ -336,7 +352,8 @@ export type BatchUncheckedCreateInput = {
   code: string
   year: number
   clusterId: string
-  departmentId: string
+  departmentId?: string | null
+  branchId?: string | null
   batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
@@ -353,7 +370,8 @@ export type BatchUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cluster?: Prisma.ClusterUpdateOneRequiredWithoutBatchesNestedInput
-  department?: Prisma.DepartmentUpdateOneRequiredWithoutBatchesNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutBatchesNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutBatchesNestedInput
   students?: Prisma.StudentUpdateManyWithoutBatchNestedInput
 }
 
@@ -362,7 +380,8 @@ export type BatchUncheckedUpdateInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   clusterId?: Prisma.StringFieldUpdateOperationsInput | string
-  departmentId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -375,7 +394,8 @@ export type BatchCreateManyInput = {
   code: string
   year: number
   clusterId: string
-  departmentId: string
+  departmentId?: string | null
+  branchId?: string | null
   batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
@@ -397,7 +417,8 @@ export type BatchUncheckedUpdateManyInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   clusterId?: Prisma.StringFieldUpdateOperationsInput | string
-  departmentId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -420,6 +441,7 @@ export type BatchCountOrderByAggregateInput = {
   year?: Prisma.SortOrder
   clusterId?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
+  branchId?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -436,6 +458,7 @@ export type BatchMaxOrderByAggregateInput = {
   year?: Prisma.SortOrder
   clusterId?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
+  branchId?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -448,6 +471,7 @@ export type BatchMinOrderByAggregateInput = {
   year?: Prisma.SortOrder
   clusterId?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
+  branchId?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
   status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -505,6 +529,48 @@ export type BatchUncheckedUpdateManyWithoutDepartmentNestedInput = {
   deleteMany?: Prisma.BatchScalarWhereInput | Prisma.BatchScalarWhereInput[]
 }
 
+export type BatchCreateNestedManyWithoutBranchInput = {
+  create?: Prisma.XOR<Prisma.BatchCreateWithoutBranchInput, Prisma.BatchUncheckedCreateWithoutBranchInput> | Prisma.BatchCreateWithoutBranchInput[] | Prisma.BatchUncheckedCreateWithoutBranchInput[]
+  connectOrCreate?: Prisma.BatchCreateOrConnectWithoutBranchInput | Prisma.BatchCreateOrConnectWithoutBranchInput[]
+  createMany?: Prisma.BatchCreateManyBranchInputEnvelope
+  connect?: Prisma.BatchWhereUniqueInput | Prisma.BatchWhereUniqueInput[]
+}
+
+export type BatchUncheckedCreateNestedManyWithoutBranchInput = {
+  create?: Prisma.XOR<Prisma.BatchCreateWithoutBranchInput, Prisma.BatchUncheckedCreateWithoutBranchInput> | Prisma.BatchCreateWithoutBranchInput[] | Prisma.BatchUncheckedCreateWithoutBranchInput[]
+  connectOrCreate?: Prisma.BatchCreateOrConnectWithoutBranchInput | Prisma.BatchCreateOrConnectWithoutBranchInput[]
+  createMany?: Prisma.BatchCreateManyBranchInputEnvelope
+  connect?: Prisma.BatchWhereUniqueInput | Prisma.BatchWhereUniqueInput[]
+}
+
+export type BatchUpdateManyWithoutBranchNestedInput = {
+  create?: Prisma.XOR<Prisma.BatchCreateWithoutBranchInput, Prisma.BatchUncheckedCreateWithoutBranchInput> | Prisma.BatchCreateWithoutBranchInput[] | Prisma.BatchUncheckedCreateWithoutBranchInput[]
+  connectOrCreate?: Prisma.BatchCreateOrConnectWithoutBranchInput | Prisma.BatchCreateOrConnectWithoutBranchInput[]
+  upsert?: Prisma.BatchUpsertWithWhereUniqueWithoutBranchInput | Prisma.BatchUpsertWithWhereUniqueWithoutBranchInput[]
+  createMany?: Prisma.BatchCreateManyBranchInputEnvelope
+  set?: Prisma.BatchWhereUniqueInput | Prisma.BatchWhereUniqueInput[]
+  disconnect?: Prisma.BatchWhereUniqueInput | Prisma.BatchWhereUniqueInput[]
+  delete?: Prisma.BatchWhereUniqueInput | Prisma.BatchWhereUniqueInput[]
+  connect?: Prisma.BatchWhereUniqueInput | Prisma.BatchWhereUniqueInput[]
+  update?: Prisma.BatchUpdateWithWhereUniqueWithoutBranchInput | Prisma.BatchUpdateWithWhereUniqueWithoutBranchInput[]
+  updateMany?: Prisma.BatchUpdateManyWithWhereWithoutBranchInput | Prisma.BatchUpdateManyWithWhereWithoutBranchInput[]
+  deleteMany?: Prisma.BatchScalarWhereInput | Prisma.BatchScalarWhereInput[]
+}
+
+export type BatchUncheckedUpdateManyWithoutBranchNestedInput = {
+  create?: Prisma.XOR<Prisma.BatchCreateWithoutBranchInput, Prisma.BatchUncheckedCreateWithoutBranchInput> | Prisma.BatchCreateWithoutBranchInput[] | Prisma.BatchUncheckedCreateWithoutBranchInput[]
+  connectOrCreate?: Prisma.BatchCreateOrConnectWithoutBranchInput | Prisma.BatchCreateOrConnectWithoutBranchInput[]
+  upsert?: Prisma.BatchUpsertWithWhereUniqueWithoutBranchInput | Prisma.BatchUpsertWithWhereUniqueWithoutBranchInput[]
+  createMany?: Prisma.BatchCreateManyBranchInputEnvelope
+  set?: Prisma.BatchWhereUniqueInput | Prisma.BatchWhereUniqueInput[]
+  disconnect?: Prisma.BatchWhereUniqueInput | Prisma.BatchWhereUniqueInput[]
+  delete?: Prisma.BatchWhereUniqueInput | Prisma.BatchWhereUniqueInput[]
+  connect?: Prisma.BatchWhereUniqueInput | Prisma.BatchWhereUniqueInput[]
+  update?: Prisma.BatchUpdateWithWhereUniqueWithoutBranchInput | Prisma.BatchUpdateWithWhereUniqueWithoutBranchInput[]
+  updateMany?: Prisma.BatchUpdateManyWithWhereWithoutBranchInput | Prisma.BatchUpdateManyWithWhereWithoutBranchInput[]
+  deleteMany?: Prisma.BatchScalarWhereInput | Prisma.BatchScalarWhereInput[]
+}
+
 export type BatchCreateNestedManyWithoutClusterInput = {
   create?: Prisma.XOR<Prisma.BatchCreateWithoutClusterInput, Prisma.BatchUncheckedCreateWithoutClusterInput> | Prisma.BatchCreateWithoutClusterInput[] | Prisma.BatchUncheckedCreateWithoutClusterInput[]
   connectOrCreate?: Prisma.BatchCreateOrConnectWithoutClusterInput | Prisma.BatchCreateOrConnectWithoutClusterInput[]
@@ -555,6 +621,10 @@ export type EnumBatchStatusFieldUpdateOperationsInput = {
   set?: $Enums.BatchStatus
 }
 
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
 export type BatchCreateNestedOneWithoutStudentsInput = {
   create?: Prisma.XOR<Prisma.BatchCreateWithoutStudentsInput, Prisma.BatchUncheckedCreateWithoutStudentsInput>
   connectOrCreate?: Prisma.BatchCreateOrConnectWithoutStudentsInput
@@ -578,6 +648,7 @@ export type BatchCreateWithoutDepartmentInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   cluster: Prisma.ClusterCreateNestedOneWithoutBatchesInput
+  branch?: Prisma.BranchCreateNestedOneWithoutBatchesInput
   students?: Prisma.StudentCreateNestedManyWithoutBatchInput
 }
 
@@ -586,6 +657,7 @@ export type BatchUncheckedCreateWithoutDepartmentInput = {
   code: string
   year: number
   clusterId: string
+  branchId?: string | null
   batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
@@ -627,11 +699,64 @@ export type BatchScalarWhereInput = {
   code?: Prisma.StringFilter<"Batch"> | string
   year?: Prisma.IntFilter<"Batch"> | number
   clusterId?: Prisma.StringFilter<"Batch"> | string
-  departmentId?: Prisma.StringFilter<"Batch"> | string
+  departmentId?: Prisma.StringNullableFilter<"Batch"> | string | null
+  branchId?: Prisma.StringNullableFilter<"Batch"> | string | null
   batchGroup?: Prisma.EnumBatchGroupNullableFilter<"Batch"> | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFilter<"Batch"> | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Batch"> | Date | string
+}
+
+export type BatchCreateWithoutBranchInput = {
+  id?: string
+  code: string
+  year: number
+  batchGroup?: $Enums.BatchGroup | null
+  status?: $Enums.BatchStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  cluster: Prisma.ClusterCreateNestedOneWithoutBatchesInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutBatchesInput
+  students?: Prisma.StudentCreateNestedManyWithoutBatchInput
+}
+
+export type BatchUncheckedCreateWithoutBranchInput = {
+  id?: string
+  code: string
+  year: number
+  clusterId: string
+  departmentId?: string | null
+  batchGroup?: $Enums.BatchGroup | null
+  status?: $Enums.BatchStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  students?: Prisma.StudentUncheckedCreateNestedManyWithoutBatchInput
+}
+
+export type BatchCreateOrConnectWithoutBranchInput = {
+  where: Prisma.BatchWhereUniqueInput
+  create: Prisma.XOR<Prisma.BatchCreateWithoutBranchInput, Prisma.BatchUncheckedCreateWithoutBranchInput>
+}
+
+export type BatchCreateManyBranchInputEnvelope = {
+  data: Prisma.BatchCreateManyBranchInput | Prisma.BatchCreateManyBranchInput[]
+  skipDuplicates?: boolean
+}
+
+export type BatchUpsertWithWhereUniqueWithoutBranchInput = {
+  where: Prisma.BatchWhereUniqueInput
+  update: Prisma.XOR<Prisma.BatchUpdateWithoutBranchInput, Prisma.BatchUncheckedUpdateWithoutBranchInput>
+  create: Prisma.XOR<Prisma.BatchCreateWithoutBranchInput, Prisma.BatchUncheckedCreateWithoutBranchInput>
+}
+
+export type BatchUpdateWithWhereUniqueWithoutBranchInput = {
+  where: Prisma.BatchWhereUniqueInput
+  data: Prisma.XOR<Prisma.BatchUpdateWithoutBranchInput, Prisma.BatchUncheckedUpdateWithoutBranchInput>
+}
+
+export type BatchUpdateManyWithWhereWithoutBranchInput = {
+  where: Prisma.BatchScalarWhereInput
+  data: Prisma.XOR<Prisma.BatchUpdateManyMutationInput, Prisma.BatchUncheckedUpdateManyWithoutBranchInput>
 }
 
 export type BatchCreateWithoutClusterInput = {
@@ -642,7 +767,8 @@ export type BatchCreateWithoutClusterInput = {
   status?: $Enums.BatchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
-  department: Prisma.DepartmentCreateNestedOneWithoutBatchesInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutBatchesInput
+  branch?: Prisma.BranchCreateNestedOneWithoutBatchesInput
   students?: Prisma.StudentCreateNestedManyWithoutBatchInput
 }
 
@@ -650,7 +776,8 @@ export type BatchUncheckedCreateWithoutClusterInput = {
   id?: string
   code: string
   year: number
-  departmentId: string
+  departmentId?: string | null
+  branchId?: string | null
   batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
@@ -693,7 +820,8 @@ export type BatchCreateWithoutStudentsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   cluster: Prisma.ClusterCreateNestedOneWithoutBatchesInput
-  department: Prisma.DepartmentCreateNestedOneWithoutBatchesInput
+  department?: Prisma.DepartmentCreateNestedOneWithoutBatchesInput
+  branch?: Prisma.BranchCreateNestedOneWithoutBatchesInput
 }
 
 export type BatchUncheckedCreateWithoutStudentsInput = {
@@ -701,7 +829,8 @@ export type BatchUncheckedCreateWithoutStudentsInput = {
   code: string
   year: number
   clusterId: string
-  departmentId: string
+  departmentId?: string | null
+  branchId?: string | null
   batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
@@ -733,7 +862,8 @@ export type BatchUpdateWithoutStudentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cluster?: Prisma.ClusterUpdateOneRequiredWithoutBatchesNestedInput
-  department?: Prisma.DepartmentUpdateOneRequiredWithoutBatchesNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutBatchesNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutBatchesNestedInput
 }
 
 export type BatchUncheckedUpdateWithoutStudentsInput = {
@@ -741,7 +871,8 @@ export type BatchUncheckedUpdateWithoutStudentsInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   clusterId?: Prisma.StringFieldUpdateOperationsInput | string
-  departmentId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -753,6 +884,7 @@ export type BatchCreateManyDepartmentInput = {
   code: string
   year: number
   clusterId: string
+  branchId?: string | null
   batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
@@ -768,6 +900,7 @@ export type BatchUpdateWithoutDepartmentInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   cluster?: Prisma.ClusterUpdateOneRequiredWithoutBatchesNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutBatchesNestedInput
   students?: Prisma.StudentUpdateManyWithoutBatchNestedInput
 }
 
@@ -776,6 +909,7 @@ export type BatchUncheckedUpdateWithoutDepartmentInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   clusterId?: Prisma.StringFieldUpdateOperationsInput | string
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -788,6 +922,57 @@ export type BatchUncheckedUpdateManyWithoutDepartmentInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   clusterId?: Prisma.StringFieldUpdateOperationsInput | string
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type BatchCreateManyBranchInput = {
+  id?: string
+  code: string
+  year: number
+  clusterId: string
+  departmentId?: string | null
+  batchGroup?: $Enums.BatchGroup | null
+  status?: $Enums.BatchStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type BatchUpdateWithoutBranchInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  cluster?: Prisma.ClusterUpdateOneRequiredWithoutBatchesNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutBatchesNestedInput
+  students?: Prisma.StudentUpdateManyWithoutBatchNestedInput
+}
+
+export type BatchUncheckedUpdateWithoutBranchInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  clusterId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  students?: Prisma.StudentUncheckedUpdateManyWithoutBatchNestedInput
+}
+
+export type BatchUncheckedUpdateManyWithoutBranchInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  year?: Prisma.IntFieldUpdateOperationsInput | number
+  clusterId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -798,7 +983,8 @@ export type BatchCreateManyClusterInput = {
   id?: string
   code: string
   year: number
-  departmentId: string
+  departmentId?: string | null
+  branchId?: string | null
   batchGroup?: $Enums.BatchGroup | null
   status?: $Enums.BatchStatus
   createdAt?: Date | string
@@ -813,7 +999,8 @@ export type BatchUpdateWithoutClusterInput = {
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  department?: Prisma.DepartmentUpdateOneRequiredWithoutBatchesNestedInput
+  department?: Prisma.DepartmentUpdateOneWithoutBatchesNestedInput
+  branch?: Prisma.BranchUpdateOneWithoutBatchesNestedInput
   students?: Prisma.StudentUpdateManyWithoutBatchNestedInput
 }
 
@@ -821,7 +1008,8 @@ export type BatchUncheckedUpdateWithoutClusterInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
-  departmentId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -833,7 +1021,8 @@ export type BatchUncheckedUpdateManyWithoutClusterInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
-  departmentId?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  branchId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
   status?: Prisma.EnumBatchStatusFieldUpdateOperationsInput | $Enums.BatchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -877,12 +1066,14 @@ export type BatchSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   year?: boolean
   clusterId?: boolean
   departmentId?: boolean
+  branchId?: boolean
   batchGroup?: boolean
   status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   cluster?: boolean | Prisma.ClusterDefaultArgs<ExtArgs>
-  department?: boolean | Prisma.DepartmentDefaultArgs<ExtArgs>
+  department?: boolean | Prisma.Batch$departmentArgs<ExtArgs>
+  branch?: boolean | Prisma.Batch$branchArgs<ExtArgs>
   students?: boolean | Prisma.Batch$studentsArgs<ExtArgs>
   _count?: boolean | Prisma.BatchCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["batch"]>
@@ -893,12 +1084,14 @@ export type BatchSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   year?: boolean
   clusterId?: boolean
   departmentId?: boolean
+  branchId?: boolean
   batchGroup?: boolean
   status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   cluster?: boolean | Prisma.ClusterDefaultArgs<ExtArgs>
-  department?: boolean | Prisma.DepartmentDefaultArgs<ExtArgs>
+  department?: boolean | Prisma.Batch$departmentArgs<ExtArgs>
+  branch?: boolean | Prisma.Batch$branchArgs<ExtArgs>
 }, ExtArgs["result"]["batch"]>
 
 export type BatchSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -907,12 +1100,14 @@ export type BatchSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensi
   year?: boolean
   clusterId?: boolean
   departmentId?: boolean
+  branchId?: boolean
   batchGroup?: boolean
   status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   cluster?: boolean | Prisma.ClusterDefaultArgs<ExtArgs>
-  department?: boolean | Prisma.DepartmentDefaultArgs<ExtArgs>
+  department?: boolean | Prisma.Batch$departmentArgs<ExtArgs>
+  branch?: boolean | Prisma.Batch$branchArgs<ExtArgs>
 }, ExtArgs["result"]["batch"]>
 
 export type BatchSelectScalar = {
@@ -921,33 +1116,38 @@ export type BatchSelectScalar = {
   year?: boolean
   clusterId?: boolean
   departmentId?: boolean
+  branchId?: boolean
   batchGroup?: boolean
   status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BatchOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "year" | "clusterId" | "departmentId" | "batchGroup" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["batch"]>
+export type BatchOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "year" | "clusterId" | "departmentId" | "branchId" | "batchGroup" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["batch"]>
 export type BatchInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   cluster?: boolean | Prisma.ClusterDefaultArgs<ExtArgs>
-  department?: boolean | Prisma.DepartmentDefaultArgs<ExtArgs>
+  department?: boolean | Prisma.Batch$departmentArgs<ExtArgs>
+  branch?: boolean | Prisma.Batch$branchArgs<ExtArgs>
   students?: boolean | Prisma.Batch$studentsArgs<ExtArgs>
   _count?: boolean | Prisma.BatchCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type BatchIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   cluster?: boolean | Prisma.ClusterDefaultArgs<ExtArgs>
-  department?: boolean | Prisma.DepartmentDefaultArgs<ExtArgs>
+  department?: boolean | Prisma.Batch$departmentArgs<ExtArgs>
+  branch?: boolean | Prisma.Batch$branchArgs<ExtArgs>
 }
 export type BatchIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   cluster?: boolean | Prisma.ClusterDefaultArgs<ExtArgs>
-  department?: boolean | Prisma.DepartmentDefaultArgs<ExtArgs>
+  department?: boolean | Prisma.Batch$departmentArgs<ExtArgs>
+  branch?: boolean | Prisma.Batch$branchArgs<ExtArgs>
 }
 
 export type $BatchPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Batch"
   objects: {
     cluster: Prisma.$ClusterPayload<ExtArgs>
-    department: Prisma.$DepartmentPayload<ExtArgs>
+    department: Prisma.$DepartmentPayload<ExtArgs> | null
+    branch: Prisma.$BranchPayload<ExtArgs> | null
     students: Prisma.$StudentPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -955,7 +1155,8 @@ export type $BatchPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     code: string
     year: number
     clusterId: string
-    departmentId: string
+    departmentId: string | null
+    branchId: string | null
     batchGroup: $Enums.BatchGroup | null
     status: $Enums.BatchStatus
     createdAt: Date
@@ -1355,7 +1556,8 @@ readonly fields: BatchFieldRefs;
 export interface Prisma__BatchClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   cluster<T extends Prisma.ClusterDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.ClusterDefaultArgs<ExtArgs>>): Prisma.Prisma__ClusterClient<runtime.Types.Result.GetResult<Prisma.$ClusterPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
-  department<T extends Prisma.DepartmentDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.DepartmentDefaultArgs<ExtArgs>>): Prisma.Prisma__DepartmentClient<runtime.Types.Result.GetResult<Prisma.$DepartmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  department<T extends Prisma.Batch$departmentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Batch$departmentArgs<ExtArgs>>): Prisma.Prisma__DepartmentClient<runtime.Types.Result.GetResult<Prisma.$DepartmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  branch<T extends Prisma.Batch$branchArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Batch$branchArgs<ExtArgs>>): Prisma.Prisma__BranchClient<runtime.Types.Result.GetResult<Prisma.$BranchPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   students<T extends Prisma.Batch$studentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Batch$studentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1391,6 +1593,7 @@ export interface BatchFieldRefs {
   readonly year: Prisma.FieldRef<"Batch", 'Int'>
   readonly clusterId: Prisma.FieldRef<"Batch", 'String'>
   readonly departmentId: Prisma.FieldRef<"Batch", 'String'>
+  readonly branchId: Prisma.FieldRef<"Batch", 'String'>
   readonly batchGroup: Prisma.FieldRef<"Batch", 'BatchGroup'>
   readonly status: Prisma.FieldRef<"Batch", 'BatchStatus'>
   readonly createdAt: Prisma.FieldRef<"Batch", 'DateTime'>
@@ -1793,6 +1996,44 @@ export type BatchDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * Limit how many Batches to delete.
    */
   limit?: number
+}
+
+/**
+ * Batch.department
+ */
+export type Batch$departmentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Department
+   */
+  select?: Prisma.DepartmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Department
+   */
+  omit?: Prisma.DepartmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DepartmentInclude<ExtArgs> | null
+  where?: Prisma.DepartmentWhereInput
+}
+
+/**
+ * Batch.branch
+ */
+export type Batch$branchArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Branch
+   */
+  select?: Prisma.BranchSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Branch
+   */
+  omit?: Prisma.BranchOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BranchInclude<ExtArgs> | null
+  where?: Prisma.BranchWhereInput
 }
 
 /**

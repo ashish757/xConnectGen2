@@ -8,6 +8,13 @@ export const USER_ADMIN_PATTERNS = {
     GET: 'user.admin.department.get',
     LIST: 'user.admin.department.list',
   },
+  BRANCH: {
+    CREATE: 'user.admin.branch.create',
+    UPDATE: 'user.admin.branch.update',
+    GET: 'user.admin.branch.get',
+    LIST: 'user.admin.branch.list',
+    SET_STATUS: 'user.admin.branch.set-status',
+  },
   CLUSTER: {
     CREATE: 'user.admin.cluster.create',
     UPDATE: 'user.admin.cluster.update',
@@ -73,6 +80,11 @@ export enum BatchStatus {
   INACTIVE = 'INACTIVE',
 }
 
+export enum BranchStatus {
+  ACTIVE = 'ACTIVE',
+  INACTIVE = 'INACTIVE',
+}
+
 export enum UserStatus {
   ACTIVE = 'ACTIVE',
   INACTIVE = 'INACTIVE',
@@ -133,6 +145,46 @@ export interface ListDepartmentsQuery extends PaginationQuery {
   search?: string;
 }
 
+// Branch Contracts (Task B1)
+export interface CreateBranchInput {
+  actor: ActorContext;
+  year: number;
+  code: string;
+  name: string;
+}
+
+export interface UpdateBranchInput {
+  actor: ActorContext;
+  id: string;
+  name?: string;
+  code?: string;
+  year?: number;
+}
+
+export interface SetBranchStatusInput {
+  actor: ActorContext;
+  id: string;
+  status: BranchStatus;
+}
+
+export interface BranchResponse {
+  id: string;
+  year: number;
+  code: string;
+  name: string;
+  status: BranchStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListBranchesQuery extends PaginationQuery {
+  actor: ActorContext;
+  year?: number;
+  search?: string;
+  status?: BranchStatus;
+  includeInactive?: boolean;
+}
+
 // Cluster Contracts
 export interface CreateClusterInput {
   actor: ActorContext;
@@ -164,9 +216,10 @@ export interface ListClustersQuery extends PaginationQuery {
 export interface CreateBatchInput {
   actor: ActorContext;
   code: string;
-  year: number;
+  year?: number;
   clusterId: string;
-  departmentId: string;
+  departmentId?: string;
+  branchId?: string;
   batchGroup?: BatchGroup | null;
   status?: BatchStatus;
 }
@@ -178,6 +231,7 @@ export interface UpdateBatchInput {
   year?: number;
   clusterId?: string;
   departmentId?: string;
+  branchId?: string;
   batchGroup?: BatchGroup | null;
   status?: BatchStatus;
 }
@@ -193,7 +247,14 @@ export interface BatchResponse {
   code: string;
   year: number;
   clusterId: string;
-  departmentId: string;
+  departmentId?: string;
+  branchId?: string;
+  branch?: {
+    id: string;
+    year: number;
+    code: string;
+    name: string;
+  };
   batchGroup?: BatchGroup | null;
   status: BatchStatus;
   createdAt: string;
@@ -205,6 +266,7 @@ export interface ListBatchesQuery extends PaginationQuery {
   year?: number;
   clusterId?: string;
   departmentId?: string;
+  branchId?: string;
   status?: BatchStatus;
 }
 
@@ -511,10 +573,13 @@ export interface RetrieveImportCredentialsResponse {
 
 // Audit Contracts
 export enum AuditAction {
-  // Departments, Clusters, Batches
+  // Departments, Clusters, Batches, Branches
   DEPARTMENT_CREATED = 'DEPARTMENT_CREATED',
   DEPARTMENT_UPDATED = 'DEPARTMENT_UPDATED',
   DEPARTMENT_STATUS_CHANGED = 'DEPARTMENT_STATUS_CHANGED',
+  BRANCH_CREATED = 'BRANCH_CREATED',
+  BRANCH_UPDATED = 'BRANCH_UPDATED',
+  BRANCH_STATUS_CHANGED = 'BRANCH_STATUS_CHANGED',
   CLUSTER_CREATED = 'CLUSTER_CREATED',
   CLUSTER_UPDATED = 'CLUSTER_UPDATED',
   CLUSTER_STATUS_CHANGED = 'CLUSTER_STATUS_CHANGED',

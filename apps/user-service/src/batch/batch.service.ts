@@ -34,23 +34,22 @@ export class BatchService {
     return fn(this.prisma);
   }
 
-  private mapResponse(batch: {
-    id: string;
-    code: string;
-    year: number;
-    clusterId: string;
-    departmentId: string;
-    batchGroup: any;
-    status: any;
-    createdAt: Date;
-    updatedAt: Date;
-  }): BatchResponse {
+  private mapResponse(batch: any): BatchResponse {
     return {
       id: batch.id,
       code: batch.code,
       year: batch.year,
       clusterId: batch.clusterId,
-      departmentId: batch.departmentId,
+      departmentId: batch.departmentId ?? undefined,
+      branchId: batch.branchId ?? undefined,
+      branch: batch.branch
+        ? {
+            id: batch.branch.id,
+            year: batch.branch.year,
+            code: batch.branch.code,
+            name: batch.branch.name,
+          }
+        : undefined,
       batchGroup: batch.batchGroup as BatchGroup | null,
       status: batch.status as BatchStatus,
       createdAt: batch.createdAt.toISOString(),
@@ -70,18 +69,7 @@ export class BatchService {
       });
     }
 
-    const [department, cluster] = await Promise.all([
-      this.prisma.department.findUnique({ where: { id: data.departmentId } }),
-      this.prisma.cluster.findUnique({ where: { id: data.clusterId } }),
-    ]);
-
-    if (!department) {
-      throw new RpcException({
-        code: ErrorCode.NOT_FOUND,
-        message: `Department with ID '${data.departmentId}' not found`,
-      });
-    }
-
+    const cluster = await this.prisma.cluster.findUnique({ where: { id: data.clusterId } });
     if (!cluster) {
       throw new RpcException({
         code: ErrorCode.NOT_FOUND,
@@ -89,16 +77,60 @@ export class BatchService {
       });
     }
 
+    let branchId = data.branchId;
+    if (branchId) {
+      const branch = await this.prisma.branch.findUnique({ where: { id: branchId } });
+      if (!branch) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `Branch with ID '${branchId}' not found`,
+        });
+      }
+      if (branch.status !== 'ACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Cannot assign inactive branch '${branch.code}'`,
+        });
+      }
+      if (branch.year !== cluster.year) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Branch year (${branch.year}) must match cluster year (${cluster.year})`,
+        });
+      }
+    }
+
+    if (data.departmentId) {
+      const department = await this.prisma.department.findUnique({ where: { id: data.departmentId } });
+      if (!department) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `Department with ID '${data.departmentId}' not found`,
+        });
+      }
+      // If branchId was not provided, attempt to auto-link to branch with same code & year
+      if (!branchId && this.prisma.branch) {
+        const matchingBranch = await this.prisma.branch.findFirst({
+          where: { year: cluster.year, code: department.code, status: 'ACTIVE' },
+        });
+        if (matchingBranch) {
+          branchId = matchingBranch.id;
+        }
+      }
+    }
+
     const created = await this.executeInTx(async (tx) => {
       const batch = await tx.batch.create({
         data: {
           code: data.code,
-          year: data.year,
+          year: data.year ?? cluster.year,
           clusterId: data.clusterId,
-          departmentId: data.departmentId,
+          departmentId: data.departmentId ?? null,
+          branchId: branchId ?? null,
           batchGroup: data.batchGroup ?? null,
           status: (data.status as any) ?? BatchStatus.ACTIVE,
         },
+        include: { branch: true },
       });
 
       if (this.auditService) {
@@ -154,6 +186,8 @@ export class BatchService {
       }
     }
 
+    const targetClusterId = data.clusterId ?? existing.clusterId;
+    let targetClusterYear = existing.year;
     if (data.clusterId) {
       const cluster = await this.prisma.cluster.findUnique({
         where: { id: data.clusterId },
@@ -162,6 +196,31 @@ export class BatchService {
         throw new RpcException({
           code: ErrorCode.NOT_FOUND,
           message: `Cluster with ID '${data.clusterId}' not found`,
+        });
+      }
+      targetClusterYear = cluster.year;
+    }
+
+    if (data.branchId) {
+      const branch = await this.prisma.branch.findUnique({
+        where: { id: data.branchId },
+      });
+      if (!branch) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `Branch with ID '${data.branchId}' not found`,
+        });
+      }
+      if (branch.status !== 'ACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Cannot assign inactive branch '${branch.code}'`,
+        });
+      }
+      if (branch.year !== targetClusterYear) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Branch year (${branch.year}) must match cluster year (${targetClusterYear})`,
         });
       }
     }
@@ -191,6 +250,9 @@ export class BatchService {
     if (data.departmentId && data.departmentId !== existing.departmentId) {
       changes.push({ field: 'departmentId', from: existing.departmentId, to: data.departmentId });
     }
+    if (data.branchId && data.branchId !== existing.branchId) {
+      changes.push({ field: 'branchId', from: existing.branchId, to: data.branchId });
+    }
     if (data.batchGroup !== undefined && data.batchGroup !== existing.batchGroup) {
       changes.push({ field: 'batchGroup', from: existing.batchGroup, to: data.batchGroup });
     }
@@ -206,9 +268,11 @@ export class BatchService {
           ...(data.year !== undefined ? { year: data.year } : {}),
           ...(data.clusterId ? { clusterId: data.clusterId } : {}),
           ...(data.departmentId ? { departmentId: data.departmentId } : {}),
+          ...(data.branchId ? { branchId: data.branchId } : {}),
           ...(data.batchGroup !== undefined ? { batchGroup: data.batchGroup } : {}),
           ...(data.status ? { status: data.status as any } : {}),
         },
+        include: { branch: true },
       });
 
       if (this.auditService && changes.length > 0) {
@@ -282,6 +346,7 @@ export class BatchService {
   async get(id: string): Promise<BatchResponse> {
     const batch = await this.prisma.batch.findUnique({
       where: { id },
+      include: { branch: true },
     });
 
     if (!batch) {
@@ -306,6 +371,7 @@ export class BatchService {
     if (query.year !== undefined) where.year = query.year;
     if (query.clusterId) where.clusterId = query.clusterId;
     if (query.departmentId) where.departmentId = query.departmentId;
+    if (query.branchId) where.branchId = query.branchId;
     if (query.status) where.status = query.status;
 
     const [total, items] = await Promise.all([
@@ -315,6 +381,7 @@ export class BatchService {
         skip,
         take: pageSize,
         orderBy: { code: 'asc' },
+        include: { branch: true },
       }),
     ]);
 

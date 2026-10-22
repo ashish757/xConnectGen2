@@ -18,6 +18,11 @@ enum BatchStatus {
   INACTIVE
 }
 
+enum BranchStatus {
+  ACTIVE
+  INACTIVE
+}
+
 enum UserStatus {
   ACTIVE
   INACTIVE
@@ -42,6 +47,20 @@ model Department {
   updatedAt DateTime @updatedAt
 }
 
+model Branch {
+  id        String       @id @default(uuid())
+  year      Int
+  name      String
+  code      String
+  status    BranchStatus @default(ACTIVE)
+  batches   Batch[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([year, code])
+  @@index([year])
+}
+
 model Cluster {
   id        String   @id @default(uuid())
   year      Int
@@ -59,8 +78,10 @@ model Batch {
   year         Int
   clusterId    String
   cluster      Cluster     @relation(fields: [clusterId], references: [id])
-  departmentId String
-  department   Department  @relation(fields: [departmentId], references: [id])
+  departmentId String?
+  department   Department? @relation(fields: [departmentId], references: [id])
+  branchId     String?
+  branch       Branch?     @relation(fields: [branchId], references: [id])
   batchGroup   BatchGroup?
   status       BatchStatus @default(ACTIVE)
   students     Student[]
@@ -69,6 +90,7 @@ model Batch {
 
   @@index([clusterId])
   @@index([departmentId])
+  @@index([branchId])
 }
 
 model Student {

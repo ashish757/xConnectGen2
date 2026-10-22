@@ -18,6 +18,10 @@ export class ListBatchesDto extends PaginationDto implements Omit<ListBatchesQue
   departmentId?: string;
 
   @IsOptional()
+  @IsUUID('4', { message: 'branchId must be a valid UUID' })
+  branchId?: string;
+
+  @IsOptional()
   @IsEnum(BatchStatus, { message: 'status must be ACTIVE or INACTIVE' })
   status?: BatchStatus;
 }

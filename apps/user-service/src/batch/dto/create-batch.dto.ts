@@ -28,9 +28,13 @@ export class CreateBatchDto implements Omit<CreateBatchInput, 'actor'> {
   @IsNotEmpty()
   clusterId!: string;
 
+  @IsOptional()
   @IsUUID('4', { message: 'departmentId must be a valid UUID' })
-  @IsNotEmpty()
-  departmentId!: string;
+  departmentId?: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'branchId must be a valid UUID' })
+  branchId?: string;
 
   @IsOptional()
   @IsEnum(BatchGroup, { message: 'batchGroup must be GROUP_1 or GROUP_2' })

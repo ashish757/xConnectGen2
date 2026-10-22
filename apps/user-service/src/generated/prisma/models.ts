@@ -9,6 +9,7 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/Department'
+export type * from './models/Branch'
 export type * from './models/Cluster'
 export type * from './models/Batch'
 export type * from './models/Student'

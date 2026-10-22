@@ -39,6 +39,10 @@ export class UpdateBatchDto implements Omit<UpdateBatchInput, 'actor'> {
   departmentId?: string;
 
   @IsOptional()
+  @IsUUID('4', { message: 'branchId must be a valid UUID' })
+  branchId?: string;
+
+  @IsOptional()
   @IsEnum(BatchGroup, { message: 'batchGroup must be GROUP_1 or GROUP_2' })
   batchGroup?: BatchGroup | null;
 

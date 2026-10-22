@@ -367,14 +367,6 @@ export type ClusterScalarRelationFilter = {
   isNot?: Prisma.ClusterWhereInput
 }
 
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type ClusterCreateNestedOneWithoutBatchesInput = {
   create?: Prisma.XOR<Prisma.ClusterCreateWithoutBatchesInput, Prisma.ClusterUncheckedCreateWithoutBatchesInput>
   connectOrCreate?: Prisma.ClusterCreateOrConnectWithoutBatchesInput
