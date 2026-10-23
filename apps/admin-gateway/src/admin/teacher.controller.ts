@@ -17,12 +17,14 @@ import {
   PaginatedResult,
   ResetTeacherCredentialsResponse,
   SERVICES,
+  TeacherOption,
   TeacherResponse,
   USER_ADMIN_PATTERNS,
 } from '@xconnect/contracts';
 import { firstValueFrom, timeout } from 'rxjs';
 import {
   CreateTeacherDto,
+  ListTeacherOptionsQueryDto,
   ListTeachersQueryDto,
   SetTeacherStatusDto,
   UpdateTeacherDto,
@@ -71,6 +73,22 @@ export class TeacherController {
             actor,
           },
         )
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  @Get('options')
+  async options(
+    @CurrentUser() user: AuthenticatedUser,
+    @Query() query: ListTeacherOptionsQueryDto,
+  ): Promise<TeacherOption[]> {
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    return firstValueFrom(
+      this.userClient
+        .send<TeacherOption[]>(USER_ADMIN_PATTERNS.TEACHER.OPTIONS, {
+          ...query,
+          actor,
+        })
         .pipe(timeout(this.defaultTimeoutMs)),
     );
   }

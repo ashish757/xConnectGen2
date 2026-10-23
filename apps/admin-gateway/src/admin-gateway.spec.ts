@@ -591,5 +591,43 @@ describe('Admin Gateway E2E / Integration Tests', () => {
       }
       loggerSpy.mockRestore();
     });
+
+    it('GET /admin/teachers/options should return light teacher options array', async () => {
+      mockUserClient.send.mockReturnValue(
+        of([
+          {
+            id: testUuid,
+            name: 'Dr. Jane Smith',
+            departmentId: testUuid,
+            department: { id: testUuid, code: 'CSE', name: 'Computer Science' },
+            status: UserStatus.ACTIVE,
+          },
+        ]),
+      );
+
+      const res = await request(app.getHttpServer())
+        .get('/admin/teachers/options')
+        .query({ search: 'jane', includeInactive: 'true', limit: 100 })
+        .set('Authorization', `Bearer ${adminToken}`);
+
+      expect(res.status).toBe(HttpStatus.OK);
+      expect(res.body).toEqual([
+        {
+          id: testUuid,
+          name: 'Dr. Jane Smith',
+          departmentId: testUuid,
+          department: { id: testUuid, code: 'CSE', name: 'Computer Science' },
+          status: UserStatus.ACTIVE,
+        },
+      ]);
+      expect(mockUserClient.send).toHaveBeenCalledWith(
+        USER_ADMIN_PATTERNS.TEACHER.OPTIONS,
+        expect.objectContaining({
+          search: 'jane',
+          includeInactive: true,
+          limit: 100,
+        }),
+      );
+    });
   });
 });

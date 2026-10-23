@@ -450,4 +450,99 @@ describe('TeacherService', () => {
       }
     });
   });
+
+  describe('getOptions', () => {
+    it('should return light teacher options without email or phone, defaulting to active', async () => {
+      prisma.teacher.findMany.mockResolvedValue([
+        {
+          id: 't-1',
+          name: 'Alice Smith',
+          departmentId: 'd-1',
+          status: UserStatus.ACTIVE,
+          department: { id: 'd-1', code: 'CSE', name: 'Computer Science' },
+        },
+      ]);
+
+      const result = await service.getOptions({ actor: mockActor });
+
+      expect(prisma.teacher.findMany).toHaveBeenCalledWith({
+        where: { status: 'ACTIVE' },
+        take: 500,
+        orderBy: { name: 'asc' },
+        select: {
+          id: true,
+          name: true,
+          departmentId: true,
+          status: true,
+          department: {
+            select: {
+              id: true,
+              code: true,
+              name: true,
+            },
+          },
+        },
+      });
+
+      expect(result).toEqual([
+        {
+          id: 't-1',
+          name: 'Alice Smith',
+          departmentId: 'd-1',
+          department: { id: 'd-1', code: 'CSE', name: 'Computer Science' },
+          status: UserStatus.ACTIVE,
+        },
+      ]);
+      expect((result[0] as any).email).toBeUndefined();
+      expect((result[0] as any).phone).toBeUndefined();
+    });
+
+    it('should include inactive teachers when requested, filter by department and name search', async () => {
+      prisma.teacher.findMany.mockResolvedValue([
+        {
+          id: 't-2',
+          name: 'Bob Jones',
+          departmentId: 'd-2',
+          status: UserStatus.INACTIVE,
+          department: { id: 'd-2', code: 'ME', name: 'Mechanical' },
+        },
+      ]);
+
+      const result = await service.getOptions({
+        actor: mockActor,
+        includeInactive: true,
+        departmentId: 'd-2',
+        search: 'bob',
+        limit: 100,
+      });
+
+      expect(prisma.teacher.findMany).toHaveBeenCalledWith({
+        where: {
+          departmentId: 'd-2',
+          name: { contains: 'bob', mode: 'insensitive' },
+        },
+        take: 100,
+        orderBy: { name: 'asc' },
+        select: expect.any(Object),
+      });
+
+      expect(result[0].name).toBe('Bob Jones');
+      expect(result[0].status).toBe(UserStatus.INACTIVE);
+    });
+
+    it('should cap the limit at 500', async () => {
+      prisma.teacher.findMany.mockResolvedValue([]);
+
+      await service.getOptions({
+        actor: mockActor,
+        limit: 9999,
+      });
+
+      expect(prisma.teacher.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          take: 500,
+        }),
+      );
+    });
+  });
 });

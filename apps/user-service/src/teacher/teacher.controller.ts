@@ -5,6 +5,7 @@ import {
   CreateTeacherResponse,
   PaginatedResult,
   ResetTeacherCredentialsResponse,
+  TeacherOption,
   TeacherResponse,
   USER_ADMIN_PATTERNS,
 } from '@xconnect/contracts';
@@ -13,6 +14,7 @@ import { CreateTeacherDto } from './dto/create-teacher.dto';
 import { UpdateTeacherDto } from './dto/update-teacher.dto';
 import { SetTeacherStatusDto } from './dto/set-teacher-status.dto';
 import { ListTeachersDto } from './dto/list-teachers.dto';
+import { ListTeacherOptionsDto } from './dto/list-teacher-options.dto';
 import { GetByIdDto } from '../common/dto/get-by-id.dto';
 import { AdminOnly, Actor } from '../common/decorators';
 
@@ -51,6 +53,14 @@ export class TeacherController {
     @Actor() actor: ActorContext,
   ): Promise<PaginatedResult<TeacherResponse>> {
     return this.teacherService.list({ ...dto, actor });
+  }
+
+  @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.OPTIONS)
+  async options(
+    @Payload() dto: ListTeacherOptionsDto,
+    @Actor() actor: ActorContext,
+  ): Promise<TeacherOption[]> {
+    return this.teacherService.getOptions({ ...dto, actor });
   }
 
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.SET_STATUS)

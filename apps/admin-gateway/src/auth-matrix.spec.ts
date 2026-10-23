@@ -94,6 +94,7 @@ describe('A20 Automated Authorization Matrix Suite (Admin Gateway)', () => {
       '/admin/departments',
       '/admin/batches',
       '/admin/teachers',
+      '/admin/teachers/options',
       '/admin/students',
       '/admin/subjects',
       '/admin/timetables',

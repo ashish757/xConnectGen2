@@ -18,12 +18,12 @@ import {
 import {
   useGetTimetableQuery,
   useGetSubjectsQuery,
-  useGetTeachersQuery,
   useAddSlotMutation,
   useUpdateSlotMutation,
   useRemoveSlotMutation,
   useApplyTimetableFromMutation,
 } from '../api/apiSlice';
+import { TeacherSelect } from '../components/common/TeacherSelect';
 import {
   SlotKind,
   SubGroup,
@@ -46,8 +46,7 @@ export const TimetableEditorPage: React.FC = () => {
   const { data: timetable, isLoading, refetch } = useGetTimetableQuery(id || '', {
     skip: !id,
   });
-  const { data: subjectsData } = useGetSubjectsQuery({ active: true, pageSize: 200 });
-  const { data: teachersData } = useGetTeachersQuery({ pageSize: 200 });
+  const { data: subjectsData } = useGetSubjectsQuery({ active: true, pageSize: 100 });
 
   const [addSlotMutation, { isLoading: isAdding }] = useAddSlotMutation();
   const [updateSlotMutation, { isLoading: isUpdating }] = useUpdateSlotMutation();
@@ -127,7 +126,7 @@ export const TimetableEditorPage: React.FC = () => {
         kind: SlotKind.LECTURE,
         subGroup: 'ALL',
         subjectId: subjectsData?.items?.[0]?.id || '',
-        teacherId: teachersData?.items?.[0]?.id || '',
+        teacherId: '',
         room: '',
       });
     }
@@ -140,7 +139,7 @@ export const TimetableEditorPage: React.FC = () => {
     setModalError(null);
 
     const targetSubjectId = slotModal.subjectId || subjectsData?.items?.[0]?.id;
-    const targetTeacherId = slotModal.teacherId || teachersData?.items?.[0]?.id;
+    const targetTeacherId = slotModal.teacherId;
 
     if (!targetSubjectId || !targetTeacherId) {
       setModalError('Subject and teacher selection are required.');
@@ -628,19 +627,16 @@ export const TimetableEditorPage: React.FC = () => {
                 <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
                   Instructor / Teacher
                 </label>
-                <select
+                <TeacherSelect
                   value={slotModal.teacherId}
-                  onChange={(e) =>
-                    setSlotModal((p) => ({ ...p, teacherId: e.target.value }))
+                  onChange={(id) =>
+                    setSlotModal((p) => ({ ...p, teacherId: id }))
                   }
-                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
-                >
-                  {teachersData?.items?.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name} ({t.email})
-                    </option>
-                  ))}
-                </select>
+                  departmentId={
+                    subjectsData?.items?.find((s) => s.id === slotModal.subjectId)
+                      ?.departmentId
+                  }
+                />
               </div>
 
               <div>

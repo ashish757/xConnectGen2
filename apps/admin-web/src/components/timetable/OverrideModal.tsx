@@ -20,8 +20,8 @@ import {
   useOverrideAddExtraLectureMutation,
   useOverrideRevertDayMutation,
   useGetSubjectsQuery,
-  useGetTeachersQuery,
 } from '../../api/apiSlice';
+import { TeacherSelect } from '../common/TeacherSelect';
 import {
   SlotKind,
   SubGroup,
@@ -75,8 +75,7 @@ export const OverrideModal: React.FC<Props> = ({
   const [reason, setReason] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const { data: subjectsData } = useGetSubjectsQuery({ active: true, pageSize: 200 });
-  const { data: teachersData } = useGetTeachersQuery({ pageSize: 200 });
+  const { data: subjectsData } = useGetSubjectsQuery({ active: true, pageSize: 100 });
 
   const [changeTeacher, { isLoading: isChangingTeacher }] =
     useOverrideChangeTeacherMutation();
@@ -322,18 +321,11 @@ export const OverrideModal: React.FC<Props> = ({
               <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
                 Substitute Teacher
               </label>
-              <select
+              <TeacherSelect
                 value={teacherId}
-                onChange={(e) => setTeacherId(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500"
-              >
-                <option value="">Select substitute teacher...</option>
-                {teachersData?.items?.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name} ({t.email})
-                  </option>
-                ))}
-              </select>
+                onChange={(id) => setTeacherId(id)}
+                placeholder="Select substitute teacher..."
+              />
             </div>
           )}
 
@@ -459,18 +451,11 @@ export const OverrideModal: React.FC<Props> = ({
                 <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1">
                   Instructor
                 </label>
-                <select
+                <TeacherSelect
                   value={teacherId}
-                  onChange={(e) => setTeacherId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white"
-                >
-                  <option value="">Select teacher...</option>
-                  {teachersData?.items?.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.name}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(id) => setTeacherId(id)}
+                  placeholder="Select teacher..."
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">

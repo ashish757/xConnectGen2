@@ -9,14 +9,15 @@ import {
   GraduationCap,
 } from 'lucide-react';
 import {
-  useGetTeachersQuery,
   useGetLecturesQuery,
 } from '../api/apiSlice';
 import {
   LectureStatus,
   type LectureResponse,
+  type TeacherOption,
 } from '@xconnect/contracts';
 import { OverrideModal } from '../components/timetable/OverrideModal';
+import { TeacherSelect } from '../components/common/TeacherSelect';
 import {
   getSubjectColor,
   DAYS_OF_WEEK,
@@ -25,6 +26,7 @@ import {
 
 export const TeacherWeekPage: React.FC = () => {
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>('');
+  const [selectedTeacher, setSelectedTeacher] = useState<TeacherOption | null>(null);
   const [currentWeekStart, setCurrentWeekStart] = useState<string>(() => {
     // Current Monday
     const now = new Date();
@@ -40,23 +42,12 @@ export const TeacherWeekPage: React.FC = () => {
     date: string;
   }>({ isOpen: false, date: '' });
 
-  const { data: teachersData, isLoading: loadingTeachers } = useGetTeachersQuery({
-    pageSize: 200,
-  });
-
   // Calculate Friday of current week
   const currentWeekEnd = useMemo(() => {
     const d = new Date(currentWeekStart);
     d.setDate(d.getDate() + 4);
     return d.toISOString().split('T')[0];
   }, [currentWeekStart]);
-
-  // Set default teacher
-  React.useEffect(() => {
-    if (!selectedTeacherId && teachersData?.items?.length) {
-      setSelectedTeacherId(teachersData.items[0].id);
-    }
-  }, [selectedTeacherId, teachersData?.items]);
 
   const {
     data: lecturesData,
@@ -67,7 +58,7 @@ export const TeacherWeekPage: React.FC = () => {
       teacherId: selectedTeacherId || undefined,
       fromDate: currentWeekStart,
       toDate: currentWeekEnd,
-      pageSize: 200,
+      pageSize: 100,
     },
     { skip: !selectedTeacherId },
   );
@@ -115,8 +106,6 @@ export const TeacherWeekPage: React.FC = () => {
     return map;
   }, [lecturesData?.items]);
 
-  const selectedTeacher = teachersData?.items?.find((t) => t.id === selectedTeacherId);
-
   return (
     <div className="space-y-6 max-w-7xl">
       {/* Header Bar */}
@@ -133,17 +122,16 @@ export const TeacherWeekPage: React.FC = () => {
 
         {/* Teacher and Week Picker */}
         <div className="flex flex-wrap items-center gap-3">
-          <select
-            value={selectedTeacherId}
-            onChange={(e) => setSelectedTeacherId(e.target.value)}
-            className="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500 cursor-pointer"
-          >
-            {teachersData?.items?.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.name} ({t.email})
-              </option>
-            ))}
-          </select>
+          <div className="w-72 sm:w-80">
+            <TeacherSelect
+              value={selectedTeacherId}
+              onChange={(id, t) => {
+                setSelectedTeacherId(id);
+                setSelectedTeacher(t || null);
+              }}
+              placeholder="Search & select faculty member..."
+            />
+          </div>
 
           <div className="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
             <button
@@ -165,12 +153,23 @@ export const TeacherWeekPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Grid */}
+      {/* Grid or Status States */}
       <div className="bg-slate-900/40 rounded-2xl border border-slate-800/80 overflow-x-auto shadow-2xl p-4">
-        {loadingTeachers || loadingLectures ? (
+        {!selectedTeacherId ? (
+          <div className="py-20 text-center text-slate-400 text-sm">
+            Please select a faculty member above to view their weekly schedule.
+          </div>
+        ) : loadingLectures ? (
           <div className="py-24 flex flex-col items-center justify-center gap-3 text-slate-400">
             <Loader2 className="w-8 h-8 animate-spin text-indigo-400" />
             <span className="text-sm font-medium">Loading faculty schedule...</span>
+          </div>
+        ) : (lecturesData?.items?.length || 0) === 0 ? (
+          <div className="py-20 text-center space-y-2">
+            <p className="text-sm font-semibold text-slate-300">No lectures this week</p>
+            <p className="text-xs text-slate-500">
+              {selectedTeacher ? selectedTeacher.name : 'Selected teacher'} has no scheduled lectures between {currentWeekStart} and {currentWeekEnd}.
+            </p>
           </div>
         ) : (
           <table className="w-full border-collapse min-w-[950px]">

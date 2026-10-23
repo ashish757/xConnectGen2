@@ -52,6 +52,7 @@ export const USER_ADMIN_PATTERNS = {
     UPDATE: 'user.admin.teacher.update',
     GET: 'user.admin.teacher.get',
     LIST: 'user.admin.teacher.list',
+    OPTIONS: 'user.admin.teacher.options',
     SET_STATUS: 'user.admin.teacher.set-status',
     PROVISION: 'user.admin.teacher.provision',
     RESET_CREDENTIALS: 'user.admin.teacher.reset-credentials',
@@ -514,6 +515,26 @@ export interface ListTeachersQuery extends PaginationQuery {
   includeInactive?: boolean;
   provisioningStatus?: ProvisioningStatus;
   search?: string;
+}
+
+export interface TeacherOption {
+  id: string;
+  name: string;
+  departmentId?: string | null;
+  department?: {
+    id: string;
+    code: string;
+    name?: string;
+  } | null;
+  status: UserStatus;
+}
+
+export interface ListTeacherOptionsQuery {
+  actor: ActorContext;
+  search?: string;
+  departmentId?: string;
+  includeInactive?: boolean;
+  limit?: number;
 }
 
 // Import Enums

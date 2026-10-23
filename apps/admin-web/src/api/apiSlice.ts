@@ -57,6 +57,7 @@ import {
   type CalendarDayScopeKind,
   BatchGroup,
   SlotKind,
+  type TeacherOption,
 } from '@xconnect/contracts';
 
 export interface LoginRequest {
@@ -492,6 +493,26 @@ export const apiSlice = createApi({
         if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
         const qs = searchParams.toString();
         return `/admin/teachers${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['Teachers'],
+    }),
+    getTeacherOptions: builder.query<
+      TeacherOption[],
+      {
+        search?: string;
+        departmentId?: string;
+        includeInactive?: boolean;
+        limit?: number;
+      } | void
+    >({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.search) searchParams.append('search', params.search);
+        if (params?.departmentId) searchParams.append('departmentId', params.departmentId);
+        if (params?.includeInactive) searchParams.append('includeInactive', 'true');
+        if (params?.limit) searchParams.append('limit', params.limit.toString());
+        const qs = searchParams.toString();
+        return `/admin/teachers/options${qs ? `?${qs}` : ''}`;
       },
       providesTags: ['Teachers'],
     }),
@@ -1358,6 +1379,7 @@ export const {
   useUpdateBatchMutation,
   useSetBatchStatusMutation,
   useGetTeachersQuery,
+  useGetTeacherOptionsQuery,
   useCreateTeacherMutation,
   useUpdateTeacherMutation,
   useSetTeacherStatusMutation,

@@ -8,12 +8,14 @@ import {
   CreateTeacherInput,
   CreateTeacherResponse,
   ErrorCode,
+  ListTeacherOptionsQuery,
   ListTeachersQuery,
   PaginatedResult,
   ProvisioningStatus,
   ResetTeacherCredentialsResponse,
   Role,
   SERVICES,
+  TeacherOption,
   TeacherResponse,
   UpdateTeacherInput,
   USER_ADMIN_PATTERNS,
@@ -677,5 +679,59 @@ export class TeacherService {
       page,
       pageSize,
     };
+  }
+
+  async getOptions(
+    query: ListTeacherOptionsQuery,
+  ): Promise<TeacherOption[]> {
+    const limit = Math.min(500, Math.max(1, query.limit || 500));
+    const where: Prisma.TeacherWhereInput = {};
+
+    if (!query.includeInactive) {
+      where.status = 'ACTIVE';
+    }
+    if (query.departmentId) {
+      where.departmentId = query.departmentId;
+    }
+    if (query.search) {
+      where.name = { contains: query.search, mode: 'insensitive' };
+    }
+
+    const items = await this.prisma.teacher.findMany({
+      where,
+      take: limit,
+      orderBy: { name: 'asc' },
+      select: {
+        id: true,
+        name: true,
+        departmentId: true,
+        status: true,
+        department: {
+          select: {
+            id: true,
+            code: true,
+            name: true,
+          },
+        },
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${USER_ADMIN_PATTERNS.TEACHER.OPTIONS}, count: ${items.length}`,
+    );
+
+    return items.map((t) => ({
+      id: t.id,
+      name: t.name,
+      departmentId: t.departmentId,
+      department: t.department
+        ? {
+            id: t.department.id,
+            code: t.department.code,
+            name: t.department.name,
+          }
+        : null,
+      status: t.status as UserStatus,
+    }));
   }
 }
