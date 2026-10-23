@@ -3,9 +3,12 @@ import { RpcException } from '@nestjs/microservices';
 import {
   BatchGroup,
   BatchStatus,
+  CatalogBatchBranch,
   CatalogBatchDetail,
+  CatalogBatchGroupItem,
   CatalogBatchItem,
   CatalogBatchStudentItem,
+  CatalogFilterDepartment,
   CatalogFiltersResponse,
   CatalogRosterResponse,
   CatalogTeachersByIdsResponse,
@@ -67,6 +70,13 @@ export class CatalogService {
           code: true,
           year: true,
           batchGroup: true,
+          batchGroupId: true,
+          batchGroupRef: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
           branchId: true,
           cluster: {
             select: {
@@ -84,7 +94,6 @@ export class CatalogService {
           branch: {
             select: {
               id: true,
-              year: true,
               code: true,
               name: true,
             },
@@ -102,7 +111,8 @@ export class CatalogService {
         id: batch.id,
         code: batch.code,
         year: batch.year,
-        batchGroup: batch.batchGroup as BatchGroup | null,
+        batchGroupId: batch.batchGroupId ?? undefined,
+        batchGroup: batch.batchGroupRef || (batch.batchGroup as any) || null,
         branchId: batch.branchId ?? undefined,
         cluster: {
           id: batch.cluster.id,
@@ -118,7 +128,6 @@ export class CatalogService {
         branch: batch.branch
           ? {
               id: batch.branch.id,
-              year: batch.branch.year,
               code: batch.branch.code,
               name: batch.branch.name,
             }
@@ -138,6 +147,13 @@ export class CatalogService {
         code: true,
         year: true,
         batchGroup: true,
+        batchGroupId: true,
+        batchGroupRef: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
         status: true,
         branchId: true,
         cluster: {
@@ -156,7 +172,6 @@ export class CatalogService {
         branch: {
           select: {
             id: true,
-            year: true,
             code: true,
             name: true,
           },
@@ -179,7 +194,8 @@ export class CatalogService {
       id: batch.id,
       code: batch.code,
       year: batch.year,
-      batchGroup: batch.batchGroup as BatchGroup | null,
+      batchGroupId: batch.batchGroupId ?? undefined,
+      batchGroup: batch.batchGroupRef || (batch.batchGroup as any) || null,
       status: batch.status as BatchStatus,
       branchId: batch.branchId ?? undefined,
       cluster: {
@@ -196,7 +212,6 @@ export class CatalogService {
       branch: batch.branch
         ? {
             id: batch.branch.id,
-            year: batch.branch.year,
             code: batch.branch.code,
             name: batch.branch.name,
           }
@@ -205,8 +220,9 @@ export class CatalogService {
   }
 
   async getFilters(): Promise<CatalogFiltersResponse> {
-    const [departments, clusters, branches] = await Promise.all([
+    const [departments, clusters, branches, batchGroups] = await Promise.all([
       this.prisma.department.findMany({
+        where: { status: 'ACTIVE' },
         select: {
           id: true,
           code: true,
@@ -215,6 +231,7 @@ export class CatalogService {
         orderBy: { name: 'asc' },
       }),
       this.prisma.cluster.findMany({
+        where: { status: 'ACTIVE' },
         select: {
           id: true,
           year: true,
@@ -226,11 +243,18 @@ export class CatalogService {
         where: { status: 'ACTIVE' },
         select: {
           id: true,
-          year: true,
           code: true,
           name: true,
         },
-        orderBy: [{ year: 'asc' }, { code: 'asc' }],
+        orderBy: { code: 'asc' },
+      }),
+      this.prisma.batchGroup.findMany({
+        where: { status: 'ACTIVE' },
+        select: {
+          id: true,
+          name: true,
+        },
+        orderBy: { name: 'asc' },
       }),
     ]);
 
@@ -240,7 +264,40 @@ export class CatalogService {
       departments,
       clusters,
       branches,
+      batchGroups,
     };
+  }
+
+  async listBranches(): Promise<CatalogBatchBranch[]> {
+    return this.prisma.branch.findMany({
+      where: { status: 'ACTIVE' },
+      select: { id: true, code: true, name: true },
+      orderBy: { code: 'asc' },
+    });
+  }
+
+  async listDepartments(): Promise<CatalogFilterDepartment[]> {
+    return this.prisma.department.findMany({
+      where: { status: 'ACTIVE' },
+      select: { id: true, code: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  async getDepartmentsByIds(ids: string[]): Promise<CatalogFilterDepartment[]> {
+    return this.prisma.department.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, code: true, name: true },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  async listBatchGroups(): Promise<CatalogBatchGroupItem[]> {
+    return this.prisma.batchGroup.findMany({
+      where: { status: 'ACTIVE' },
+      select: { id: true, name: true },
+      orderBy: { name: 'asc' },
+    });
   }
 
   async getStudentProfile(studentId: string): Promise<StudentProfileDetail> {

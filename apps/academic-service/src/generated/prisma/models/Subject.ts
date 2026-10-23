@@ -28,6 +28,9 @@ export type SubjectMinAggregateOutputType = {
   id: string | null
   code: string | null
   name: string | null
+  departmentId: string | null
+  departmentCode: string | null
+  departmentName: string | null
   active: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -37,6 +40,9 @@ export type SubjectMaxAggregateOutputType = {
   id: string | null
   code: string | null
   name: string | null
+  departmentId: string | null
+  departmentCode: string | null
+  departmentName: string | null
   active: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -46,6 +52,9 @@ export type SubjectCountAggregateOutputType = {
   id: number
   code: number
   name: number
+  departmentId: number
+  departmentCode: number
+  departmentName: number
   active: number
   createdAt: number
   updatedAt: number
@@ -57,6 +66,9 @@ export type SubjectMinAggregateInputType = {
   id?: true
   code?: true
   name?: true
+  departmentId?: true
+  departmentCode?: true
+  departmentName?: true
   active?: true
   createdAt?: true
   updatedAt?: true
@@ -66,6 +78,9 @@ export type SubjectMaxAggregateInputType = {
   id?: true
   code?: true
   name?: true
+  departmentId?: true
+  departmentCode?: true
+  departmentName?: true
   active?: true
   createdAt?: true
   updatedAt?: true
@@ -75,6 +90,9 @@ export type SubjectCountAggregateInputType = {
   id?: true
   code?: true
   name?: true
+  departmentId?: true
+  departmentCode?: true
+  departmentName?: true
   active?: true
   createdAt?: true
   updatedAt?: true
@@ -157,6 +175,9 @@ export type SubjectGroupByOutputType = {
   id: string
   code: string
   name: string
+  departmentId: string | null
+  departmentCode: string | null
+  departmentName: string | null
   active: boolean
   createdAt: Date
   updatedAt: Date
@@ -187,6 +208,9 @@ export type SubjectWhereInput = {
   id?: Prisma.StringFilter<"Subject"> | string
   code?: Prisma.StringFilter<"Subject"> | string
   name?: Prisma.StringFilter<"Subject"> | string
+  departmentId?: Prisma.StringNullableFilter<"Subject"> | string | null
+  departmentCode?: Prisma.StringNullableFilter<"Subject"> | string | null
+  departmentName?: Prisma.StringNullableFilter<"Subject"> | string | null
   active?: Prisma.BoolFilter<"Subject"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Subject"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Subject"> | Date | string
@@ -197,6 +221,9 @@ export type SubjectOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  departmentCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  departmentName?: Prisma.SortOrderInput | Prisma.SortOrder
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -210,6 +237,9 @@ export type SubjectWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.SubjectWhereInput[]
   NOT?: Prisma.SubjectWhereInput | Prisma.SubjectWhereInput[]
   name?: Prisma.StringFilter<"Subject"> | string
+  departmentId?: Prisma.StringNullableFilter<"Subject"> | string | null
+  departmentCode?: Prisma.StringNullableFilter<"Subject"> | string | null
+  departmentName?: Prisma.StringNullableFilter<"Subject"> | string | null
   active?: Prisma.BoolFilter<"Subject"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Subject"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Subject"> | Date | string
@@ -220,6 +250,9 @@ export type SubjectOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
+  departmentCode?: Prisma.SortOrderInput | Prisma.SortOrder
+  departmentName?: Prisma.SortOrderInput | Prisma.SortOrder
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -235,6 +268,9 @@ export type SubjectScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Subject"> | string
   code?: Prisma.StringWithAggregatesFilter<"Subject"> | string
   name?: Prisma.StringWithAggregatesFilter<"Subject"> | string
+  departmentId?: Prisma.StringNullableWithAggregatesFilter<"Subject"> | string | null
+  departmentCode?: Prisma.StringNullableWithAggregatesFilter<"Subject"> | string | null
+  departmentName?: Prisma.StringNullableWithAggregatesFilter<"Subject"> | string | null
   active?: Prisma.BoolWithAggregatesFilter<"Subject"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Subject"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Subject"> | Date | string
@@ -244,6 +280,9 @@ export type SubjectCreateInput = {
   id?: string
   code: string
   name: string
+  departmentId?: string | null
+  departmentCode?: string | null
+  departmentName?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -254,6 +293,9 @@ export type SubjectUncheckedCreateInput = {
   id?: string
   code: string
   name: string
+  departmentId?: string | null
+  departmentCode?: string | null
+  departmentName?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -264,6 +306,9 @@ export type SubjectUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -274,6 +319,9 @@ export type SubjectUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -284,6 +332,9 @@ export type SubjectCreateManyInput = {
   id?: string
   code: string
   name: string
+  departmentId?: string | null
+  departmentCode?: string | null
+  departmentName?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -293,6 +344,9 @@ export type SubjectUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -302,6 +356,9 @@ export type SubjectUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -311,6 +368,9 @@ export type SubjectCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  departmentId?: Prisma.SortOrder
+  departmentCode?: Prisma.SortOrder
+  departmentName?: Prisma.SortOrder
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -320,6 +380,9 @@ export type SubjectMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  departmentId?: Prisma.SortOrder
+  departmentCode?: Prisma.SortOrder
+  departmentName?: Prisma.SortOrder
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -329,6 +392,9 @@ export type SubjectMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  departmentId?: Prisma.SortOrder
+  departmentCode?: Prisma.SortOrder
+  departmentName?: Prisma.SortOrder
   active?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -341,6 +407,10 @@ export type SubjectScalarRelationFilter = {
 
 export type StringFieldUpdateOperationsInput = {
   set?: string
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type BoolFieldUpdateOperationsInput = {
@@ -369,6 +439,9 @@ export type SubjectCreateWithoutSlotsInput = {
   id?: string
   code: string
   name: string
+  departmentId?: string | null
+  departmentCode?: string | null
+  departmentName?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -378,6 +451,9 @@ export type SubjectUncheckedCreateWithoutSlotsInput = {
   id?: string
   code: string
   name: string
+  departmentId?: string | null
+  departmentCode?: string | null
+  departmentName?: string | null
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -403,6 +479,9 @@ export type SubjectUpdateWithoutSlotsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -412,6 +491,9 @@ export type SubjectUncheckedUpdateWithoutSlotsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -452,6 +534,9 @@ export type SubjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   id?: boolean
   code?: boolean
   name?: boolean
+  departmentId?: boolean
+  departmentCode?: boolean
+  departmentName?: boolean
   active?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -463,6 +548,9 @@ export type SubjectSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   code?: boolean
   name?: boolean
+  departmentId?: boolean
+  departmentCode?: boolean
+  departmentName?: boolean
   active?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -472,6 +560,9 @@ export type SubjectSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   code?: boolean
   name?: boolean
+  departmentId?: boolean
+  departmentCode?: boolean
+  departmentName?: boolean
   active?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -481,12 +572,15 @@ export type SubjectSelectScalar = {
   id?: boolean
   code?: boolean
   name?: boolean
+  departmentId?: boolean
+  departmentCode?: boolean
+  departmentName?: boolean
   active?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type SubjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "active" | "createdAt" | "updatedAt", ExtArgs["result"]["subject"]>
+export type SubjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "departmentId" | "departmentCode" | "departmentName" | "active" | "createdAt" | "updatedAt", ExtArgs["result"]["subject"]>
 export type SubjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   slots?: boolean | Prisma.Subject$slotsArgs<ExtArgs>
   _count?: boolean | Prisma.SubjectCountOutputTypeDefaultArgs<ExtArgs>
@@ -503,6 +597,9 @@ export type $SubjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     id: string
     code: string
     name: string
+    departmentId: string | null
+    departmentCode: string | null
+    departmentName: string | null
     active: boolean
     createdAt: Date
     updatedAt: Date
@@ -933,6 +1030,9 @@ export interface SubjectFieldRefs {
   readonly id: Prisma.FieldRef<"Subject", 'String'>
   readonly code: Prisma.FieldRef<"Subject", 'String'>
   readonly name: Prisma.FieldRef<"Subject", 'String'>
+  readonly departmentId: Prisma.FieldRef<"Subject", 'String'>
+  readonly departmentCode: Prisma.FieldRef<"Subject", 'String'>
+  readonly departmentName: Prisma.FieldRef<"Subject", 'String'>
   readonly active: Prisma.FieldRef<"Subject", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Subject", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Subject", 'DateTime'>

@@ -8,7 +8,9 @@ import { AdminLayout } from './components/layout/AdminLayout';
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { DepartmentsPage } from './pages/DepartmentsPage';
+import { BranchesPage } from './pages/BranchesPage';
 import { ClustersPage } from './pages/ClustersPage';
+import { BatchGroupsPage } from './pages/BatchGroupsPage';
 import { BatchesPage } from './pages/BatchesPage';
 import { TeachersPage } from './pages/TeachersPage';
 import { StudentsPage } from './pages/StudentsPage';
@@ -107,7 +109,9 @@ export const App: React.FC = () => {
         >
           <Route path="/" element={<AdminDashboardPage />} />
           <Route path="/departments" element={<DepartmentsPage />} />
+          <Route path="/branches" element={<BranchesPage />} />
           <Route path="/clusters" element={<ClustersPage />} />
+          <Route path="/batch-groups" element={<BatchGroupsPage />} />
           <Route path="/batches" element={<BatchesPage />} />
           <Route path="/subjects" element={<SubjectsPage />} />
           <Route path="/bell-schedules" element={<BellSchedulesPage />} />

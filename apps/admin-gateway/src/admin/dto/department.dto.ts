@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
+  IsEnum,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -7,6 +9,7 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { DepartmentStatus } from '@xconnect/contracts';
 
 export class CreateDepartmentDto {
   @IsString()
@@ -30,6 +33,12 @@ export class UpdateDepartmentDto {
   code?: string;
 }
 
+export class SetDepartmentStatusDto {
+  @IsEnum(DepartmentStatus)
+  @IsNotEmpty()
+  status!: DepartmentStatus;
+}
+
 export class ListDepartmentsQueryDto {
   @IsOptional()
   @Type(() => Number)
@@ -47,4 +56,13 @@ export class ListDepartmentsQueryDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  @IsOptional()
+  @IsEnum(DepartmentStatus)
+  status?: DepartmentStatus;
+
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  includeInactive?: boolean;
 }

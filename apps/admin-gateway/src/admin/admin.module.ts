@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { SERVICES } from '@xconnect/contracts';
 import { BatchController } from './batch.controller';
+import { BatchGroupController } from './batch-group.controller';
 import { BranchController } from './branch.controller';
 import { ClusterController } from './cluster.controller';
 import { DepartmentController } from './department.controller';
@@ -42,6 +43,7 @@ import { SecurityEventController } from './security-event.controller';
     BranchController,
     ClusterController,
     BatchController,
+    BatchGroupController,
     StudentController,
     TeacherController,
     ImportController,

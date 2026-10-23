@@ -22,6 +22,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import {
   CreateDepartmentDto,
   ListDepartmentsQueryDto,
+  SetDepartmentStatusDto,
   UpdateDepartmentDto,
 } from './dto/department.dto';
 
@@ -100,6 +101,24 @@ export class DepartmentController {
         .send<DepartmentResponse>(USER_ADMIN_PATTERNS.DEPARTMENT.UPDATE, {
           ...dto,
           id,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  @Patch(':id/status')
+  async setStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetDepartmentStatusDto,
+  ): Promise<DepartmentResponse> {
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    return firstValueFrom(
+      this.userClient
+        .send<DepartmentResponse>(USER_ADMIN_PATTERNS.DEPARTMENT.SET_STATUS, {
+          id,
+          status: dto.status,
           actor,
         })
         .pipe(timeout(this.defaultTimeoutMs)),

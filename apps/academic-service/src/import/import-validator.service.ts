@@ -81,6 +81,7 @@ export class ImportValidatorService {
         periodNumber: number | null;
         durationPeriods: number;
         subjectCode: string;
+        subjectDepartmentCode?: string;
         subjectName?: string;
         teacherEmail: string;
         kind: SlotKind | null;
@@ -271,6 +272,7 @@ export class ImportValidatorService {
           periodNumber: isNaN(periodNumber) ? null : periodNumber,
           durationPeriods,
           subjectCode,
+          subjectDepartmentCode: (raw['subject_department_code'] || '').trim() || undefined,
           subjectName,
           teacherEmail,
           kind,
@@ -330,16 +332,24 @@ export class ImportValidatorService {
             code: 'NOT_FOUND',
             message: `Subject with code '${p.subjectCode}' not found or inactive`,
           });
+        } else if (p.subjectDepartmentCode && (subject as any).departmentCode) {
+          if ((subject as any).departmentCode.toUpperCase() !== p.subjectDepartmentCode.toUpperCase()) {
+            r.errors.push({
+              field: 'subject_department_code',
+              code: 'MISMATCH',
+              message: `subject_department_code '${p.subjectDepartmentCode}' does not match subject's department '${(subject as any).departmentCode}'`,
+            });
+          }
         }
       }
 
       // If batch and period valid, check bell schedule
       if (batch && p.periodNumber !== null) {
-        const batchGroup = batch.batchGroup || BatchGroup.GROUP_1;
-        let schedule = schedulesMap.get(batchGroup);
+        const scheduleKey = (batch as any).batchGroupId || batch.batchGroup || BatchGroup.GROUP_1;
+        let schedule = schedulesMap.get(scheduleKey);
         if (!schedule) {
-          schedule = await this.bellScheduleService.get(batchGroup);
-          schedulesMap.set(batchGroup, schedule);
+          schedule = await this.bellScheduleService.get(scheduleKey);
+          schedulesMap.set(scheduleKey, schedule);
         }
 
         const maxPeriods = schedule.periods.length;
@@ -347,7 +357,7 @@ export class ImportValidatorService {
           r.errors.push({
             field: 'period',
             code: 'EXCEEDS_SCHEDULE',
-            message: `period P${p.periodNumber} exceeds maximum periods (${maxPeriods}) for ${batchGroup}`,
+            message: `period P${p.periodNumber} exceeds maximum periods (${maxPeriods}) for ${batch.batchGroup || 'group'}`,
           });
         } else if (p.periodNumber + p.durationPeriods - 1 > maxPeriods) {
           r.errors.push({
@@ -516,7 +526,8 @@ export class ImportValidatorService {
         const batch = batchMap.get(r.parsed.batchCode.toLowerCase());
         if (!teacher || !batch) continue;
 
-        const schedule = schedulesMap.get(batch.batchGroup || BatchGroup.GROUP_1);
+        const scheduleKey = (batch as any).batchGroupId || batch.batchGroup || BatchGroup.GROUP_1;
+        const schedule = schedulesMap.get(scheduleKey) || (batch.batchGroup ? schedulesMap.get(batch.batchGroup) : undefined);
         if (!schedule) continue;
 
         const bpStart = schedule.periods.find((x: any) => x.periodNumber === r.parsed.periodNumber);
@@ -587,11 +598,13 @@ export class ImportValidatorService {
           batchCode: batch.code,
           batchId: batch.id,
           batchGroup: batch.batchGroup || BatchGroup.GROUP_1,
+          batchGroupId: (batch as any).batchGroupId,
           dayOfWeek: p.dayOfWeek,
           periodNumber: p.periodNumber,
           durationPeriods: p.durationPeriods,
           subjectCode: subject.code,
           subjectName: subject.name,
+          subjectDepartmentCode: (p as any).subjectDepartmentCode,
           subjectId: subject.id,
           teacherEmail: teacher.email,
           teacherId: teacher.id,
@@ -619,8 +632,8 @@ export class ImportValidatorService {
   private async resolveBatches(
     actor: ActorContext,
     codes: string[],
-  ): Promise<Map<string, { id: string; code: string; batchGroup: BatchGroup | null }>> {
-    const map = new Map<string, { id: string; code: string; batchGroup: BatchGroup | null }>();
+  ): Promise<Map<string, { id: string; code: string; batchGroup: BatchGroup | null; batchGroupId?: string }>> {
+    const map = new Map<string, { id: string; code: string; batchGroup: BatchGroup | null; batchGroupId?: string }>();
     if (codes.length === 0) return map;
 
     try {
@@ -637,6 +650,7 @@ export class ImportValidatorService {
               id: b.id,
               code: b.code,
               batchGroup: b.batchGroup,
+              batchGroupId: (b as any).batchGroupId,
             });
           }
         }
@@ -682,8 +696,8 @@ export class ImportValidatorService {
 
   private async resolveSubjects(
     codes: string[],
-  ): Promise<Map<string, { id: string; code: string; name: string }>> {
-    const map = new Map<string, { id: string; code: string; name: string }>();
+  ): Promise<Map<string, { id: string; code: string; name: string; departmentCode?: string }>> {
+    const map = new Map<string, { id: string; code: string; name: string; departmentCode?: string }>();
     if (codes.length === 0) return map;
 
     const subjects = await this.prisma.subject.findMany({
@@ -698,6 +712,7 @@ export class ImportValidatorService {
         id: s.id,
         code: s.code,
         name: s.name,
+        departmentCode: s.departmentCode || undefined,
       });
     }
 

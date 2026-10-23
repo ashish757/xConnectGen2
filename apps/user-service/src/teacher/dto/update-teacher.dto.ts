@@ -39,6 +39,10 @@ export class UpdateTeacherDto implements Omit<UpdateTeacherInput, 'actor'> {
   phone?: string | null;
 
   @IsOptional()
+  @IsUUID('4', { message: 'departmentId must be a valid UUID' })
+  departmentId?: string;
+
+  @IsOptional()
   @IsEnum(UserStatus, { message: 'status must be ACTIVE or INACTIVE' })
   status?: UserStatus;
 }

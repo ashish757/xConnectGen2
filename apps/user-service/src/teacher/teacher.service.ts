@@ -53,6 +53,12 @@ export class TeacherService {
     email: string;
     employeeId: string | null;
     phone: string | null;
+    departmentId?: string | null;
+    department?: {
+      id: string;
+      code: string;
+      name: string;
+    } | null;
     status: any;
     provisioningStatus: any;
     createdAt: Date;
@@ -64,6 +70,14 @@ export class TeacherService {
       email: teacher.email,
       employeeId: teacher.employeeId,
       phone: teacher.phone,
+      departmentId: teacher.departmentId,
+      department: teacher.department
+        ? {
+            id: teacher.department.id,
+            code: teacher.department.code,
+            name: teacher.department.name,
+          }
+        : null,
       status: teacher.status as UserStatus,
       provisioningStatus:
         (teacher.provisioningStatus as ProvisioningStatus) ||
@@ -74,6 +88,31 @@ export class TeacherService {
   }
 
   async create(data: CreateTeacherInput): Promise<CreateTeacherResponse> {
+    if (!data.departmentId) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'departmentId is required',
+      });
+    }
+
+    const department = await this.prisma.department.findUnique({
+      where: { id: data.departmentId },
+    });
+
+    if (!department) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Department with ID '${data.departmentId}' not found`,
+      });
+    }
+
+    if (department.status === 'INACTIVE') {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Department '${department.name}' is inactive`,
+      });
+    }
+
     const duplicate = await this.prisma.teacher.findFirst({
       where: {
         OR: [
@@ -100,8 +139,14 @@ export class TeacherService {
         email: data.email,
         employeeId: data.employeeId ?? null,
         phone: data.phone ?? null,
+        departmentId: data.departmentId,
         status: (data.status as any) ?? UserStatus.ACTIVE,
         provisioningStatus: ProvisioningStatus.PENDING,
+      },
+      include: {
+        department: {
+          select: { id: true, code: true, name: true },
+        },
       },
     });
 
@@ -152,6 +197,11 @@ export class TeacherService {
       const updated = await tx.teacher.update({
         where: { id: created.id },
         data: { provisioningStatus: ProvisioningStatus.PROVISIONED },
+        include: {
+          department: {
+            select: { id: true, code: true, name: true },
+          },
+        },
       });
 
       if (this.auditService && !(data as any).skipAudit) {
@@ -167,6 +217,7 @@ export class TeacherService {
               { field: 'email', to: updated.email },
               { field: 'employeeId', to: updated.employeeId },
               { field: 'phone', to: updated.phone },
+              { field: 'departmentId', to: updated.departmentId },
               { field: 'status', to: updated.status },
             ],
           },
@@ -342,6 +393,36 @@ export class TeacherService {
       );
     }
 
+    if (!existing.departmentId && !data.departmentId) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Department is required for this teacher',
+      });
+    }
+    if (existing.departmentId && data.departmentId === null) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Department cannot be cleared once set',
+      });
+    }
+    if (data.departmentId && data.departmentId !== existing.departmentId) {
+      const dept = await this.prisma.department.findUnique({
+        where: { id: data.departmentId },
+      });
+      if (!dept) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `Department with ID '${data.departmentId}' not found`,
+        });
+      }
+      if (dept.status === 'INACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Department '${dept.name}' is inactive`,
+        });
+      }
+    }
+
     const changes: AuditChange[] = [];
     if (data.name && data.name !== existing.name) {
       changes.push({ field: 'name', from: existing.name, to: data.name });
@@ -354,6 +435,9 @@ export class TeacherService {
     }
     if (data.phone !== undefined && data.phone !== existing.phone) {
       changes.push({ field: 'phone', from: existing.phone, to: data.phone });
+    }
+    if (data.departmentId && data.departmentId !== existing.departmentId) {
+      changes.push({ field: 'departmentId', from: existing.departmentId, to: data.departmentId });
     }
     if (data.status && data.status !== existing.status) {
       changes.push({ field: 'status', from: existing.status, to: data.status });
@@ -369,7 +453,13 @@ export class TeacherService {
             ? { employeeId: data.employeeId }
             : {}),
           ...(data.phone !== undefined ? { phone: data.phone } : {}),
+          ...(data.departmentId ? { departmentId: data.departmentId } : {}),
           ...(data.status ? { status: data.status as any } : {}),
+        },
+        include: {
+          department: {
+            select: { id: true, code: true, name: true },
+          },
         },
       });
 
@@ -426,6 +516,11 @@ export class TeacherService {
       const teacher = await tx.teacher.update({
         where: { id },
         data: { status: status as any },
+        include: {
+          department: {
+            select: { id: true, code: true, name: true },
+          },
+        },
       });
 
       if (this.auditService && actor) {
@@ -456,6 +551,11 @@ export class TeacherService {
   ): Promise<ResetTeacherCredentialsResponse> {
     const existing = await this.prisma.teacher.findUnique({
       where: { id },
+      include: {
+        department: {
+          select: { id: true, code: true, name: true },
+        },
+      },
     });
 
     if (!existing) {
@@ -503,6 +603,11 @@ export class TeacherService {
   async get(id: string): Promise<TeacherResponse> {
     const teacher = await this.prisma.teacher.findUnique({
       where: { id },
+      include: {
+        department: {
+          select: { id: true, code: true, name: true },
+        },
+      },
     });
 
     if (!teacher) {
@@ -526,9 +631,20 @@ export class TeacherService {
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.TeacherWhereInput = {};
-    if (query.status) where.status = query.status;
-    if (query.provisioningStatus)
+    if (query.departmentId) {
+      where.departmentId = query.departmentId;
+    }
+    if (query.missingDepartment === true) {
+      where.departmentId = null;
+    }
+    if (query.status) {
+      where.status = query.status;
+    } else if (!query.includeInactive) {
+      where.status = 'ACTIVE';
+    }
+    if (query.provisioningStatus) {
       where.provisioningStatus = query.provisioningStatus as any;
+    }
     if (query.search) {
       where.OR = [
         { name: { contains: query.search, mode: 'insensitive' } },
@@ -543,6 +659,11 @@ export class TeacherService {
         skip,
         take: pageSize,
         orderBy: { name: 'asc' },
+        include: {
+          department: {
+            select: { id: true, code: true, name: true },
+          },
+        },
       }),
     ]);
 

@@ -1,13 +1,8 @@
-import { IsInt, IsNotEmpty, IsString, Max, Min } from 'class-validator';
+import { IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
 import { CreateBranchInput } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
 
 export class CreateBranchDto implements Omit<CreateBranchInput, 'actor'> {
-  @IsInt()
-  @Min(1)
-  @Max(4)
-  year!: number;
-
   @Trim()
   @IsString()
   @IsNotEmpty()
@@ -17,4 +12,8 @@ export class CreateBranchDto implements Omit<CreateBranchInput, 'actor'> {
   @IsString()
   @IsNotEmpty()
   name!: string;
+
+  @IsOptional()
+  @IsUUID()
+  homeDepartmentId?: string;
 }

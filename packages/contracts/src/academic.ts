@@ -47,6 +47,7 @@ export const ACADEMIC_ADMIN_PATTERNS = {
   BELL_SCHEDULE: {
     GET: 'academic.admin.bell-schedule.get',
     REPLACE: 'academic.admin.bell-schedule.replace',
+    COPY: 'academic.admin.bell-schedule.copy',
   },
   SUBJECT: {
     CREATE: 'academic.admin.subject.create',
@@ -62,6 +63,7 @@ export const ACADEMIC_ADMIN_PATTERNS = {
     LIST: 'academic.admin.timetable.list',
     SET_STATUS: 'academic.admin.timetable.set-status',
     APPLY_FROM: 'academic.admin.timetable.apply-from',
+    LIST_NEEDING_REVIEW: 'academic.admin.timetable.list-needing-review',
   },
   SLOT: {
     ADD: 'academic.admin.slot.add',
@@ -149,7 +151,9 @@ export interface BellPeriodItem extends BellPeriodDto {
 
 export interface BellScheduleResponse {
   id: string;
-  batchGroup: BatchGroup;
+  batchGroupId?: string;
+  batchGroupName?: string;
+  batchGroup?: BatchGroup;
   name: string;
   periods: BellPeriodItem[];
   createdAt: string;
@@ -158,13 +162,21 @@ export interface BellScheduleResponse {
 
 export interface GetBellSchedulePayload {
   actor: ActorContext;
-  batchGroup: BatchGroup;
+  batchGroupId?: string;
+  batchGroup?: BatchGroup;
 }
 
 export interface ReplaceBellSchedulePayload {
   actor: ActorContext;
-  batchGroup: BatchGroup;
+  batchGroupId?: string;
+  batchGroup?: BatchGroup;
   periods: BellPeriodDto[];
+}
+
+export interface CopyBellSchedulePayload {
+  actor: ActorContext;
+  sourceGroupId: string;
+  targetGroupId: string;
 }
 
 // Subject Interfaces
@@ -172,6 +184,9 @@ export interface SubjectResponse {
   id: string;
   code: string;
   name: string;
+  departmentId?: string;
+  departmentCode?: string;
+  departmentName?: string;
   active: boolean;
   createdAt: string;
   updatedAt: string;
@@ -181,6 +196,7 @@ export interface CreateSubjectPayload {
   actor: ActorContext;
   code: string;
   name: string;
+  departmentId?: string;
 }
 
 export interface ListSubjectsPayload {
@@ -189,6 +205,9 @@ export interface ListSubjectsPayload {
   pageSize?: number;
   search?: string;
   active?: boolean;
+  departmentId?: string;
+  missingDepartment?: boolean;
+  includeInactive?: boolean;
 }
 
 export interface ListSubjectsResponse {
@@ -207,6 +226,7 @@ export interface UpdateSubjectPayload {
   actor: ActorContext;
   id: string;
   name?: string;
+  departmentId?: string;
   active?: boolean;
 }
 
@@ -262,11 +282,14 @@ export interface TimetableResponse {
   id: string;
   batchId: string;
   batchCode: string;
-  batchGroup: BatchGroup;
+  batchGroup?: BatchGroup;
+  batchGroupId?: string;
+  batchGroupName?: string;
   name: string;
   effectiveFrom: string; // YYYY-MM-DD
   effectiveTo?: string | null; // YYYY-MM-DD
   status: TimetableStatus;
+  needsReview?: boolean;
   slots: TimetableSlotResponse[];
   createdAt: string;
   updatedAt: string;
@@ -297,6 +320,7 @@ export interface ListTimetablesPayload {
   actor: ActorContext;
   batchId?: string;
   status?: TimetableStatus;
+  needsReview?: boolean;
   date?: string; // YYYY-MM-DD
   page?: number;
   pageSize?: number;

@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger, Optional, forwardRef } from '@nestjs/common
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
 import {
+  ActorContext,
   AddSlotPayload,
   BatchGroup,
   BellPeriodItem,
@@ -60,24 +61,61 @@ export class TimetableService {
   /**
    * Fetches the bell schedule periods for a given batch group.
    */
-  async getBellPeriodsForGroup(batchGroup: BatchGroup): Promise<BellPeriodItem[]> {
-    const schedule = await this.prisma.bellSchedule.findUnique({
-      where: { batchGroup: batchGroup as PrismaBatchGroup },
-      include: {
-        periods: {
-          orderBy: { periodNumber: 'asc' },
+  async getBellPeriodsForGroup(batchGroupIdOrGroup?: string | null): Promise<BellPeriodItem[]> {
+    if (!batchGroupIdOrGroup) {
+      return [];
+    }
+
+    let schedule: any = null;
+    const bellClient = this.prisma.bellSchedule as any;
+    if (batchGroupIdOrGroup.includes('-') && typeof bellClient.findUnique === 'function') {
+      schedule = await bellClient.findUnique({
+        where: { batchGroupId: batchGroupIdOrGroup },
+        include: {
+          periods: {
+            orderBy: { periodNumber: 'asc' },
+          },
         },
-      },
-    });
+      });
+    }
+
+    if (!schedule) {
+      if (typeof bellClient.findFirst === 'function') {
+        schedule = await bellClient.findFirst({
+          where: {
+            OR: [
+              { batchGroupId: batchGroupIdOrGroup },
+              { batchGroup: batchGroupIdOrGroup as PrismaBatchGroup },
+            ],
+          },
+          include: {
+            periods: {
+              orderBy: { periodNumber: 'asc' },
+            },
+          },
+        });
+      } else if (typeof bellClient.findUnique === 'function') {
+        schedule = await bellClient.findUnique({
+          where: {
+            batchGroup: batchGroupIdOrGroup as any,
+          },
+          include: {
+            periods: {
+              orderBy: { periodNumber: 'asc' },
+            },
+          },
+        });
+      }
+    }
 
     if (!schedule || schedule.periods.length === 0) {
       throw new RpcException({
         code: ErrorCode.NOT_FOUND,
-        message: `Bell schedule for batch group ${batchGroup} not found`,
+        message: `Bell schedule for batch group ${batchGroupIdOrGroup} not found`,
       });
     }
 
-    return schedule.periods.map((p) => ({
+    return schedule.periods.map((p: any) => ({
       id: p.id,
       periodNumber: p.periodNumber,
       startTime: p.startTime,
@@ -91,15 +129,16 @@ export class TimetableService {
    */
   private async mapTimetableResponse(
     timetable: any,
-    bellPeriodsMap?: Map<BatchGroup, BellPeriodItem[]>,
+    bellPeriodsMap?: Map<string, BellPeriodItem[]>,
   ): Promise<TimetableResponse> {
-    const batchGroup = timetable.batchGroup as BatchGroup;
+    const groupKey = timetable.batchGroupId || (timetable.batchGroup as string);
     let periods: BellPeriodItem[];
 
-    if (bellPeriodsMap && bellPeriodsMap.has(batchGroup)) {
-      periods = bellPeriodsMap.get(batchGroup)!;
+    if (bellPeriodsMap && bellPeriodsMap.has(groupKey)) {
+      periods = bellPeriodsMap.get(groupKey)!;
     } else {
-      periods = await this.getBellPeriodsForGroup(batchGroup);
+      periods = await this.getBellPeriodsForGroup(groupKey);
+      if (bellPeriodsMap) bellPeriodsMap.set(groupKey, periods);
     }
 
     const periodsByNum = new Map(periods.map((p) => [p.periodNumber, p]));
@@ -142,13 +181,16 @@ export class TimetableService {
       id: timetable.id,
       batchId: timetable.batchId,
       batchCode: timetable.batchCode,
-      batchGroup,
+      batchGroup: timetable.batchGroup,
+      batchGroupId: timetable.batchGroupId || undefined,
+      batchGroupName: timetable.batchGroupName || undefined,
       name: timetable.name,
       effectiveFrom: timetable.effectiveFrom.toISOString().slice(0, 10),
       effectiveTo: timetable.effectiveTo
         ? timetable.effectiveTo.toISOString().slice(0, 10)
         : null,
       status: timetable.status as TimetableStatus,
+      needsReview: timetable.needsReview ?? false,
       slots,
       createdAt: timetable.createdAt.toISOString(),
       updatedAt: timetable.updatedAt.toISOString(),
@@ -344,6 +386,8 @@ export class TimetableService {
           batchId: batch.id,
           batchCode: batch.code,
           batchGroup: batch.batchGroup as PrismaBatchGroup,
+          batchGroupId: (batch as any).batchGroupId || null,
+          batchGroupName: (batch as any).batchGroupName || null,
           name: name.trim(),
           effectiveFrom: new Date(`${effectiveFrom}T00:00:00.000Z`),
           effectiveTo: effectiveTo
@@ -519,6 +563,7 @@ export class TimetableService {
     const where: any = {};
     if (payload.batchId) where.batchId = payload.batchId;
     if (payload.status) where.status = payload.status as PrismaTimetableStatus;
+    if (payload.needsReview !== undefined) where.needsReview = payload.needsReview;
 
     if (payload.date) {
       const targetDate = new Date(`${payload.date}T00:00:00.000Z`);
@@ -537,7 +582,7 @@ export class TimetableService {
       this.prisma.timetable.count({ where }),
     ]);
 
-    const bellPeriodsMap = new Map<BatchGroup, BellPeriodItem[]>();
+    const bellPeriodsMap = new Map<string, BellPeriodItem[]>();
     const items = await Promise.all(
       timetables.map((t) => this.mapTimetableResponse(t, bellPeriodsMap)),
     );
@@ -547,6 +592,52 @@ export class TimetableService {
       total,
       page,
       pageSize,
+    };
+  }
+
+  async listNeedingReview(actor: ActorContext): Promise<ListTimetablesResponse> {
+    const activeTimetables = await this.prisma.timetable.findMany({
+      where: { status: PrismaTimetableStatus.ACTIVE },
+      include: { slots: true },
+    });
+
+    for (const tt of activeTimetables) {
+      if (tt.batchId && tt.batchGroupId) {
+        try {
+          const rows = await this.prisma.$queryRaw<Array<{ batchGroupId: string }>>`
+            SELECT "batchGroupId" FROM users.batches WHERE id = ${tt.batchId}::uuid LIMIT 1
+          `;
+          if (rows && rows.length > 0 && rows[0].batchGroupId && rows[0].batchGroupId !== tt.batchGroupId) {
+            if (!tt.needsReview) {
+              await this.prisma.timetable.update({
+                where: { id: tt.id },
+                data: { needsReview: true },
+              });
+              tt.needsReview = true;
+            }
+          }
+        } catch (e) {
+          // ignore
+        }
+      }
+    }
+
+    const reviewTimetables = await this.prisma.timetable.findMany({
+      where: { needsReview: true },
+      include: { slots: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    const bellPeriodsMap = new Map<string, BellPeriodItem[]>();
+    const items = await Promise.all(
+      reviewTimetables.map((t) => this.mapTimetableResponse(t, bellPeriodsMap)),
+    );
+
+    return {
+      items,
+      total: items.length,
+      page: 1,
+      pageSize: items.length || 10,
     };
   }
 

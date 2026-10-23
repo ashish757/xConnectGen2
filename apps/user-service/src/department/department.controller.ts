@@ -10,6 +10,7 @@ import { DepartmentService } from './department.service';
 import { CreateDepartmentDto } from './dto/create-department.dto';
 import { UpdateDepartmentDto } from './dto/update-department.dto';
 import { ListDepartmentsDto } from './dto/list-departments.dto';
+import { SetDepartmentStatusDto } from './dto/set-department-status.dto';
 import { GetByIdDto } from '../common/dto/get-by-id.dto';
 import { AdminOnly, Actor } from '../common/decorators';
 
@@ -42,6 +43,14 @@ export class DepartmentController {
     return this.departmentService.get(dto.id);
   }
 
+  @MessagePattern(USER_ADMIN_PATTERNS.DEPARTMENT.SET_STATUS)
+  async setStatus(
+    @Payload() dto: SetDepartmentStatusDto,
+    @Actor() actor: ActorContext,
+  ): Promise<DepartmentResponse> {
+    return this.departmentService.setStatus({ ...dto, actor });
+  }
+
   @MessagePattern(USER_ADMIN_PATTERNS.DEPARTMENT.LIST)
   async list(
     @Payload() dto: ListDepartmentsDto,
@@ -50,3 +59,4 @@ export class DepartmentController {
     return this.departmentService.list({ ...dto, actor });
   }
 }
+

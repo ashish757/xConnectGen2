@@ -6,18 +6,13 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
 import { BranchStatus } from '@xconnect/contracts';
 
 export class CreateBranchDto {
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(4)
-  year!: number;
-
   @IsString()
   @IsNotEmpty()
   code!: string;
@@ -25,6 +20,10 @@ export class CreateBranchDto {
   @IsString()
   @IsNotEmpty()
   name!: string;
+
+  @IsOptional()
+  @IsUUID()
+  homeDepartmentId?: string;
 }
 
 export class UpdateBranchDto {
@@ -39,11 +38,8 @@ export class UpdateBranchDto {
   code?: string;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(4)
-  year?: number;
+  @IsUUID()
+  homeDepartmentId?: string | null;
 }
 
 export class SetBranchStatusDto {
@@ -67,11 +63,8 @@ export class ListBranchesQueryDto {
   pageSize?: number = 20;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(4)
-  year?: number;
+  @IsUUID()
+  homeDepartmentId?: string;
 
   @IsOptional()
   @IsString()

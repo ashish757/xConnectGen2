@@ -24,6 +24,12 @@ describe('SubjectService', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
+      $queryRaw: jest.fn().mockResolvedValue([
+        { id: 'dept-1', code: 'CSE', name: 'Computer Science and Engineering' },
+      ]),
+      $queryRawUnsafe: jest.fn().mockResolvedValue([
+        { id: 'dept-1', code: 'CSE', name: 'Computer Science and Engineering' },
+      ]),
       $transaction: jest.fn((callback) => callback(mockPrisma)),
     };
 
@@ -37,6 +43,9 @@ describe('SubjectService', () => {
         id: 'sub-1',
         code: 'CS101',
         name: 'Computer Networks',
+        departmentId: 'dept-1',
+        departmentCode: 'CSE',
+        departmentName: 'Computer Science and Engineering',
         active: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -46,6 +55,7 @@ describe('SubjectService', () => {
         actor,
         code: '  cs101  ',
         name: '  Computer Networks  ',
+        departmentId: 'dept-1',
       });
 
       expect(mockPrisma.subject.findUnique).toHaveBeenCalledWith({ where: { code: 'CS101' } });
@@ -53,6 +63,9 @@ describe('SubjectService', () => {
         data: {
           code: 'CS101',
           name: 'Computer Networks',
+          departmentId: 'dept-1',
+          departmentCode: 'CSE',
+          departmentName: 'Computer Science and Engineering',
           active: true,
         },
       });
@@ -75,11 +88,26 @@ describe('SubjectService', () => {
           actor,
           code: 'CS101',
           name: 'Computer Networks',
+          departmentId: 'dept-1',
         });
         fail('Should have thrown');
       } catch (err: any) {
         expect(err.getError().code).toBe(ErrorCode.CONFLICT);
         expect(err.getError().message).toContain('already exists');
+      }
+    });
+
+    it('rejects create without departmentId with VALIDATION_FAILED', async () => {
+      try {
+        await service.create({
+          actor,
+          code: 'CS102',
+          name: 'Algo',
+        } as any);
+        fail('Should have thrown');
+      } catch (err: any) {
+        expect(err.getError().code).toBe(ErrorCode.VALIDATION_FAILED);
+        expect(err.getError().message).toContain('departmentId is required');
       }
     });
   });
@@ -101,6 +129,9 @@ describe('SubjectService', () => {
         id: 'sub-1',
         code: 'CS101',
         name: 'Intro to CS',
+        departmentId: 'dept-1',
+        departmentCode: 'CSE',
+        departmentName: 'Computer Science and Engineering',
         active: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -118,6 +149,9 @@ describe('SubjectService', () => {
         id: 'sub-1',
         code: 'CS101',
         name: 'Old Name',
+        departmentId: 'dept-1',
+        departmentCode: 'CSE',
+        departmentName: 'Computer Science and Engineering',
         active: true,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -126,6 +160,9 @@ describe('SubjectService', () => {
         id: 'sub-1',
         code: 'CS101',
         name: 'New Name',
+        departmentId: 'dept-1',
+        departmentCode: 'CSE',
+        departmentName: 'Computer Science and Engineering',
         active: false,
         createdAt: new Date(),
         updatedAt: new Date(),
@@ -174,6 +211,9 @@ describe('SubjectService', () => {
           id: 'sub-1',
           code: 'CS101',
           name: 'Computer Networks',
+          departmentId: 'dept-1',
+          departmentCode: 'CSE',
+          departmentName: 'Computer Science and Engineering',
           active: true,
           createdAt: new Date(),
           updatedAt: new Date(),

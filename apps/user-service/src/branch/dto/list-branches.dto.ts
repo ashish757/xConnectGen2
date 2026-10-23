@@ -1,16 +1,9 @@
-import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
 import { Type } from 'class-transformer';
 import { BranchStatus, ListBranchesQuery } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
 
 export class ListBranchesDto implements Omit<ListBranchesQuery, 'actor'> {
-  @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(4)
-  year?: number;
-
   @IsOptional()
   @Trim()
   @IsString()
@@ -19,6 +12,10 @@ export class ListBranchesDto implements Omit<ListBranchesQuery, 'actor'> {
   @IsOptional()
   @IsEnum(BranchStatus)
   status?: BranchStatus;
+
+  @IsOptional()
+  @IsUUID()
+  homeDepartmentId?: string;
 
   @IsOptional()
   @IsBoolean()

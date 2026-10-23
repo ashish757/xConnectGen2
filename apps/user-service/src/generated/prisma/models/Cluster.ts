@@ -38,6 +38,7 @@ export type ClusterMinAggregateOutputType = {
   id: string | null
   year: number | null
   name: string | null
+  status: $Enums.ClusterStatus | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -46,6 +47,7 @@ export type ClusterMaxAggregateOutputType = {
   id: string | null
   year: number | null
   name: string | null
+  status: $Enums.ClusterStatus | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -54,6 +56,7 @@ export type ClusterCountAggregateOutputType = {
   id: number
   year: number
   name: number
+  status: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -72,6 +75,7 @@ export type ClusterMinAggregateInputType = {
   id?: true
   year?: true
   name?: true
+  status?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -80,6 +84,7 @@ export type ClusterMaxAggregateInputType = {
   id?: true
   year?: true
   name?: true
+  status?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -88,6 +93,7 @@ export type ClusterCountAggregateInputType = {
   id?: true
   year?: true
   name?: true
+  status?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -183,6 +189,7 @@ export type ClusterGroupByOutputType = {
   id: string
   year: number
   name: string
+  status: $Enums.ClusterStatus
   createdAt: Date
   updatedAt: Date
   _count: ClusterCountAggregateOutputType | null
@@ -214,6 +221,7 @@ export type ClusterWhereInput = {
   id?: Prisma.StringFilter<"Cluster"> | string
   year?: Prisma.IntFilter<"Cluster"> | number
   name?: Prisma.StringFilter<"Cluster"> | string
+  status?: Prisma.EnumClusterStatusFilter<"Cluster"> | $Enums.ClusterStatus
   createdAt?: Prisma.DateTimeFilter<"Cluster"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Cluster"> | Date | string
   batches?: Prisma.BatchListRelationFilter
@@ -223,6 +231,7 @@ export type ClusterOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   year?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   batches?: Prisma.BatchOrderByRelationAggregateInput
@@ -236,6 +245,7 @@ export type ClusterWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.ClusterWhereInput | Prisma.ClusterWhereInput[]
   year?: Prisma.IntFilter<"Cluster"> | number
   name?: Prisma.StringFilter<"Cluster"> | string
+  status?: Prisma.EnumClusterStatusFilter<"Cluster"> | $Enums.ClusterStatus
   createdAt?: Prisma.DateTimeFilter<"Cluster"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Cluster"> | Date | string
   batches?: Prisma.BatchListRelationFilter
@@ -245,6 +255,7 @@ export type ClusterOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   year?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.ClusterCountOrderByAggregateInput
@@ -261,6 +272,7 @@ export type ClusterScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Cluster"> | string
   year?: Prisma.IntWithAggregatesFilter<"Cluster"> | number
   name?: Prisma.StringWithAggregatesFilter<"Cluster"> | string
+  status?: Prisma.EnumClusterStatusWithAggregatesFilter<"Cluster"> | $Enums.ClusterStatus
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Cluster"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Cluster"> | Date | string
 }
@@ -269,6 +281,7 @@ export type ClusterCreateInput = {
   id?: string
   year: number
   name: string
+  status?: $Enums.ClusterStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   batches?: Prisma.BatchCreateNestedManyWithoutClusterInput
@@ -278,6 +291,7 @@ export type ClusterUncheckedCreateInput = {
   id?: string
   year: number
   name: string
+  status?: $Enums.ClusterStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   batches?: Prisma.BatchUncheckedCreateNestedManyWithoutClusterInput
@@ -287,6 +301,7 @@ export type ClusterUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumClusterStatusFieldUpdateOperationsInput | $Enums.ClusterStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   batches?: Prisma.BatchUpdateManyWithoutClusterNestedInput
@@ -296,6 +311,7 @@ export type ClusterUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumClusterStatusFieldUpdateOperationsInput | $Enums.ClusterStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   batches?: Prisma.BatchUncheckedUpdateManyWithoutClusterNestedInput
@@ -305,6 +321,7 @@ export type ClusterCreateManyInput = {
   id?: string
   year: number
   name: string
+  status?: $Enums.ClusterStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -313,6 +330,7 @@ export type ClusterUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumClusterStatusFieldUpdateOperationsInput | $Enums.ClusterStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -321,6 +339,7 @@ export type ClusterUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumClusterStatusFieldUpdateOperationsInput | $Enums.ClusterStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -334,6 +353,7 @@ export type ClusterCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   year?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -346,6 +366,7 @@ export type ClusterMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   year?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -354,6 +375,7 @@ export type ClusterMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   year?: Prisma.SortOrder
   name?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -365,6 +387,18 @@ export type ClusterSumOrderByAggregateInput = {
 export type ClusterScalarRelationFilter = {
   is?: Prisma.ClusterWhereInput
   isNot?: Prisma.ClusterWhereInput
+}
+
+export type IntFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
+export type EnumClusterStatusFieldUpdateOperationsInput = {
+  set?: $Enums.ClusterStatus
 }
 
 export type ClusterCreateNestedOneWithoutBatchesInput = {
@@ -385,6 +419,7 @@ export type ClusterCreateWithoutBatchesInput = {
   id?: string
   year: number
   name: string
+  status?: $Enums.ClusterStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -393,6 +428,7 @@ export type ClusterUncheckedCreateWithoutBatchesInput = {
   id?: string
   year: number
   name: string
+  status?: $Enums.ClusterStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -417,6 +453,7 @@ export type ClusterUpdateWithoutBatchesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumClusterStatusFieldUpdateOperationsInput | $Enums.ClusterStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -425,6 +462,7 @@ export type ClusterUncheckedUpdateWithoutBatchesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumClusterStatusFieldUpdateOperationsInput | $Enums.ClusterStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -464,6 +502,7 @@ export type ClusterSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   id?: boolean
   year?: boolean
   name?: boolean
+  status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   batches?: boolean | Prisma.Cluster$batchesArgs<ExtArgs>
@@ -474,6 +513,7 @@ export type ClusterSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   year?: boolean
   name?: boolean
+  status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["cluster"]>
@@ -482,6 +522,7 @@ export type ClusterSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   id?: boolean
   year?: boolean
   name?: boolean
+  status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["cluster"]>
@@ -490,11 +531,12 @@ export type ClusterSelectScalar = {
   id?: boolean
   year?: boolean
   name?: boolean
+  status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type ClusterOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "year" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["cluster"]>
+export type ClusterOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "year" | "name" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["cluster"]>
 export type ClusterInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   batches?: boolean | Prisma.Cluster$batchesArgs<ExtArgs>
   _count?: boolean | Prisma.ClusterCountOutputTypeDefaultArgs<ExtArgs>
@@ -511,6 +553,7 @@ export type $ClusterPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     id: string
     year: number
     name: string
+    status: $Enums.ClusterStatus
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["cluster"]>
@@ -940,6 +983,7 @@ export interface ClusterFieldRefs {
   readonly id: Prisma.FieldRef<"Cluster", 'String'>
   readonly year: Prisma.FieldRef<"Cluster", 'Int'>
   readonly name: Prisma.FieldRef<"Cluster", 'String'>
+  readonly status: Prisma.FieldRef<"Cluster", 'ClusterStatus'>
   readonly createdAt: Prisma.FieldRef<"Cluster", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Cluster", 'DateTime'>
 }

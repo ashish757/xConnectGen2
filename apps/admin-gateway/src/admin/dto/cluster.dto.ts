@@ -1,5 +1,7 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
+  IsEnum,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -7,10 +9,13 @@ import {
   Max,
   Min,
 } from 'class-validator';
+import { ClusterStatus } from '@xconnect/contracts';
 
 export class CreateClusterDto {
   @Type(() => Number)
   @IsInt()
+  @Min(1)
+  @Max(4)
   year!: number;
 
   @IsString()
@@ -22,12 +27,20 @@ export class UpdateClusterDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
+  @Min(1)
+  @Max(4)
   year?: number;
 
   @IsOptional()
   @IsString()
   @IsNotEmpty()
   name?: string;
+}
+
+export class SetClusterStatusDto {
+  @IsEnum(ClusterStatus)
+  @IsNotEmpty()
+  status!: ClusterStatus;
 }
 
 export class ListClustersQueryDto {
@@ -47,5 +60,20 @@ export class ListClustersQueryDto {
   @IsOptional()
   @Type(() => Number)
   @IsInt()
+  @Min(1)
+  @Max(4)
   year?: number;
+
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @IsOptional()
+  @IsEnum(ClusterStatus)
+  status?: ClusterStatus;
+
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  includeInactive?: boolean;
 }

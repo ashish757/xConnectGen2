@@ -18,6 +18,12 @@ describe('DepartmentService', () => {
       count: jest.Mock;
       findMany: jest.Mock;
     };
+    teacher: {
+      count: jest.Mock;
+    };
+    branch: {
+      count: jest.Mock;
+    };
   };
 
   beforeEach(() => {
@@ -30,6 +36,12 @@ describe('DepartmentService', () => {
         count: jest.fn(),
         findMany: jest.fn(),
       },
+      teacher: {
+        count: jest.fn(),
+      },
+      branch: {
+        count: jest.fn(),
+      },
     };
     service = new DepartmentService(prisma as unknown as PrismaService);
   });
@@ -40,6 +52,7 @@ describe('DepartmentService', () => {
       id: 'uuid-1',
       name: 'Computer Science',
       code: 'CSE',
+      status: 'ACTIVE',
       createdAt: new Date(),
       updatedAt: new Date(),
     };
@@ -52,6 +65,7 @@ describe('DepartmentService', () => {
     });
     expect(result.id).toBe('uuid-1');
     expect(result.code).toBe('CSE');
+    expect(result.status).toBe('ACTIVE');
   });
 
   it('should throw CONFLICT on duplicate department code or name', async () => {
@@ -100,5 +114,53 @@ describe('DepartmentService', () => {
     expect(prisma.department.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ skip: 0, take: 100 }),
     );
+  });
+
+  it('should reject deactivation when active dependents exist', async () => {
+    prisma.department.findUnique.mockResolvedValue({
+      id: 'uuid-1',
+      name: 'Computer Science',
+      code: 'CSE',
+      status: 'ACTIVE',
+    });
+    prisma.teacher.count.mockResolvedValue(2);
+    prisma.branch.count.mockResolvedValue(1);
+
+    try {
+      await service.setStatus({
+        actor: mockActor,
+        id: 'uuid-1',
+        status: 'INACTIVE' as any,
+      });
+      fail('Expected RpcException');
+    } catch (err: any) {
+      expect(err.getError().code).toBe(ErrorCode.DEPENDENTS_EXIST);
+    }
+  });
+
+  it('should allow deactivation when no active dependents exist', async () => {
+    prisma.department.findUnique.mockResolvedValue({
+      id: 'uuid-1',
+      name: 'Computer Science',
+      code: 'CSE',
+      status: 'ACTIVE',
+    });
+    prisma.teacher.count.mockResolvedValue(0);
+    prisma.branch.count.mockResolvedValue(0);
+    prisma.department.update.mockResolvedValue({
+      id: 'uuid-1',
+      name: 'Computer Science',
+      code: 'CSE',
+      status: 'INACTIVE',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const result = await service.setStatus({
+      actor: mockActor,
+      id: 'uuid-1',
+      status: 'INACTIVE' as any,
+    });
+    expect(result.status).toBe('INACTIVE');
   });
 });

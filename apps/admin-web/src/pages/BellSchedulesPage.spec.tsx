@@ -25,12 +25,12 @@ function renderWithProviders(ui: React.ReactElement) {
 }
 
 describe('BellSchedulesPage', () => {
-  it('renders title, tabs for Group 1 and Group 2, and save schedule button', () => {
+  it('renders title, controls, and save schedule button', () => {
     renderWithProviders(<BellSchedulesPage />);
 
     expect(screen.getByText('Bell Schedules')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Group 1/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Group 2/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Reset Defaults/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Save Schedule/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Add Period/i })).toBeInTheDocument();
   });
 });

@@ -1,11 +1,13 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEmail,
   IsEnum,
   IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
@@ -18,6 +20,10 @@ export class CreateTeacherDto {
 
   @IsEmail()
   email!: string;
+
+  @IsUUID()
+  @IsNotEmpty({ message: 'departmentId is required' })
+  departmentId!: string;
 
   @IsOptional()
   @IsString()
@@ -45,6 +51,10 @@ export class UpdateTeacherDto {
   @IsOptional()
   @IsEmail()
   email?: string;
+
+  @IsOptional()
+  @IsUUID()
+  departmentId?: string;
 
   @IsOptional()
   @IsString()
@@ -85,6 +95,15 @@ export class ListTeachersQueryDto {
   @IsOptional()
   @IsEnum(ProvisioningStatus)
   provisioningStatus?: ProvisioningStatus;
+
+  @IsOptional()
+  @IsUUID()
+  departmentId?: string;
+
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  missingDepartment?: boolean;
 
   @IsOptional()
   @IsString()

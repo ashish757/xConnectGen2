@@ -39,6 +39,7 @@ describe('TeacherService', () => {
     email: 'janesmith@college.edu',
     employeeId: 'EMP001',
     phone: '9876543210',
+    departmentId: 'dept-1',
     status: UserStatus.ACTIVE,
     provisioningStatus: ProvisioningStatus.PENDING,
     createdAt: new Date(),
@@ -56,7 +57,14 @@ describe('TeacherService', () => {
         count: jest.fn(),
         findMany: jest.fn(),
       },
-    };
+      department: {
+        findUnique: jest.fn().mockResolvedValue({
+          id: 'dept-1',
+          name: 'Computer Science',
+          status: 'ACTIVE',
+        }),
+      },
+    } as any;
     authClient = {
       send: jest.fn(),
     };
@@ -85,15 +93,18 @@ describe('TeacherService', () => {
         email: 'janesmith@college.edu',
         employeeId: 'EMP001',
         phone: '9876543210',
+        departmentId: 'dept-1',
       });
 
       // Step 1: Created as PENDING
-      expect(prisma.teacher.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          email: 'janesmith@college.edu',
-          provisioningStatus: ProvisioningStatus.PENDING,
+      expect(prisma.teacher.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            email: 'janesmith@college.edu',
+            provisioningStatus: ProvisioningStatus.PENDING,
+          }),
         }),
-      });
+      );
 
       // Temporary password is 14 chars with no ambiguous chars
       expect(result.temporaryPassword).toBeDefined();
@@ -119,6 +130,11 @@ describe('TeacherService', () => {
       expect(prisma.teacher.update).toHaveBeenCalledWith({
         where: { id: 'teacher-1' },
         data: { provisioningStatus: ProvisioningStatus.PROVISIONED },
+        include: {
+          department: {
+            select: { id: true, code: true, name: true },
+          },
+        },
       });
 
       expect(result.teacher.id).toBe('teacher-1');
@@ -152,6 +168,7 @@ describe('TeacherService', () => {
         actor: mockActor,
         name: 'Dr. Jane Smith',
         email: 'janesmith@college.edu',
+        departmentId: 'dept-1',
         temporaryPassword: 'ProvidedPassword123!',
       });
 
@@ -180,6 +197,7 @@ describe('TeacherService', () => {
           actor: mockActor,
           name: 'Dr. Jane Smith',
           email: 'janesmith@college.edu',
+          departmentId: 'dept-1',
         }),
       ).rejects.toThrow(RpcException);
 
@@ -201,6 +219,7 @@ describe('TeacherService', () => {
           actor: mockActor,
           name: 'Dr. Jane Smith',
           email: 'janesmith@college.edu',
+          departmentId: 'dept-1',
         });
         fail('Expected RpcException');
       } catch (err: any) {
@@ -224,6 +243,7 @@ describe('TeacherService', () => {
           name: 'Jane',
           email: 'janesmith@college.edu',
           employeeId: 'EMP002',
+          departmentId: 'dept-1',
         });
         fail('Expected RpcException');
       } catch (err: any) {
@@ -315,10 +335,12 @@ describe('TeacherService', () => {
           recoveryEmail: 'newemail@college.edu',
         },
       );
-      expect(prisma.teacher.update).toHaveBeenCalledWith({
-        where: { id: 'teacher-1' },
-        data: { email: 'newemail@college.edu' },
-      });
+      expect(prisma.teacher.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'teacher-1' },
+          data: { email: 'newemail@college.edu' },
+        }),
+      );
       expect(result.email).toBe('newemail@college.edu');
     });
 
@@ -365,10 +387,12 @@ describe('TeacherService', () => {
           status: UserStatus.INACTIVE,
         },
       );
-      expect(prisma.teacher.update).toHaveBeenCalledWith({
-        where: { id: 'teacher-1' },
-        data: { status: UserStatus.INACTIVE },
-      });
+      expect(prisma.teacher.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: 'teacher-1' },
+          data: { status: UserStatus.INACTIVE },
+        }),
+      );
       expect(result.status).toBe(UserStatus.INACTIVE);
     });
 

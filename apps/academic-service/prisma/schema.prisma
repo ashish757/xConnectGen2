@@ -60,31 +60,38 @@ enum CalendarDayScopeKind {
 }
 
 model Subject {
-  id        String          @id @default(uuid())
-  code      String          @unique
-  name      String
-  active    Boolean         @default(true)
-  createdAt DateTime        @default(now())
-  updatedAt DateTime        @updatedAt
-  slots     TimetableSlot[]
+  id             String          @id @default(uuid())
+  code           String          @unique
+  name           String
+  departmentId   String?
+  departmentCode String?
+  departmentName String?
+  active         Boolean         @default(true)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  slots          TimetableSlot[]
 
   @@map("subjects")
 }
 
 model Timetable {
-  id            String          @id @default(uuid())
-  batchId       String
-  batchCode     String
-  batchGroup    BatchGroup
-  name          String
-  effectiveFrom DateTime        @db.Date
-  effectiveTo   DateTime?       @db.Date
-  status        TimetableStatus @default(DRAFT)
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
-  slots         TimetableSlot[]
+  id             String          @id @default(uuid())
+  batchId        String
+  batchCode      String
+  batchGroup     BatchGroup?
+  batchGroupId   String?
+  batchGroupName String?
+  name           String
+  effectiveFrom  DateTime        @db.Date
+  effectiveTo    DateTime?       @db.Date
+  status         TimetableStatus @default(DRAFT)
+  needsReview    Boolean         @default(false)
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  slots          TimetableSlot[]
 
   @@index([batchId])
+  @@index([batchGroupId])
   @@index([status])
   @@map("timetables")
 }
@@ -116,12 +123,14 @@ model TimetableSlot {
 }
 
 model BellSchedule {
-  id         String       @id @default(uuid())
-  batchGroup BatchGroup   @unique
-  name       String
-  createdAt  DateTime     @default(now())
-  updatedAt  DateTime     @updatedAt
-  periods    BellPeriod[]
+  id             String       @id @default(uuid())
+  batchGroup     BatchGroup?
+  batchGroupId   String?      @unique
+  batchGroupName String?
+  name           String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  periods        BellPeriod[]
 
   @@map("bell_schedules")
 }
@@ -160,39 +169,42 @@ model AuditEntry {
 }
 
 model Lecture {
-  id              String        @id @default(uuid())
-  batchId         String
-  batchCode       String
-  batchGroup      BatchGroup
-  subGroupKey     String        @default("ALL") // "ALL", "G1", "G2"
-  subGroup        SubGroup?
-  lectureDate     DateTime      @db.Date
-  periodNumber    Int
-  durationPeriods Int           @default(1)
-  startsAt        DateTime      @db.Timestamptz
-  endsAt          DateTime      @db.Timestamptz
-  subjectId       String
-  subjectCode     String
-  subjectName     String
-  teacherId       String
-  teacherName     String
-  room            String?
-  kind            SlotKind      @default(LECTURE)
-  status          LectureStatus @default(SCHEDULED)
-  cancelReason    CancelReason?
-  source          LectureSource @default(TEMPLATE)
-  timetableId     String?
-  slotId          String?
-  version         Int                @default(1)
+  id                String             @id @default(uuid())
+  batchId           String
+  batchCode         String
+  batchGroup        BatchGroup?
+  batchGroupId      String?
+  batchGroupName    String?
+  subGroupKey       String             @default("ALL") // "ALL", "G1", "G2"
+  subGroup          SubGroup?
+  lectureDate       DateTime           @db.Date
+  periodNumber      Int
+  durationPeriods   Int                @default(1)
+  startsAt          DateTime           @db.Timestamptz
+  endsAt            DateTime           @db.Timestamptz
+  subjectId         String
+  subjectCode       String
+  subjectName       String
+  teacherId         String
+  teacherName       String
+  room              String?
+  kind              SlotKind           @default(LECTURE)
+  status            LectureStatus      @default(SCHEDULED)
+  cancelReason      CancelReason?
+  source            LectureSource      @default(TEMPLATE)
+  timetableId       String?
+  slotId            String?
+  version           Int                @default(1)
   attendanceSession AttendanceSession?
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
 
   @@unique([batchId, lectureDate, periodNumber, subGroupKey])
   @@index([batchId, lectureDate])
   @@index([teacherId, lectureDate])
   @@index([status])
   @@index([timetableId])
+  @@index([batchGroupId])
   @@map("lectures")
 }
 
@@ -202,6 +214,8 @@ model CalendarDay {
   type                 CalendarDayType
   scopeKind            CalendarDayScopeKind
   batchGroup           BatchGroup?
+  batchGroupId         String?
+  batchGroupName       String?
   batchIds             String[]             @default([])
   shortenedAfterPeriod Int?
   reason               String?
@@ -211,6 +225,7 @@ model CalendarDay {
 
   @@index([date])
   @@index([scopeKind])
+  @@index([batchGroupId])
   @@map("calendar_days")
 }
 

@@ -8,9 +8,11 @@ generator client {
   moduleFormat = "cjs"
 }
 
-enum BatchGroup {
+enum BatchGroupOld {
   GROUP_1
   GROUP_2
+
+  @@map("BatchGroup_old")
 }
 
 enum BatchStatus {
@@ -19,6 +21,21 @@ enum BatchStatus {
 }
 
 enum BranchStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum DepartmentStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum ClusterStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum BatchGroupStatus {
   ACTIVE
   INACTIVE
 }
@@ -39,69 +56,83 @@ enum ProvisioningStatus {
 }
 
 model Department {
-  id        String   @id @default(uuid())
-  name      String   @unique
-  code      String   @unique
+  id        String           @id @default(uuid())
+  name      String           @unique
+  code      String           @unique
+  status    DepartmentStatus @default(ACTIVE)
   batches   Batch[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  branches  Branch[]
+  teachers  Teacher[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
 }
 
 model Branch {
-  id        String       @id @default(uuid())
-  year      Int
-  name      String
-  code      String
-  status    BranchStatus @default(ACTIVE)
-  batches   Batch[]
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
-
-  @@unique([year, code])
-  @@index([year])
+  id               String       @id @default(uuid())
+  name             String
+  code             String       @unique
+  status           BranchStatus @default(ACTIVE)
+  homeDepartmentId String?
+  homeDepartment   Department?  @relation(fields: [homeDepartmentId], references: [id])
+  batches          Batch[]
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
 }
 
 model Cluster {
-  id        String   @id @default(uuid())
+  id        String        @id @default(uuid())
   year      Int
   name      String
+  status    ClusterStatus @default(ACTIVE)
   batches   Batch[]
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
 
   @@unique([year, name])
 }
 
+model BatchGroup {
+  id        String           @id @default(uuid())
+  name      String           @unique
+  status    BatchGroupStatus @default(ACTIVE)
+  batches   Batch[]
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+}
+
 model Batch {
-  id           String      @id @default(uuid())
-  code         String      @unique
-  year         Int
-  clusterId    String
-  cluster      Cluster     @relation(fields: [clusterId], references: [id])
-  departmentId String?
-  department   Department? @relation(fields: [departmentId], references: [id])
-  branchId     String?
-  branch       Branch?     @relation(fields: [branchId], references: [id])
-  batchGroup   BatchGroup?
-  status       BatchStatus @default(ACTIVE)
-  students     Student[]
-  createdAt    DateTime    @default(now())
-  updatedAt    DateTime    @updatedAt
+  id            String         @id @default(uuid())
+  code          String         @unique
+  year          Int
+  clusterId     String
+  cluster       Cluster        @relation(fields: [clusterId], references: [id])
+  departmentId  String?
+  department    Department?    @relation(fields: [departmentId], references: [id])
+  branchId      String?
+  branch        Branch?        @relation(fields: [branchId], references: [id])
+  batchGroupId  String?
+  batchGroup    BatchGroup?    @relation(fields: [batchGroupId], references: [id])
+  batchGroupOld BatchGroupOld? @map("batchGroup")
+  status        BatchStatus    @default(ACTIVE)
+  students      Student[]
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
 
   @@index([clusterId])
   @@index([departmentId])
   @@index([branchId])
+  @@index([batchGroupId])
 }
 
 model Student {
-  id              String      @id @default(uuid())
-  admissionNumber String      @unique
-  name            String
-  phone           String
-  collegeEmail    String      @unique
-  batchId         String
-  batch           Batch       @relation(fields: [batchId], references: [id])
-  subGroup        SubGroup?
+  id                 String             @id @default(uuid())
+  admissionNumber    String             @unique
+  name               String
+  phone              String
+  collegeEmail       String             @unique
+  batchId            String
+  batch              Batch              @relation(fields: [batchId], references: [id])
+  subGroup           SubGroup?
   status             UserStatus         @default(ACTIVE)
   provisioningStatus ProvisioningStatus @default(PENDING)
   createdAt          DateTime           @default(now())
@@ -116,10 +147,14 @@ model Teacher {
   email              String             @unique
   employeeId         String?            @unique
   phone              String?
+  departmentId       String?
+  department         Department?        @relation(fields: [departmentId], references: [id])
   status             UserStatus         @default(ACTIVE)
   provisioningStatus ProvisioningStatus @default(PENDING)
   createdAt          DateTime           @default(now())
   updatedAt          DateTime           @updatedAt
+
+  @@index([departmentId])
 }
 
 enum ImportJobType {

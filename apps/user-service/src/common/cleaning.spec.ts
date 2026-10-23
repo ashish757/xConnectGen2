@@ -61,6 +61,7 @@ describe('Input Cleaning & Validation', () => {
       email: '  ALAN@TURING.EDU ',
       phone: ' +91-99887-76655 ',
       employeeId: '  EMP-100  ',
+      departmentId: 'a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11',
     };
 
     const dto = plainToInstance(CreateTeacherDto, raw);

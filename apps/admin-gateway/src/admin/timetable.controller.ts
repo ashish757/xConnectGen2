@@ -83,6 +83,21 @@ export class TimetableController {
     );
   }
 
+  @Get('needing-review')
+  async listNeedingReview(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<PaginatedResult<TimetableResponse>> {
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    return firstValueFrom(
+      this.academicClient
+        .send<PaginatedResult<TimetableResponse>>(
+          ACADEMIC_ADMIN_PATTERNS.TIMETABLE.LIST_NEEDING_REVIEW,
+          { actor },
+        )
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
   @Get(':id')
   async get(
     @CurrentUser() user: AuthenticatedUser,

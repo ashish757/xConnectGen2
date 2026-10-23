@@ -7,6 +7,7 @@ export const USER_ADMIN_PATTERNS = {
     UPDATE: 'user.admin.department.update',
     GET: 'user.admin.department.get',
     LIST: 'user.admin.department.list',
+    SET_STATUS: 'user.admin.department.set-status',
   },
   BRANCH: {
     CREATE: 'user.admin.branch.create',
@@ -20,6 +21,14 @@ export const USER_ADMIN_PATTERNS = {
     UPDATE: 'user.admin.cluster.update',
     GET: 'user.admin.cluster.get',
     LIST: 'user.admin.cluster.list',
+    SET_STATUS: 'user.admin.cluster.set-status',
+  },
+  BATCH_GROUP: {
+    CREATE: 'user.admin.batch-group.create',
+    UPDATE: 'user.admin.batch-group.update',
+    GET: 'user.admin.batch-group.get',
+    LIST: 'user.admin.batch-group.list',
+    SET_STATUS: 'user.admin.batch-group.set-status',
   },
   BATCH: {
     CREATE: 'user.admin.batch.create',
@@ -27,6 +36,7 @@ export const USER_ADMIN_PATTERNS = {
     GET: 'user.admin.batch.get',
     LIST: 'user.admin.batch.list',
     SET_STATUS: 'user.admin.batch.set-status',
+    STRUCTURE_CHECK: 'user.admin.batch.structure-check',
   },
   STUDENT: {
     CREATE: 'user.admin.student.create',
@@ -75,12 +85,27 @@ export enum BatchGroup {
   GROUP_2 = 'GROUP_2',
 }
 
+export enum BatchGroupStatus {
+  ACTIVE = 'ACTIVE',
+  INACTIVE = 'INACTIVE',
+}
+
 export enum BatchStatus {
   ACTIVE = 'ACTIVE',
   INACTIVE = 'INACTIVE',
 }
 
 export enum BranchStatus {
+  ACTIVE = 'ACTIVE',
+  INACTIVE = 'INACTIVE',
+}
+
+export enum DepartmentStatus {
+  ACTIVE = 'ACTIVE',
+  INACTIVE = 'INACTIVE',
+}
+
+export enum ClusterStatus {
   ACTIVE = 'ACTIVE',
   INACTIVE = 'INACTIVE',
 }
@@ -136,29 +161,40 @@ export interface DepartmentResponse {
   id: string;
   name: string;
   code: string;
+  status: DepartmentStatus;
+  activeTeacherCount?: number;
+  activeBranchCount?: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface SetDepartmentStatusInput {
+  actor: ActorContext;
+  id: string;
+  status: DepartmentStatus;
 }
 
 export interface ListDepartmentsQuery extends PaginationQuery {
   actor: ActorContext;
   search?: string;
+  status?: DepartmentStatus;
+  includeInactive?: boolean;
 }
 
 // Branch Contracts (Task B1)
 export interface CreateBranchInput {
   actor: ActorContext;
-  year: number;
   code: string;
   name: string;
+  homeDepartmentId?: string;
 }
 
 export interface UpdateBranchInput {
   actor: ActorContext;
   id: string;
-  name?: string;
   code?: string;
-  year?: number;
+  name?: string;
+  homeDepartmentId?: string | null;
 }
 
 export interface SetBranchStatusInput {
@@ -169,23 +205,29 @@ export interface SetBranchStatusInput {
 
 export interface BranchResponse {
   id: string;
-  year: number;
   code: string;
   name: string;
   status: BranchStatus;
+  homeDepartmentId?: string | null;
+  homeDepartment?: {
+    id: string;
+    code: string;
+    name: string;
+  } | null;
+  activeBatchesCount?: number;
   createdAt: string;
   updatedAt: string;
 }
 
 export interface ListBranchesQuery extends PaginationQuery {
   actor: ActorContext;
-  year?: number;
   search?: string;
   status?: BranchStatus;
   includeInactive?: boolean;
+  homeDepartmentId?: string;
 }
 
-// Cluster Contracts
+// Cluster Contracts (Task B2)
 export interface CreateClusterInput {
   actor: ActorContext;
   year: number;
@@ -199,10 +241,18 @@ export interface UpdateClusterInput {
   name?: string;
 }
 
+export interface SetClusterStatusInput {
+  actor: ActorContext;
+  id: string;
+  status: ClusterStatus;
+}
+
 export interface ClusterResponse {
   id: string;
   year: number;
   name: string;
+  displayLabel?: string;
+  status: ClusterStatus;
   createdAt: string;
   updatedAt: string;
 }
@@ -210,6 +260,43 @@ export interface ClusterResponse {
 export interface ListClustersQuery extends PaginationQuery {
   actor: ActorContext;
   year?: number;
+  search?: string;
+  status?: ClusterStatus;
+  includeInactive?: boolean;
+}
+
+// BatchGroup Contracts (Task B3)
+export interface CreateBatchGroupInput {
+  actor: ActorContext;
+  name: string;
+}
+
+export interface UpdateBatchGroupInput {
+  actor: ActorContext;
+  id: string;
+  name: string;
+}
+
+export interface SetBatchGroupStatusInput {
+  actor: ActorContext;
+  id: string;
+  status: BatchGroupStatus;
+}
+
+export interface BatchGroupResponse {
+  id: string;
+  name: string;
+  status: BatchGroupStatus;
+  activeBatchesCount?: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ListBatchGroupsQuery extends PaginationQuery {
+  actor: ActorContext;
+  search?: string;
+  status?: BatchGroupStatus;
+  includeInactive?: boolean;
 }
 
 // Batch Contracts
@@ -218,8 +305,9 @@ export interface CreateBatchInput {
   code: string;
   year?: number;
   clusterId: string;
+  branchId: string;
   departmentId?: string;
-  branchId?: string;
+  batchGroupId?: string;
   batchGroup?: BatchGroup | null;
   status?: BatchStatus;
 }
@@ -230,8 +318,9 @@ export interface UpdateBatchInput {
   code?: string;
   year?: number;
   clusterId?: string;
-  departmentId?: string;
   branchId?: string;
+  departmentId?: string;
+  batchGroupId?: string;
   batchGroup?: BatchGroup | null;
   status?: BatchStatus;
 }
@@ -247,15 +336,24 @@ export interface BatchResponse {
   code: string;
   year: number;
   clusterId: string;
+  cluster?: {
+    id: string;
+    year: number;
+    name: string;
+    displayLabel?: string;
+  };
   departmentId?: string;
   branchId?: string;
   branch?: {
     id: string;
-    year: number;
     code: string;
     name: string;
   };
-  batchGroup?: BatchGroup | null;
+  batchGroupId?: string;
+  batchGroup?: {
+    id: string;
+    name: string;
+  } | BatchGroup | null;
   status: BatchStatus;
   createdAt: string;
   updatedAt: string;
@@ -267,7 +365,19 @@ export interface ListBatchesQuery extends PaginationQuery {
   clusterId?: string;
   departmentId?: string;
   branchId?: string;
+  batchGroupId?: string;
   status?: BatchStatus;
+  includeInactive?: boolean;
+  search?: string;
+}
+
+export interface BatchStructureCheckReport {
+  inactiveBranchBatches: Array<{ batchId: string; batchCode: string; branchId: string }>;
+  inactiveClusterBatches: Array<{ batchId: string; batchCode: string; clusterId: string }>;
+  inactiveGroupBatches: Array<{ batchId: string; batchCode: string; batchGroupId: string }>;
+  yearMismatchBatches: Array<{ batchId: string; batchCode: string; batchYear: number; clusterYear: number }>;
+  teachersWithoutDepartment: Array<{ teacherId: string; name: string; email: string }>;
+  subjectsWithoutDepartment: Array<{ subjectId: string; code: string; name: string }>;
 }
 
 // Student Contracts (Profile only - no passwords)
@@ -307,6 +417,11 @@ export interface StudentResponse {
   phone: string;
   collegeEmail: string;
   batchId: string;
+  batch?: {
+    id: string;
+    code: string;
+    year: number;
+  };
   subGroup?: SubGroup | null;
   status: UserStatus;
   provisioningStatus: ProvisioningStatus;
@@ -321,6 +436,7 @@ export interface ListStudentsQuery extends PaginationQuery {
   status?: UserStatus;
   provisioningStatus?: ProvisioningStatus;
   search?: string;
+  includeInactive?: boolean;
 }
 
 // Teacher Contracts
@@ -330,6 +446,7 @@ export interface CreateTeacherInput {
   email: string;
   employeeId?: string | null;
   phone?: string | null;
+  departmentId: string;
   status?: UserStatus;
   temporaryPassword?: string;
 }
@@ -361,6 +478,7 @@ export interface UpdateTeacherInput {
   email?: string;
   employeeId?: string | null;
   phone?: string | null;
+  departmentId?: string;
   status?: UserStatus;
 }
 
@@ -376,6 +494,12 @@ export interface TeacherResponse {
   email: string;
   employeeId?: string | null;
   phone?: string | null;
+  departmentId?: string | null;
+  department?: {
+    id: string;
+    code: string;
+    name: string;
+  } | null;
   status: UserStatus;
   provisioningStatus: ProvisioningStatus;
   createdAt: string;
@@ -384,7 +508,10 @@ export interface TeacherResponse {
 
 export interface ListTeachersQuery extends PaginationQuery {
   actor: ActorContext;
+  departmentId?: string;
+  missingDepartment?: boolean;
   status?: UserStatus;
+  includeInactive?: boolean;
   provisioningStatus?: ProvisioningStatus;
   search?: string;
 }
@@ -444,16 +571,20 @@ export interface TeacherImportRowFields {
   email: string;
   employeeId?: string | null;
   phone?: string | null;
+  departmentCode?: string;
+  departmentId?: string;
 }
 
 export interface TimetableImportRowFields {
   batchCode: string;
   batchId?: string;
   batchGroup?: BatchGroup;
+  batchGroupId?: string;
   dayOfWeek: number;
   periodNumber: number;
   durationPeriods?: number;
   subjectCode: string;
+  subjectDepartmentCode?: string;
   subjectName?: string;
   subjectId?: string;
   teacherEmail: string;
@@ -586,6 +717,9 @@ export enum AuditAction {
   BATCH_CREATED = 'BATCH_CREATED',
   BATCH_UPDATED = 'BATCH_UPDATED',
   BATCH_STATUS_CHANGED = 'BATCH_STATUS_CHANGED',
+  BATCH_GROUP_CREATED = 'BATCH_GROUP_CREATED',
+  BATCH_GROUP_UPDATED = 'BATCH_GROUP_UPDATED',
+  BATCH_GROUP_STATUS_CHANGED = 'BATCH_GROUP_STATUS_CHANGED',
 
   // Students & Teachers
   STUDENT_CREATED = 'STUDENT_CREATED',

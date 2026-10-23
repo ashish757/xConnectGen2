@@ -28,6 +28,7 @@ export type DepartmentMinAggregateOutputType = {
   id: string | null
   name: string | null
   code: string | null
+  status: $Enums.DepartmentStatus | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -36,6 +37,7 @@ export type DepartmentMaxAggregateOutputType = {
   id: string | null
   name: string | null
   code: string | null
+  status: $Enums.DepartmentStatus | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -44,6 +46,7 @@ export type DepartmentCountAggregateOutputType = {
   id: number
   name: number
   code: number
+  status: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -54,6 +57,7 @@ export type DepartmentMinAggregateInputType = {
   id?: true
   name?: true
   code?: true
+  status?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -62,6 +66,7 @@ export type DepartmentMaxAggregateInputType = {
   id?: true
   name?: true
   code?: true
+  status?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -70,6 +75,7 @@ export type DepartmentCountAggregateInputType = {
   id?: true
   name?: true
   code?: true
+  status?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -151,6 +157,7 @@ export type DepartmentGroupByOutputType = {
   id: string
   name: string
   code: string
+  status: $Enums.DepartmentStatus
   createdAt: Date
   updatedAt: Date
   _count: DepartmentCountAggregateOutputType | null
@@ -180,18 +187,24 @@ export type DepartmentWhereInput = {
   id?: Prisma.StringFilter<"Department"> | string
   name?: Prisma.StringFilter<"Department"> | string
   code?: Prisma.StringFilter<"Department"> | string
+  status?: Prisma.EnumDepartmentStatusFilter<"Department"> | $Enums.DepartmentStatus
   createdAt?: Prisma.DateTimeFilter<"Department"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Department"> | Date | string
   batches?: Prisma.BatchListRelationFilter
+  branches?: Prisma.BranchListRelationFilter
+  teachers?: Prisma.TeacherListRelationFilter
 }
 
 export type DepartmentOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   batches?: Prisma.BatchOrderByRelationAggregateInput
+  branches?: Prisma.BranchOrderByRelationAggregateInput
+  teachers?: Prisma.TeacherOrderByRelationAggregateInput
 }
 
 export type DepartmentWhereUniqueInput = Prisma.AtLeast<{
@@ -201,15 +214,19 @@ export type DepartmentWhereUniqueInput = Prisma.AtLeast<{
   AND?: Prisma.DepartmentWhereInput | Prisma.DepartmentWhereInput[]
   OR?: Prisma.DepartmentWhereInput[]
   NOT?: Prisma.DepartmentWhereInput | Prisma.DepartmentWhereInput[]
+  status?: Prisma.EnumDepartmentStatusFilter<"Department"> | $Enums.DepartmentStatus
   createdAt?: Prisma.DateTimeFilter<"Department"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Department"> | Date | string
   batches?: Prisma.BatchListRelationFilter
+  branches?: Prisma.BranchListRelationFilter
+  teachers?: Prisma.TeacherListRelationFilter
 }, "id" | "name" | "code">
 
 export type DepartmentOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.DepartmentCountOrderByAggregateInput
@@ -224,6 +241,7 @@ export type DepartmentScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Department"> | string
   name?: Prisma.StringWithAggregatesFilter<"Department"> | string
   code?: Prisma.StringWithAggregatesFilter<"Department"> | string
+  status?: Prisma.EnumDepartmentStatusWithAggregatesFilter<"Department"> | $Enums.DepartmentStatus
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Department"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Department"> | Date | string
 }
@@ -232,42 +250,55 @@ export type DepartmentCreateInput = {
   id?: string
   name: string
   code: string
+  status?: $Enums.DepartmentStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   batches?: Prisma.BatchCreateNestedManyWithoutDepartmentInput
+  branches?: Prisma.BranchCreateNestedManyWithoutHomeDepartmentInput
+  teachers?: Prisma.TeacherCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentUncheckedCreateInput = {
   id?: string
   name: string
   code: string
+  status?: $Enums.DepartmentStatus
   createdAt?: Date | string
   updatedAt?: Date | string
   batches?: Prisma.BatchUncheckedCreateNestedManyWithoutDepartmentInput
+  branches?: Prisma.BranchUncheckedCreateNestedManyWithoutHomeDepartmentInput
+  teachers?: Prisma.TeacherUncheckedCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumDepartmentStatusFieldUpdateOperationsInput | $Enums.DepartmentStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   batches?: Prisma.BatchUpdateManyWithoutDepartmentNestedInput
+  branches?: Prisma.BranchUpdateManyWithoutHomeDepartmentNestedInput
+  teachers?: Prisma.TeacherUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumDepartmentStatusFieldUpdateOperationsInput | $Enums.DepartmentStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   batches?: Prisma.BatchUncheckedUpdateManyWithoutDepartmentNestedInput
+  branches?: Prisma.BranchUncheckedUpdateManyWithoutHomeDepartmentNestedInput
+  teachers?: Prisma.TeacherUncheckedUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentCreateManyInput = {
   id?: string
   name: string
   code: string
+  status?: $Enums.DepartmentStatus
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -276,6 +307,7 @@ export type DepartmentUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumDepartmentStatusFieldUpdateOperationsInput | $Enums.DepartmentStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -284,6 +316,7 @@ export type DepartmentUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumDepartmentStatusFieldUpdateOperationsInput | $Enums.DepartmentStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -292,6 +325,7 @@ export type DepartmentCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -300,6 +334,7 @@ export type DepartmentMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -308,6 +343,7 @@ export type DepartmentMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
+  status?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -321,8 +357,28 @@ export type StringFieldUpdateOperationsInput = {
   set?: string
 }
 
+export type EnumDepartmentStatusFieldUpdateOperationsInput = {
+  set?: $Enums.DepartmentStatus
+}
+
 export type DateTimeFieldUpdateOperationsInput = {
   set?: Date | string
+}
+
+export type DepartmentCreateNestedOneWithoutBranchesInput = {
+  create?: Prisma.XOR<Prisma.DepartmentCreateWithoutBranchesInput, Prisma.DepartmentUncheckedCreateWithoutBranchesInput>
+  connectOrCreate?: Prisma.DepartmentCreateOrConnectWithoutBranchesInput
+  connect?: Prisma.DepartmentWhereUniqueInput
+}
+
+export type DepartmentUpdateOneWithoutBranchesNestedInput = {
+  create?: Prisma.XOR<Prisma.DepartmentCreateWithoutBranchesInput, Prisma.DepartmentUncheckedCreateWithoutBranchesInput>
+  connectOrCreate?: Prisma.DepartmentCreateOrConnectWithoutBranchesInput
+  upsert?: Prisma.DepartmentUpsertWithoutBranchesInput
+  disconnect?: Prisma.DepartmentWhereInput | boolean
+  delete?: Prisma.DepartmentWhereInput | boolean
+  connect?: Prisma.DepartmentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DepartmentUpdateToOneWithWhereWithoutBranchesInput, Prisma.DepartmentUpdateWithoutBranchesInput>, Prisma.DepartmentUncheckedUpdateWithoutBranchesInput>
 }
 
 export type DepartmentCreateNestedOneWithoutBatchesInput = {
@@ -341,20 +397,102 @@ export type DepartmentUpdateOneWithoutBatchesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.DepartmentUpdateToOneWithWhereWithoutBatchesInput, Prisma.DepartmentUpdateWithoutBatchesInput>, Prisma.DepartmentUncheckedUpdateWithoutBatchesInput>
 }
 
+export type DepartmentCreateNestedOneWithoutTeachersInput = {
+  create?: Prisma.XOR<Prisma.DepartmentCreateWithoutTeachersInput, Prisma.DepartmentUncheckedCreateWithoutTeachersInput>
+  connectOrCreate?: Prisma.DepartmentCreateOrConnectWithoutTeachersInput
+  connect?: Prisma.DepartmentWhereUniqueInput
+}
+
+export type DepartmentUpdateOneWithoutTeachersNestedInput = {
+  create?: Prisma.XOR<Prisma.DepartmentCreateWithoutTeachersInput, Prisma.DepartmentUncheckedCreateWithoutTeachersInput>
+  connectOrCreate?: Prisma.DepartmentCreateOrConnectWithoutTeachersInput
+  upsert?: Prisma.DepartmentUpsertWithoutTeachersInput
+  disconnect?: Prisma.DepartmentWhereInput | boolean
+  delete?: Prisma.DepartmentWhereInput | boolean
+  connect?: Prisma.DepartmentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.DepartmentUpdateToOneWithWhereWithoutTeachersInput, Prisma.DepartmentUpdateWithoutTeachersInput>, Prisma.DepartmentUncheckedUpdateWithoutTeachersInput>
+}
+
+export type DepartmentCreateWithoutBranchesInput = {
+  id?: string
+  name: string
+  code: string
+  status?: $Enums.DepartmentStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  batches?: Prisma.BatchCreateNestedManyWithoutDepartmentInput
+  teachers?: Prisma.TeacherCreateNestedManyWithoutDepartmentInput
+}
+
+export type DepartmentUncheckedCreateWithoutBranchesInput = {
+  id?: string
+  name: string
+  code: string
+  status?: $Enums.DepartmentStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutDepartmentInput
+  teachers?: Prisma.TeacherUncheckedCreateNestedManyWithoutDepartmentInput
+}
+
+export type DepartmentCreateOrConnectWithoutBranchesInput = {
+  where: Prisma.DepartmentWhereUniqueInput
+  create: Prisma.XOR<Prisma.DepartmentCreateWithoutBranchesInput, Prisma.DepartmentUncheckedCreateWithoutBranchesInput>
+}
+
+export type DepartmentUpsertWithoutBranchesInput = {
+  update: Prisma.XOR<Prisma.DepartmentUpdateWithoutBranchesInput, Prisma.DepartmentUncheckedUpdateWithoutBranchesInput>
+  create: Prisma.XOR<Prisma.DepartmentCreateWithoutBranchesInput, Prisma.DepartmentUncheckedCreateWithoutBranchesInput>
+  where?: Prisma.DepartmentWhereInput
+}
+
+export type DepartmentUpdateToOneWithWhereWithoutBranchesInput = {
+  where?: Prisma.DepartmentWhereInput
+  data: Prisma.XOR<Prisma.DepartmentUpdateWithoutBranchesInput, Prisma.DepartmentUncheckedUpdateWithoutBranchesInput>
+}
+
+export type DepartmentUpdateWithoutBranchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumDepartmentStatusFieldUpdateOperationsInput | $Enums.DepartmentStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  batches?: Prisma.BatchUpdateManyWithoutDepartmentNestedInput
+  teachers?: Prisma.TeacherUpdateManyWithoutDepartmentNestedInput
+}
+
+export type DepartmentUncheckedUpdateWithoutBranchesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumDepartmentStatusFieldUpdateOperationsInput | $Enums.DepartmentStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutDepartmentNestedInput
+  teachers?: Prisma.TeacherUncheckedUpdateManyWithoutDepartmentNestedInput
+}
+
 export type DepartmentCreateWithoutBatchesInput = {
   id?: string
   name: string
   code: string
+  status?: $Enums.DepartmentStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  branches?: Prisma.BranchCreateNestedManyWithoutHomeDepartmentInput
+  teachers?: Prisma.TeacherCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentUncheckedCreateWithoutBatchesInput = {
   id?: string
   name: string
   code: string
+  status?: $Enums.DepartmentStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  branches?: Prisma.BranchUncheckedCreateNestedManyWithoutHomeDepartmentInput
+  teachers?: Prisma.TeacherUncheckedCreateNestedManyWithoutDepartmentInput
 }
 
 export type DepartmentCreateOrConnectWithoutBatchesInput = {
@@ -377,16 +515,82 @@ export type DepartmentUpdateWithoutBatchesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumDepartmentStatusFieldUpdateOperationsInput | $Enums.DepartmentStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  branches?: Prisma.BranchUpdateManyWithoutHomeDepartmentNestedInput
+  teachers?: Prisma.TeacherUpdateManyWithoutDepartmentNestedInput
 }
 
 export type DepartmentUncheckedUpdateWithoutBatchesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumDepartmentStatusFieldUpdateOperationsInput | $Enums.DepartmentStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  branches?: Prisma.BranchUncheckedUpdateManyWithoutHomeDepartmentNestedInput
+  teachers?: Prisma.TeacherUncheckedUpdateManyWithoutDepartmentNestedInput
+}
+
+export type DepartmentCreateWithoutTeachersInput = {
+  id?: string
+  name: string
+  code: string
+  status?: $Enums.DepartmentStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  batches?: Prisma.BatchCreateNestedManyWithoutDepartmentInput
+  branches?: Prisma.BranchCreateNestedManyWithoutHomeDepartmentInput
+}
+
+export type DepartmentUncheckedCreateWithoutTeachersInput = {
+  id?: string
+  name: string
+  code: string
+  status?: $Enums.DepartmentStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutDepartmentInput
+  branches?: Prisma.BranchUncheckedCreateNestedManyWithoutHomeDepartmentInput
+}
+
+export type DepartmentCreateOrConnectWithoutTeachersInput = {
+  where: Prisma.DepartmentWhereUniqueInput
+  create: Prisma.XOR<Prisma.DepartmentCreateWithoutTeachersInput, Prisma.DepartmentUncheckedCreateWithoutTeachersInput>
+}
+
+export type DepartmentUpsertWithoutTeachersInput = {
+  update: Prisma.XOR<Prisma.DepartmentUpdateWithoutTeachersInput, Prisma.DepartmentUncheckedUpdateWithoutTeachersInput>
+  create: Prisma.XOR<Prisma.DepartmentCreateWithoutTeachersInput, Prisma.DepartmentUncheckedCreateWithoutTeachersInput>
+  where?: Prisma.DepartmentWhereInput
+}
+
+export type DepartmentUpdateToOneWithWhereWithoutTeachersInput = {
+  where?: Prisma.DepartmentWhereInput
+  data: Prisma.XOR<Prisma.DepartmentUpdateWithoutTeachersInput, Prisma.DepartmentUncheckedUpdateWithoutTeachersInput>
+}
+
+export type DepartmentUpdateWithoutTeachersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumDepartmentStatusFieldUpdateOperationsInput | $Enums.DepartmentStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  batches?: Prisma.BatchUpdateManyWithoutDepartmentNestedInput
+  branches?: Prisma.BranchUpdateManyWithoutHomeDepartmentNestedInput
+}
+
+export type DepartmentUncheckedUpdateWithoutTeachersInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumDepartmentStatusFieldUpdateOperationsInput | $Enums.DepartmentStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutDepartmentNestedInput
+  branches?: Prisma.BranchUncheckedUpdateManyWithoutHomeDepartmentNestedInput
 }
 
 
@@ -396,10 +600,14 @@ export type DepartmentUncheckedUpdateWithoutBatchesInput = {
 
 export type DepartmentCountOutputType = {
   batches: number
+  branches: number
+  teachers: number
 }
 
 export type DepartmentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   batches?: boolean | DepartmentCountOutputTypeCountBatchesArgs
+  branches?: boolean | DepartmentCountOutputTypeCountBranchesArgs
+  teachers?: boolean | DepartmentCountOutputTypeCountTeachersArgs
 }
 
 /**
@@ -419,14 +627,31 @@ export type DepartmentCountOutputTypeCountBatchesArgs<ExtArgs extends runtime.Ty
   where?: Prisma.BatchWhereInput
 }
 
+/**
+ * DepartmentCountOutputType without action
+ */
+export type DepartmentCountOutputTypeCountBranchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.BranchWhereInput
+}
+
+/**
+ * DepartmentCountOutputType without action
+ */
+export type DepartmentCountOutputTypeCountTeachersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TeacherWhereInput
+}
+
 
 export type DepartmentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   name?: boolean
   code?: boolean
+  status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   batches?: boolean | Prisma.Department$batchesArgs<ExtArgs>
+  branches?: boolean | Prisma.Department$branchesArgs<ExtArgs>
+  teachers?: boolean | Prisma.Department$teachersArgs<ExtArgs>
   _count?: boolean | Prisma.DepartmentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["department"]>
 
@@ -434,6 +659,7 @@ export type DepartmentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   id?: boolean
   name?: boolean
   code?: boolean
+  status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["department"]>
@@ -442,6 +668,7 @@ export type DepartmentSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   id?: boolean
   name?: boolean
   code?: boolean
+  status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["department"]>
@@ -450,13 +677,16 @@ export type DepartmentSelectScalar = {
   id?: boolean
   name?: boolean
   code?: boolean
+  status?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type DepartmentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "code" | "createdAt" | "updatedAt", ExtArgs["result"]["department"]>
+export type DepartmentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "code" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["department"]>
 export type DepartmentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   batches?: boolean | Prisma.Department$batchesArgs<ExtArgs>
+  branches?: boolean | Prisma.Department$branchesArgs<ExtArgs>
+  teachers?: boolean | Prisma.Department$teachersArgs<ExtArgs>
   _count?: boolean | Prisma.DepartmentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type DepartmentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -466,11 +696,14 @@ export type $DepartmentPayload<ExtArgs extends runtime.Types.Extensions.Internal
   name: "Department"
   objects: {
     batches: Prisma.$BatchPayload<ExtArgs>[]
+    branches: Prisma.$BranchPayload<ExtArgs>[]
+    teachers: Prisma.$TeacherPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     name: string
     code: string
+    status: $Enums.DepartmentStatus
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["department"]>
@@ -868,6 +1101,8 @@ readonly fields: DepartmentFieldRefs;
 export interface Prisma__DepartmentClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   batches<T extends Prisma.Department$batchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Department$batchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  branches<T extends Prisma.Department$branchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Department$branchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BranchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  teachers<T extends Prisma.Department$teachersArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Department$teachersArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TeacherPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -900,6 +1135,7 @@ export interface DepartmentFieldRefs {
   readonly id: Prisma.FieldRef<"Department", 'String'>
   readonly name: Prisma.FieldRef<"Department", 'String'>
   readonly code: Prisma.FieldRef<"Department", 'String'>
+  readonly status: Prisma.FieldRef<"Department", 'DepartmentStatus'>
   readonly createdAt: Prisma.FieldRef<"Department", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Department", 'DateTime'>
 }
@@ -1316,6 +1552,54 @@ export type Department$batchesArgs<ExtArgs extends runtime.Types.Extensions.Inte
   take?: number
   skip?: number
   distinct?: Prisma.BatchScalarFieldEnum | Prisma.BatchScalarFieldEnum[]
+}
+
+/**
+ * Department.branches
+ */
+export type Department$branchesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Branch
+   */
+  select?: Prisma.BranchSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Branch
+   */
+  omit?: Prisma.BranchOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BranchInclude<ExtArgs> | null
+  where?: Prisma.BranchWhereInput
+  orderBy?: Prisma.BranchOrderByWithRelationInput | Prisma.BranchOrderByWithRelationInput[]
+  cursor?: Prisma.BranchWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.BranchScalarFieldEnum | Prisma.BranchScalarFieldEnum[]
+}
+
+/**
+ * Department.teachers
+ */
+export type Department$teachersArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Teacher
+   */
+  select?: Prisma.TeacherSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Teacher
+   */
+  omit?: Prisma.TeacherOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
+  where?: Prisma.TeacherWhereInput
+  orderBy?: Prisma.TeacherOrderByWithRelationInput | Prisma.TeacherOrderByWithRelationInput[]
+  cursor?: Prisma.TeacherWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TeacherScalarFieldEnum | Prisma.TeacherScalarFieldEnum[]
 }
 
 /**

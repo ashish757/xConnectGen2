@@ -54,6 +54,7 @@ export const ModelName = {
   Department: 'Department',
   Branch: 'Branch',
   Cluster: 'Cluster',
+  BatchGroup: 'BatchGroup',
   Batch: 'Batch',
   Student: 'Student',
   Teacher: 'Teacher',
@@ -82,6 +83,7 @@ export const DepartmentScalarFieldEnum = {
   id: 'id',
   name: 'name',
   code: 'code',
+  status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -91,10 +93,10 @@ export type DepartmentScalarFieldEnum = (typeof DepartmentScalarFieldEnum)[keyof
 
 export const BranchScalarFieldEnum = {
   id: 'id',
-  year: 'year',
   name: 'name',
   code: 'code',
   status: 'status',
+  homeDepartmentId: 'homeDepartmentId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -106,11 +108,23 @@ export const ClusterScalarFieldEnum = {
   id: 'id',
   year: 'year',
   name: 'name',
+  status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type ClusterScalarFieldEnum = (typeof ClusterScalarFieldEnum)[keyof typeof ClusterScalarFieldEnum]
+
+
+export const BatchGroupScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BatchGroupScalarFieldEnum = (typeof BatchGroupScalarFieldEnum)[keyof typeof BatchGroupScalarFieldEnum]
 
 
 export const BatchScalarFieldEnum = {
@@ -120,7 +134,8 @@ export const BatchScalarFieldEnum = {
   clusterId: 'clusterId',
   departmentId: 'departmentId',
   branchId: 'branchId',
-  batchGroup: 'batchGroup',
+  batchGroupId: 'batchGroupId',
+  batchGroupOld: 'batchGroupOld',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -152,6 +167,7 @@ export const TeacherScalarFieldEnum = {
   email: 'email',
   employeeId: 'employeeId',
   phone: 'phone',
+  departmentId: 'departmentId',
   status: 'status',
   provisioningStatus: 'provisioningStatus',
   createdAt: 'createdAt',

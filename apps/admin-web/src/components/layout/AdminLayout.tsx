@@ -3,7 +3,9 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   Building2,
+  GitBranch,
   Layers,
+  Boxes,
   GraduationCap,
   Users,
   UserCheck,
@@ -44,7 +46,9 @@ export const AdminLayout: React.FC = () => {
       group: 'Academic Structure',
       items: [
         { to: '/departments', label: 'Departments', icon: Building2 },
+        { to: '/branches', label: 'Branches', icon: GitBranch },
         { to: '/clusters', label: 'Clusters', icon: Layers },
+        { to: '/batch-groups', label: 'Batch Groups', icon: Boxes },
         { to: '/batches', label: 'Batches', icon: GraduationCap },
         { to: '/subjects', label: 'Subjects', icon: BookOpen },
         { to: '/bell-schedules', label: 'Bell Schedules', icon: Clock },

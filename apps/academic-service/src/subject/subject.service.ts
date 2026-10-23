@@ -1,18 +1,22 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { RpcException } from '@nestjs/microservices';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { ClientProxy, RpcException } from '@nestjs/microservices';
 import {
   ActorContext,
   AuditChange,
+  CatalogFilterDepartment,
   CatalogSubjectItem,
   CreateSubjectPayload,
   ErrorCode,
   GetSubjectPayload,
   ListSubjectsPayload,
   ListSubjectsResponse,
+  SERVICES,
   SetSubjectActivePayload,
   SubjectResponse,
   UpdateSubjectPayload,
+  USER_CATALOG_PATTERNS,
 } from '@xconnect/contracts';
+import { firstValueFrom, timeout } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { Prisma } from '../generated/prisma/client';
@@ -24,13 +28,60 @@ export class SubjectService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
+    @Optional()
+    @Inject(SERVICES.USER)
+    private readonly userClient?: ClientProxy,
   ) {}
+
+  private async resolveDepartment(
+    departmentId: string,
+  ): Promise<{ id: string; code: string; name: string }> {
+    if (this.userClient) {
+      try {
+        const depts = await firstValueFrom(
+          this.userClient
+            .send<CatalogFilterDepartment[]>(
+              USER_CATALOG_PATTERNS.DEPARTMENTS.BY_IDS,
+              { departmentIds: [departmentId] },
+            )
+            .pipe(timeout(5000)),
+        );
+        if (depts && depts.length > 0) {
+          return depts[0];
+        }
+      } catch (err: any) {
+        this.logger.warn(
+          `Failed to resolve department ${departmentId} via userClient: ${err?.message || err}`,
+        );
+      }
+    }
+
+    try {
+      const deptRows: any[] = await this.prisma.$queryRawUnsafe(
+        `SELECT id, code, name FROM users.departments WHERE id = $1 LIMIT 1`,
+        departmentId,
+      );
+      if (deptRows && deptRows.length > 0) {
+        return deptRows[0];
+      }
+    } catch (err: any) {
+      this.logger.warn(`Fallback query for department failed: ${err?.message || err}`);
+    }
+
+    throw new RpcException({
+      code: ErrorCode.NOT_FOUND,
+      message: `Department with ID '${departmentId}' not found`,
+    });
+  }
 
   private mapSubject(subject: any): SubjectResponse {
     return {
       id: subject.id,
       code: subject.code,
       name: subject.name,
+      departmentId: subject.departmentId,
+      departmentCode: subject.departmentCode,
+      departmentName: subject.departmentName,
       active: subject.active,
       createdAt: subject.createdAt.toISOString(),
       updatedAt: subject.updatedAt.toISOString(),
@@ -40,6 +91,15 @@ export class SubjectService {
   async create(payload: CreateSubjectPayload): Promise<SubjectResponse> {
     const code = payload.code.trim().toUpperCase();
     const name = payload.name.trim();
+
+    if (!payload.departmentId) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'departmentId is required',
+      });
+    }
+
+    const dept = await this.resolveDepartment(payload.departmentId);
 
     // Check for existing subject by code
     const existing = await this.prisma.subject.findUnique({
@@ -57,6 +117,9 @@ export class SubjectService {
         data: {
           code,
           name,
+          departmentId: dept.id,
+          departmentCode: dept.code,
+          departmentName: dept.name,
           active: true,
         },
       });
@@ -71,6 +134,9 @@ export class SubjectService {
           changes: [
             { field: 'code', to: subject.code },
             { field: 'name', to: subject.name },
+            { field: 'departmentId', to: dept.id },
+            { field: 'departmentCode', to: dept.code },
+            { field: 'departmentName', to: dept.name },
             { field: 'active', to: true },
           ],
         },
@@ -90,8 +156,16 @@ export class SubjectService {
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.SubjectWhereInput = {};
+    if (payload.departmentId) {
+      where.departmentId = payload.departmentId;
+    }
+    if (payload.missingDepartment === true) {
+      where.departmentId = null;
+    }
     if (typeof payload.active === 'boolean') {
       where.active = payload.active;
+    } else if (!payload.includeInactive) {
+      where.active = true;
     }
 
     if (payload.search && payload.search.trim()) {
@@ -144,8 +218,27 @@ export class SubjectService {
       });
     }
 
+    if (!existing.departmentId && !payload.departmentId) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Department is required for this subject',
+      });
+    }
+
     const changes: AuditChange[] = [];
     const data: Prisma.SubjectUpdateInput = {};
+
+    if (payload.departmentId && payload.departmentId !== existing.departmentId) {
+      const dept = await this.resolveDepartment(payload.departmentId);
+      data.departmentId = dept.id;
+      data.departmentCode = dept.code;
+      data.departmentName = dept.name;
+      changes.push({
+        field: 'departmentId',
+        from: existing.departmentId,
+        to: dept.id,
+      });
+    }
 
     if (payload.name !== undefined && payload.name.trim() !== existing.name) {
       const trimmedName = payload.name.trim();

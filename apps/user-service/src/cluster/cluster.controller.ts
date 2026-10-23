@@ -13,6 +13,8 @@ import { ListClustersDto } from './dto/list-clusters.dto';
 import { GetByIdDto } from '../common/dto/get-by-id.dto';
 import { AdminOnly, Actor } from '../common/decorators';
 
+import { SetClusterStatusDto } from './dto/set-cluster-status.dto';
+
 @AdminOnly()
 @Controller()
 export class ClusterController {
@@ -48,5 +50,13 @@ export class ClusterController {
     @Actor() actor: ActorContext,
   ): Promise<PaginatedResult<ClusterResponse>> {
     return this.clusterService.list({ ...dto, actor });
+  }
+
+  @MessagePattern(USER_ADMIN_PATTERNS.CLUSTER.SET_STATUS)
+  async setStatus(
+    @Payload() dto: SetClusterStatusDto,
+    @Actor() actor: ActorContext,
+  ): Promise<ClusterResponse> {
+    return this.clusterService.setStatus({ ...dto, actor });
   }
 }

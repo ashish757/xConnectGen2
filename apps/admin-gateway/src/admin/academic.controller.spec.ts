@@ -125,7 +125,7 @@ describe('Admin Gateway Academic Controllers Tests', () => {
       const res = await request(app.getHttpServer())
         .post('/admin/subjects')
         .set('Authorization', `Bearer ${token}`)
-        .send({ code: 'CS101', name: 'Intro CS' })
+        .send({ code: 'CS101', name: 'Intro CS', departmentId: testUuid })
         .expect(HttpStatus.CREATED);
 
       expect(res.body.code).toBe('CS101');
@@ -134,6 +134,7 @@ describe('Admin Gateway Academic Controllers Tests', () => {
         expect.objectContaining({
           code: 'CS101',
           name: 'Intro CS',
+          departmentId: testUuid,
           actor: { userId: validAdminId, role: Role.SUPER_ADMIN },
         }),
       );

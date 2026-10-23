@@ -8,9 +8,11 @@ import {
   Loader2,
   Edit2,
   AlertCircle,
+  Building2,
 } from 'lucide-react';
 import {
   useGetSubjectsQuery,
+  useGetDepartmentsQuery,
   useCreateSubjectMutation,
   useUpdateSubjectMutation,
   useSetSubjectActiveMutation,
@@ -21,17 +23,29 @@ import { getSubjectColor } from '../utils/timetableLayout';
 export const SubjectsPage: React.FC = () => {
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  const [departmentFilter, setDepartmentFilter] = useState<string>('');
+  const [missingDeptOnly, setMissingDeptOnly] = useState(false);
+
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSubject, setEditingSubject] = useState<SubjectResponse | null>(null);
 
   // Form states
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [departmentId, setDepartmentId] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Status toggle confirmation
+  const [confirmToggleSubject, setConfirmToggleSubject] = useState<SubjectResponse | null>(null);
+  const [toggleError, setToggleError] = useState<string | null>(null);
+
+  const { data: deptsData } = useGetDepartmentsQuery({ pageSize: 100 });
 
   const { data, isLoading, refetch } = useGetSubjectsQuery({
     search: search || undefined,
     active: activeFilter === 'ALL' ? undefined : activeFilter === 'ACTIVE',
+    departmentId: departmentFilter || undefined,
+    missingDepartment: missingDeptOnly || undefined,
   });
 
   const [createSubject, { isLoading: isCreating }] = useCreateSubjectMutation();
@@ -42,6 +56,7 @@ export const SubjectsPage: React.FC = () => {
     setEditingSubject(null);
     setCode('');
     setName('');
+    setDepartmentId(deptsData?.items?.[0]?.id || '');
     setErrorMsg(null);
     setIsModalOpen(true);
   };
@@ -50,6 +65,7 @@ export const SubjectsPage: React.FC = () => {
     setEditingSubject(sub);
     setCode(sub.code);
     setName(sub.name);
+    setDepartmentId(sub.departmentId || '');
     setErrorMsg(null);
     setIsModalOpen(true);
   };
@@ -65,12 +81,24 @@ export const SubjectsPage: React.FC = () => {
       setErrorMsg('Subject code and name are required.');
       return;
     }
+    if (!departmentId) {
+      setErrorMsg('Department is required.');
+      return;
+    }
 
     try {
       if (editingSubject) {
-        await updateSubject({ id: editingSubject.id, name: trimmedName }).unwrap();
+        await updateSubject({
+          id: editingSubject.id,
+          name: trimmedName,
+          departmentId,
+        }).unwrap();
       } else {
-        await createSubject({ code: trimmedCode, name: trimmedName }).unwrap();
+        await createSubject({
+          code: trimmedCode,
+          name: trimmedName,
+          departmentId,
+        }).unwrap();
       }
       setIsModalOpen(false);
       refetch();
@@ -79,16 +107,27 @@ export const SubjectsPage: React.FC = () => {
     }
   };
 
-  const handleToggleActive = async (sub: SubjectResponse) => {
+  const handleConfirmToggleActive = async () => {
+    if (!confirmToggleSubject) return;
+    setToggleError(null);
+
     try {
-      await setActive({ id: sub.id, active: !sub.active }).unwrap();
+      await setActive({
+        id: confirmToggleSubject.id,
+        active: !confirmToggleSubject.active,
+      }).unwrap();
+      setConfirmToggleSubject(null);
       refetch();
     } catch (err: any) {
-      alert(err?.data?.message || 'Failed to update subject status.');
+      setToggleError(
+        err?.data?.message ||
+          'Failed to update subject status. Active timetable slots may reference this subject.',
+      );
     }
   };
 
   const subjects = data?.items || [];
+  const deptMap = new Map(deptsData?.items?.map((d) => [d.id, d]) || []);
 
   return (
     <div className="space-y-6 max-w-7xl">
@@ -100,7 +139,7 @@ export const SubjectsPage: React.FC = () => {
             <span>Academic Subjects</span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Manage course codes, subject titles, and curriculum availability for timetables.
+            Manage courses and syllabus subjects tied to academic departments. Colors are generated automatically from course codes.
           </p>
         </div>
         <button
@@ -113,8 +152,8 @@ export const SubjectsPage: React.FC = () => {
       </div>
 
       {/* Filter Toolbar */}
-      <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-slate-900/60 p-3 rounded-2xl border border-slate-800/80">
-        <div className="relative w-full sm:w-80">
+      <div className="flex flex-wrap gap-3 items-center justify-between bg-slate-900/60 p-4 rounded-2xl border border-slate-800/80">
+        <div className="relative flex-1 min-w-[240px] max-w-md">
           <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
@@ -125,20 +164,58 @@ export const SubjectsPage: React.FC = () => {
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          {(['ALL', 'ACTIVE', 'INACTIVE'] as const).map((filter) => (
-            <button
-              key={filter}
-              onClick={() => setActiveFilter(filter)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
-                activeFilter === filter
-                  ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/30'
-                  : 'bg-slate-950 text-slate-400 hover:text-slate-200 border border-slate-800'
-              }`}
-            >
-              {filter === 'ALL' ? 'All Subjects' : filter}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Department Filter */}
+          <select
+            value={departmentFilter}
+            onChange={(e) => {
+              setDepartmentFilter(e.target.value);
+              if (e.target.value) setMissingDeptOnly(false);
+            }}
+            disabled={missingDeptOnly}
+            className="px-3 py-2 bg-slate-950 border border-slate-800 rounded-xl text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 disabled:opacity-50"
+          >
+            <option value="">All Departments</option>
+            {deptsData?.items?.map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.code} — {d.name}
+              </option>
+            ))}
+          </select>
+
+          {/* Missing Department Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              setMissingDeptOnly(!missingDeptOnly);
+              if (!missingDeptOnly) setDepartmentFilter('');
+            }}
+            className={`px-3 py-2 rounded-xl text-xs font-semibold border transition cursor-pointer flex items-center gap-1.5 ${
+              missingDeptOnly
+                ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
+                : 'bg-slate-950 text-slate-400 hover:text-slate-200 border-slate-800'
+            }`}
+          >
+            <AlertCircle className="w-3.5 h-3.5" />
+            <span>Missing Dept</span>
+          </button>
+
+          {/* Active Status Filters */}
+          <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+            {(['ALL', 'ACTIVE', 'INACTIVE'] as const).map((filter) => (
+              <button
+                key={filter}
+                onClick={() => setActiveFilter(filter)}
+                className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
+                  activeFilter === filter
+                    ? 'bg-indigo-600/30 text-indigo-300 border border-indigo-500/40'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                {filter === 'ALL' ? 'All' : filter}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -156,61 +233,72 @@ export const SubjectsPage: React.FC = () => {
                 <tr>
                   <th className="py-3.5 px-6">Course Code</th>
                   <th className="py-3.5 px-6">Subject Name</th>
+                  <th className="py-3.5 px-6">Department</th>
                   <th className="py-3.5 px-6">Status</th>
-                  <th className="py-3.5 px-6">Color Badge</th>
                   <th className="py-3.5 px-6 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
                 {subjects.map((sub) => {
                   const palette = getSubjectColor(sub.code);
+                  const dept = sub.departmentId ? deptMap.get(sub.departmentId) : null;
+                  const deptDisplayName =
+                    sub.departmentName || dept?.name || sub.departmentCode || dept?.code;
+
                   return (
-                    <tr key={sub.id} className="hover:bg-slate-850/40 transition">
-                      <td className="py-4 px-6 font-mono font-bold text-white">
-                        {sub.code}
+                    <tr key={sub.id} className="hover:bg-slate-800/30 transition">
+                      <td className="py-4 px-6 font-mono font-bold">
+                        <span
+                          className={`inline-block px-2.5 py-1 rounded-lg text-xs font-semibold border ${palette.badge}`}
+                        >
+                          {sub.code}
+                        </span>
                       </td>
-                      <td className="py-4 px-6 font-medium text-slate-200">
+                      <td className="py-4 px-6 font-medium text-slate-100">
                         {sub.name}
                       </td>
                       <td className="py-4 px-6">
-                        {sub.active ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>Active</span>
+                        {deptDisplayName ? (
+                          <span className="flex items-center gap-1.5 text-slate-300 text-xs">
+                            <Building2 className="w-3.5 h-3.5 text-slate-400" />
+                            <span>{deptDisplayName}</span>
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700">
-                            <XCircle className="w-3.5 h-3.5" />
-                            <span>Inactive</span>
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                            <AlertCircle className="w-3 h-3" />
+                            <span>Unassigned</span>
                           </span>
                         )}
                       </td>
                       <td className="py-4 px-6">
-                        <span
-                          className={`inline-block px-2.5 py-0.5 rounded text-xs font-semibold border ${palette.badge}`}
+                        <button
+                          onClick={() => {
+                            setToggleError(null);
+                            setConfirmToggleSubject(sub);
+                          }}
+                          title="Click to toggle status"
+                          className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium transition cursor-pointer ${
+                            sub.active
+                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
+                              : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-750'
+                          }`}
                         >
-                          {sub.code}
-                        </span>
+                          {sub.active ? (
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                          ) : (
+                            <XCircle className="w-3.5 h-3.5" />
+                          )}
+                          <span>{sub.active ? 'ACTIVE' : 'INACTIVE'}</span>
+                        </button>
                       </td>
                       <td className="py-4 px-6 text-right">
                         <div className="flex items-center justify-end gap-2">
                           <button
                             onClick={() => handleOpenEdit(sub)}
                             className="p-1.5 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg transition cursor-pointer"
-                            title="Edit Title"
+                            title="Edit Subject"
                           >
                             <Edit2 className="w-4 h-4" />
-                          </button>
-                          <button
-                            disabled={isToggling}
-                            onClick={() => handleToggleActive(sub)}
-                            className={`px-3 py-1 rounded-lg text-xs font-medium transition cursor-pointer ${
-                              sub.active
-                                ? 'bg-rose-500/10 text-rose-300 hover:bg-rose-500/20 border border-rose-500/20'
-                                : 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/20'
-                            }`}
-                          >
-                            {sub.active ? 'Deactivate' : 'Activate'}
                           </button>
                         </div>
                       </td>
@@ -227,6 +315,70 @@ export const SubjectsPage: React.FC = () => {
           </div>
         )}
       </div>
+
+      {/* Confirmation Dialog for Status Toggle */}
+      {confirmToggleSubject && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+            <h3 className="text-lg font-bold text-white mb-2">
+              {confirmToggleSubject.active ? 'Deactivate Subject?' : 'Reactivate Subject?'}
+            </h3>
+            <p className="text-sm text-slate-300 mb-4">
+              {confirmToggleSubject.active ? (
+                <>
+                  Are you sure you want to deactivate{' '}
+                  <span className="font-semibold text-white">
+                    {confirmToggleSubject.name} ({confirmToggleSubject.code})
+                  </span>
+                  ? This will prevent new timetable slots from using this subject.
+                </>
+              ) : (
+                <>
+                  Reactivating{' '}
+                  <span className="font-semibold text-white">
+                    {confirmToggleSubject.name} ({confirmToggleSubject.code})
+                  </span>{' '}
+                  will make it available for timetable scheduling again.
+                </>
+              )}
+            </p>
+
+            {toggleError && (
+              <div className="p-3 mb-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{toggleError}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmToggleSubject(null)}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmToggleActive}
+                disabled={isToggling}
+                className={`px-4 py-2 rounded-xl text-sm font-medium text-white transition flex items-center gap-2 ${
+                  confirmToggleSubject.active
+                    ? 'bg-rose-600 hover:bg-rose-500'
+                    : 'bg-emerald-600 hover:bg-emerald-500'
+                }`}
+              >
+                {isToggling && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>
+                  {confirmToggleSubject.active
+                    ? 'Confirm Deactivation'
+                    : 'Confirm Reactivation'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Create / Edit Modal */}
       {isModalOpen && (
@@ -246,21 +398,22 @@ export const SubjectsPage: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
-                  Subject Code
+                  Subject Code {!editingSubject && <span className="text-rose-400">*</span>}
                 </label>
                 <input
                   type="text"
-                  disabled={!!editingSubject}
+                  disabled={Boolean(editingSubject)}
                   placeholder="e.g. CS101, MA201"
                   value={code}
                   onChange={(e) => setCode(e.target.value.toUpperCase())}
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed font-mono"
+                  required
                 />
               </div>
 
               <div>
                 <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
-                  Subject Title / Name
+                  Subject Title / Name <span className="text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
@@ -268,7 +421,27 @@ export const SubjectsPage: React.FC = () => {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  required
                 />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Academic Department <span className="text-rose-400">*</span>
+                </label>
+                <select
+                  value={departmentId}
+                  onChange={(e) => setDepartmentId(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500"
+                  required
+                >
+                  <option value="">Select a Department...</option>
+                  {deptsData?.items?.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.code} — {d.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="flex justify-end gap-3 pt-3">

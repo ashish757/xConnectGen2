@@ -501,13 +501,13 @@ describe('Admin Gateway E2E / Integration Tests', () => {
       await request(app.getHttpServer())
         .post('/admin/clusters')
         .set('Authorization', `Bearer ${adminToken}`)
-        .send({ year: 2026, name: 'Cluster A' });
+        .send({ year: 2, name: 'Year 2' });
 
       expect(mockUserClient.send).toHaveBeenCalledWith(
         USER_ADMIN_PATTERNS.CLUSTER.CREATE,
         expect.objectContaining({
-          year: 2026,
-          name: 'Cluster A',
+          year: 2,
+          name: 'Year 2',
           actor: { userId: adminId, role: Role.SUPER_ADMIN },
         }),
       );
@@ -579,6 +579,7 @@ describe('Admin Gateway E2E / Integration Tests', () => {
         .send({
           name: 'Dr. Smith',
           email: 'smith@college.edu',
+          departmentId: testUuid,
         });
 
       expect(res.status).toBe(HttpStatus.CREATED);

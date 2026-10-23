@@ -1,4 +1,4 @@
-import { IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { IsOptional, IsString, IsUUID } from 'class-validator';
 import { UpdateBranchInput } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
 
@@ -17,8 +17,6 @@ export class UpdateBranchDto implements Omit<UpdateBranchInput, 'actor'> {
   code?: string;
 
   @IsOptional()
-  @IsInt()
-  @Min(1)
-  @Max(4)
-  year?: number;
+  @IsUUID()
+  homeDepartmentId?: string | null;
 }

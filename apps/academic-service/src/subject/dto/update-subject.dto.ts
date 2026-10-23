@@ -12,6 +12,10 @@ export class UpdateSubjectDto {
   name?: string;
 
   @IsOptional()
+  @IsUUID('4', { message: 'departmentId must be a valid UUID' })
+  departmentId?: string;
+
+  @IsOptional()
   @IsBoolean()
   active?: boolean;
 }

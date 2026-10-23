@@ -5,9 +5,11 @@ import {
   AuditChange,
   CreateDepartmentInput,
   DepartmentResponse,
+  DepartmentStatus,
   ErrorCode,
   ListDepartmentsQuery,
   PaginatedResult,
+  SetDepartmentStatusInput,
   UpdateDepartmentInput,
   USER_ADMIN_PATTERNS,
 } from '@xconnect/contracts';
@@ -35,13 +37,21 @@ export class DepartmentService {
     id: string;
     name: string;
     code: string;
+    status: any;
     createdAt: Date;
     updatedAt: Date;
+    _count?: {
+      teachers?: number;
+      branches?: number;
+    };
   }): DepartmentResponse {
     return {
       id: department.id,
       name: department.name,
       code: department.code,
+      status: department.status,
+      activeTeacherCount: department._count?.teachers,
+      activeBranchCount: department._count?.branches,
       createdAt: department.createdAt.toISOString(),
       updatedAt: department.updatedAt.toISOString(),
     };
@@ -170,9 +180,84 @@ export class DepartmentService {
     return this.mapResponse(updated);
   }
 
+  async setStatus(data: SetDepartmentStatusInput): Promise<DepartmentResponse> {
+    const department = await this.prisma.department.findUnique({
+      where: { id: data.id },
+    });
+
+    if (!department) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Department with ID '${data.id}' not found`,
+      });
+    }
+
+    if (data.status === DepartmentStatus.INACTIVE && department.status === 'ACTIVE') {
+      const [activeTeachersCount, activeBranchesCount] = await Promise.all([
+        this.prisma.teacher.count({
+          where: {
+            departmentId: data.id,
+            status: 'ACTIVE',
+          },
+        }),
+        this.prisma.branch.count({
+          where: {
+            homeDepartmentId: data.id,
+            status: 'ACTIVE',
+          },
+        }),
+      ]);
+
+      if (activeTeachersCount > 0 || activeBranchesCount > 0) {
+        throw new RpcException({
+          code: ErrorCode.DEPENDENTS_EXIST,
+          message: `Cannot deactivate department with ${activeTeachersCount} active teacher(s) and ${activeBranchesCount} active branch(es)`,
+          details: { teachers: activeTeachersCount, branches: activeBranchesCount },
+        });
+      }
+    }
+
+    const updated = await this.executeInTx(async (tx) => {
+      const res = await tx.department.update({
+        where: { id: data.id },
+        data: { status: data.status },
+      });
+
+      if (this.auditService) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.DEPARTMENT_STATUS_CHANGED,
+            entityType: 'Department',
+            entityId: res.id,
+            summary: `Changed status of department ${res.name} to ${data.status}`,
+            changes: [
+              { field: 'status', from: department.status, to: data.status },
+            ],
+          },
+          tx,
+        );
+      }
+      return res;
+    });
+
+    this.logger.log(
+      `Operation: ${USER_ADMIN_PATTERNS.DEPARTMENT.SET_STATUS}, entityId: ${updated.id}`,
+    );
+    return this.mapResponse(updated);
+  }
+
   async get(id: string): Promise<DepartmentResponse> {
     const department = await this.prisma.department.findUnique({
       where: { id },
+      include: {
+        _count: {
+          select: {
+            teachers: { where: { status: 'ACTIVE' } },
+            branches: { where: { status: 'ACTIVE' } },
+          },
+        },
+      },
     });
 
     if (!department) {
@@ -196,6 +281,12 @@ export class DepartmentService {
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.DepartmentWhereInput = {};
+    if (query.status) {
+      where.status = query.status;
+    } else if (!query.includeInactive) {
+      where.status = 'ACTIVE';
+    }
+
     if (query.search) {
       where.OR = [
         { name: { contains: query.search, mode: 'insensitive' } },
@@ -210,6 +301,14 @@ export class DepartmentService {
         skip,
         take: pageSize,
         orderBy: { name: 'asc' },
+        include: {
+          _count: {
+            select: {
+              teachers: { where: { status: 'ACTIVE' } },
+              branches: { where: { status: 'ACTIVE' } },
+            },
+          },
+        },
       }),
     ]);
 

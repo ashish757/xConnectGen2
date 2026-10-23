@@ -13,17 +13,17 @@ import {
   useGetBatchesQuery,
   useGetDepartmentsQuery,
   useGetLecturesQuery,
+  useGetBatchGroupsQuery,
   useGenerateLecturesRangeMutation,
 } from '../api/apiSlice';
 import {
-  BatchGroup,
   LectureStatus,
   LectureSource,
   type LectureResponse,
   type BatchResponse,
 } from '@xconnect/contracts';
 import { OverrideModal } from '../components/timetable/OverrideModal';
-import { getSubjectColor, getLunchBreakAfterPeriod } from '../utils/timetableLayout';
+import { getSubjectColor, getLunchBreakAfterPeriod, getBatchGroupName } from '../utils/timetableLayout';
 
 export const DayOverviewPage: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<string>(
@@ -31,7 +31,7 @@ export const DayOverviewPage: React.FC = () => {
   );
 
   // Filters
-  const [batchGroupFilter, setBatchGroupFilter] = useState<'ALL' | BatchGroup>('ALL');
+  const [batchGroupFilter, setBatchGroupFilter] = useState<string>('ALL');
   const [yearFilter, setYearFilter] = useState<string>('ALL');
   const [departmentFilter, setDepartmentFilter] = useState<string>('ALL');
 
@@ -54,6 +54,7 @@ export const DayOverviewPage: React.FC = () => {
   const { data: batchesData, isLoading: loadingBatches } = useGetBatchesQuery({
     pageSize: 100,
   });
+  const { data: batchGroupsData } = useGetBatchGroupsQuery();
   const { data: deptsData } = useGetDepartmentsQuery({ pageSize: 100 });
   const {
     data: lecturesData,
@@ -82,7 +83,10 @@ export const DayOverviewPage: React.FC = () => {
   const filteredBatches = useMemo(() => {
     let list = batchesData?.items || [];
     if (batchGroupFilter !== 'ALL') {
-      list = list.filter((b) => b.batchGroup === batchGroupFilter);
+      list = list.filter((b) => {
+        const bgName = getBatchGroupName(b.batchGroup);
+        return b.batchGroupId === batchGroupFilter || bgName === batchGroupFilter;
+      });
     }
     if (yearFilter !== 'ALL') {
       list = list.filter((b) => b.year === Number(yearFilter));
@@ -193,18 +197,28 @@ export const DayOverviewPage: React.FC = () => {
         </div>
 
         {/* Batch Group Filter */}
-        <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
-          {(['ALL', BatchGroup.GROUP_1, BatchGroup.GROUP_2] as const).map((bg) => (
+        <div className="flex flex-wrap items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button
+            onClick={() => setBatchGroupFilter('ALL')}
+            className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
+              batchGroupFilter === 'ALL'
+                ? 'bg-indigo-600 text-white'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            All Groups
+          </button>
+          {batchGroupsData?.items?.map((bg) => (
             <button
-              key={bg}
-              onClick={() => setBatchGroupFilter(bg)}
+              key={bg.id}
+              onClick={() => setBatchGroupFilter(bg.id)}
               className={`px-3 py-1 rounded-lg font-medium transition cursor-pointer ${
-                batchGroupFilter === bg
+                batchGroupFilter === bg.id
                   ? 'bg-indigo-600 text-white'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              {bg === 'ALL' ? 'All Groups' : bg}
+              {bg.name}
             </button>
           ))}
         </div>
@@ -267,7 +281,8 @@ export const DayOverviewPage: React.FC = () => {
             </thead>
             <tbody className="divide-y divide-slate-800/60">
               {filteredBatches.map((batch) => {
-                const batchLunchAfter = getLunchBreakAfterPeriod(batch.batchGroup);
+                const bgName = getBatchGroupName(batch.batchGroup);
+                const batchLunchAfter = getLunchBreakAfterPeriod(bgName);
                 const batchPeriods = lectureMatrix[batch.id] || {};
 
                 return (
@@ -278,9 +293,11 @@ export const DayOverviewPage: React.FC = () => {
                         {batch.code}
                       </div>
                       <div className="flex items-center gap-1.5 mt-1">
-                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
-                          {batch.batchGroup}
-                        </span>
+                        {bgName && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
+                            {bgName}
+                          </span>
+                        )}
                         <span className="text-[10px] text-slate-500">
                           Yr {batch.year}
                         </span>

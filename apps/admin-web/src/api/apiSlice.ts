@@ -11,8 +11,14 @@ import { performTokenRefresh } from './sessionManager';
 import { navigateToLogin } from './navigationHelper';
 import {
   type DepartmentResponse,
+  type DepartmentStatus,
+  type BranchResponse,
+  type BranchStatus,
   type ClusterResponse,
+  type ClusterStatus,
   type BatchResponse,
+  type BatchGroupResponse,
+  type BatchGroupStatus,
   type TeacherResponse,
   type CreateTeacherResponse,
   type ResetTeacherCredentialsResponse,
@@ -129,8 +135,10 @@ export const apiSlice = createApi({
   tagTypes: [
     'AdminAuth',
     'Departments',
+    'Branches',
     'Clusters',
     'Batches',
+    'BatchGroups',
     'Teachers',
     'Students',
     'Imports',
@@ -178,11 +186,12 @@ export const apiSlice = createApi({
     // Departments
     getDepartments: builder.query<
       PaginatedResult<DepartmentResponse>,
-      { search?: string; page?: number; pageSize?: number } | void
+      { search?: string; status?: DepartmentStatus; page?: number; pageSize?: number } | void
     >({
       query: (params) => {
         const searchParams = new URLSearchParams();
         if (params?.search) searchParams.append('search', params.search);
+        if (params?.status) searchParams.append('status', params.status);
         if (params?.page) searchParams.append('page', params.page.toString());
         if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
         const qs = searchParams.toString();
@@ -212,15 +221,130 @@ export const apiSlice = createApi({
       }),
       invalidatesTags: ['Departments'],
     }),
+    setDepartmentStatus: builder.mutation<
+      DepartmentResponse,
+      { id: string; status: DepartmentStatus }
+    >({
+      query: ({ id, status }) => ({
+        url: `/admin/departments/${id}/status`,
+        method: 'PATCH',
+        body: { status },
+      }),
+      invalidatesTags: ['Departments', 'Branches'],
+    }),
+
+    // Branches
+    getBranches: builder.query<
+      PaginatedResult<BranchResponse>,
+      { homeDepartmentId?: string; search?: string; status?: BranchStatus; includeInactive?: boolean; page?: number; pageSize?: number } | void
+    >({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.homeDepartmentId) searchParams.append('homeDepartmentId', params.homeDepartmentId);
+        if (params?.search) searchParams.append('search', params.search);
+        if (params?.status) searchParams.append('status', params.status);
+        if (params?.includeInactive !== undefined) searchParams.append('includeInactive', params.includeInactive.toString());
+        if (params?.page) searchParams.append('page', params.page.toString());
+        if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
+        const qs = searchParams.toString();
+        return `/admin/branches${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['Branches'],
+    }),
+    createBranch: builder.mutation<
+      BranchResponse,
+      { code: string; name: string; homeDepartmentId?: string }
+    >({
+      query: (body) => ({
+        url: '/admin/branches',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Branches'],
+    }),
+    updateBranch: builder.mutation<
+      BranchResponse,
+      { id: string; name?: string; code?: string; homeDepartmentId?: string | null }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/admin/branches/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['Branches'],
+    }),
+    setBranchStatus: builder.mutation<
+      BranchResponse,
+      { id: string; status: BranchStatus }
+    >({
+      query: ({ id, status }) => ({
+        url: `/admin/branches/${id}/status`,
+        method: 'PATCH',
+        body: { status },
+      }),
+      invalidatesTags: ['Branches', 'Batches'],
+    }),
+
+    // Batch Groups
+    getBatchGroups: builder.query<
+      PaginatedResult<BatchGroupResponse>,
+      { search?: string; status?: BatchGroupStatus; includeInactive?: boolean; page?: number; pageSize?: number } | void
+    >({
+      query: (params) => {
+        const searchParams = new URLSearchParams();
+        if (params?.search) searchParams.append('search', params.search);
+        if (params?.status) searchParams.append('status', params.status);
+        if (params?.includeInactive !== undefined) searchParams.append('includeInactive', params.includeInactive.toString());
+        if (params?.page) searchParams.append('page', params.page.toString());
+        if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
+        const qs = searchParams.toString();
+        return `/admin/batch-groups${qs ? `?${qs}` : ''}`;
+      },
+      providesTags: ['BatchGroups'],
+    }),
+    createBatchGroup: builder.mutation<
+      BatchGroupResponse,
+      { name: string }
+    >({
+      query: (body) => ({
+        url: '/admin/batch-groups',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['BatchGroups'],
+    }),
+    updateBatchGroup: builder.mutation<
+      BatchGroupResponse,
+      { id: string; name: string }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/admin/batch-groups/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: ['BatchGroups'],
+    }),
+    setBatchGroupStatus: builder.mutation<
+      BatchGroupResponse,
+      { id: string; status: BatchGroupStatus }
+    >({
+      query: ({ id, status }) => ({
+        url: `/admin/batch-groups/${id}/status`,
+        method: 'PATCH',
+        body: { status },
+      }),
+      invalidatesTags: ['BatchGroups', 'Batches'],
+    }),
 
     // Clusters
     getClusters: builder.query<
       PaginatedResult<ClusterResponse>,
-      { year?: number; page?: number; pageSize?: number } | void
+      { year?: number; status?: ClusterStatus; page?: number; pageSize?: number } | void
     >({
       query: (params) => {
         const searchParams = new URLSearchParams();
         if (params?.year) searchParams.append('year', params.year.toString());
+        if (params?.status) searchParams.append('status', params.status);
         if (params?.page) searchParams.append('page', params.page.toString());
         if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
         const qs = searchParams.toString();
@@ -250,6 +374,17 @@ export const apiSlice = createApi({
       }),
       invalidatesTags: ['Clusters'],
     }),
+    setClusterStatus: builder.mutation<
+      ClusterResponse,
+      { id: string; status: ClusterStatus }
+    >({
+      query: ({ id, status }) => ({
+        url: `/admin/clusters/${id}/status`,
+        method: 'PATCH',
+        body: { status },
+      }),
+      invalidatesTags: ['Clusters', 'Batches'],
+    }),
 
     // Batches
     getBatches: builder.query<
@@ -258,6 +393,8 @@ export const apiSlice = createApi({
         year?: number;
         clusterId?: string;
         departmentId?: string;
+        branchId?: string;
+        batchGroupId?: string;
         status?: BatchStatus;
         page?: number;
         pageSize?: number;
@@ -268,6 +405,8 @@ export const apiSlice = createApi({
         if (params?.year) searchParams.append('year', params.year.toString());
         if (params?.clusterId) searchParams.append('clusterId', params.clusterId);
         if (params?.departmentId) searchParams.append('departmentId', params.departmentId);
+        if (params?.branchId) searchParams.append('branchId', params.branchId);
+        if (params?.batchGroupId) searchParams.append('batchGroupId', params.batchGroupId);
         if (params?.status) searchParams.append('status', params.status);
         if (params?.page) searchParams.append('page', params.page.toString());
         if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
@@ -280,9 +419,11 @@ export const apiSlice = createApi({
       BatchResponse,
       {
         code: string;
-        year: number;
+        year?: number;
         clusterId: string;
-        departmentId: string;
+        departmentId?: string;
+        branchId?: string;
+        batchGroupId?: string | null;
         batchGroup?: string | null;
         status?: BatchStatus;
       }
@@ -302,6 +443,8 @@ export const apiSlice = createApi({
         year?: number;
         clusterId?: string;
         departmentId?: string;
+        branchId?: string;
+        batchGroupId?: string | null;
         batchGroup?: string | null;
         status?: BatchStatus;
       }
@@ -331,6 +474,8 @@ export const apiSlice = createApi({
       {
         status?: UserStatus;
         provisioningStatus?: string;
+        departmentId?: string;
+        missingDepartment?: boolean;
         search?: string;
         page?: number;
         pageSize?: number;
@@ -340,6 +485,8 @@ export const apiSlice = createApi({
         const searchParams = new URLSearchParams();
         if (params?.status) searchParams.append('status', params.status);
         if (params?.provisioningStatus) searchParams.append('provisioningStatus', params.provisioningStatus);
+        if (params?.departmentId) searchParams.append('departmentId', params.departmentId);
+        if (params?.missingDepartment !== undefined) searchParams.append('missingDepartment', params.missingDepartment.toString());
         if (params?.search) searchParams.append('search', params.search);
         if (params?.page) searchParams.append('page', params.page.toString());
         if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
@@ -353,6 +500,7 @@ export const apiSlice = createApi({
       {
         name: string;
         email: string;
+        departmentId: string;
         employeeId?: string | null;
         phone?: string | null;
         status?: UserStatus;
@@ -372,6 +520,7 @@ export const apiSlice = createApi({
         id: string;
         name?: string;
         email?: string;
+        departmentId?: string;
         employeeId?: string | null;
         phone?: string | null;
         status?: UserStatus;
@@ -706,12 +855,14 @@ export const apiSlice = createApi({
     // --- Subjects ---
     getSubjects: builder.query<
       ListSubjectsResponse,
-      { search?: string; active?: boolean; page?: number; pageSize?: number } | void
+      { search?: string; active?: boolean; departmentId?: string; missingDepartment?: boolean; page?: number; pageSize?: number } | void
     >({
       query: (params) => {
         const searchParams = new URLSearchParams();
         if (params?.search) searchParams.append('search', params.search);
         if (params?.active !== undefined) searchParams.append('active', String(params.active));
+        if (params?.departmentId) searchParams.append('departmentId', params.departmentId);
+        if (params?.missingDepartment !== undefined) searchParams.append('missingDepartment', String(params.missingDepartment));
         if (params?.page) searchParams.append('page', params.page.toString());
         if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
         const qs = searchParams.toString();
@@ -723,7 +874,7 @@ export const apiSlice = createApi({
       query: (id) => `/admin/subjects/${id}`,
       providesTags: (_res, _err, id) => [{ type: 'Subjects', id }],
     }),
-    createSubject: builder.mutation<SubjectResponse, { code: string; name: string }>({
+    createSubject: builder.mutation<SubjectResponse, { code: string; name: string; departmentId: string }>({
       query: (body) => ({
         url: '/admin/subjects',
         method: 'POST',
@@ -731,7 +882,7 @@ export const apiSlice = createApi({
       }),
       invalidatesTags: ['Subjects'],
     }),
-    updateSubject: builder.mutation<SubjectResponse, { id: string; name?: string }>({
+    updateSubject: builder.mutation<SubjectResponse, { id: string; name?: string; departmentId?: string; active?: boolean }>({
       query: ({ id, ...body }) => ({
         url: `/admin/subjects/${id}`,
         method: 'PATCH',
@@ -747,25 +898,48 @@ export const apiSlice = createApi({
       }),
       invalidatesTags: ['Subjects'],
     }),
+    setSubjectStatus: builder.mutation<SubjectResponse, { id: string; status: string }>({
+      query: ({ id, status }) => ({
+        url: `/admin/subjects/${id}/status`,
+        method: 'PATCH',
+        body: { status },
+      }),
+      invalidatesTags: ['Subjects'],
+    }),
 
     // --- Bell Schedules ---
-    getBellSchedule: builder.query<BellScheduleResponse, BatchGroup>({
-      query: (batchGroup) => `/admin/bell-schedules/${batchGroup}`,
+    getBellSchedule: builder.query<BellScheduleResponse, string>({
+      query: (idOrGroup) => `/admin/bell-schedules/${idOrGroup}`,
       providesTags: (_res, _err, bg) => [{ type: 'BellSchedules', id: bg }],
     }),
     replaceBellSchedule: builder.mutation<
       BellScheduleResponse,
-      { batchGroup: BatchGroup; periods: BellPeriodItem[] }
+      { idOrGroup: string; periods: BellPeriodItem[] }
     >({
-      query: ({ batchGroup, periods }) => ({
-        url: `/admin/bell-schedules/${batchGroup}`,
+      query: ({ idOrGroup, periods }) => ({
+        url: `/admin/bell-schedules/${idOrGroup}`,
         method: 'PUT',
         body: { periods },
       }),
       invalidatesTags: ['BellSchedules', 'Timetables', 'Lectures'],
     }),
+    copyBellSchedule: builder.mutation<
+      BellScheduleResponse,
+      { sourceGroupId: string; targetGroupId: string }
+    >({
+      query: (body) => ({
+        url: '/admin/bell-schedules/copy',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['BellSchedules', 'Timetables', 'Lectures'],
+    }),
 
     // --- Timetables & Slots ---
+    getTimetablesNeedingReview: builder.query<PaginatedResult<TimetableResponse>, void>({
+      query: () => '/admin/timetables/needing-review',
+      providesTags: ['Timetables'],
+    }),
     getTimetables: builder.query<
       PaginatedResult<TimetableResponse>,
       { batchId?: string; status?: TimetableStatus; page?: number; pageSize?: number } | void
@@ -1056,7 +1230,7 @@ export const apiSlice = createApi({
         scopeKind: CalendarDayScopeKind;
         type: CalendarDayType;
         reason?: string;
-        batchGroup?: BatchGroup;
+        batchGroup?: string | BatchGroup;
         batchIds?: string[];
         shortenedAfterPeriod?: number;
       }
@@ -1164,9 +1338,21 @@ export const {
   useGetDepartmentsQuery,
   useCreateDepartmentMutation,
   useUpdateDepartmentMutation,
+  useSetDepartmentStatusMutation,
   useGetClustersQuery,
   useCreateClusterMutation,
   useUpdateClusterMutation,
+  useSetClusterStatusMutation,
+  // Branches
+  useGetBranchesQuery,
+  useCreateBranchMutation,
+  useUpdateBranchMutation,
+  useSetBranchStatusMutation,
+  // Batch Groups
+  useGetBatchGroupsQuery,
+  useCreateBatchGroupMutation,
+  useUpdateBatchGroupMutation,
+  useSetBatchGroupStatusMutation,
   useGetBatchesQuery,
   useCreateBatchMutation,
   useUpdateBatchMutation,
@@ -1205,12 +1391,15 @@ export const {
   useCreateSubjectMutation,
   useUpdateSubjectMutation,
   useSetSubjectActiveMutation,
+  useSetSubjectStatusMutation,
   // Bell Schedules
   useGetBellScheduleQuery,
   useReplaceBellScheduleMutation,
+  useCopyBellScheduleMutation,
   // Timetables & Slots
   useGetTimetablesQuery,
   useGetTimetableQuery,
+  useGetTimetablesNeedingReviewQuery,
   useCreateTimetableMutation,
   useUpdateTimetableMutation,
   useSetTimetableStatusMutation,

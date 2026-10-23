@@ -282,7 +282,7 @@ export const TimetableEditorPage: React.FC = () => {
                 {timetable.batchCode}
               </span>
               <span className="text-xs font-semibold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
-                {timetable.batchGroup}
+                {timetable.batchGroupName || timetable.batchGroup}
               </span>
               <span
                 className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${
@@ -295,6 +295,12 @@ export const TimetableEditorPage: React.FC = () => {
               >
                 {timetable.status}
               </span>
+              {timetable.needsReview && (
+                <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full border bg-amber-500/10 text-amber-300 border-amber-500/30 flex items-center gap-1">
+                  <AlertTriangle className="w-3 h-3 text-amber-400" />
+                  <span>Review Needed</span>
+                </span>
+              )}
             </div>
             <h1 className="text-xl font-bold text-white mt-1">{timetable.name}</h1>
           </div>

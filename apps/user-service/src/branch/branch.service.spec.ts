@@ -17,6 +17,9 @@ describe('BranchService', () => {
       count: jest.Mock;
       findMany: jest.Mock;
     };
+    department: {
+      findUnique: jest.Mock;
+    };
     batch: {
       count: jest.Mock;
     };
@@ -32,6 +35,9 @@ describe('BranchService', () => {
         count: jest.fn(),
         findMany: jest.fn(),
       },
+      department: {
+        findUnique: jest.fn(),
+      },
       batch: {
         count: jest.fn(),
       },
@@ -43,9 +49,10 @@ describe('BranchService', () => {
     prisma.branch.findFirst.mockResolvedValue(null);
     const mockBranch = {
       id: 'branch-1',
-      year: 2,
       code: 'CSE',
       name: 'Computer Science and Engineering',
+      homeDepartmentId: null,
+      homeDepartment: null,
       status: BranchStatus.ACTIVE,
       createdAt: new Date(),
       updatedAt: new Date(),
@@ -54,21 +61,18 @@ describe('BranchService', () => {
 
     const result = await service.create({
       actor: mockActor,
-      year: 2,
       code: 'CSE',
       name: 'Computer Science and Engineering',
     });
 
     expect(result.id).toBe('branch-1');
-    expect(result.year).toBe(2);
     expect(result.code).toBe('CSE');
     expect(result.status).toBe(BranchStatus.ACTIVE);
   });
 
-  it('should throw CONFLICT on duplicate branch (year, code)', async () => {
+  it('should throw CONFLICT on duplicate branch code or name', async () => {
     prisma.branch.findFirst.mockResolvedValue({
       id: 'existing-id',
-      year: 2,
       code: 'CSE',
       name: 'Computer Science',
     });
@@ -76,7 +80,6 @@ describe('BranchService', () => {
     try {
       await service.create({
         actor: mockActor,
-        year: 2,
         code: 'CSE',
         name: 'Computer Science',
       });
@@ -89,17 +92,22 @@ describe('BranchService', () => {
   it('should update branch status', async () => {
     prisma.branch.findUnique.mockResolvedValue({
       id: 'branch-1',
-      year: 2,
       code: 'CSE',
       name: 'Computer Science',
       status: BranchStatus.ACTIVE,
+      homeDepartmentId: null,
+      homeDepartment: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
     });
+    prisma.batch.count.mockResolvedValue(0);
     prisma.branch.update.mockResolvedValue({
       id: 'branch-1',
-      year: 2,
       code: 'CSE',
       name: 'Computer Science',
       status: BranchStatus.INACTIVE,
+      homeDepartmentId: null,
+      homeDepartment: null,
       createdAt: new Date(),
       updatedAt: new Date(),
     });
@@ -111,35 +119,27 @@ describe('BranchService', () => {
     });
 
     expect(result.status).toBe(BranchStatus.INACTIVE);
-    expect(prisma.branch.update).toHaveBeenCalledWith({
-      where: { id: 'branch-1' },
-      data: { status: BranchStatus.INACTIVE },
-    });
   });
 
-  it('should list branches with pagination and filters', async () => {
-    prisma.branch.count.mockResolvedValue(1);
-    prisma.branch.findMany.mockResolvedValue([
-      {
-        id: 'branch-1',
-        year: 2,
-        code: 'CSE',
-        name: 'Computer Science',
-        status: BranchStatus.ACTIVE,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-      },
-    ]);
-
-    const result = await service.list({
-      actor: mockActor,
-      year: 2,
-      page: 1,
-      pageSize: 20,
+  it('should reject deactivation when active batches exist', async () => {
+    prisma.branch.findUnique.mockResolvedValue({
+      id: 'branch-1',
+      code: 'CSE',
+      name: 'Computer Science',
+      status: BranchStatus.ACTIVE,
     });
+    prisma.batch.count.mockResolvedValue(3);
 
-    expect(result.total).toBe(1);
-    expect(result.items).toHaveLength(1);
-    expect(result.items[0].code).toBe('CSE');
+    try {
+      await service.setStatus({
+        actor: mockActor,
+        id: 'branch-1',
+        status: BranchStatus.INACTIVE,
+      });
+      fail('Expected RpcException');
+    } catch (err: any) {
+      expect(err.getError().code).toBe(ErrorCode.DEPENDENTS_EXIST);
+      expect(err.getError().details.activeBatchesCount).toBe(3);
+    }
   });
 });

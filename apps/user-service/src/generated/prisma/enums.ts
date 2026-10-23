@@ -9,12 +9,12 @@
 * 🟢 You can import this file directly.
 */
 
-export const BatchGroup = {
+export const BatchGroupOld = {
   GROUP_1: 'GROUP_1',
   GROUP_2: 'GROUP_2'
 } as const
 
-export type BatchGroup = (typeof BatchGroup)[keyof typeof BatchGroup]
+export type BatchGroupOld = (typeof BatchGroupOld)[keyof typeof BatchGroupOld]
 
 
 export const BatchStatus = {
@@ -31,6 +31,30 @@ export const BranchStatus = {
 } as const
 
 export type BranchStatus = (typeof BranchStatus)[keyof typeof BranchStatus]
+
+
+export const DepartmentStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE'
+} as const
+
+export type DepartmentStatus = (typeof DepartmentStatus)[keyof typeof DepartmentStatus]
+
+
+export const ClusterStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE'
+} as const
+
+export type ClusterStatus = (typeof ClusterStatus)[keyof typeof ClusterStatus]
+
+
+export const BatchGroupStatus = {
+  ACTIVE: 'ACTIVE',
+  INACTIVE: 'INACTIVE'
+} as const
+
+export type BatchGroupStatus = (typeof BatchGroupStatus)[keyof typeof BatchGroupStatus]
 
 
 export const UserStatus = {

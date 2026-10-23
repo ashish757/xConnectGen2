@@ -1,8 +1,8 @@
-batch_code,day,period,subject_code,subject_name,teacher_email,kind,sub_group,effective_from,effective_to
-ME202,Monday,1,CS101,Introduction to Computer Science,davis.prof@college.edu,LECTURE,,2026-08-01,2026-12-31
-ME202,Monday,2,CS102,Data Structures Lab,davis.prof@college.edu,LAB,G1,2026-08-01,2026-12-31
-ME202,Monday,2,CS102,Data Structures Lab,zzimp-teacher1@example.org,LAB,G2,2026-08-01,2026-12-31
-ME202,Monday,4,CS101,Introduction to Computer Science,zzimp-teacher1@example.org,LECTURE,,2026-08-01,2026-12-31
-ME202,Tuesday,1,CS101,Introduction to Computer Science,davis.prof@college.edu,LECTURE,,2026-08-01,2026-12-31
-ME202,Tuesday,2,CS102,Data Structures Lab,zzimp-teacher2@example.org,LAB,G1,2026-08-01,2026-12-31
-ME202,Tuesday,2,CS102,Data Structures Lab,zzimp-teacher1@example.org,LAB,G2,2026-08-01,2026-12-31
+batch_code,day,period,subject_code,subject_name,subject_department_code,teacher_email,kind,sub_group,effective_from,effective_to
+ME202,Monday,1,CS101,Introduction to Computer Science,CSE,davis.prof@college.edu,LECTURE,,2026-08-01,2026-12-31
+ME202,Monday,2,CS102,Data Structures Lab,CSE,davis.prof@college.edu,LAB,G1,2026-08-01,2026-12-31
+ME202,Monday,2,CS102,Data Structures Lab,CSE,zzimp-teacher1@example.org,LAB,G2,2026-08-01,2026-12-31
+ME202,Monday,4,CS101,Introduction to Computer Science,CSE,zzimp-teacher1@example.org,LECTURE,,2026-08-01,2026-12-31
+ME202,Tuesday,1,CS101,Introduction to Computer Science,CSE,davis.prof@college.edu,LECTURE,,2026-08-01,2026-12-31
+ME202,Tuesday,2,CS102,Data Structures Lab,CSE,zzimp-teacher2@example.org,LAB,G1,2026-08-01,2026-12-31
+ME202,Tuesday,2,CS102,Data Structures Lab,CSE,zzimp-teacher1@example.org,LAB,G2,2026-08-01,2026-12-31

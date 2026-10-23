@@ -11,6 +11,13 @@ export const USER_CATALOG_PATTERNS = {
   BRANCHES: {
     LIST: 'user.catalog.branches.list',
   },
+  DEPARTMENTS: {
+    LIST: 'user.catalog.departments.list',
+    BY_IDS: 'user.catalog.departments.by-ids',
+  },
+  BATCH_GROUPS: {
+    LIST: 'user.catalog.batch-groups.list',
+  },
   ROSTER: {
     GET: 'user.catalog.roster.get',
   },
@@ -54,6 +61,7 @@ export interface GetCatalogFiltersQuery {
 export interface CatalogBatchCluster {
   id: string;
   name: string;
+  year?: number;
 }
 
 export interface CatalogBatchDepartment {
@@ -64,8 +72,12 @@ export interface CatalogBatchDepartment {
 
 export interface CatalogBatchBranch {
   id: string;
-  year: number;
   code: string;
+  name: string;
+}
+
+export interface CatalogBatchGroupItem {
+  id: string;
   name: string;
 }
 
@@ -73,7 +85,8 @@ export interface CatalogBatchItem {
   id: string;
   code: string;
   year: number;
-  batchGroup: BatchGroup | null;
+  batchGroupId?: string;
+  batchGroup?: CatalogBatchGroupItem | BatchGroup | string | null;
   cluster: CatalogBatchCluster;
   department?: CatalogBatchDepartment;
   branch?: CatalogBatchBranch;
@@ -99,7 +112,8 @@ export interface CatalogFilterCluster {
 export interface CatalogFiltersResponse {
   departments: CatalogFilterDepartment[];
   clusters: CatalogFilterCluster[];
-  branches?: CatalogBatchBranch[];
+  branches: CatalogBatchBranch[];
+  batchGroups?: CatalogBatchGroupItem[];
 }
 
 export interface StudentProfileDetail {

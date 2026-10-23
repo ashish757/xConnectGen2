@@ -30,6 +30,7 @@ export type TeacherMinAggregateOutputType = {
   email: string | null
   employeeId: string | null
   phone: string | null
+  departmentId: string | null
   status: $Enums.UserStatus | null
   provisioningStatus: $Enums.ProvisioningStatus | null
   createdAt: Date | null
@@ -42,6 +43,7 @@ export type TeacherMaxAggregateOutputType = {
   email: string | null
   employeeId: string | null
   phone: string | null
+  departmentId: string | null
   status: $Enums.UserStatus | null
   provisioningStatus: $Enums.ProvisioningStatus | null
   createdAt: Date | null
@@ -54,6 +56,7 @@ export type TeacherCountAggregateOutputType = {
   email: number
   employeeId: number
   phone: number
+  departmentId: number
   status: number
   provisioningStatus: number
   createdAt: number
@@ -68,6 +71,7 @@ export type TeacherMinAggregateInputType = {
   email?: true
   employeeId?: true
   phone?: true
+  departmentId?: true
   status?: true
   provisioningStatus?: true
   createdAt?: true
@@ -80,6 +84,7 @@ export type TeacherMaxAggregateInputType = {
   email?: true
   employeeId?: true
   phone?: true
+  departmentId?: true
   status?: true
   provisioningStatus?: true
   createdAt?: true
@@ -92,6 +97,7 @@ export type TeacherCountAggregateInputType = {
   email?: true
   employeeId?: true
   phone?: true
+  departmentId?: true
   status?: true
   provisioningStatus?: true
   createdAt?: true
@@ -177,6 +183,7 @@ export type TeacherGroupByOutputType = {
   email: string
   employeeId: string | null
   phone: string | null
+  departmentId: string | null
   status: $Enums.UserStatus
   provisioningStatus: $Enums.ProvisioningStatus
   createdAt: Date
@@ -210,10 +217,12 @@ export type TeacherWhereInput = {
   email?: Prisma.StringFilter<"Teacher"> | string
   employeeId?: Prisma.StringNullableFilter<"Teacher"> | string | null
   phone?: Prisma.StringNullableFilter<"Teacher"> | string | null
+  departmentId?: Prisma.StringNullableFilter<"Teacher"> | string | null
   status?: Prisma.EnumUserStatusFilter<"Teacher"> | $Enums.UserStatus
   provisioningStatus?: Prisma.EnumProvisioningStatusFilter<"Teacher"> | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
+  department?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
 }
 
 export type TeacherOrderByWithRelationInput = {
@@ -222,10 +231,12 @@ export type TeacherOrderByWithRelationInput = {
   email?: Prisma.SortOrder
   employeeId?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
+  departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  department?: Prisma.DepartmentOrderByWithRelationInput
 }
 
 export type TeacherWhereUniqueInput = Prisma.AtLeast<{
@@ -237,10 +248,12 @@ export type TeacherWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.TeacherWhereInput | Prisma.TeacherWhereInput[]
   name?: Prisma.StringFilter<"Teacher"> | string
   phone?: Prisma.StringNullableFilter<"Teacher"> | string | null
+  departmentId?: Prisma.StringNullableFilter<"Teacher"> | string | null
   status?: Prisma.EnumUserStatusFilter<"Teacher"> | $Enums.UserStatus
   provisioningStatus?: Prisma.EnumProvisioningStatusFilter<"Teacher"> | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
+  department?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
 }, "id" | "email" | "employeeId">
 
 export type TeacherOrderByWithAggregationInput = {
@@ -249,6 +262,7 @@ export type TeacherOrderByWithAggregationInput = {
   email?: Prisma.SortOrder
   employeeId?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
+  departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -267,6 +281,7 @@ export type TeacherScalarWhereWithAggregatesInput = {
   email?: Prisma.StringWithAggregatesFilter<"Teacher"> | string
   employeeId?: Prisma.StringNullableWithAggregatesFilter<"Teacher"> | string | null
   phone?: Prisma.StringNullableWithAggregatesFilter<"Teacher"> | string | null
+  departmentId?: Prisma.StringNullableWithAggregatesFilter<"Teacher"> | string | null
   status?: Prisma.EnumUserStatusWithAggregatesFilter<"Teacher"> | $Enums.UserStatus
   provisioningStatus?: Prisma.EnumProvisioningStatusWithAggregatesFilter<"Teacher"> | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Teacher"> | Date | string
@@ -283,6 +298,7 @@ export type TeacherCreateInput = {
   provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  department?: Prisma.DepartmentCreateNestedOneWithoutTeachersInput
 }
 
 export type TeacherUncheckedCreateInput = {
@@ -291,6 +307,7 @@ export type TeacherUncheckedCreateInput = {
   email: string
   employeeId?: string | null
   phone?: string | null
+  departmentId?: string | null
   status?: $Enums.UserStatus
   provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
@@ -307,6 +324,7 @@ export type TeacherUpdateInput = {
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  department?: Prisma.DepartmentUpdateOneWithoutTeachersNestedInput
 }
 
 export type TeacherUncheckedUpdateInput = {
@@ -315,6 +333,7 @@ export type TeacherUncheckedUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -327,6 +346,7 @@ export type TeacherCreateManyInput = {
   email: string
   employeeId?: string | null
   phone?: string | null
+  departmentId?: string | null
   status?: $Enums.UserStatus
   provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
@@ -351,10 +371,21 @@ export type TeacherUncheckedUpdateManyInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type TeacherListRelationFilter = {
+  every?: Prisma.TeacherWhereInput
+  some?: Prisma.TeacherWhereInput
+  none?: Prisma.TeacherWhereInput
+}
+
+export type TeacherOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type TeacherCountOrderByAggregateInput = {
@@ -363,6 +394,7 @@ export type TeacherCountOrderByAggregateInput = {
   email?: Prisma.SortOrder
   employeeId?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  departmentId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -375,6 +407,7 @@ export type TeacherMaxOrderByAggregateInput = {
   email?: Prisma.SortOrder
   employeeId?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  departmentId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
@@ -387,10 +420,167 @@ export type TeacherMinOrderByAggregateInput = {
   email?: Prisma.SortOrder
   employeeId?: Prisma.SortOrder
   phone?: Prisma.SortOrder
+  departmentId?: Prisma.SortOrder
   status?: Prisma.SortOrder
   provisioningStatus?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+}
+
+export type TeacherCreateNestedManyWithoutDepartmentInput = {
+  create?: Prisma.XOR<Prisma.TeacherCreateWithoutDepartmentInput, Prisma.TeacherUncheckedCreateWithoutDepartmentInput> | Prisma.TeacherCreateWithoutDepartmentInput[] | Prisma.TeacherUncheckedCreateWithoutDepartmentInput[]
+  connectOrCreate?: Prisma.TeacherCreateOrConnectWithoutDepartmentInput | Prisma.TeacherCreateOrConnectWithoutDepartmentInput[]
+  createMany?: Prisma.TeacherCreateManyDepartmentInputEnvelope
+  connect?: Prisma.TeacherWhereUniqueInput | Prisma.TeacherWhereUniqueInput[]
+}
+
+export type TeacherUncheckedCreateNestedManyWithoutDepartmentInput = {
+  create?: Prisma.XOR<Prisma.TeacherCreateWithoutDepartmentInput, Prisma.TeacherUncheckedCreateWithoutDepartmentInput> | Prisma.TeacherCreateWithoutDepartmentInput[] | Prisma.TeacherUncheckedCreateWithoutDepartmentInput[]
+  connectOrCreate?: Prisma.TeacherCreateOrConnectWithoutDepartmentInput | Prisma.TeacherCreateOrConnectWithoutDepartmentInput[]
+  createMany?: Prisma.TeacherCreateManyDepartmentInputEnvelope
+  connect?: Prisma.TeacherWhereUniqueInput | Prisma.TeacherWhereUniqueInput[]
+}
+
+export type TeacherUpdateManyWithoutDepartmentNestedInput = {
+  create?: Prisma.XOR<Prisma.TeacherCreateWithoutDepartmentInput, Prisma.TeacherUncheckedCreateWithoutDepartmentInput> | Prisma.TeacherCreateWithoutDepartmentInput[] | Prisma.TeacherUncheckedCreateWithoutDepartmentInput[]
+  connectOrCreate?: Prisma.TeacherCreateOrConnectWithoutDepartmentInput | Prisma.TeacherCreateOrConnectWithoutDepartmentInput[]
+  upsert?: Prisma.TeacherUpsertWithWhereUniqueWithoutDepartmentInput | Prisma.TeacherUpsertWithWhereUniqueWithoutDepartmentInput[]
+  createMany?: Prisma.TeacherCreateManyDepartmentInputEnvelope
+  set?: Prisma.TeacherWhereUniqueInput | Prisma.TeacherWhereUniqueInput[]
+  disconnect?: Prisma.TeacherWhereUniqueInput | Prisma.TeacherWhereUniqueInput[]
+  delete?: Prisma.TeacherWhereUniqueInput | Prisma.TeacherWhereUniqueInput[]
+  connect?: Prisma.TeacherWhereUniqueInput | Prisma.TeacherWhereUniqueInput[]
+  update?: Prisma.TeacherUpdateWithWhereUniqueWithoutDepartmentInput | Prisma.TeacherUpdateWithWhereUniqueWithoutDepartmentInput[]
+  updateMany?: Prisma.TeacherUpdateManyWithWhereWithoutDepartmentInput | Prisma.TeacherUpdateManyWithWhereWithoutDepartmentInput[]
+  deleteMany?: Prisma.TeacherScalarWhereInput | Prisma.TeacherScalarWhereInput[]
+}
+
+export type TeacherUncheckedUpdateManyWithoutDepartmentNestedInput = {
+  create?: Prisma.XOR<Prisma.TeacherCreateWithoutDepartmentInput, Prisma.TeacherUncheckedCreateWithoutDepartmentInput> | Prisma.TeacherCreateWithoutDepartmentInput[] | Prisma.TeacherUncheckedCreateWithoutDepartmentInput[]
+  connectOrCreate?: Prisma.TeacherCreateOrConnectWithoutDepartmentInput | Prisma.TeacherCreateOrConnectWithoutDepartmentInput[]
+  upsert?: Prisma.TeacherUpsertWithWhereUniqueWithoutDepartmentInput | Prisma.TeacherUpsertWithWhereUniqueWithoutDepartmentInput[]
+  createMany?: Prisma.TeacherCreateManyDepartmentInputEnvelope
+  set?: Prisma.TeacherWhereUniqueInput | Prisma.TeacherWhereUniqueInput[]
+  disconnect?: Prisma.TeacherWhereUniqueInput | Prisma.TeacherWhereUniqueInput[]
+  delete?: Prisma.TeacherWhereUniqueInput | Prisma.TeacherWhereUniqueInput[]
+  connect?: Prisma.TeacherWhereUniqueInput | Prisma.TeacherWhereUniqueInput[]
+  update?: Prisma.TeacherUpdateWithWhereUniqueWithoutDepartmentInput | Prisma.TeacherUpdateWithWhereUniqueWithoutDepartmentInput[]
+  updateMany?: Prisma.TeacherUpdateManyWithWhereWithoutDepartmentInput | Prisma.TeacherUpdateManyWithWhereWithoutDepartmentInput[]
+  deleteMany?: Prisma.TeacherScalarWhereInput | Prisma.TeacherScalarWhereInput[]
+}
+
+export type TeacherCreateWithoutDepartmentInput = {
+  id?: string
+  name: string
+  email: string
+  employeeId?: string | null
+  phone?: string | null
+  status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type TeacherUncheckedCreateWithoutDepartmentInput = {
+  id?: string
+  name: string
+  email: string
+  employeeId?: string | null
+  phone?: string | null
+  status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type TeacherCreateOrConnectWithoutDepartmentInput = {
+  where: Prisma.TeacherWhereUniqueInput
+  create: Prisma.XOR<Prisma.TeacherCreateWithoutDepartmentInput, Prisma.TeacherUncheckedCreateWithoutDepartmentInput>
+}
+
+export type TeacherCreateManyDepartmentInputEnvelope = {
+  data: Prisma.TeacherCreateManyDepartmentInput | Prisma.TeacherCreateManyDepartmentInput[]
+  skipDuplicates?: boolean
+}
+
+export type TeacherUpsertWithWhereUniqueWithoutDepartmentInput = {
+  where: Prisma.TeacherWhereUniqueInput
+  update: Prisma.XOR<Prisma.TeacherUpdateWithoutDepartmentInput, Prisma.TeacherUncheckedUpdateWithoutDepartmentInput>
+  create: Prisma.XOR<Prisma.TeacherCreateWithoutDepartmentInput, Prisma.TeacherUncheckedCreateWithoutDepartmentInput>
+}
+
+export type TeacherUpdateWithWhereUniqueWithoutDepartmentInput = {
+  where: Prisma.TeacherWhereUniqueInput
+  data: Prisma.XOR<Prisma.TeacherUpdateWithoutDepartmentInput, Prisma.TeacherUncheckedUpdateWithoutDepartmentInput>
+}
+
+export type TeacherUpdateManyWithWhereWithoutDepartmentInput = {
+  where: Prisma.TeacherScalarWhereInput
+  data: Prisma.XOR<Prisma.TeacherUpdateManyMutationInput, Prisma.TeacherUncheckedUpdateManyWithoutDepartmentInput>
+}
+
+export type TeacherScalarWhereInput = {
+  AND?: Prisma.TeacherScalarWhereInput | Prisma.TeacherScalarWhereInput[]
+  OR?: Prisma.TeacherScalarWhereInput[]
+  NOT?: Prisma.TeacherScalarWhereInput | Prisma.TeacherScalarWhereInput[]
+  id?: Prisma.StringFilter<"Teacher"> | string
+  name?: Prisma.StringFilter<"Teacher"> | string
+  email?: Prisma.StringFilter<"Teacher"> | string
+  employeeId?: Prisma.StringNullableFilter<"Teacher"> | string | null
+  phone?: Prisma.StringNullableFilter<"Teacher"> | string | null
+  departmentId?: Prisma.StringNullableFilter<"Teacher"> | string | null
+  status?: Prisma.EnumUserStatusFilter<"Teacher"> | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFilter<"Teacher"> | $Enums.ProvisioningStatus
+  createdAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
+}
+
+export type TeacherCreateManyDepartmentInput = {
+  id?: string
+  name: string
+  email: string
+  employeeId?: string | null
+  phone?: string | null
+  status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type TeacherUpdateWithoutDepartmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type TeacherUncheckedUpdateWithoutDepartmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type TeacherUncheckedUpdateManyWithoutDepartmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
 
@@ -401,10 +591,12 @@ export type TeacherSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   email?: boolean
   employeeId?: boolean
   phone?: boolean
+  departmentId?: boolean
   status?: boolean
   provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  department?: boolean | Prisma.Teacher$departmentArgs<ExtArgs>
 }, ExtArgs["result"]["teacher"]>
 
 export type TeacherSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -413,10 +605,12 @@ export type TeacherSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   email?: boolean
   employeeId?: boolean
   phone?: boolean
+  departmentId?: boolean
   status?: boolean
   provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  department?: boolean | Prisma.Teacher$departmentArgs<ExtArgs>
 }, ExtArgs["result"]["teacher"]>
 
 export type TeacherSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -425,10 +619,12 @@ export type TeacherSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   email?: boolean
   employeeId?: boolean
   phone?: boolean
+  departmentId?: boolean
   status?: boolean
   provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  department?: boolean | Prisma.Teacher$departmentArgs<ExtArgs>
 }, ExtArgs["result"]["teacher"]>
 
 export type TeacherSelectScalar = {
@@ -437,23 +633,36 @@ export type TeacherSelectScalar = {
   email?: boolean
   employeeId?: boolean
   phone?: boolean
+  departmentId?: boolean
   status?: boolean
   provisioningStatus?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type TeacherOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "employeeId" | "phone" | "status" | "provisioningStatus" | "createdAt" | "updatedAt", ExtArgs["result"]["teacher"]>
+export type TeacherOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "employeeId" | "phone" | "departmentId" | "status" | "provisioningStatus" | "createdAt" | "updatedAt", ExtArgs["result"]["teacher"]>
+export type TeacherInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  department?: boolean | Prisma.Teacher$departmentArgs<ExtArgs>
+}
+export type TeacherIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  department?: boolean | Prisma.Teacher$departmentArgs<ExtArgs>
+}
+export type TeacherIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  department?: boolean | Prisma.Teacher$departmentArgs<ExtArgs>
+}
 
 export type $TeacherPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Teacher"
-  objects: {}
+  objects: {
+    department: Prisma.$DepartmentPayload<ExtArgs> | null
+  }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     name: string
     email: string
     employeeId: string | null
     phone: string | null
+    departmentId: string | null
     status: $Enums.UserStatus
     provisioningStatus: $Enums.ProvisioningStatus
     createdAt: Date
@@ -852,6 +1061,7 @@ readonly fields: TeacherFieldRefs;
  */
 export interface Prisma__TeacherClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  department<T extends Prisma.Teacher$departmentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Teacher$departmentArgs<ExtArgs>>): Prisma.Prisma__DepartmentClient<runtime.Types.Result.GetResult<Prisma.$DepartmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -886,6 +1096,7 @@ export interface TeacherFieldRefs {
   readonly email: Prisma.FieldRef<"Teacher", 'String'>
   readonly employeeId: Prisma.FieldRef<"Teacher", 'String'>
   readonly phone: Prisma.FieldRef<"Teacher", 'String'>
+  readonly departmentId: Prisma.FieldRef<"Teacher", 'String'>
   readonly status: Prisma.FieldRef<"Teacher", 'UserStatus'>
   readonly provisioningStatus: Prisma.FieldRef<"Teacher", 'ProvisioningStatus'>
   readonly createdAt: Prisma.FieldRef<"Teacher", 'DateTime'>
@@ -907,6 +1118,10 @@ export type TeacherFindUniqueArgs<ExtArgs extends runtime.Types.Extensions.Inter
    */
   omit?: Prisma.TeacherOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
+  /**
    * Filter, which Teacher to fetch.
    */
   where: Prisma.TeacherWhereUniqueInput
@@ -925,6 +1140,10 @@ export type TeacherFindUniqueOrThrowArgs<ExtArgs extends runtime.Types.Extension
    */
   omit?: Prisma.TeacherOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
+  /**
    * Filter, which Teacher to fetch.
    */
   where: Prisma.TeacherWhereUniqueInput
@@ -942,6 +1161,10 @@ export type TeacherFindFirstArgs<ExtArgs extends runtime.Types.Extensions.Intern
    * Omit specific fields from the Teacher
    */
   omit?: Prisma.TeacherOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
   /**
    * Filter, which Teacher to fetch.
    */
@@ -991,6 +1214,10 @@ export type TeacherFindFirstOrThrowArgs<ExtArgs extends runtime.Types.Extensions
    */
   omit?: Prisma.TeacherOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
+  /**
    * Filter, which Teacher to fetch.
    */
   where?: Prisma.TeacherWhereInput
@@ -1038,6 +1265,10 @@ export type TeacherFindManyArgs<ExtArgs extends runtime.Types.Extensions.Interna
    * Omit specific fields from the Teacher
    */
   omit?: Prisma.TeacherOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
   /**
    * Filter, which Teachers to fetch.
    */
@@ -1087,6 +1318,10 @@ export type TeacherCreateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    */
   omit?: Prisma.TeacherOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
+  /**
    * The data needed to create a Teacher.
    */
   data: Prisma.XOR<Prisma.TeacherCreateInput, Prisma.TeacherUncheckedCreateInput>
@@ -1120,6 +1355,10 @@ export type TeacherCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensi
    */
   data: Prisma.TeacherCreateManyInput | Prisma.TeacherCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1134,6 +1373,10 @@ export type TeacherUpdateArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * Omit specific fields from the Teacher
    */
   omit?: Prisma.TeacherOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
   /**
    * The data needed to update a Teacher.
    */
@@ -1186,6 +1429,10 @@ export type TeacherUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensi
    * Limit how many Teachers to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1200,6 +1447,10 @@ export type TeacherUpsertArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    * Omit specific fields from the Teacher
    */
   omit?: Prisma.TeacherOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
   /**
    * The filter to search for the Teacher to update in case it exists.
    */
@@ -1227,6 +1478,10 @@ export type TeacherDeleteArgs<ExtArgs extends runtime.Types.Extensions.InternalA
    */
   omit?: Prisma.TeacherOmit<ExtArgs> | null
   /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
+  /**
    * Filter which Teacher to delete.
    */
   where: Prisma.TeacherWhereUniqueInput
@@ -1247,6 +1502,25 @@ export type TeacherDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
 }
 
 /**
+ * Teacher.department
+ */
+export type Teacher$departmentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Department
+   */
+  select?: Prisma.DepartmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Department
+   */
+  omit?: Prisma.DepartmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DepartmentInclude<ExtArgs> | null
+  where?: Prisma.DepartmentWhereInput
+}
+
+/**
  * Teacher without action
  */
 export type TeacherDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1258,4 +1532,8 @@ export type TeacherDefaultArgs<ExtArgs extends runtime.Types.Extensions.Internal
    * Omit specific fields from the Teacher
    */
   omit?: Prisma.TeacherOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TeacherInclude<ExtArgs> | null
 }

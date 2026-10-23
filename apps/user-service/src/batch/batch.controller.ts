@@ -58,4 +58,9 @@ export class BatchController {
   ): Promise<BatchResponse> {
     return this.batchService.setStatus(dto.id, dto.status, actor);
   }
+
+  @MessagePattern(USER_ADMIN_PATTERNS.BATCH.STRUCTURE_CHECK)
+  async structureCheck(): Promise<any> {
+    return this.batchService.structureCheck();
+  }
 }

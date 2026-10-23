@@ -87,6 +87,9 @@ export const SubjectScalarFieldEnum = {
   id: 'id',
   code: 'code',
   name: 'name',
+  departmentId: 'departmentId',
+  departmentCode: 'departmentCode',
+  departmentName: 'departmentName',
   active: 'active',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -100,10 +103,13 @@ export const TimetableScalarFieldEnum = {
   batchId: 'batchId',
   batchCode: 'batchCode',
   batchGroup: 'batchGroup',
+  batchGroupId: 'batchGroupId',
+  batchGroupName: 'batchGroupName',
   name: 'name',
   effectiveFrom: 'effectiveFrom',
   effectiveTo: 'effectiveTo',
   status: 'status',
+  needsReview: 'needsReview',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -136,6 +142,8 @@ export type TimetableSlotScalarFieldEnum = (typeof TimetableSlotScalarFieldEnum)
 export const BellScheduleScalarFieldEnum = {
   id: 'id',
   batchGroup: 'batchGroup',
+  batchGroupId: 'batchGroupId',
+  batchGroupName: 'batchGroupName',
   name: 'name',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -178,6 +186,8 @@ export const LectureScalarFieldEnum = {
   batchId: 'batchId',
   batchCode: 'batchCode',
   batchGroup: 'batchGroup',
+  batchGroupId: 'batchGroupId',
+  batchGroupName: 'batchGroupName',
   subGroupKey: 'subGroupKey',
   subGroup: 'subGroup',
   lectureDate: 'lectureDate',
@@ -211,6 +221,8 @@ export const CalendarDayScalarFieldEnum = {
   type: 'type',
   scopeKind: 'scopeKind',
   batchGroup: 'batchGroup',
+  batchGroupId: 'batchGroupId',
+  batchGroupName: 'batchGroupName',
   batchIds: 'batchIds',
   shortenedAfterPeriod: 'shortenedAfterPeriod',
   reason: 'reason',

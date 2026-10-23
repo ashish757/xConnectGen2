@@ -61,24 +61,61 @@ export class LectureGenerationService {
   /**
    * Helper to fetch bell schedule periods for a batch group.
    */
-  private async getBellPeriods(batchGroup: BatchGroup): Promise<BellPeriodItem[]> {
-    const schedule = await this.prisma.bellSchedule.findUnique({
-      where: { batchGroup: batchGroup as PrismaBatchGroup },
-      include: {
-        periods: {
-          orderBy: { periodNumber: 'asc' },
+  private async getBellPeriods(batchGroupIdOrGroup?: string | null): Promise<BellPeriodItem[]> {
+    if (!batchGroupIdOrGroup) {
+      return [];
+    }
+
+    let schedule: any = null;
+    const bellClient = this.prisma.bellSchedule as any;
+    if (batchGroupIdOrGroup.includes('-') && typeof bellClient.findUnique === 'function') {
+      schedule = await bellClient.findUnique({
+        where: { batchGroupId: batchGroupIdOrGroup },
+        include: {
+          periods: {
+            orderBy: { periodNumber: 'asc' },
+          },
         },
-      },
-    });
+      });
+    }
+
+    if (!schedule) {
+      if (typeof bellClient.findFirst === 'function') {
+        schedule = await bellClient.findFirst({
+          where: {
+            OR: [
+              { batchGroupId: batchGroupIdOrGroup },
+              { batchGroup: batchGroupIdOrGroup as PrismaBatchGroup },
+            ],
+          },
+          include: {
+            periods: {
+              orderBy: { periodNumber: 'asc' },
+            },
+          },
+        });
+      } else if (typeof bellClient.findUnique === 'function') {
+        schedule = await bellClient.findUnique({
+          where: {
+            batchGroup: batchGroupIdOrGroup as any,
+          },
+          include: {
+            periods: {
+              orderBy: { periodNumber: 'asc' },
+            },
+          },
+        });
+      }
+    }
 
     if (!schedule || schedule.periods.length === 0) {
       throw new RpcException({
         code: ErrorCode.NOT_FOUND,
-        message: `Bell schedule for batch group ${batchGroup} not found`,
+        message: `Bell schedule for batch group ${batchGroupIdOrGroup} not found`,
       });
     }
 
-    return schedule.periods.map((p) => ({
+    return schedule.periods.map((p: any) => ({
       id: p.id,
       periodNumber: p.periodNumber,
       startTime: p.startTime,
@@ -102,12 +139,30 @@ export class LectureGenerationService {
       return { createdCount: 0, skippedCount: 0 };
     }
 
+    if (timetable.batchId && timetable.batchGroupId) {
+      try {
+        const rows = await this.prisma.$queryRaw<Array<{ batchGroupId: string }>>`
+          SELECT "batchGroupId" FROM users.batches WHERE id = ${timetable.batchId}::uuid LIMIT 1
+        `;
+        if (rows && rows.length > 0 && rows[0].batchGroupId && rows[0].batchGroupId !== timetable.batchGroupId) {
+          this.logger.warn(`Skipping lecture generation for timetable ${timetable.id}: batch group changed`);
+          await this.prisma.timetable.update({
+            where: { id: timetable.id },
+            data: { needsReview: true },
+          });
+          return { createdCount: 0, skippedCount: 0 };
+        }
+      } catch (e) {
+        // ignore
+      }
+    }
+
     const slots = timetable.slots || [];
     if (slots.length === 0) {
       return { createdCount: 0, skippedCount: 0 };
     }
 
-    const bellPeriods = await this.getBellPeriods(timetable.batchGroup as BatchGroup);
+    const bellPeriods = await this.getBellPeriods(timetable.batchGroupId || timetable.batchGroup);
     const periodsByNum = new Map(bellPeriods.map((p) => [p.periodNumber, p]));
 
     const ttEffectiveFrom = timetable.effectiveFrom.toISOString().slice(0, 10);
@@ -216,6 +271,8 @@ export class LectureGenerationService {
                 batchId: timetable.batchId,
                 batchCode: timetable.batchCode,
                 batchGroup: timetable.batchGroup,
+                batchGroupId: timetable.batchGroupId || null,
+                batchGroupName: timetable.batchGroupName || null,
                 subGroupKey: slot.subGroupKey,
                 subGroup: slot.subGroup ? (slot.subGroup as PrismaSubGroup) : null,
                 lectureDate: new Date(`${currentDateStr}T00:00:00.000Z`),
@@ -446,7 +503,7 @@ export class LectureGenerationService {
       });
     }
 
-    const bellPeriods = await this.getBellPeriods(timetable.batchGroup as BatchGroup);
+    const bellPeriods = await this.getBellPeriods(timetable.batchGroupId || timetable.batchGroup);
     const periodsByNum = new Map(bellPeriods.map((p) => [p.periodNumber, p]));
 
     const today = this.clockService.todayIst();
@@ -588,6 +645,8 @@ export class LectureGenerationService {
               batchId: timetable.batchId,
               batchCode: timetable.batchCode,
               batchGroup: timetable.batchGroup,
+              batchGroupId: timetable.batchGroupId || null,
+              batchGroupName: timetable.batchGroupName || null,
               subGroupKey: slot.subGroupKey,
               subGroup: slot.subGroup ? (slot.subGroup as PrismaSubGroup) : null,
               lectureDate: targetDate,

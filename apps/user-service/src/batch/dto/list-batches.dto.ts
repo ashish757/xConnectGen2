@@ -1,7 +1,8 @@
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsUUID } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsOptional, IsString, IsUUID } from 'class-validator';
 import { BatchStatus, ListBatchesQuery } from '@xconnect/contracts';
 import { PaginationDto } from '../../common/dto/pagination.dto';
+import { Trim } from '../../common/transformers';
 
 export class ListBatchesDto extends PaginationDto implements Omit<ListBatchesQuery, 'actor'> {
   @IsOptional()
@@ -22,6 +23,19 @@ export class ListBatchesDto extends PaginationDto implements Omit<ListBatchesQue
   branchId?: string;
 
   @IsOptional()
+  @IsUUID('4', { message: 'batchGroupId must be a valid UUID' })
+  batchGroupId?: string;
+
+  @IsOptional()
   @IsEnum(BatchStatus, { message: 'status must be ACTIVE or INACTIVE' })
   status?: BatchStatus;
+
+  @IsOptional()
+  @IsBoolean()
+  includeInactive?: boolean;
+
+  @IsOptional()
+  @Trim()
+  @IsString()
+  search?: string;
 }

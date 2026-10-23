@@ -55,6 +55,11 @@ export type Branch = Prisma.BranchModel
  */
 export type Cluster = Prisma.ClusterModel
 /**
+ * Model BatchGroup
+ * 
+ */
+export type BatchGroup = Prisma.BatchGroupModel
+/**
  * Model Batch
  * 
  */

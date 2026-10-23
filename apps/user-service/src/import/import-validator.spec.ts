@@ -67,6 +67,7 @@ describe('ImportValidatorService', () => {
                     id: 'teacher-uuid-1',
                     email: 'exist_teacher@example.org',
                     employeeId: 'EMP_EXIST',
+                    departmentId: 'dept-uuid-1',
                   },
                 ]
               : [];
@@ -79,6 +80,7 @@ describe('ImportValidatorService', () => {
                     id: 'teacher-uuid-2',
                     email: 'other_teacher@example.org',
                     employeeId: 'EMP_TAKEN',
+                    departmentId: 'dept-uuid-1',
                   },
                 ]
               : [];
@@ -91,6 +93,7 @@ describe('ImportValidatorService', () => {
               id: 'teacher-uuid-1',
               email: 'exist_teacher@example.org',
               employeeId: 'EMP_EXIST',
+              departmentId: 'dept-uuid-1',
             };
           }
           if (args.where?.employeeId === 'EMP_TAKEN') {
@@ -98,7 +101,22 @@ describe('ImportValidatorService', () => {
               id: 'teacher-uuid-2',
               email: 'other_teacher@example.org',
               employeeId: 'EMP_TAKEN',
+              departmentId: 'dept-uuid-1',
             };
+          }
+          return null;
+        }),
+      },
+      department: {
+        findMany: jest.fn().mockImplementation(() => {
+          return [
+            { id: 'dept-uuid-1', code: 'CSE', name: 'Computer Science', status: 'ACTIVE' },
+            { id: 'dept-uuid-2', code: 'ME', name: 'Mechanical Engineering', status: 'ACTIVE' },
+          ];
+        }),
+        findUnique: jest.fn().mockImplementation((args: any) => {
+          if (args.where?.code === 'CSE') {
+            return { id: 'dept-uuid-1', code: 'CSE', name: 'Computer Science', status: 'ACTIVE' };
           }
           return null;
         }),
@@ -387,6 +405,8 @@ describe('ImportValidatorService', () => {
           email: 'new_teacher@example.org',
           employeeId: null,
           phone: null,
+          departmentCode: 'CSE',
+          departmentId: 'dept-uuid-1',
         },
       });
 
@@ -396,6 +416,7 @@ describe('ImportValidatorService', () => {
         name: 'Updated Prof',
         employeeId: 'EMP_NEW',
         phone: '9000000099',
+        departmentCode: 'CSE',
       });
 
       expect(result.status).toBe(ImportRowStatus.VALID);
@@ -415,6 +436,7 @@ describe('ImportValidatorService', () => {
             email: '  XAVIER@example.org  ',
             employee_id: '  EMP001  ',
             phone: '  9000-000-011  ',
+            department_code: '  CSE  ',
           },
         },
       ];
@@ -429,6 +451,8 @@ describe('ImportValidatorService', () => {
         email: 'xavier@example.org',
         employeeId: 'EMP001',
         phone: '9000000011',
+        departmentCode: 'CSE',
+        departmentId: 'dept-uuid-1',
       });
     });
 

@@ -8,11 +8,13 @@ import {
   Archive,
   Loader2,
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   Sparkles,
 } from 'lucide-react';
 import {
   useGetTimetablesQuery,
+  useGetTimetablesNeedingReviewQuery,
   useGetBatchesQuery,
   useCreateTimetableMutation,
   useApplyTimetableFromMutation,
@@ -22,13 +24,18 @@ import {
   TimetableStatus,
   type TimetableResponse,
 } from '@xconnect/contracts';
+import { getBatchGroupName } from '../utils/timetableLayout';
 
 export const TimetablesPage: React.FC = () => {
   const navigate = useNavigate();
   const [batchFilter, setBatchFilter] = useState('');
   const [statusFilter, setStatusFilter] = useState<TimetableStatus | 'ALL'>('ALL');
+  const [needsReviewOnly, setNeedsReviewOnly] = useState(false);
   const [page, setPage] = useState(1);
   const pageSize = 12;
+
+  // Timetables needing review
+  const { data: needingReviewData } = useGetTimetablesNeedingReviewQuery();
 
   // New timetable modal
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
@@ -138,7 +145,8 @@ export const TimetablesPage: React.FC = () => {
     }
   };
 
-  const timetables = data?.items || [];
+  const allTimetables = data?.items || [];
+  const timetables = needsReviewOnly ? allTimetables.filter((t) => t.needsReview) : allTimetables;
   const totalPages = Math.ceil((data?.total || 0) / pageSize);
 
   return (
@@ -164,6 +172,36 @@ export const TimetablesPage: React.FC = () => {
         </button>
       </div>
 
+      {/* Alert Banner for Timetables Needing Review */}
+      {needingReviewData && needingReviewData.items && needingReviewData.items.length > 0 && (
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0">
+              <AlertTriangle className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-bold text-amber-300">
+                {needingReviewData.items.length} Timetable{needingReviewData.items.length > 1 ? 's' : ''} Need Review
+              </h3>
+              <p className="text-xs text-amber-200/80 mt-0.5">
+                Bell schedules or batch group assignments were updated. Review slots before regenerating lectures.
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNeedsReviewOnly(!needsReviewOnly)}
+            className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition cursor-pointer shrink-0 ${
+              needsReviewOnly
+                ? 'bg-amber-500 text-slate-950 border-amber-400 font-bold'
+                : 'bg-amber-500/20 text-amber-300 border-amber-500/30 hover:bg-amber-500/30'
+            }`}
+          >
+            {needsReviewOnly ? 'Show All Timetables' : 'Filter Needing Review'}
+          </button>
+        </div>
+      )}
+
       {/* Filter Bar */}
       <div className="flex flex-col sm:flex-row gap-3 items-center justify-between bg-slate-900/60 p-3 rounded-2xl border border-slate-800/80">
         <div className="w-full sm:w-64">
@@ -178,7 +216,7 @@ export const TimetablesPage: React.FC = () => {
             <option value="">All Batches</option>
             {batchesData?.items?.map((b) => (
               <option key={b.id} value={b.id}>
-                {b.code} ({b.batchGroup})
+                {b.code} ({getBatchGroupName(b.batchGroup) || 'No Group'})
               </option>
             ))}
           </select>
@@ -231,24 +269,32 @@ export const TimetablesPage: React.FC = () => {
                         {tt.batchCode}
                       </span>
                       <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 ml-2">
-                        {tt.batchGroup}
+                        {tt.batchGroupName || tt.batchGroup}
                       </span>
                       <h3 className="text-base font-bold text-white mt-2 group-hover:text-indigo-300 transition">
                         {tt.name}
                       </h3>
                     </div>
 
-                    <span
-                      className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
-                        isActive
-                          ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
-                          : isDraft
-                          ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
-                          : 'bg-slate-800 text-slate-400 border-slate-700'
-                      }`}
-                    >
-                      {tt.status}
-                    </span>
+                    <div className="flex flex-col items-end gap-1">
+                      <span
+                        className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                          isActive
+                            ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                            : isDraft
+                            ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                            : 'bg-slate-800 text-slate-400 border-slate-700'
+                        }`}
+                      >
+                        {tt.status}
+                      </span>
+                      {tt.needsReview && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full border bg-amber-500/10 text-amber-300 border-amber-500/30 flex items-center gap-1">
+                          <AlertTriangle className="w-2.5 h-2.5 text-amber-400" />
+                          <span>Review</span>
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="text-xs text-slate-400 space-y-1 font-mono">
@@ -360,7 +406,7 @@ export const TimetablesPage: React.FC = () => {
                 >
                   {batchesData?.items?.map((b) => (
                     <option key={b.id} value={b.id}>
-                      {b.code} ({b.batchGroup} - Year {b.year})
+                      {b.code} ({getBatchGroupName(b.batchGroup) || 'No Group'} - Year {b.year})
                     </option>
                   ))}
                 </select>

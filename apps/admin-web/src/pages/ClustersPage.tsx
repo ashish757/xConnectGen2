@@ -9,14 +9,18 @@ import {
   X,
   GraduationCap,
   Calendar,
+  CheckCircle2,
+  XCircle,
 } from 'lucide-react';
 import {
   useGetClustersQuery,
   useGetBatchesQuery,
   useCreateClusterMutation,
   useUpdateClusterMutation,
+  useSetClusterStatusMutation,
 } from '../api/apiSlice';
-import { formatAcademicYear, type ClusterResponse } from '@xconnect/contracts';
+import { formatAcademicYear, ClusterStatus, type ClusterResponse } from '@xconnect/contracts';
+import { getBatchGroupName } from '../utils/timetableLayout';
 
 const ACADEMIC_YEARS = [
   { value: 1, label: formatAcademicYear(1) },
@@ -27,6 +31,7 @@ const ACADEMIC_YEARS = [
 
 export const ClustersPage: React.FC = () => {
   const [yearFilter, setYearFilter] = useState<string>('');
+  const [statusFilter, setStatusFilter] = useState<string>('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [detailCluster, setDetailCluster] = useState<ClusterResponse | null>(null);
   const [editingCluster, setEditingCluster] = useState<ClusterResponse | null>(null);
@@ -34,8 +39,17 @@ export const ClustersPage: React.FC = () => {
   const [name, setName] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Status toggle confirmation
+  const [confirmToggleCluster, setConfirmToggleCluster] = useState<ClusterResponse | null>(null);
+  const [toggleError, setToggleError] = useState<string | null>(null);
+
   const { data, isLoading } = useGetClustersQuery(
-    yearFilter ? { year: parseInt(yearFilter, 10) } : undefined,
+    yearFilter || statusFilter
+      ? {
+          year: yearFilter ? parseInt(yearFilter, 10) : undefined,
+          status: (statusFilter as ClusterStatus) || undefined,
+        }
+      : undefined,
   );
   const { data: batchesData } = useGetBatchesQuery(
     detailCluster ? { clusterId: detailCluster.id, pageSize: 100 } : { pageSize: 100 },
@@ -43,6 +57,7 @@ export const ClustersPage: React.FC = () => {
 
   const [createCluster, { isLoading: creating }] = useCreateClusterMutation();
   const [updateCluster, { isLoading: updating }] = useUpdateClusterMutation();
+  const [setClusterStatus, { isLoading: settingStatus }] = useSetClusterStatusMutation();
 
   const handleOpenCreate = () => {
     setEditingCluster(null);
@@ -88,6 +103,33 @@ export const ClustersPage: React.FC = () => {
     }
   };
 
+  const handleConfirmStatusToggle = async () => {
+    if (!confirmToggleCluster) return;
+    setToggleError(null);
+
+    const nextStatus =
+      confirmToggleCluster.status === ClusterStatus.ACTIVE
+        ? ClusterStatus.INACTIVE
+        : ClusterStatus.ACTIVE;
+
+    try {
+      await setClusterStatus({
+        id: confirmToggleCluster.id,
+        status: nextStatus,
+      }).unwrap();
+      setConfirmToggleCluster(null);
+      if (detailCluster && detailCluster.id === confirmToggleCluster.id) {
+        setDetailCluster({ ...detailCluster, status: nextStatus });
+      }
+    } catch (err: any) {
+      setToggleError(
+        err?.data?.message ||
+          err?.data?.code ||
+          'Failed to update cluster status. Active batches may be assigned to this cluster.',
+      );
+    }
+  };
+
   const clusterBatches = detailCluster
     ? batchesData?.items?.filter((b) => b.clusterId === detailCluster.id) || []
     : [];
@@ -102,7 +144,7 @@ export const ClustersPage: React.FC = () => {
             <span>Academic Clusters</span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Group batches by academic year of study (1st Year, 2nd Year, 3rd Year, 4th Year).
+            Own the student year of study (1 to 4). Batches inherit their academic year directly from their assigned cluster.
           </p>
         </div>
         <button
@@ -115,22 +157,39 @@ export const ClustersPage: React.FC = () => {
       </div>
 
       {/* Filter Bar */}
-      <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex items-center gap-3">
-        <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-          Filter Academic Year:
-        </label>
-        <select
-          value={yearFilter}
-          onChange={(e) => setYearFilter(e.target.value)}
-          className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-        >
-          <option value="">All Academic Years</option>
-          {ACADEMIC_YEARS.map((y) => (
-            <option key={y.value} value={y.value.toString()}>
-              {y.label}
-            </option>
-          ))}
-        </select>
+      <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2">
+          <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            Academic Year:
+          </label>
+          <select
+            value={yearFilter}
+            onChange={(e) => setYearFilter(e.target.value)}
+            className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+          >
+            <option value="">All Academic Years</option>
+            {ACADEMIC_YEARS.map((y) => (
+              <option key={y.value} value={y.value.toString()}>
+                {y.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <label className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
+            Status:
+          </label>
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+          >
+            <option value="">All Statuses</option>
+            <option value={ClusterStatus.ACTIVE}>Active Only</option>
+            <option value={ClusterStatus.INACTIVE}>Inactive Only</option>
+          </select>
+        </div>
       </div>
 
       {/* Clusters Table */}
@@ -145,8 +204,9 @@ export const ClustersPage: React.FC = () => {
             <table className="w-full text-left text-sm text-slate-300">
               <thead className="text-xs uppercase bg-slate-950/60 text-slate-400 border-b border-slate-800">
                 <tr>
-                  <th className="px-6 py-3.5 font-semibold">Cluster Name</th>
+                  <th className="px-6 py-3.5 font-semibold">Cluster / Year</th>
                   <th className="px-6 py-3.5 font-semibold">Academic Year</th>
+                  <th className="px-6 py-3.5 font-semibold">Status</th>
                   <th className="px-6 py-3.5 font-semibold">Created</th>
                   <th className="px-6 py-3.5 font-semibold text-right">Actions</th>
                 </tr>
@@ -160,12 +220,38 @@ export const ClustersPage: React.FC = () => {
                   >
                     <td className="px-6 py-4 font-medium text-slate-100 flex items-center gap-2">
                       <Layers className="w-4 h-4 text-indigo-400 shrink-0" />
-                      <span>{cluster.name}</span>
+                      <div>
+                        <span>{cluster.name || `Year ${cluster.year}`}</span>
+                        {cluster.name && cluster.name !== `Year ${cluster.year}` && (
+                          <span className="block text-xs text-slate-400 font-normal">Year {cluster.year}</span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
                         {formatAcademicYear(cluster.year)}
                       </span>
+                    </td>
+                    <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        onClick={() => {
+                          setToggleError(null);
+                          setConfirmToggleCluster(cluster);
+                        }}
+                        title="Click to toggle status"
+                        className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium transition cursor-pointer ${
+                          cluster.status === ClusterStatus.ACTIVE
+                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
+                            : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-755'
+                        }`}
+                      >
+                        {cluster.status === ClusterStatus.ACTIVE ? (
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                        ) : (
+                          <XCircle className="w-3.5 h-3.5" />
+                        )}
+                        <span>{cluster.status}</span>
+                      </button>
                     </td>
                     <td className="px-6 py-4 text-xs text-slate-400">
                       {new Date(cluster.createdAt).toLocaleDateString()}
@@ -200,6 +286,68 @@ export const ClustersPage: React.FC = () => {
         )}
       </div>
 
+      {/* Confirmation Dialog for Status Toggle */}
+      {confirmToggleCluster && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+            <h3 className="text-lg font-bold text-white mb-2">
+              {confirmToggleCluster.status === ClusterStatus.ACTIVE
+                ? 'Deactivate Cluster?'
+                : 'Reactivate Cluster?'}
+            </h3>
+            <p className="text-sm text-slate-300 mb-4">
+              {confirmToggleCluster.status === ClusterStatus.ACTIVE ? (
+                <>
+                  Are you sure you want to deactivate{' '}
+                  <span className="font-semibold text-white">{confirmToggleCluster.name}</span>?
+                  This will prevent batches from being linked to this cluster.
+                </>
+              ) : (
+                <>
+                  Reactivating{' '}
+                  <span className="font-semibold text-white">{confirmToggleCluster.name}</span> will
+                  make it available again for batch creation.
+                </>
+              )}
+            </p>
+
+            {toggleError && (
+              <div className="p-3 mb-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{toggleError}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => setConfirmToggleCluster(null)}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmStatusToggle}
+                disabled={settingStatus}
+                className={`px-4 py-2 rounded-xl text-sm font-medium text-white transition flex items-center gap-2 ${
+                  confirmToggleCluster.status === ClusterStatus.ACTIVE
+                    ? 'bg-rose-600 hover:bg-rose-500'
+                    : 'bg-emerald-600 hover:bg-emerald-500'
+                }`}
+              >
+                {settingStatus && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>
+                  {confirmToggleCluster.status === ClusterStatus.ACTIVE
+                    ? 'Confirm Deactivation'
+                    : 'Confirm Reactivation'}
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Cluster Detail Drawer / Modal */}
       {detailCluster && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -225,8 +373,10 @@ export const ClustersPage: React.FC = () => {
             <div className="space-y-4 pt-2 border-t border-slate-800">
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
-                  <span className="text-slate-400 block mb-1">Cluster ID</span>
-                  <span className="font-mono text-slate-200">{detailCluster.id}</span>
+                  <span className="text-slate-400 block mb-1">Status</span>
+                  <span className={`font-semibold ${detailCluster.status === ClusterStatus.ACTIVE ? 'text-emerald-400' : 'text-slate-400'}`}>
+                    {detailCluster.status}
+                  </span>
                 </div>
                 <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
                   <span className="text-slate-400 block mb-1">Created Date</span>
@@ -252,7 +402,7 @@ export const ClustersPage: React.FC = () => {
                         <span className="font-semibold text-white">{b.code}</span>
                         <span className="text-slate-400">
                           {formatAcademicYear(b.year)}
-                          {b.batchGroup ? ` • ${b.batchGroup}` : ''}
+                          {getBatchGroupName(b.batchGroup) ? ` • ${getBatchGroupName(b.batchGroup)}` : ''}
                         </span>
                       </div>
                     ))}
@@ -362,4 +512,3 @@ export const ClustersPage: React.FC = () => {
     </div>
   );
 };
-

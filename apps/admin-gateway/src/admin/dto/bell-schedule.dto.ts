@@ -45,3 +45,13 @@ export class ReplaceBellScheduleDto {
   @Type(() => BellPeriodItemDto)
   periods!: BellPeriodItemDto[];
 }
+
+export class CopyBellScheduleDto {
+  @IsString()
+  @IsNotEmpty()
+  sourceGroupId!: string;
+
+  @IsString()
+  @IsNotEmpty()
+  targetGroupId!: string;
+}

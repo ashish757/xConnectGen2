@@ -40,6 +40,8 @@ export type CalendarDayMinAggregateOutputType = {
   type: $Enums.CalendarDayType | null
   scopeKind: $Enums.CalendarDayScopeKind | null
   batchGroup: $Enums.BatchGroup | null
+  batchGroupId: string | null
+  batchGroupName: string | null
   shortenedAfterPeriod: number | null
   reason: string | null
   createdBy: string | null
@@ -53,6 +55,8 @@ export type CalendarDayMaxAggregateOutputType = {
   type: $Enums.CalendarDayType | null
   scopeKind: $Enums.CalendarDayScopeKind | null
   batchGroup: $Enums.BatchGroup | null
+  batchGroupId: string | null
+  batchGroupName: string | null
   shortenedAfterPeriod: number | null
   reason: string | null
   createdBy: string | null
@@ -66,6 +70,8 @@ export type CalendarDayCountAggregateOutputType = {
   type: number
   scopeKind: number
   batchGroup: number
+  batchGroupId: number
+  batchGroupName: number
   batchIds: number
   shortenedAfterPeriod: number
   reason: number
@@ -90,6 +96,8 @@ export type CalendarDayMinAggregateInputType = {
   type?: true
   scopeKind?: true
   batchGroup?: true
+  batchGroupId?: true
+  batchGroupName?: true
   shortenedAfterPeriod?: true
   reason?: true
   createdBy?: true
@@ -103,6 +111,8 @@ export type CalendarDayMaxAggregateInputType = {
   type?: true
   scopeKind?: true
   batchGroup?: true
+  batchGroupId?: true
+  batchGroupName?: true
   shortenedAfterPeriod?: true
   reason?: true
   createdBy?: true
@@ -116,6 +126,8 @@ export type CalendarDayCountAggregateInputType = {
   type?: true
   scopeKind?: true
   batchGroup?: true
+  batchGroupId?: true
+  batchGroupName?: true
   batchIds?: true
   shortenedAfterPeriod?: true
   reason?: true
@@ -217,6 +229,8 @@ export type CalendarDayGroupByOutputType = {
   type: $Enums.CalendarDayType
   scopeKind: $Enums.CalendarDayScopeKind
   batchGroup: $Enums.BatchGroup | null
+  batchGroupId: string | null
+  batchGroupName: string | null
   batchIds: string[]
   shortenedAfterPeriod: number | null
   reason: string | null
@@ -254,6 +268,8 @@ export type CalendarDayWhereInput = {
   type?: Prisma.EnumCalendarDayTypeFilter<"CalendarDay"> | $Enums.CalendarDayType
   scopeKind?: Prisma.EnumCalendarDayScopeKindFilter<"CalendarDay"> | $Enums.CalendarDayScopeKind
   batchGroup?: Prisma.EnumBatchGroupNullableFilter<"CalendarDay"> | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.StringNullableFilter<"CalendarDay"> | string | null
+  batchGroupName?: Prisma.StringNullableFilter<"CalendarDay"> | string | null
   batchIds?: Prisma.StringNullableListFilter<"CalendarDay">
   shortenedAfterPeriod?: Prisma.IntNullableFilter<"CalendarDay"> | number | null
   reason?: Prisma.StringNullableFilter<"CalendarDay"> | string | null
@@ -268,6 +284,8 @@ export type CalendarDayOrderByWithRelationInput = {
   type?: Prisma.SortOrder
   scopeKind?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrderInput | Prisma.SortOrder
   batchIds?: Prisma.SortOrder
   shortenedAfterPeriod?: Prisma.SortOrderInput | Prisma.SortOrder
   reason?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -285,6 +303,8 @@ export type CalendarDayWhereUniqueInput = Prisma.AtLeast<{
   type?: Prisma.EnumCalendarDayTypeFilter<"CalendarDay"> | $Enums.CalendarDayType
   scopeKind?: Prisma.EnumCalendarDayScopeKindFilter<"CalendarDay"> | $Enums.CalendarDayScopeKind
   batchGroup?: Prisma.EnumBatchGroupNullableFilter<"CalendarDay"> | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.StringNullableFilter<"CalendarDay"> | string | null
+  batchGroupName?: Prisma.StringNullableFilter<"CalendarDay"> | string | null
   batchIds?: Prisma.StringNullableListFilter<"CalendarDay">
   shortenedAfterPeriod?: Prisma.IntNullableFilter<"CalendarDay"> | number | null
   reason?: Prisma.StringNullableFilter<"CalendarDay"> | string | null
@@ -299,6 +319,8 @@ export type CalendarDayOrderByWithAggregationInput = {
   type?: Prisma.SortOrder
   scopeKind?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrderInput | Prisma.SortOrder
   batchIds?: Prisma.SortOrder
   shortenedAfterPeriod?: Prisma.SortOrderInput | Prisma.SortOrder
   reason?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -321,6 +343,8 @@ export type CalendarDayScalarWhereWithAggregatesInput = {
   type?: Prisma.EnumCalendarDayTypeWithAggregatesFilter<"CalendarDay"> | $Enums.CalendarDayType
   scopeKind?: Prisma.EnumCalendarDayScopeKindWithAggregatesFilter<"CalendarDay"> | $Enums.CalendarDayScopeKind
   batchGroup?: Prisma.EnumBatchGroupNullableWithAggregatesFilter<"CalendarDay"> | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.StringNullableWithAggregatesFilter<"CalendarDay"> | string | null
+  batchGroupName?: Prisma.StringNullableWithAggregatesFilter<"CalendarDay"> | string | null
   batchIds?: Prisma.StringNullableListFilter<"CalendarDay">
   shortenedAfterPeriod?: Prisma.IntNullableWithAggregatesFilter<"CalendarDay"> | number | null
   reason?: Prisma.StringNullableWithAggregatesFilter<"CalendarDay"> | string | null
@@ -335,6 +359,8 @@ export type CalendarDayCreateInput = {
   type: $Enums.CalendarDayType
   scopeKind: $Enums.CalendarDayScopeKind
   batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   batchIds?: Prisma.CalendarDayCreatebatchIdsInput | string[]
   shortenedAfterPeriod?: number | null
   reason?: string | null
@@ -349,6 +375,8 @@ export type CalendarDayUncheckedCreateInput = {
   type: $Enums.CalendarDayType
   scopeKind: $Enums.CalendarDayScopeKind
   batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   batchIds?: Prisma.CalendarDayCreatebatchIdsInput | string[]
   shortenedAfterPeriod?: number | null
   reason?: string | null
@@ -363,6 +391,8 @@ export type CalendarDayUpdateInput = {
   type?: Prisma.EnumCalendarDayTypeFieldUpdateOperationsInput | $Enums.CalendarDayType
   scopeKind?: Prisma.EnumCalendarDayScopeKindFieldUpdateOperationsInput | $Enums.CalendarDayScopeKind
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchIds?: Prisma.CalendarDayUpdatebatchIdsInput | string[]
   shortenedAfterPeriod?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -377,6 +407,8 @@ export type CalendarDayUncheckedUpdateInput = {
   type?: Prisma.EnumCalendarDayTypeFieldUpdateOperationsInput | $Enums.CalendarDayType
   scopeKind?: Prisma.EnumCalendarDayScopeKindFieldUpdateOperationsInput | $Enums.CalendarDayScopeKind
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchIds?: Prisma.CalendarDayUpdatebatchIdsInput | string[]
   shortenedAfterPeriod?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -391,6 +423,8 @@ export type CalendarDayCreateManyInput = {
   type: $Enums.CalendarDayType
   scopeKind: $Enums.CalendarDayScopeKind
   batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   batchIds?: Prisma.CalendarDayCreatebatchIdsInput | string[]
   shortenedAfterPeriod?: number | null
   reason?: string | null
@@ -405,6 +439,8 @@ export type CalendarDayUpdateManyMutationInput = {
   type?: Prisma.EnumCalendarDayTypeFieldUpdateOperationsInput | $Enums.CalendarDayType
   scopeKind?: Prisma.EnumCalendarDayScopeKindFieldUpdateOperationsInput | $Enums.CalendarDayScopeKind
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchIds?: Prisma.CalendarDayUpdatebatchIdsInput | string[]
   shortenedAfterPeriod?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -419,6 +455,8 @@ export type CalendarDayUncheckedUpdateManyInput = {
   type?: Prisma.EnumCalendarDayTypeFieldUpdateOperationsInput | $Enums.CalendarDayType
   scopeKind?: Prisma.EnumCalendarDayScopeKindFieldUpdateOperationsInput | $Enums.CalendarDayScopeKind
   batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   batchIds?: Prisma.CalendarDayUpdatebatchIdsInput | string[]
   shortenedAfterPeriod?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
   reason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -441,6 +479,8 @@ export type CalendarDayCountOrderByAggregateInput = {
   type?: Prisma.SortOrder
   scopeKind?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrder
   batchIds?: Prisma.SortOrder
   shortenedAfterPeriod?: Prisma.SortOrder
   reason?: Prisma.SortOrder
@@ -459,6 +499,8 @@ export type CalendarDayMaxOrderByAggregateInput = {
   type?: Prisma.SortOrder
   scopeKind?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrder
   shortenedAfterPeriod?: Prisma.SortOrder
   reason?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
@@ -472,6 +514,8 @@ export type CalendarDayMinOrderByAggregateInput = {
   type?: Prisma.SortOrder
   scopeKind?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrder
   shortenedAfterPeriod?: Prisma.SortOrder
   reason?: Prisma.SortOrder
   createdBy?: Prisma.SortOrder
@@ -495,10 +539,6 @@ export type EnumCalendarDayScopeKindFieldUpdateOperationsInput = {
   set?: $Enums.CalendarDayScopeKind
 }
 
-export type NullableEnumBatchGroupFieldUpdateOperationsInput = {
-  set?: $Enums.BatchGroup | null
-}
-
 export type CalendarDayUpdatebatchIdsInput = {
   set?: string[]
   push?: string | string[]
@@ -520,6 +560,8 @@ export type CalendarDaySelect<ExtArgs extends runtime.Types.Extensions.InternalA
   type?: boolean
   scopeKind?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   batchIds?: boolean
   shortenedAfterPeriod?: boolean
   reason?: boolean
@@ -534,6 +576,8 @@ export type CalendarDaySelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   type?: boolean
   scopeKind?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   batchIds?: boolean
   shortenedAfterPeriod?: boolean
   reason?: boolean
@@ -548,6 +592,8 @@ export type CalendarDaySelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   type?: boolean
   scopeKind?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   batchIds?: boolean
   shortenedAfterPeriod?: boolean
   reason?: boolean
@@ -562,6 +608,8 @@ export type CalendarDaySelectScalar = {
   type?: boolean
   scopeKind?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   batchIds?: boolean
   shortenedAfterPeriod?: boolean
   reason?: boolean
@@ -570,7 +618,7 @@ export type CalendarDaySelectScalar = {
   updatedAt?: boolean
 }
 
-export type CalendarDayOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "date" | "type" | "scopeKind" | "batchGroup" | "batchIds" | "shortenedAfterPeriod" | "reason" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["calendarDay"]>
+export type CalendarDayOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "date" | "type" | "scopeKind" | "batchGroup" | "batchGroupId" | "batchGroupName" | "batchIds" | "shortenedAfterPeriod" | "reason" | "createdBy" | "createdAt" | "updatedAt", ExtArgs["result"]["calendarDay"]>
 
 export type $CalendarDayPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "CalendarDay"
@@ -581,6 +629,8 @@ export type $CalendarDayPayload<ExtArgs extends runtime.Types.Extensions.Interna
     type: $Enums.CalendarDayType
     scopeKind: $Enums.CalendarDayScopeKind
     batchGroup: $Enums.BatchGroup | null
+    batchGroupId: string | null
+    batchGroupName: string | null
     batchIds: string[]
     shortenedAfterPeriod: number | null
     reason: string | null
@@ -1015,6 +1065,8 @@ export interface CalendarDayFieldRefs {
   readonly type: Prisma.FieldRef<"CalendarDay", 'CalendarDayType'>
   readonly scopeKind: Prisma.FieldRef<"CalendarDay", 'CalendarDayScopeKind'>
   readonly batchGroup: Prisma.FieldRef<"CalendarDay", 'BatchGroup'>
+  readonly batchGroupId: Prisma.FieldRef<"CalendarDay", 'String'>
+  readonly batchGroupName: Prisma.FieldRef<"CalendarDay", 'String'>
   readonly batchIds: Prisma.FieldRef<"CalendarDay", 'String[]'>
   readonly shortenedAfterPeriod: Prisma.FieldRef<"CalendarDay", 'Int'>
   readonly reason: Prisma.FieldRef<"CalendarDay", 'String'>

@@ -263,12 +263,17 @@ export class ImportValidatorService {
     // 2. Bulk query existing teachers from DB
     const fileEmails = Array.from(emailCounts.keys());
     const fileEmployeeIds = Array.from(employeeIdCounts.keys());
+    const fileDeptCodes = new Set<string>();
+    for (const r of rawRows) {
+      const code = (r.raw['department_code'] || '').trim().toUpperCase();
+      if (code) fileDeptCodes.add(code);
+    }
 
-    const [existingTeachersByEmail, existingTeachersByEmpId] = await Promise.all([
+    const [existingTeachersByEmail, existingTeachersByEmpId, existingDepartments] = await Promise.all([
       fileEmails.length > 0
         ? this.prisma.teacher.findMany({
             where: { email: { in: fileEmails } },
-            select: { id: true, email: true, employeeId: true },
+            select: { id: true, email: true, employeeId: true, departmentId: true },
           })
         : [],
       fileEmployeeIds.length > 0
@@ -277,11 +282,25 @@ export class ImportValidatorService {
             select: { id: true, email: true, employeeId: true },
           })
         : [],
+      fileDeptCodes.size > 0
+        ? this.prisma.department.findMany({
+            where: { code: { in: Array.from(fileDeptCodes) } },
+            select: { id: true, code: true, name: true, status: true },
+          })
+        : [],
     ]);
+
+    const departmentByCodeMap = new Map<
+      string,
+      { id: string; code: string; name: string; status: any }
+    >();
+    existingDepartments.forEach((d) => {
+      departmentByCodeMap.set(d.code.toUpperCase(), d);
+    });
 
     const teacherByEmailMap = new Map<
       string,
-      { id: string; email: string; employeeId: string | null }
+      { id: string; email: string; employeeId: string | null; departmentId: string | null }
     >();
     existingTeachersByEmail.forEach((t) => {
       teacherByEmailMap.set(t.email.toLowerCase(), t);
@@ -393,6 +412,45 @@ export class ImportValidatorService {
           : ImportPlannedAction.INSERT;
       }
 
+      // Department: optional on legacy update if already set, required on insert/update without department
+      const rawDeptCode = (r.raw['department_code'] || '').trim().toUpperCase();
+      let resolvedDeptId: string | null = null;
+      if (rawDeptCode) {
+        const dept = departmentByCodeMap.get(rawDeptCode);
+        if (!dept) {
+          errors.push({
+            field: 'departmentCode',
+            code: 'DEPARTMENT_NOT_FOUND',
+            message: `Department with code '${rawDeptCode}' not found`,
+          });
+        } else if (dept.status === 'INACTIVE') {
+          errors.push({
+            field: 'departmentCode',
+            code: 'DEPARTMENT_INACTIVE',
+            message: `Department '${dept.name}' is inactive`,
+          });
+        } else {
+          resolvedDeptId = dept.id;
+        }
+      } else {
+        if (plannedAction === ImportPlannedAction.INSERT) {
+          errors.push({
+            field: 'departmentCode',
+            code: 'MISSING_FIELD',
+            message: 'Department code is required for new teacher',
+          });
+        } else if (plannedAction === ImportPlannedAction.UPDATE) {
+          const existing = teacherByEmailMap.get(rawEmail);
+          if (existing && !existing.departmentId) {
+            errors.push({
+              field: 'departmentCode',
+              code: 'MISSING_FIELD',
+              message: 'Department code is required for teacher without department',
+            });
+          }
+        }
+      }
+
       const status = errors.length > 0 ? ImportRowStatus.ERROR : ImportRowStatus.VALID;
 
       const normalized: TeacherImportRowFields = {
@@ -400,6 +458,8 @@ export class ImportValidatorService {
         email: rawEmail,
         employeeId: rawEmpId || null,
         phone: cleanedPhone,
+        departmentCode: rawDeptCode || undefined,
+        departmentId: resolvedDeptId || undefined,
       };
 
       results.push({
@@ -699,6 +759,14 @@ export class ImportValidatorService {
         updatedFields.phone !== undefined
           ? (updatedFields.phone ? updatedFields.phone.replace(/[\s\-]/g, '').trim() : null)
           : currentNorm.phone || null,
+      departmentCode:
+        updatedFields.departmentCode !== undefined
+          ? (updatedFields.departmentCode ? updatedFields.departmentCode.trim().toUpperCase() : undefined)
+          : currentNorm.departmentCode || undefined,
+      departmentId:
+        updatedFields.departmentId !== undefined
+          ? updatedFields.departmentId
+          : currentNorm.departmentId || undefined,
     };
 
     const errors: ImportRowError[] = [];
@@ -800,14 +868,54 @@ export class ImportValidatorService {
 
     // Check DB email for plannedAction
     let plannedAction: ImportPlannedAction | null = null;
+    let existingTeacherRecord: { id: string; departmentId: string | null } | null = null;
     if (merged.email) {
-      const existingTeacher = await this.prisma.teacher.findUnique({
+      existingTeacherRecord = await this.prisma.teacher.findUnique({
         where: { email: merged.email },
-        select: { id: true },
+        select: { id: true, departmentId: true },
       });
-      plannedAction = existingTeacher
+      plannedAction = existingTeacherRecord
         ? ImportPlannedAction.UPDATE
         : ImportPlannedAction.INSERT;
+    }
+
+    // Department check
+    if (merged.departmentCode) {
+      const dept = await this.prisma.department.findUnique({
+        where: { code: merged.departmentCode },
+        select: { id: true, name: true, status: true },
+      });
+      if (!dept) {
+        errors.push({
+          field: 'departmentCode',
+          code: 'DEPARTMENT_NOT_FOUND',
+          message: `Department with code '${merged.departmentCode}' not found`,
+        });
+      } else if (dept.status === 'INACTIVE') {
+        errors.push({
+          field: 'departmentCode',
+          code: 'DEPARTMENT_INACTIVE',
+          message: `Department '${dept.name}' is inactive`,
+        });
+      } else {
+        merged.departmentId = dept.id;
+      }
+    } else {
+      if (plannedAction === ImportPlannedAction.INSERT) {
+        errors.push({
+          field: 'departmentCode',
+          code: 'MISSING_FIELD',
+          message: 'Department code is required for new teacher',
+        });
+      } else if (plannedAction === ImportPlannedAction.UPDATE) {
+        if (existingTeacherRecord && !existingTeacherRecord.departmentId) {
+          errors.push({
+            field: 'departmentCode',
+            code: 'MISSING_FIELD',
+            message: 'Department code is required for teacher without department',
+          });
+        }
+      }
     }
 
     const status = errors.length > 0 ? ImportRowStatus.ERROR : ImportRowStatus.VALID;

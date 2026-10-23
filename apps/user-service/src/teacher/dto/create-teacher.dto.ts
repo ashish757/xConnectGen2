@@ -4,6 +4,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
 } from 'class-validator';
 import { CreateTeacherInput, UserStatus } from '@xconnect/contracts';
@@ -19,6 +20,10 @@ export class CreateTeacherDto implements Omit<CreateTeacherInput, 'actor'> {
   @IsEmail({}, { message: 'email must be a valid email address' })
   @IsNotEmpty()
   email!: string;
+
+  @IsUUID('4', { message: 'departmentId must be a valid UUID' })
+  @IsNotEmpty({ message: 'departmentId is required' })
+  departmentId!: string;
 
   @IsOptional()
   @Trim()

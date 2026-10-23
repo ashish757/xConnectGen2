@@ -1,13 +1,9 @@
-import { Type } from 'class-transformer';
 import {
   IsEnum,
-  IsInt,
   IsNotEmpty,
   IsOptional,
   IsString,
   IsUUID,
-  Max,
-  Min,
 } from 'class-validator';
 import { BatchGroup, BatchStatus, CreateBatchInput } from '@xconnect/contracts';
 import { Trim } from '../../common/transformers';
@@ -18,23 +14,21 @@ export class CreateBatchDto implements Omit<CreateBatchInput, 'actor'> {
   @IsNotEmpty()
   code!: string;
 
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(4)
-  year!: number;
-
   @IsUUID('4', { message: 'clusterId must be a valid UUID' })
   @IsNotEmpty()
   clusterId!: string;
 
+  @IsUUID('4', { message: 'branchId must be a valid UUID' })
+  @IsNotEmpty()
+  branchId!: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'batchGroupId must be a valid UUID' })
+  batchGroupId?: string;
+
   @IsOptional()
   @IsUUID('4', { message: 'departmentId must be a valid UUID' })
   departmentId?: string;
-
-  @IsOptional()
-  @IsUUID('4', { message: 'branchId must be a valid UUID' })
-  branchId?: string;
 
   @IsOptional()
   @IsEnum(BatchGroup, { message: 'batchGroup must be GROUP_1 or GROUP_2' })

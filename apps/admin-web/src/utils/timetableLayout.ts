@@ -112,14 +112,24 @@ export const DAY_LABELS: Record<number, string> = {
 
 /**
  * Returns the period number after which lunch break occurs for the batch group.
- * Group 1: lunch after Period 4 (12:20 - 13:10)
- * Group 2: lunch after Period 5 (13:10 - 14:00)
  */
-export function getLunchBreakAfterPeriod(batchGroup?: BatchGroup | null): number {
-  if (batchGroup === BatchGroup.GROUP_2) {
+export function getLunchBreakAfterPeriod(
+  batchGroup?: string | BatchGroup | null,
+  customLunchAfter?: number,
+): number {
+  if (customLunchAfter !== undefined && customLunchAfter > 0) {
+    return customLunchAfter;
+  }
+  if (batchGroup === BatchGroup.GROUP_2 || batchGroup === 'Group 2') {
     return 5;
   }
-  return 4; // Default is GROUP_1
+  return 4; // Default fallback
+}
+
+export function getBatchGroupName(bg: any): string {
+  if (!bg) return '';
+  if (typeof bg === 'object' && bg !== null) return bg.name || '';
+  return String(bg);
 }
 
 export interface GridCellSlotInfo {
@@ -140,10 +150,11 @@ export interface GridCell {
  */
 export function buildWeeklyGridMatrix(
   slots: TimetableSlotResponse[] = [],
-  batchGroup: BatchGroup = BatchGroup.GROUP_1,
+  batchGroup: string | BatchGroup = BatchGroup.GROUP_1,
   periodsCount: number = 8,
+  customLunchAfter?: number,
 ): Record<number, Record<number, GridCell>> {
-  const lunchAfter = getLunchBreakAfterPeriod(batchGroup);
+  const lunchAfter = getLunchBreakAfterPeriod(batchGroup, customLunchAfter);
 
   const grid: Record<number, Record<number, GridCell>> = {};
 
@@ -195,10 +206,11 @@ export interface ClientSlotConflict {
  */
 export function findIntraTimetableConflicts(
   slots: TimetableSlotResponse[] = [],
-  batchGroup: BatchGroup = BatchGroup.GROUP_1,
+  batchGroup: string | BatchGroup = BatchGroup.GROUP_1,
+  customLunchAfter?: number,
 ): ClientSlotConflict[] {
   const conflicts: ClientSlotConflict[] = [];
-  const lunchAfter = getLunchBreakAfterPeriod(batchGroup);
+  const lunchAfter = getLunchBreakAfterPeriod(batchGroup, customLunchAfter);
 
   // Check lunch break boundary crossing
   for (const slot of slots) {

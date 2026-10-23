@@ -8,6 +8,7 @@ import { DepartmentModule } from './department/department.module';
 import { BranchModule } from './branch/branch.module';
 import { ClusterModule } from './cluster/cluster.module';
 import { BatchModule } from './batch/batch.module';
+import { BatchGroupModule } from './batch-group/batch-group.module';
 import { StudentModule } from './student/student.module';
 import { TeacherModule } from './teacher/teacher.module';
 import { ImportModule } from './import/import.module';
@@ -38,6 +39,7 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
     BranchModule,
     ClusterModule,
     BatchModule,
+    BatchGroupModule,
     StudentModule,
     TeacherModule,
     ImportModule,

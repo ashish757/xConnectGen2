@@ -56,6 +56,13 @@ export class TimetableAdminController {
     return this.timetableService.list({ ...dto, actor });
   }
 
+  @MessagePattern(ACADEMIC_ADMIN_PATTERNS.TIMETABLE.LIST_NEEDING_REVIEW)
+  async listNeedingReview(
+    @Actor() actor: ActorContext,
+  ): Promise<ListTimetablesResponse> {
+    return this.timetableService.listNeedingReview(actor);
+  }
+
   @MessagePattern(ACADEMIC_ADMIN_PATTERNS.TIMETABLE.SET_STATUS)
   async setStatus(
     @Payload() dto: SetTimetableStatusDto,

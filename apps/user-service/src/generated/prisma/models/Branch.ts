@@ -20,86 +20,68 @@ export type BranchModel = runtime.Types.Result.DefaultSelection<Prisma.$BranchPa
 
 export type AggregateBranch = {
   _count: BranchCountAggregateOutputType | null
-  _avg: BranchAvgAggregateOutputType | null
-  _sum: BranchSumAggregateOutputType | null
   _min: BranchMinAggregateOutputType | null
   _max: BranchMaxAggregateOutputType | null
 }
 
-export type BranchAvgAggregateOutputType = {
-  year: number | null
-}
-
-export type BranchSumAggregateOutputType = {
-  year: number | null
-}
-
 export type BranchMinAggregateOutputType = {
   id: string | null
-  year: number | null
   name: string | null
   code: string | null
   status: $Enums.BranchStatus | null
+  homeDepartmentId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
 
 export type BranchMaxAggregateOutputType = {
   id: string | null
-  year: number | null
   name: string | null
   code: string | null
   status: $Enums.BranchStatus | null
+  homeDepartmentId: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
 
 export type BranchCountAggregateOutputType = {
   id: number
-  year: number
   name: number
   code: number
   status: number
+  homeDepartmentId: number
   createdAt: number
   updatedAt: number
   _all: number
 }
 
 
-export type BranchAvgAggregateInputType = {
-  year?: true
-}
-
-export type BranchSumAggregateInputType = {
-  year?: true
-}
-
 export type BranchMinAggregateInputType = {
   id?: true
-  year?: true
   name?: true
   code?: true
   status?: true
+  homeDepartmentId?: true
   createdAt?: true
   updatedAt?: true
 }
 
 export type BranchMaxAggregateInputType = {
   id?: true
-  year?: true
   name?: true
   code?: true
   status?: true
+  homeDepartmentId?: true
   createdAt?: true
   updatedAt?: true
 }
 
 export type BranchCountAggregateInputType = {
   id?: true
-  year?: true
   name?: true
   code?: true
   status?: true
+  homeDepartmentId?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -143,18 +125,6 @@ export type BranchAggregateArgs<ExtArgs extends runtime.Types.Extensions.Interna
   /**
    * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
    * 
-   * Select which fields to average
-  **/
-  _avg?: BranchAvgAggregateInputType
-  /**
-   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   * 
-   * Select which fields to sum
-  **/
-  _sum?: BranchSumAggregateInputType
-  /**
-   * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
-   * 
    * Select which fields to find the minimum value
   **/
   _min?: BranchMinAggregateInputType
@@ -185,23 +155,19 @@ export type BranchGroupByArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   _count?: BranchCountAggregateInputType | true
-  _avg?: BranchAvgAggregateInputType
-  _sum?: BranchSumAggregateInputType
   _min?: BranchMinAggregateInputType
   _max?: BranchMaxAggregateInputType
 }
 
 export type BranchGroupByOutputType = {
   id: string
-  year: number
   name: string
   code: string
   status: $Enums.BranchStatus
+  homeDepartmentId: string | null
   createdAt: Date
   updatedAt: Date
   _count: BranchCountAggregateOutputType | null
-  _avg: BranchAvgAggregateOutputType | null
-  _sum: BranchSumAggregateOutputType | null
   _min: BranchMinAggregateOutputType | null
   _max: BranchMaxAggregateOutputType | null
 }
@@ -226,54 +192,54 @@ export type BranchWhereInput = {
   OR?: Prisma.BranchWhereInput[]
   NOT?: Prisma.BranchWhereInput | Prisma.BranchWhereInput[]
   id?: Prisma.StringFilter<"Branch"> | string
-  year?: Prisma.IntFilter<"Branch"> | number
   name?: Prisma.StringFilter<"Branch"> | string
   code?: Prisma.StringFilter<"Branch"> | string
   status?: Prisma.EnumBranchStatusFilter<"Branch"> | $Enums.BranchStatus
+  homeDepartmentId?: Prisma.StringNullableFilter<"Branch"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
+  homeDepartment?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
   batches?: Prisma.BatchListRelationFilter
 }
 
 export type BranchOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  year?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  homeDepartmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  homeDepartment?: Prisma.DepartmentOrderByWithRelationInput
   batches?: Prisma.BatchOrderByRelationAggregateInput
 }
 
 export type BranchWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  year_code?: Prisma.BranchYearCodeCompoundUniqueInput
+  code?: string
   AND?: Prisma.BranchWhereInput | Prisma.BranchWhereInput[]
   OR?: Prisma.BranchWhereInput[]
   NOT?: Prisma.BranchWhereInput | Prisma.BranchWhereInput[]
-  year?: Prisma.IntFilter<"Branch"> | number
   name?: Prisma.StringFilter<"Branch"> | string
-  code?: Prisma.StringFilter<"Branch"> | string
   status?: Prisma.EnumBranchStatusFilter<"Branch"> | $Enums.BranchStatus
+  homeDepartmentId?: Prisma.StringNullableFilter<"Branch"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
+  homeDepartment?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
   batches?: Prisma.BatchListRelationFilter
-}, "id" | "year_code">
+}, "id" | "code">
 
 export type BranchOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  year?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  homeDepartmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.BranchCountOrderByAggregateInput
-  _avg?: Prisma.BranchAvgOrderByAggregateInput
   _max?: Prisma.BranchMaxOrderByAggregateInput
   _min?: Prisma.BranchMinOrderByAggregateInput
-  _sum?: Prisma.BranchSumOrderByAggregateInput
 }
 
 export type BranchScalarWhereWithAggregatesInput = {
@@ -281,31 +247,31 @@ export type BranchScalarWhereWithAggregatesInput = {
   OR?: Prisma.BranchScalarWhereWithAggregatesInput[]
   NOT?: Prisma.BranchScalarWhereWithAggregatesInput | Prisma.BranchScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"Branch"> | string
-  year?: Prisma.IntWithAggregatesFilter<"Branch"> | number
   name?: Prisma.StringWithAggregatesFilter<"Branch"> | string
   code?: Prisma.StringWithAggregatesFilter<"Branch"> | string
   status?: Prisma.EnumBranchStatusWithAggregatesFilter<"Branch"> | $Enums.BranchStatus
+  homeDepartmentId?: Prisma.StringNullableWithAggregatesFilter<"Branch"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Branch"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Branch"> | Date | string
 }
 
 export type BranchCreateInput = {
   id?: string
-  year: number
   name: string
   code: string
   status?: $Enums.BranchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  homeDepartment?: Prisma.DepartmentCreateNestedOneWithoutBranchesInput
   batches?: Prisma.BatchCreateNestedManyWithoutBranchInput
 }
 
 export type BranchUncheckedCreateInput = {
   id?: string
-  year: number
   name: string
   code: string
   status?: $Enums.BranchStatus
+  homeDepartmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   batches?: Prisma.BatchUncheckedCreateNestedManyWithoutBranchInput
@@ -313,21 +279,21 @@ export type BranchUncheckedCreateInput = {
 
 export type BranchUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumBranchStatusFieldUpdateOperationsInput | $Enums.BranchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  homeDepartment?: Prisma.DepartmentUpdateOneWithoutBranchesNestedInput
   batches?: Prisma.BatchUpdateManyWithoutBranchNestedInput
 }
 
 export type BranchUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumBranchStatusFieldUpdateOperationsInput | $Enums.BranchStatus
+  homeDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   batches?: Prisma.BatchUncheckedUpdateManyWithoutBranchNestedInput
@@ -335,17 +301,16 @@ export type BranchUncheckedUpdateInput = {
 
 export type BranchCreateManyInput = {
   id?: string
-  year: number
   name: string
   code: string
   status?: $Enums.BranchStatus
+  homeDepartmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
 
 export type BranchUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumBranchStatusFieldUpdateOperationsInput | $Enums.BranchStatus
@@ -355,55 +320,52 @@ export type BranchUpdateManyMutationInput = {
 
 export type BranchUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumBranchStatusFieldUpdateOperationsInput | $Enums.BranchStatus
+  homeDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
-export type BranchYearCodeCompoundUniqueInput = {
-  year: number
-  code: string
+export type BranchListRelationFilter = {
+  every?: Prisma.BranchWhereInput
+  some?: Prisma.BranchWhereInput
+  none?: Prisma.BranchWhereInput
+}
+
+export type BranchOrderByRelationAggregateInput = {
+  _count?: Prisma.SortOrder
 }
 
 export type BranchCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  year?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  homeDepartmentId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
-export type BranchAvgOrderByAggregateInput = {
-  year?: Prisma.SortOrder
-}
-
 export type BranchMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  year?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  homeDepartmentId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type BranchMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
-  year?: Prisma.SortOrder
   name?: Prisma.SortOrder
   code?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  homeDepartmentId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
-}
-
-export type BranchSumOrderByAggregateInput = {
-  year?: Prisma.SortOrder
 }
 
 export type BranchNullableScalarRelationFilter = {
@@ -411,16 +373,54 @@ export type BranchNullableScalarRelationFilter = {
   isNot?: Prisma.BranchWhereInput | null
 }
 
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
+export type BranchCreateNestedManyWithoutHomeDepartmentInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutHomeDepartmentInput, Prisma.BranchUncheckedCreateWithoutHomeDepartmentInput> | Prisma.BranchCreateWithoutHomeDepartmentInput[] | Prisma.BranchUncheckedCreateWithoutHomeDepartmentInput[]
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutHomeDepartmentInput | Prisma.BranchCreateOrConnectWithoutHomeDepartmentInput[]
+  createMany?: Prisma.BranchCreateManyHomeDepartmentInputEnvelope
+  connect?: Prisma.BranchWhereUniqueInput | Prisma.BranchWhereUniqueInput[]
+}
+
+export type BranchUncheckedCreateNestedManyWithoutHomeDepartmentInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutHomeDepartmentInput, Prisma.BranchUncheckedCreateWithoutHomeDepartmentInput> | Prisma.BranchCreateWithoutHomeDepartmentInput[] | Prisma.BranchUncheckedCreateWithoutHomeDepartmentInput[]
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutHomeDepartmentInput | Prisma.BranchCreateOrConnectWithoutHomeDepartmentInput[]
+  createMany?: Prisma.BranchCreateManyHomeDepartmentInputEnvelope
+  connect?: Prisma.BranchWhereUniqueInput | Prisma.BranchWhereUniqueInput[]
+}
+
+export type BranchUpdateManyWithoutHomeDepartmentNestedInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutHomeDepartmentInput, Prisma.BranchUncheckedCreateWithoutHomeDepartmentInput> | Prisma.BranchCreateWithoutHomeDepartmentInput[] | Prisma.BranchUncheckedCreateWithoutHomeDepartmentInput[]
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutHomeDepartmentInput | Prisma.BranchCreateOrConnectWithoutHomeDepartmentInput[]
+  upsert?: Prisma.BranchUpsertWithWhereUniqueWithoutHomeDepartmentInput | Prisma.BranchUpsertWithWhereUniqueWithoutHomeDepartmentInput[]
+  createMany?: Prisma.BranchCreateManyHomeDepartmentInputEnvelope
+  set?: Prisma.BranchWhereUniqueInput | Prisma.BranchWhereUniqueInput[]
+  disconnect?: Prisma.BranchWhereUniqueInput | Prisma.BranchWhereUniqueInput[]
+  delete?: Prisma.BranchWhereUniqueInput | Prisma.BranchWhereUniqueInput[]
+  connect?: Prisma.BranchWhereUniqueInput | Prisma.BranchWhereUniqueInput[]
+  update?: Prisma.BranchUpdateWithWhereUniqueWithoutHomeDepartmentInput | Prisma.BranchUpdateWithWhereUniqueWithoutHomeDepartmentInput[]
+  updateMany?: Prisma.BranchUpdateManyWithWhereWithoutHomeDepartmentInput | Prisma.BranchUpdateManyWithWhereWithoutHomeDepartmentInput[]
+  deleteMany?: Prisma.BranchScalarWhereInput | Prisma.BranchScalarWhereInput[]
+}
+
+export type BranchUncheckedUpdateManyWithoutHomeDepartmentNestedInput = {
+  create?: Prisma.XOR<Prisma.BranchCreateWithoutHomeDepartmentInput, Prisma.BranchUncheckedCreateWithoutHomeDepartmentInput> | Prisma.BranchCreateWithoutHomeDepartmentInput[] | Prisma.BranchUncheckedCreateWithoutHomeDepartmentInput[]
+  connectOrCreate?: Prisma.BranchCreateOrConnectWithoutHomeDepartmentInput | Prisma.BranchCreateOrConnectWithoutHomeDepartmentInput[]
+  upsert?: Prisma.BranchUpsertWithWhereUniqueWithoutHomeDepartmentInput | Prisma.BranchUpsertWithWhereUniqueWithoutHomeDepartmentInput[]
+  createMany?: Prisma.BranchCreateManyHomeDepartmentInputEnvelope
+  set?: Prisma.BranchWhereUniqueInput | Prisma.BranchWhereUniqueInput[]
+  disconnect?: Prisma.BranchWhereUniqueInput | Prisma.BranchWhereUniqueInput[]
+  delete?: Prisma.BranchWhereUniqueInput | Prisma.BranchWhereUniqueInput[]
+  connect?: Prisma.BranchWhereUniqueInput | Prisma.BranchWhereUniqueInput[]
+  update?: Prisma.BranchUpdateWithWhereUniqueWithoutHomeDepartmentInput | Prisma.BranchUpdateWithWhereUniqueWithoutHomeDepartmentInput[]
+  updateMany?: Prisma.BranchUpdateManyWithWhereWithoutHomeDepartmentInput | Prisma.BranchUpdateManyWithWhereWithoutHomeDepartmentInput[]
+  deleteMany?: Prisma.BranchScalarWhereInput | Prisma.BranchScalarWhereInput[]
 }
 
 export type EnumBranchStatusFieldUpdateOperationsInput = {
   set?: $Enums.BranchStatus
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
 }
 
 export type BranchCreateNestedOneWithoutBatchesInput = {
@@ -439,22 +439,81 @@ export type BranchUpdateOneWithoutBatchesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.BranchUpdateToOneWithWhereWithoutBatchesInput, Prisma.BranchUpdateWithoutBatchesInput>, Prisma.BranchUncheckedUpdateWithoutBatchesInput>
 }
 
-export type BranchCreateWithoutBatchesInput = {
+export type BranchCreateWithoutHomeDepartmentInput = {
   id?: string
-  year: number
   name: string
   code: string
   status?: $Enums.BranchStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  batches?: Prisma.BatchCreateNestedManyWithoutBranchInput
+}
+
+export type BranchUncheckedCreateWithoutHomeDepartmentInput = {
+  id?: string
+  name: string
+  code: string
+  status?: $Enums.BranchStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  batches?: Prisma.BatchUncheckedCreateNestedManyWithoutBranchInput
+}
+
+export type BranchCreateOrConnectWithoutHomeDepartmentInput = {
+  where: Prisma.BranchWhereUniqueInput
+  create: Prisma.XOR<Prisma.BranchCreateWithoutHomeDepartmentInput, Prisma.BranchUncheckedCreateWithoutHomeDepartmentInput>
+}
+
+export type BranchCreateManyHomeDepartmentInputEnvelope = {
+  data: Prisma.BranchCreateManyHomeDepartmentInput | Prisma.BranchCreateManyHomeDepartmentInput[]
+  skipDuplicates?: boolean
+}
+
+export type BranchUpsertWithWhereUniqueWithoutHomeDepartmentInput = {
+  where: Prisma.BranchWhereUniqueInput
+  update: Prisma.XOR<Prisma.BranchUpdateWithoutHomeDepartmentInput, Prisma.BranchUncheckedUpdateWithoutHomeDepartmentInput>
+  create: Prisma.XOR<Prisma.BranchCreateWithoutHomeDepartmentInput, Prisma.BranchUncheckedCreateWithoutHomeDepartmentInput>
+}
+
+export type BranchUpdateWithWhereUniqueWithoutHomeDepartmentInput = {
+  where: Prisma.BranchWhereUniqueInput
+  data: Prisma.XOR<Prisma.BranchUpdateWithoutHomeDepartmentInput, Prisma.BranchUncheckedUpdateWithoutHomeDepartmentInput>
+}
+
+export type BranchUpdateManyWithWhereWithoutHomeDepartmentInput = {
+  where: Prisma.BranchScalarWhereInput
+  data: Prisma.XOR<Prisma.BranchUpdateManyMutationInput, Prisma.BranchUncheckedUpdateManyWithoutHomeDepartmentInput>
+}
+
+export type BranchScalarWhereInput = {
+  AND?: Prisma.BranchScalarWhereInput | Prisma.BranchScalarWhereInput[]
+  OR?: Prisma.BranchScalarWhereInput[]
+  NOT?: Prisma.BranchScalarWhereInput | Prisma.BranchScalarWhereInput[]
+  id?: Prisma.StringFilter<"Branch"> | string
+  name?: Prisma.StringFilter<"Branch"> | string
+  code?: Prisma.StringFilter<"Branch"> | string
+  status?: Prisma.EnumBranchStatusFilter<"Branch"> | $Enums.BranchStatus
+  homeDepartmentId?: Prisma.StringNullableFilter<"Branch"> | string | null
+  createdAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
+  updatedAt?: Prisma.DateTimeFilter<"Branch"> | Date | string
+}
+
+export type BranchCreateWithoutBatchesInput = {
+  id?: string
+  name: string
+  code: string
+  status?: $Enums.BranchStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  homeDepartment?: Prisma.DepartmentCreateNestedOneWithoutBranchesInput
 }
 
 export type BranchUncheckedCreateWithoutBatchesInput = {
   id?: string
-  year: number
   name: string
   code: string
   status?: $Enums.BranchStatus
+  homeDepartmentId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -477,17 +536,55 @@ export type BranchUpdateToOneWithWhereWithoutBatchesInput = {
 
 export type BranchUpdateWithoutBatchesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  year?: Prisma.IntFieldUpdateOperationsInput | number
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumBranchStatusFieldUpdateOperationsInput | $Enums.BranchStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  homeDepartment?: Prisma.DepartmentUpdateOneWithoutBranchesNestedInput
 }
 
 export type BranchUncheckedUpdateWithoutBatchesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  year?: Prisma.IntFieldUpdateOperationsInput | number
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumBranchStatusFieldUpdateOperationsInput | $Enums.BranchStatus
+  homeDepartmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
+export type BranchCreateManyHomeDepartmentInput = {
+  id?: string
+  name: string
+  code: string
+  status?: $Enums.BranchStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type BranchUpdateWithoutHomeDepartmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumBranchStatusFieldUpdateOperationsInput | $Enums.BranchStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  batches?: Prisma.BatchUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchUncheckedUpdateWithoutHomeDepartmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumBranchStatusFieldUpdateOperationsInput | $Enums.BranchStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  batches?: Prisma.BatchUncheckedUpdateManyWithoutBranchNestedInput
+}
+
+export type BranchUncheckedUpdateManyWithoutHomeDepartmentInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   code?: Prisma.StringFieldUpdateOperationsInput | string
   status?: Prisma.EnumBranchStatusFieldUpdateOperationsInput | $Enums.BranchStatus
@@ -528,65 +625,74 @@ export type BranchCountOutputTypeCountBatchesArgs<ExtArgs extends runtime.Types.
 
 export type BranchSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  year?: boolean
   name?: boolean
   code?: boolean
   status?: boolean
+  homeDepartmentId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  homeDepartment?: boolean | Prisma.Branch$homeDepartmentArgs<ExtArgs>
   batches?: boolean | Prisma.Branch$batchesArgs<ExtArgs>
   _count?: boolean | Prisma.BranchCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["branch"]>
 
 export type BranchSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  year?: boolean
   name?: boolean
   code?: boolean
   status?: boolean
+  homeDepartmentId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  homeDepartment?: boolean | Prisma.Branch$homeDepartmentArgs<ExtArgs>
 }, ExtArgs["result"]["branch"]>
 
 export type BranchSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
-  year?: boolean
   name?: boolean
   code?: boolean
   status?: boolean
+  homeDepartmentId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  homeDepartment?: boolean | Prisma.Branch$homeDepartmentArgs<ExtArgs>
 }, ExtArgs["result"]["branch"]>
 
 export type BranchSelectScalar = {
   id?: boolean
-  year?: boolean
   name?: boolean
   code?: boolean
   status?: boolean
+  homeDepartmentId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BranchOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "year" | "name" | "code" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["branch"]>
+export type BranchOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "code" | "status" | "homeDepartmentId" | "createdAt" | "updatedAt", ExtArgs["result"]["branch"]>
 export type BranchInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  homeDepartment?: boolean | Prisma.Branch$homeDepartmentArgs<ExtArgs>
   batches?: boolean | Prisma.Branch$batchesArgs<ExtArgs>
   _count?: boolean | Prisma.BranchCountOutputTypeDefaultArgs<ExtArgs>
 }
-export type BranchIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
-export type BranchIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
+export type BranchIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  homeDepartment?: boolean | Prisma.Branch$homeDepartmentArgs<ExtArgs>
+}
+export type BranchIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  homeDepartment?: boolean | Prisma.Branch$homeDepartmentArgs<ExtArgs>
+}
 
 export type $BranchPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Branch"
   objects: {
+    homeDepartment: Prisma.$DepartmentPayload<ExtArgs> | null
     batches: Prisma.$BatchPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    year: number
     name: string
     code: string
     status: $Enums.BranchStatus
+    homeDepartmentId: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["branch"]>
@@ -983,6 +1089,7 @@ readonly fields: BranchFieldRefs;
  */
 export interface Prisma__BranchClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  homeDepartment<T extends Prisma.Branch$homeDepartmentArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$homeDepartmentArgs<ExtArgs>>): Prisma.Prisma__DepartmentClient<runtime.Types.Result.GetResult<Prisma.$DepartmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   batches<T extends Prisma.Branch$batchesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Branch$batchesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BatchPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1014,10 +1121,10 @@ export interface Prisma__BranchClient<T, Null = never, ExtArgs extends runtime.T
  */
 export interface BranchFieldRefs {
   readonly id: Prisma.FieldRef<"Branch", 'String'>
-  readonly year: Prisma.FieldRef<"Branch", 'Int'>
   readonly name: Prisma.FieldRef<"Branch", 'String'>
   readonly code: Prisma.FieldRef<"Branch", 'String'>
   readonly status: Prisma.FieldRef<"Branch", 'BranchStatus'>
+  readonly homeDepartmentId: Prisma.FieldRef<"Branch", 'String'>
   readonly createdAt: Prisma.FieldRef<"Branch", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Branch", 'DateTime'>
 }
@@ -1274,6 +1381,10 @@ export type BranchCreateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensio
    */
   data: Prisma.BranchCreateManyInput | Prisma.BranchCreateManyInput[]
   skipDuplicates?: boolean
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BranchIncludeCreateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1344,6 +1455,10 @@ export type BranchUpdateManyAndReturnArgs<ExtArgs extends runtime.Types.Extensio
    * Limit how many Branches to update.
    */
   limit?: number
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.BranchIncludeUpdateManyAndReturn<ExtArgs> | null
 }
 
 /**
@@ -1410,6 +1525,25 @@ export type BranchDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Intern
    * Limit how many Branches to delete.
    */
   limit?: number
+}
+
+/**
+ * Branch.homeDepartment
+ */
+export type Branch$homeDepartmentArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Department
+   */
+  select?: Prisma.DepartmentSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Department
+   */
+  omit?: Prisma.DepartmentOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DepartmentInclude<ExtArgs> | null
+  where?: Prisma.DepartmentWhereInput
 }
 
 /**

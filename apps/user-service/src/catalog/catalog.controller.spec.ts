@@ -80,6 +80,8 @@ describe('CatalogController', () => {
     const mockFilters = {
       departments: [{ id: 'd-1', code: 'CSE', name: 'Computer Science' }],
       clusters: [{ id: 'c-1', year: 1, name: 'Cluster 1' }],
+      branches: [{ id: 'br-1', code: 'CSE', name: 'Computer Science' }],
+      batchGroups: [{ id: 'bg-1', name: 'Group 1' }],
     };
     service.getFilters.mockResolvedValue(mockFilters);
 

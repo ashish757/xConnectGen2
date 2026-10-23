@@ -806,6 +806,7 @@ export class ImportService {
           email: fields.email,
           employeeId: fields.employeeId || undefined,
           phone: fields.phone || undefined,
+          departmentId: fields.departmentId!,
           skipAudit: true,
         } as any);
 
@@ -852,6 +853,7 @@ export class ImportService {
           email: fields.email,
           employeeId: fields.employeeId !== undefined ? fields.employeeId : undefined,
           phone: fields.phone !== undefined ? fields.phone : undefined,
+          ...(fields.departmentId ? { departmentId: fields.departmentId } : {}),
           skipAudit: true,
         } as any);
 

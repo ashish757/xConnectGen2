@@ -4,10 +4,12 @@ import {
   AuditAction,
   AuditChange,
   ClusterResponse,
+  ClusterStatus,
   CreateClusterInput,
   ErrorCode,
   ListClustersQuery,
   PaginatedResult,
+  SetClusterStatusInput,
   UpdateClusterInput,
   USER_ADMIN_PATTERNS,
 } from '@xconnect/contracts';
@@ -18,11 +20,16 @@ import { AuditService } from '../audit/audit.service';
 @Injectable()
 export class ClusterService {
   private readonly logger = new Logger(ClusterService.name);
+  private readonly maxAcademicYear: number;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly auditService?: AuditService,
-  ) {}
+  ) {
+    this.maxAcademicYear = process.env.MAX_ACADEMIC_YEAR
+      ? parseInt(process.env.MAX_ACADEMIC_YEAR, 10)
+      : 4;
+  }
 
   private async executeInTx<T>(fn: (tx: any) => Promise<T>): Promise<T> {
     if (typeof this.prisma.$transaction === 'function') {
@@ -35,6 +42,7 @@ export class ClusterService {
     id: string;
     year: number;
     name: string;
+    status?: any;
     createdAt: Date;
     updatedAt: Date;
   }): ClusterResponse {
@@ -42,12 +50,21 @@ export class ClusterService {
       id: cluster.id,
       year: cluster.year,
       name: cluster.name,
+      displayLabel: `${cluster.name} (Year ${cluster.year})`,
+      status: (cluster.status as ClusterStatus) || 'ACTIVE',
       createdAt: cluster.createdAt.toISOString(),
       updatedAt: cluster.updatedAt.toISOString(),
     };
   }
 
   async create(data: CreateClusterInput): Promise<ClusterResponse> {
+    if (data.year < 1 || data.year > this.maxAcademicYear) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Year must be between 1 and ${this.maxAcademicYear}`,
+      });
+    }
+
     const existing = await this.prisma.cluster.findFirst({
       where: {
         year: data.year,
@@ -67,6 +84,7 @@ export class ClusterService {
         data: {
           year: data.year,
           name: data.name,
+          status: 'ACTIVE',
         },
       });
 
@@ -104,6 +122,13 @@ export class ClusterService {
       throw new RpcException({
         code: ErrorCode.NOT_FOUND,
         message: `Cluster with ID '${data.id}' not found`,
+      });
+    }
+
+    if (data.year !== undefined && (data.year < 1 || data.year > this.maxAcademicYear)) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Year must be between 1 and ${this.maxAcademicYear}`,
       });
     }
 
@@ -166,6 +191,64 @@ export class ClusterService {
     return this.mapResponse(updated);
   }
 
+  async setStatus(data: SetClusterStatusInput): Promise<ClusterResponse> {
+    const cluster = await this.prisma.cluster.findUnique({
+      where: { id: data.id },
+    });
+
+    if (!cluster) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Cluster with ID '${data.id}' not found`,
+      });
+    }
+
+    if (data.status === ClusterStatus.INACTIVE && cluster.status === 'ACTIVE') {
+      const activeBatchesCount = await this.prisma.batch.count({
+        where: {
+          clusterId: data.id,
+          status: 'ACTIVE',
+        },
+      });
+
+      if (activeBatchesCount > 0) {
+        throw new RpcException({
+          code: ErrorCode.DEPENDENTS_EXIST,
+          message: `Cannot deactivate cluster with ${activeBatchesCount} active batch(es)`,
+          details: { activeBatchesCount },
+        });
+      }
+    }
+
+    const updated = await this.executeInTx(async (tx) => {
+      const res = await tx.cluster.update({
+        where: { id: data.id },
+        data: { status: data.status },
+      });
+
+      if (this.auditService) {
+        await this.auditService.record(
+          {
+            actor: data.actor,
+            action: AuditAction.CLUSTER_STATUS_CHANGED,
+            entityType: 'Cluster',
+            entityId: res.id,
+            summary: `Changed cluster status from ${cluster.status} to ${res.status}`,
+            changes: [{ field: 'status', from: cluster.status, to: res.status }],
+          },
+          tx,
+        );
+      }
+
+      return res;
+    });
+
+    this.logger.log(
+      `Operation: ${USER_ADMIN_PATTERNS.CLUSTER.SET_STATUS}, entityId: ${updated.id}, status: ${updated.status}`,
+    );
+    return this.mapResponse(updated);
+  }
+
   async get(id: string): Promise<ClusterResponse> {
     const cluster = await this.prisma.cluster.findUnique({
       where: { id },
@@ -194,6 +277,14 @@ export class ClusterService {
     const where: Prisma.ClusterWhereInput = {};
     if (query.year !== undefined) {
       where.year = query.year;
+    }
+    if (query.status) {
+      where.status = query.status;
+    } else if (!query.includeInactive) {
+      where.status = 'ACTIVE';
+    }
+    if (query.search) {
+      where.name = { contains: query.search.trim(), mode: 'insensitive' };
     }
 
     const [total, items] = await Promise.all([

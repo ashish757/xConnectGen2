@@ -29,10 +29,13 @@ export type TimetableMinAggregateOutputType = {
   batchId: string | null
   batchCode: string | null
   batchGroup: $Enums.BatchGroup | null
+  batchGroupId: string | null
+  batchGroupName: string | null
   name: string | null
   effectiveFrom: Date | null
   effectiveTo: Date | null
   status: $Enums.TimetableStatus | null
+  needsReview: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -42,10 +45,13 @@ export type TimetableMaxAggregateOutputType = {
   batchId: string | null
   batchCode: string | null
   batchGroup: $Enums.BatchGroup | null
+  batchGroupId: string | null
+  batchGroupName: string | null
   name: string | null
   effectiveFrom: Date | null
   effectiveTo: Date | null
   status: $Enums.TimetableStatus | null
+  needsReview: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -55,10 +61,13 @@ export type TimetableCountAggregateOutputType = {
   batchId: number
   batchCode: number
   batchGroup: number
+  batchGroupId: number
+  batchGroupName: number
   name: number
   effectiveFrom: number
   effectiveTo: number
   status: number
+  needsReview: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -70,10 +79,13 @@ export type TimetableMinAggregateInputType = {
   batchId?: true
   batchCode?: true
   batchGroup?: true
+  batchGroupId?: true
+  batchGroupName?: true
   name?: true
   effectiveFrom?: true
   effectiveTo?: true
   status?: true
+  needsReview?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -83,10 +95,13 @@ export type TimetableMaxAggregateInputType = {
   batchId?: true
   batchCode?: true
   batchGroup?: true
+  batchGroupId?: true
+  batchGroupName?: true
   name?: true
   effectiveFrom?: true
   effectiveTo?: true
   status?: true
+  needsReview?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -96,10 +111,13 @@ export type TimetableCountAggregateInputType = {
   batchId?: true
   batchCode?: true
   batchGroup?: true
+  batchGroupId?: true
+  batchGroupName?: true
   name?: true
   effectiveFrom?: true
   effectiveTo?: true
   status?: true
+  needsReview?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -181,11 +199,14 @@ export type TimetableGroupByOutputType = {
   id: string
   batchId: string
   batchCode: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup: $Enums.BatchGroup | null
+  batchGroupId: string | null
+  batchGroupName: string | null
   name: string
   effectiveFrom: Date
   effectiveTo: Date | null
   status: $Enums.TimetableStatus
+  needsReview: boolean
   createdAt: Date
   updatedAt: Date
   _count: TimetableCountAggregateOutputType | null
@@ -215,11 +236,14 @@ export type TimetableWhereInput = {
   id?: Prisma.StringFilter<"Timetable"> | string
   batchId?: Prisma.StringFilter<"Timetable"> | string
   batchCode?: Prisma.StringFilter<"Timetable"> | string
-  batchGroup?: Prisma.EnumBatchGroupFilter<"Timetable"> | $Enums.BatchGroup
+  batchGroup?: Prisma.EnumBatchGroupNullableFilter<"Timetable"> | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.StringNullableFilter<"Timetable"> | string | null
+  batchGroupName?: Prisma.StringNullableFilter<"Timetable"> | string | null
   name?: Prisma.StringFilter<"Timetable"> | string
   effectiveFrom?: Prisma.DateTimeFilter<"Timetable"> | Date | string
   effectiveTo?: Prisma.DateTimeNullableFilter<"Timetable"> | Date | string | null
   status?: Prisma.EnumTimetableStatusFilter<"Timetable"> | $Enums.TimetableStatus
+  needsReview?: Prisma.BoolFilter<"Timetable"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Timetable"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Timetable"> | Date | string
   slots?: Prisma.TimetableSlotListRelationFilter
@@ -229,11 +253,14 @@ export type TimetableOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
   batchCode?: Prisma.SortOrder
-  batchGroup?: Prisma.SortOrder
+  batchGroup?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   effectiveFrom?: Prisma.SortOrder
   effectiveTo?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  needsReview?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   slots?: Prisma.TimetableSlotOrderByRelationAggregateInput
@@ -246,11 +273,14 @@ export type TimetableWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.TimetableWhereInput | Prisma.TimetableWhereInput[]
   batchId?: Prisma.StringFilter<"Timetable"> | string
   batchCode?: Prisma.StringFilter<"Timetable"> | string
-  batchGroup?: Prisma.EnumBatchGroupFilter<"Timetable"> | $Enums.BatchGroup
+  batchGroup?: Prisma.EnumBatchGroupNullableFilter<"Timetable"> | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.StringNullableFilter<"Timetable"> | string | null
+  batchGroupName?: Prisma.StringNullableFilter<"Timetable"> | string | null
   name?: Prisma.StringFilter<"Timetable"> | string
   effectiveFrom?: Prisma.DateTimeFilter<"Timetable"> | Date | string
   effectiveTo?: Prisma.DateTimeNullableFilter<"Timetable"> | Date | string | null
   status?: Prisma.EnumTimetableStatusFilter<"Timetable"> | $Enums.TimetableStatus
+  needsReview?: Prisma.BoolFilter<"Timetable"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Timetable"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Timetable"> | Date | string
   slots?: Prisma.TimetableSlotListRelationFilter
@@ -260,11 +290,14 @@ export type TimetableOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   batchId?: Prisma.SortOrder
   batchCode?: Prisma.SortOrder
-  batchGroup?: Prisma.SortOrder
+  batchGroup?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   effectiveFrom?: Prisma.SortOrder
   effectiveTo?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
+  needsReview?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.TimetableCountOrderByAggregateInput
@@ -279,11 +312,14 @@ export type TimetableScalarWhereWithAggregatesInput = {
   id?: Prisma.StringWithAggregatesFilter<"Timetable"> | string
   batchId?: Prisma.StringWithAggregatesFilter<"Timetable"> | string
   batchCode?: Prisma.StringWithAggregatesFilter<"Timetable"> | string
-  batchGroup?: Prisma.EnumBatchGroupWithAggregatesFilter<"Timetable"> | $Enums.BatchGroup
+  batchGroup?: Prisma.EnumBatchGroupNullableWithAggregatesFilter<"Timetable"> | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.StringNullableWithAggregatesFilter<"Timetable"> | string | null
+  batchGroupName?: Prisma.StringNullableWithAggregatesFilter<"Timetable"> | string | null
   name?: Prisma.StringWithAggregatesFilter<"Timetable"> | string
   effectiveFrom?: Prisma.DateTimeWithAggregatesFilter<"Timetable"> | Date | string
   effectiveTo?: Prisma.DateTimeNullableWithAggregatesFilter<"Timetable"> | Date | string | null
   status?: Prisma.EnumTimetableStatusWithAggregatesFilter<"Timetable"> | $Enums.TimetableStatus
+  needsReview?: Prisma.BoolWithAggregatesFilter<"Timetable"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Timetable"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Timetable"> | Date | string
 }
@@ -292,11 +328,14 @@ export type TimetableCreateInput = {
   id?: string
   batchId: string
   batchCode: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   name: string
   effectiveFrom: Date | string
   effectiveTo?: Date | string | null
   status?: $Enums.TimetableStatus
+  needsReview?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   slots?: Prisma.TimetableSlotCreateNestedManyWithoutTimetableInput
@@ -306,11 +345,14 @@ export type TimetableUncheckedCreateInput = {
   id?: string
   batchId: string
   batchCode: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   name: string
   effectiveFrom: Date | string
   effectiveTo?: Date | string | null
   status?: $Enums.TimetableStatus
+  needsReview?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   slots?: Prisma.TimetableSlotUncheckedCreateNestedManyWithoutTimetableInput
@@ -320,11 +362,14 @@ export type TimetableUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   batchId?: Prisma.StringFieldUpdateOperationsInput | string
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   effectiveFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   effectiveTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
+  needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slots?: Prisma.TimetableSlotUpdateManyWithoutTimetableNestedInput
@@ -334,11 +379,14 @@ export type TimetableUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   batchId?: Prisma.StringFieldUpdateOperationsInput | string
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   effectiveFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   effectiveTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
+  needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slots?: Prisma.TimetableSlotUncheckedUpdateManyWithoutTimetableNestedInput
@@ -348,11 +396,14 @@ export type TimetableCreateManyInput = {
   id?: string
   batchId: string
   batchCode: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   name: string
   effectiveFrom: Date | string
   effectiveTo?: Date | string | null
   status?: $Enums.TimetableStatus
+  needsReview?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -361,11 +412,14 @@ export type TimetableUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   batchId?: Prisma.StringFieldUpdateOperationsInput | string
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   effectiveFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   effectiveTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
+  needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -374,11 +428,14 @@ export type TimetableUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   batchId?: Prisma.StringFieldUpdateOperationsInput | string
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   effectiveFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   effectiveTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
+  needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -388,10 +445,13 @@ export type TimetableCountOrderByAggregateInput = {
   batchId?: Prisma.SortOrder
   batchCode?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrder
   name?: Prisma.SortOrder
   effectiveFrom?: Prisma.SortOrder
   effectiveTo?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  needsReview?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -401,10 +461,13 @@ export type TimetableMaxOrderByAggregateInput = {
   batchId?: Prisma.SortOrder
   batchCode?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrder
   name?: Prisma.SortOrder
   effectiveFrom?: Prisma.SortOrder
   effectiveTo?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  needsReview?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -414,10 +477,13 @@ export type TimetableMinOrderByAggregateInput = {
   batchId?: Prisma.SortOrder
   batchCode?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrder
   name?: Prisma.SortOrder
   effectiveFrom?: Prisma.SortOrder
   effectiveTo?: Prisma.SortOrder
   status?: Prisma.SortOrder
+  needsReview?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -427,8 +493,8 @@ export type TimetableScalarRelationFilter = {
   isNot?: Prisma.TimetableWhereInput
 }
 
-export type EnumBatchGroupFieldUpdateOperationsInput = {
-  set?: $Enums.BatchGroup
+export type NullableEnumBatchGroupFieldUpdateOperationsInput = {
+  set?: $Enums.BatchGroup | null
 }
 
 export type NullableDateTimeFieldUpdateOperationsInput = {
@@ -457,11 +523,14 @@ export type TimetableCreateWithoutSlotsInput = {
   id?: string
   batchId: string
   batchCode: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   name: string
   effectiveFrom: Date | string
   effectiveTo?: Date | string | null
   status?: $Enums.TimetableStatus
+  needsReview?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -470,11 +539,14 @@ export type TimetableUncheckedCreateWithoutSlotsInput = {
   id?: string
   batchId: string
   batchCode: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   name: string
   effectiveFrom: Date | string
   effectiveTo?: Date | string | null
   status?: $Enums.TimetableStatus
+  needsReview?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -499,11 +571,14 @@ export type TimetableUpdateWithoutSlotsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   batchId?: Prisma.StringFieldUpdateOperationsInput | string
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   effectiveFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   effectiveTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
+  needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -512,11 +587,14 @@ export type TimetableUncheckedUpdateWithoutSlotsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   batchId?: Prisma.StringFieldUpdateOperationsInput | string
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   effectiveFrom?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   effectiveTo?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
+  needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -557,10 +635,13 @@ export type TimetableSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   batchId?: boolean
   batchCode?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   name?: boolean
   effectiveFrom?: boolean
   effectiveTo?: boolean
   status?: boolean
+  needsReview?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   slots?: boolean | Prisma.Timetable$slotsArgs<ExtArgs>
@@ -572,10 +653,13 @@ export type TimetableSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   batchId?: boolean
   batchCode?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   name?: boolean
   effectiveFrom?: boolean
   effectiveTo?: boolean
   status?: boolean
+  needsReview?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["timetable"]>
@@ -585,10 +669,13 @@ export type TimetableSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   batchId?: boolean
   batchCode?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   name?: boolean
   effectiveFrom?: boolean
   effectiveTo?: boolean
   status?: boolean
+  needsReview?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["timetable"]>
@@ -598,15 +685,18 @@ export type TimetableSelectScalar = {
   batchId?: boolean
   batchCode?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   name?: boolean
   effectiveFrom?: boolean
   effectiveTo?: boolean
   status?: boolean
+  needsReview?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type TimetableOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "name" | "effectiveFrom" | "effectiveTo" | "status" | "createdAt" | "updatedAt", ExtArgs["result"]["timetable"]>
+export type TimetableOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "batchGroupId" | "batchGroupName" | "name" | "effectiveFrom" | "effectiveTo" | "status" | "needsReview" | "createdAt" | "updatedAt", ExtArgs["result"]["timetable"]>
 export type TimetableInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   slots?: boolean | Prisma.Timetable$slotsArgs<ExtArgs>
   _count?: boolean | Prisma.TimetableCountOutputTypeDefaultArgs<ExtArgs>
@@ -623,11 +713,14 @@ export type $TimetablePayload<ExtArgs extends runtime.Types.Extensions.InternalA
     id: string
     batchId: string
     batchCode: string
-    batchGroup: $Enums.BatchGroup
+    batchGroup: $Enums.BatchGroup | null
+    batchGroupId: string | null
+    batchGroupName: string | null
     name: string
     effectiveFrom: Date
     effectiveTo: Date | null
     status: $Enums.TimetableStatus
+    needsReview: boolean
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["timetable"]>
@@ -1058,10 +1151,13 @@ export interface TimetableFieldRefs {
   readonly batchId: Prisma.FieldRef<"Timetable", 'String'>
   readonly batchCode: Prisma.FieldRef<"Timetable", 'String'>
   readonly batchGroup: Prisma.FieldRef<"Timetable", 'BatchGroup'>
+  readonly batchGroupId: Prisma.FieldRef<"Timetable", 'String'>
+  readonly batchGroupName: Prisma.FieldRef<"Timetable", 'String'>
   readonly name: Prisma.FieldRef<"Timetable", 'String'>
   readonly effectiveFrom: Prisma.FieldRef<"Timetable", 'DateTime'>
   readonly effectiveTo: Prisma.FieldRef<"Timetable", 'DateTime'>
   readonly status: Prisma.FieldRef<"Timetable", 'TimetableStatus'>
+  readonly needsReview: Prisma.FieldRef<"Timetable", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Timetable", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Timetable", 'DateTime'>
 }

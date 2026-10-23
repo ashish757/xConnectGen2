@@ -73,6 +73,15 @@ export class BatchController {
     );
   }
 
+  @Get('structure-check')
+  async structureCheck(): Promise<any> {
+    return firstValueFrom(
+      this.userClient
+        .send<any>(USER_ADMIN_PATTERNS.BATCH.STRUCTURE_CHECK, {})
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
   @Get(':id')
   async get(
     @CurrentUser() user: AuthenticatedUser,

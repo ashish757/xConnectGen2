@@ -53,6 +53,30 @@ export class CatalogController {
     return this.catalogService.getFilters();
   }
 
+  @AllowedRoles(Role.TEACHER, Role.STUDENT, Role.SUPER_ADMIN)
+  @MessagePattern(USER_CATALOG_PATTERNS.BRANCHES.LIST)
+  async listBranches() {
+    return this.catalogService.listBranches();
+  }
+
+  @AllowedRoles(Role.TEACHER, Role.STUDENT, Role.SUPER_ADMIN)
+  @MessagePattern(USER_CATALOG_PATTERNS.DEPARTMENTS.LIST)
+  async listDepartments() {
+    return this.catalogService.listDepartments();
+  }
+
+  @AllowedRoles(Role.TEACHER, Role.STUDENT, Role.SUPER_ADMIN)
+  @MessagePattern(USER_CATALOG_PATTERNS.DEPARTMENTS.BY_IDS)
+  async getDepartmentsByIds(@Payload() payload: { departmentIds: string[] }) {
+    return this.catalogService.getDepartmentsByIds(payload.departmentIds);
+  }
+
+  @AllowedRoles(Role.TEACHER, Role.STUDENT, Role.SUPER_ADMIN)
+  @MessagePattern(USER_CATALOG_PATTERNS.BATCH_GROUPS.LIST)
+  async listBatchGroups() {
+    return this.catalogService.listBatchGroups();
+  }
+
   @AllowedRoles(Role.STUDENT, Role.TEACHER, Role.SUPER_ADMIN)
   @MessagePattern(USER_CATALOG_PATTERNS.STUDENTS.GET_PROFILE)
   async getStudentProfile(

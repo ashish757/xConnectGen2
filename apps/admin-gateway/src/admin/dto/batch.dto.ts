@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsInt,
   IsNotEmpty,
@@ -16,20 +17,21 @@ export class CreateBatchDto {
   @IsNotEmpty()
   code!: string;
 
-  @Type(() => Number)
-  @IsInt()
-  year!: number;
+  @IsUUID()
+  @IsNotEmpty()
+  clusterId!: string;
 
   @IsUUID()
-  clusterId!: string;
+  @IsNotEmpty()
+  branchId!: string;
+
+  @IsOptional()
+  @IsUUID()
+  batchGroupId?: string;
 
   @IsOptional()
   @IsUUID()
   departmentId?: string;
-
-  @IsOptional()
-  @IsUUID()
-  branchId?: string;
 
   @IsOptional()
   @IsEnum(BatchGroup)
@@ -47,21 +49,20 @@ export class UpdateBatchDto {
   code?: string;
 
   @IsOptional()
-  @Type(() => Number)
-  @IsInt()
-  year?: number;
-
-  @IsOptional()
   @IsUUID()
   clusterId?: string;
 
   @IsOptional()
   @IsUUID()
-  departmentId?: string;
+  branchId?: string;
 
   @IsOptional()
   @IsUUID()
-  branchId?: string;
+  batchGroupId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  departmentId?: string;
 
   @IsOptional()
   @IsEnum(BatchGroup)
@@ -102,13 +103,26 @@ export class ListBatchesQueryDto {
 
   @IsOptional()
   @IsUUID()
-  departmentId?: string;
+  branchId?: string;
 
   @IsOptional()
   @IsUUID()
-  branchId?: string;
+  batchGroupId?: string;
+
+  @IsOptional()
+  @IsUUID()
+  departmentId?: string;
 
   @IsOptional()
   @IsEnum(BatchStatus)
   status?: BatchStatus;
+
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  includeInactive?: boolean;
+
+  @IsOptional()
+  @IsString()
+  search?: string;
 }

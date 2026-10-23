@@ -16,6 +16,7 @@ export const REQUIRED_TIMETABLE_HEADERS = [
 ] as const;
 
 export const OPTIONAL_TIMETABLE_HEADERS = [
+  'subject_department_code',
   'subject_name',
   'sub_group',
   'effective_to',

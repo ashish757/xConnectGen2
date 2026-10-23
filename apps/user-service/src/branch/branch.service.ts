@@ -13,7 +13,6 @@ import {
   USER_ADMIN_PATTERNS,
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
-import { Prisma } from '../generated/prisma/client';
 import { AuditService } from '../audit/audit.service';
 
 @Injectable()
@@ -34,19 +33,27 @@ export class BranchService {
 
   private mapResponse(branch: {
     id: string;
-    year: number;
     name: string;
     code: string;
     status: any;
+    homeDepartmentId?: string | null;
+    homeDepartment?: { id: string; code: string; name: string } | null;
     createdAt: Date;
     updatedAt: Date;
   }): BranchResponse {
     return {
       id: branch.id,
-      year: branch.year,
       name: branch.name,
       code: branch.code,
       status: branch.status as BranchStatus,
+      homeDepartmentId: branch.homeDepartmentId ?? null,
+      homeDepartment: branch.homeDepartment
+        ? {
+            id: branch.homeDepartment.id,
+            code: branch.homeDepartment.code,
+            name: branch.homeDepartment.name,
+          }
+        : null,
       createdAt: branch.createdAt.toISOString(),
       updatedAt: branch.updatedAt.toISOString(),
     };
@@ -58,7 +65,6 @@ export class BranchService {
 
     const existing = await this.prisma.branch.findFirst({
       where: {
-        year: data.year,
         OR: [{ code }, { name }],
       },
     });
@@ -68,18 +74,39 @@ export class BranchService {
         code: ErrorCode.CONFLICT,
         message:
           existing.code === code
-            ? `Branch with code '${code}' already exists in Year ${data.year}`
-            : `Branch with name '${name}' already exists in Year ${data.year}`,
+            ? `Branch with code '${code}' already exists`
+            : `Branch with name '${name}' already exists`,
       });
+    }
+
+    if (data.homeDepartmentId) {
+      const dept = await this.prisma.department.findUnique({
+        where: { id: data.homeDepartmentId },
+      });
+      if (!dept) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `Home department '${data.homeDepartmentId}' not found`,
+        });
+      }
+      if (dept.status === 'INACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Cannot link branch to inactive department '${dept.name}'`,
+        });
+      }
     }
 
     const created = await this.executeInTx(async (tx) => {
       const branch = await tx.branch.create({
         data: {
-          year: data.year,
           code,
           name,
+          homeDepartmentId: data.homeDepartmentId || null,
           status: 'ACTIVE',
+        },
+        include: {
+          homeDepartment: true,
         },
       });
 
@@ -90,11 +117,11 @@ export class BranchService {
             action: AuditAction.BRANCH_CREATED,
             entityType: 'Branch',
             entityId: branch.id,
-            summary: `Created branch ${branch.name} (${branch.code}) for Year ${branch.year}`,
+            summary: `Created branch ${branch.name} (${branch.code})`,
             changes: [
-              { field: 'year', to: branch.year },
               { field: 'code', to: branch.code },
               { field: 'name', to: branch.name },
+              { field: 'homeDepartmentId', to: branch.homeDepartmentId },
             ],
           },
           tx,
@@ -113,6 +140,7 @@ export class BranchService {
   async update(data: UpdateBranchInput): Promise<BranchResponse> {
     const branch = await this.prisma.branch.findUnique({
       where: { id: data.id },
+      include: { homeDepartment: true },
     });
 
     if (!branch) {
@@ -122,15 +150,15 @@ export class BranchService {
       });
     }
 
-    const targetYear = data.year ?? branch.year;
     const targetCode = data.code ? data.code.trim().toUpperCase() : branch.code;
     const targetName = data.name ? data.name.trim() : branch.name;
+    const targetHomeDepartmentId =
+      data.homeDepartmentId !== undefined ? data.homeDepartmentId : branch.homeDepartmentId;
 
-    if (data.code || data.name || data.year) {
+    if (data.code || data.name) {
       const existing = await this.prisma.branch.findFirst({
         where: {
           id: { not: data.id },
-          year: targetYear,
           OR: [{ code: targetCode }, { name: targetName }],
         },
       });
@@ -140,8 +168,26 @@ export class BranchService {
           code: ErrorCode.CONFLICT,
           message:
             existing.code === targetCode
-              ? `Branch with code '${targetCode}' already exists in Year ${targetYear}`
-              : `Branch with name '${targetName}' already exists in Year ${targetYear}`,
+              ? `Branch with code '${targetCode}' already exists`
+              : `Branch with name '${targetName}' already exists`,
+        });
+      }
+    }
+
+    if (targetHomeDepartmentId) {
+      const dept = await this.prisma.department.findUnique({
+        where: { id: targetHomeDepartmentId },
+      });
+      if (!dept) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `Home department '${targetHomeDepartmentId}' not found`,
+        });
+      }
+      if (dept.status === 'INACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Cannot link branch to inactive department '${dept.name}'`,
         });
       }
     }
@@ -154,8 +200,8 @@ export class BranchService {
       if (data.code && data.code.trim().toUpperCase() !== branch.code) {
         changes.push({ field: 'code', from: branch.code, to: targetCode });
       }
-      if (data.year && data.year !== branch.year) {
-        changes.push({ field: 'year', from: branch.year, to: targetYear });
+      if (data.homeDepartmentId !== undefined && data.homeDepartmentId !== branch.homeDepartmentId) {
+        changes.push({ field: 'homeDepartmentId', from: branch.homeDepartmentId, to: targetHomeDepartmentId });
       }
 
       const res = await tx.branch.update({
@@ -163,7 +209,10 @@ export class BranchService {
         data: {
           name: targetName,
           code: targetCode,
-          year: targetYear,
+          homeDepartmentId: targetHomeDepartmentId,
+        },
+        include: {
+          homeDepartment: true,
         },
       });
 
@@ -193,6 +242,7 @@ export class BranchService {
   async get(id: string): Promise<BranchResponse> {
     const branch = await this.prisma.branch.findUnique({
       where: { id },
+      include: { homeDepartment: true },
     });
 
     if (!branch) {
@@ -212,8 +262,8 @@ export class BranchService {
 
     const where: any = {};
 
-    if (query.year) {
-      where.year = query.year;
+    if (query.homeDepartmentId) {
+      where.homeDepartmentId = query.homeDepartmentId;
     }
 
     if (query.status) {
@@ -235,7 +285,8 @@ export class BranchService {
         where,
         skip,
         take: pageSize,
-        orderBy: [{ year: 'asc' }, { code: 'asc' }],
+        orderBy: [{ code: 'asc' }],
+        include: { homeDepartment: true },
       }),
     ]);
 
@@ -250,6 +301,7 @@ export class BranchService {
   async setStatus(data: SetBranchStatusInput): Promise<BranchResponse> {
     const branch = await this.prisma.branch.findUnique({
       where: { id: data.id },
+      include: { homeDepartment: true },
     });
 
     if (!branch) {
@@ -271,10 +323,24 @@ export class BranchService {
 
       if (activeBatchesCount > 0) {
         throw new RpcException({
-          code: ErrorCode.CONFLICT,
+          code: ErrorCode.DEPENDENTS_EXIST,
           message: `Cannot deactivate branch with ${activeBatchesCount} active batch(es)`,
           details: { activeBatchesCount },
         });
+      }
+    }
+
+    if (data.status === BranchStatus.ACTIVE && branch.status === 'INACTIVE') {
+      if (branch.homeDepartmentId) {
+        const homeDept = await this.prisma.department.findUnique({
+          where: { id: branch.homeDepartmentId },
+        });
+        if (homeDept && homeDept.status === 'INACTIVE') {
+          throw new RpcException({
+            code: ErrorCode.CONFLICT,
+            message: `Cannot reactivate branch because its parent home department '${homeDept.name}' is inactive`,
+          });
+        }
       }
     }
 
@@ -282,6 +348,7 @@ export class BranchService {
       const res = await tx.branch.update({
         where: { id: data.id },
         data: { status: data.status },
+        include: { homeDepartment: true },
       });
 
       if (this.auditService) {

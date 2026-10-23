@@ -400,6 +400,7 @@ export const ModelName = {
   Department: 'Department',
   Branch: 'Branch',
   Cluster: 'Cluster',
+  BatchGroup: 'BatchGroup',
   Batch: 'Batch',
   Student: 'Student',
   Teacher: 'Teacher',
@@ -421,7 +422,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "department" | "branch" | "cluster" | "batch" | "student" | "teacher" | "importJob" | "importRow" | "auditEntry"
+    modelProps: "department" | "branch" | "cluster" | "batchGroup" | "batch" | "student" | "teacher" | "importJob" | "importRow" | "auditEntry"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -644,6 +645,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ClusterCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ClusterCountAggregateOutputType> | number
+        }
+      }
+    }
+    BatchGroup: {
+      payload: Prisma.$BatchGroupPayload<ExtArgs>
+      fields: Prisma.BatchGroupFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BatchGroupFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BatchGroupFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload>
+        }
+        findFirst: {
+          args: Prisma.BatchGroupFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BatchGroupFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload>
+        }
+        findMany: {
+          args: Prisma.BatchGroupFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload>[]
+        }
+        create: {
+          args: Prisma.BatchGroupCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload>
+        }
+        createMany: {
+          args: Prisma.BatchGroupCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BatchGroupCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload>[]
+        }
+        delete: {
+          args: Prisma.BatchGroupDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload>
+        }
+        update: {
+          args: Prisma.BatchGroupUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload>
+        }
+        deleteMany: {
+          args: Prisma.BatchGroupDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BatchGroupUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BatchGroupUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload>[]
+        }
+        upsert: {
+          args: Prisma.BatchGroupUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BatchGroupPayload>
+        }
+        aggregate: {
+          args: Prisma.BatchGroupAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBatchGroup>
+        }
+        groupBy: {
+          args: Prisma.BatchGroupGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BatchGroupGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BatchGroupCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BatchGroupCountAggregateOutputType> | number
         }
       }
     }
@@ -1134,6 +1209,7 @@ export const DepartmentScalarFieldEnum = {
   id: 'id',
   name: 'name',
   code: 'code',
+  status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1143,10 +1219,10 @@ export type DepartmentScalarFieldEnum = (typeof DepartmentScalarFieldEnum)[keyof
 
 export const BranchScalarFieldEnum = {
   id: 'id',
-  year: 'year',
   name: 'name',
   code: 'code',
   status: 'status',
+  homeDepartmentId: 'homeDepartmentId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1158,11 +1234,23 @@ export const ClusterScalarFieldEnum = {
   id: 'id',
   year: 'year',
   name: 'name',
+  status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type ClusterScalarFieldEnum = (typeof ClusterScalarFieldEnum)[keyof typeof ClusterScalarFieldEnum]
+
+
+export const BatchGroupScalarFieldEnum = {
+  id: 'id',
+  name: 'name',
+  status: 'status',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BatchGroupScalarFieldEnum = (typeof BatchGroupScalarFieldEnum)[keyof typeof BatchGroupScalarFieldEnum]
 
 
 export const BatchScalarFieldEnum = {
@@ -1172,7 +1260,8 @@ export const BatchScalarFieldEnum = {
   clusterId: 'clusterId',
   departmentId: 'departmentId',
   branchId: 'branchId',
-  batchGroup: 'batchGroup',
+  batchGroupId: 'batchGroupId',
+  batchGroupOld: 'batchGroupOld',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1204,6 +1293,7 @@ export const TeacherScalarFieldEnum = {
   email: 'email',
   employeeId: 'employeeId',
   phone: 'phone',
+  departmentId: 'departmentId',
   status: 'status',
   provisioningStatus: 'provisioningStatus',
   createdAt: 'createdAt',
@@ -1337,6 +1427,20 @@ export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMod
 
 
 /**
+ * Reference to a field of type 'DepartmentStatus'
+ */
+export type EnumDepartmentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DepartmentStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'DepartmentStatus[]'
+ */
+export type ListEnumDepartmentStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DepartmentStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'DateTime'
  */
 export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
@@ -1347,20 +1451,6 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
-    
-
-
-/**
- * Reference to a field of type 'Int'
- */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-    
-
-
-/**
- * Reference to a field of type 'Int[]'
- */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
     
 
 
@@ -1379,16 +1469,58 @@ export type ListEnumBranchStatusFieldRefInput<$PrismaModel> = FieldRefInputType<
 
 
 /**
- * Reference to a field of type 'BatchGroup'
+ * Reference to a field of type 'Int'
  */
-export type EnumBatchGroupFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BatchGroup'>
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
     
 
 
 /**
- * Reference to a field of type 'BatchGroup[]'
+ * Reference to a field of type 'Int[]'
  */
-export type ListEnumBatchGroupFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BatchGroup[]'>
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'ClusterStatus'
+ */
+export type EnumClusterStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClusterStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'ClusterStatus[]'
+ */
+export type ListEnumClusterStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ClusterStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BatchGroupStatus'
+ */
+export type EnumBatchGroupStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BatchGroupStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'BatchGroupStatus[]'
+ */
+export type ListEnumBatchGroupStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BatchGroupStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BatchGroupOld'
+ */
+export type EnumBatchGroupOldFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BatchGroupOld'>
+    
+
+
+/**
+ * Reference to a field of type 'BatchGroupOld[]'
+ */
+export type ListEnumBatchGroupOldFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BatchGroupOld[]'>
     
 
 
@@ -1699,6 +1831,7 @@ export type GlobalOmitConfig = {
   department?: Prisma.DepartmentOmit
   branch?: Prisma.BranchOmit
   cluster?: Prisma.ClusterOmit
+  batchGroup?: Prisma.BatchGroupOmit
   batch?: Prisma.BatchOmit
   student?: Prisma.StudentOmit
   teacher?: Prisma.TeacherOmit

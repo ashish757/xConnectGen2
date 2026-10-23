@@ -1,4 +1,4 @@
-import { IsNotEmpty, IsString, Matches } from 'class-validator';
+import { IsNotEmpty, IsString, IsUUID, Matches } from 'class-validator';
 import { Transform } from 'class-transformer';
 
 export class CreateSubjectDto {
@@ -14,4 +14,8 @@ export class CreateSubjectDto {
   @IsNotEmpty()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   name!: string;
+
+  @IsUUID('4', { message: 'departmentId must be a valid UUID' })
+  @IsNotEmpty({ message: 'departmentId is required' })
+  departmentId!: string;
 }

@@ -22,6 +22,7 @@ import { firstValueFrom, timeout } from 'rxjs';
 import {
   CreateClusterDto,
   ListClustersQueryDto,
+  SetClusterStatusDto,
   UpdateClusterDto,
 } from './dto/cluster.dto';
 
@@ -100,6 +101,24 @@ export class ClusterController {
         .send<ClusterResponse>(USER_ADMIN_PATTERNS.CLUSTER.UPDATE, {
           ...dto,
           id,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  @Patch(':id/status')
+  async setStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetClusterStatusDto,
+  ): Promise<ClusterResponse> {
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    return firstValueFrom(
+      this.userClient
+        .send<ClusterResponse>(USER_ADMIN_PATTERNS.CLUSTER.SET_STATUS, {
+          id,
+          status: dto.status,
           actor,
         })
         .pipe(timeout(this.defaultTimeoutMs)),

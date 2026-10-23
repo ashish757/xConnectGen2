@@ -98,7 +98,7 @@ describe('ClusterService', () => {
     expect(result.items.length).toBe(1);
     expect(result.items[0].year).toBe(2);
     expect(prisma.cluster.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { year: 2 } }),
+      expect.objectContaining({ where: { status: 'ACTIVE', year: 2 } }),
     );
   });
 });

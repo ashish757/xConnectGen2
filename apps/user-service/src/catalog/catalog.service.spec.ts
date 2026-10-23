@@ -17,6 +17,9 @@ describe('CatalogService', () => {
       department: {
         findMany: jest.fn(),
       },
+      batchGroup: {
+        findMany: jest.fn(),
+      },
       branch: {
         findMany: jest.fn(),
       },
@@ -86,6 +89,13 @@ describe('CatalogService', () => {
           code: true,
           year: true,
           batchGroup: true,
+          batchGroupId: true,
+          batchGroupRef: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
           branchId: true,
           cluster: {
             select: {
@@ -103,7 +113,6 @@ describe('CatalogService', () => {
           branch: {
             select: {
               id: true,
-              year: true,
               code: true,
               name: true,
             },
@@ -169,6 +178,13 @@ describe('CatalogService', () => {
           code: true,
           year: true,
           batchGroup: true,
+          batchGroupId: true,
+          batchGroupRef: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
           status: true,
           branchId: true,
           cluster: {
@@ -187,7 +203,6 @@ describe('CatalogService', () => {
           branch: {
             select: {
               id: true,
-              year: true,
               code: true,
               name: true,
             },
@@ -235,7 +250,10 @@ describe('CatalogService', () => {
         { id: 'c-1', year: 1, name: 'Cluster 1' },
       ]);
       (prisma.branch.findMany as jest.Mock).mockResolvedValue([
-        { id: 'br-1', year: 1, code: 'CSE', name: 'Computer Science' },
+        { id: 'br-1', code: 'CSE', name: 'Computer Science' },
+      ]);
+      (prisma.batchGroup.findMany as jest.Mock).mockResolvedValue([
+        { id: 'bg-1', name: 'Group 1' },
       ]);
 
       const result = await service.getFilters();
@@ -247,7 +265,10 @@ describe('CatalogService', () => {
         { id: 'c-1', year: 1, name: 'Cluster 1' },
       ]);
       expect(result.branches).toEqual([
-        { id: 'br-1', year: 1, code: 'CSE', name: 'Computer Science' },
+        { id: 'br-1', code: 'CSE', name: 'Computer Science' },
+      ]);
+      expect(result.batchGroups).toEqual([
+        { id: 'bg-1', name: 'Group 1' },
       ]);
 
       // Strict check: verify NO personal data

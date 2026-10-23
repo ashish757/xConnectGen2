@@ -4,9 +4,9 @@ import {
   ActorContext,
   AuditAction,
   AuditChange,
-  BatchGroup,
   BatchResponse,
   BatchStatus,
+  BatchStructureCheckReport,
   CreateBatchInput,
   ErrorCode,
   ListBatchesQuery,
@@ -40,17 +40,30 @@ export class BatchService {
       code: batch.code,
       year: batch.year,
       clusterId: batch.clusterId,
+      cluster: batch.cluster
+        ? {
+            id: batch.cluster.id,
+            year: batch.cluster.year,
+            name: batch.cluster.name,
+            displayLabel: `${batch.cluster.name} (Year ${batch.cluster.year})`,
+          }
+        : undefined,
       departmentId: batch.departmentId ?? undefined,
       branchId: batch.branchId ?? undefined,
       branch: batch.branch
         ? {
             id: batch.branch.id,
-            year: batch.branch.year,
             code: batch.branch.code,
             name: batch.branch.name,
           }
         : undefined,
-      batchGroup: batch.batchGroup as BatchGroup | null,
+      batchGroupId: batch.batchGroupId ?? undefined,
+      batchGroup: batch.batchGroup
+        ? {
+            id: batch.batchGroup.id,
+            name: batch.batchGroup.name,
+          }
+        : batch.batchGroupOld ?? null,
       status: batch.status as BatchStatus,
       createdAt: batch.createdAt.toISOString(),
       updatedAt: batch.updatedAt.toISOString(),
@@ -58,6 +71,13 @@ export class BatchService {
   }
 
   async create(data: CreateBatchInput): Promise<BatchResponse> {
+    if ((data as any).year !== undefined) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Year cannot be specified directly on batches; it is derived from the selected cluster',
+      });
+    }
+
     const existing = await this.prisma.batch.findUnique({
       where: { code: data.code },
     });
@@ -69,17 +89,27 @@ export class BatchService {
       });
     }
 
-    const cluster = await this.prisma.cluster.findUnique({ where: { id: data.clusterId } });
+    const cluster = await this.prisma.cluster.findUnique({
+      where: { id: data.clusterId },
+    });
     if (!cluster) {
       throw new RpcException({
         code: ErrorCode.NOT_FOUND,
         message: `Cluster with ID '${data.clusterId}' not found`,
       });
     }
+    if (cluster.status === 'INACTIVE') {
+      throw new RpcException({
+        code: ErrorCode.CONFLICT,
+        message: `Cannot assign inactive cluster '${cluster.name}'`,
+      });
+    }
 
     let branchId = data.branchId;
     if (branchId) {
-      const branch = await this.prisma.branch.findUnique({ where: { id: branchId } });
+      const branch = await this.prisma.branch.findUnique({
+        where: { id: branchId },
+      });
       if (!branch) {
         throw new RpcException({
           code: ErrorCode.NOT_FOUND,
@@ -88,30 +118,18 @@ export class BatchService {
       }
       if (branch.status !== 'ACTIVE') {
         throw new RpcException({
-          code: ErrorCode.VALIDATION_FAILED,
+          code: ErrorCode.CONFLICT,
           message: `Cannot assign inactive branch '${branch.code}'`,
         });
       }
-      if (branch.year !== cluster.year) {
-        throw new RpcException({
-          code: ErrorCode.VALIDATION_FAILED,
-          message: `Branch year (${branch.year}) must match cluster year (${cluster.year})`,
-        });
-      }
-    }
-
-    if (data.departmentId) {
-      const department = await this.prisma.department.findUnique({ where: { id: data.departmentId } });
-      if (!department) {
-        throw new RpcException({
-          code: ErrorCode.NOT_FOUND,
-          message: `Department with ID '${data.departmentId}' not found`,
-        });
-      }
-      // If branchId was not provided, attempt to auto-link to branch with same code & year
-      if (!branchId && this.prisma.branch) {
+    } else if (data.departmentId) {
+      // Backwards compatibility fallback if legacy departmentId provided
+      const dept = await this.prisma.department.findUnique({
+        where: { id: data.departmentId },
+      });
+      if (dept) {
         const matchingBranch = await this.prisma.branch.findFirst({
-          where: { year: cluster.year, code: department.code, status: 'ACTIVE' },
+          where: { code: dept.code, status: 'ACTIVE' },
         });
         if (matchingBranch) {
           branchId = matchingBranch.id;
@@ -119,18 +137,50 @@ export class BatchService {
       }
     }
 
+    if (!branchId) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'A valid active branchId is required to create a batch',
+      });
+    }
+
+    let batchGroupId = data.batchGroupId;
+    if (batchGroupId) {
+      const bg = await this.prisma.batchGroup.findUnique({
+        where: { id: batchGroupId },
+      });
+      if (!bg) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `Batch group with ID '${batchGroupId}' not found`,
+        });
+      }
+      if (bg.status === 'INACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Cannot assign inactive batch group '${bg.name}'`,
+        });
+      }
+    }
+
+    const derivedYear = cluster.year;
+
     const created = await this.executeInTx(async (tx) => {
       const batch = await tx.batch.create({
         data: {
           code: data.code,
-          year: data.year ?? cluster.year,
+          year: derivedYear,
           clusterId: data.clusterId,
           departmentId: data.departmentId ?? null,
-          branchId: branchId ?? null,
-          batchGroup: data.batchGroup ?? null,
+          branchId,
+          batchGroupId: batchGroupId ?? null,
           status: (data.status as any) ?? BatchStatus.ACTIVE,
         },
-        include: { branch: true },
+        include: {
+          branch: true,
+          cluster: true,
+          batchGroup: true,
+        },
       });
 
       if (this.auditService) {
@@ -140,13 +190,13 @@ export class BatchService {
             action: AuditAction.BATCH_CREATED,
             entityType: 'Batch',
             entityId: batch.id,
-            summary: `Created batch ${batch.code} (${batch.year})`,
+            summary: `Created batch ${batch.code} (Year ${batch.year})`,
             changes: [
               { field: 'code', to: batch.code },
               { field: 'year', to: batch.year },
               { field: 'clusterId', to: batch.clusterId },
-              { field: 'departmentId', to: batch.departmentId },
-              { field: 'batchGroup', to: batch.batchGroup },
+              { field: 'branchId', to: batch.branchId },
+              { field: 'batchGroupId', to: batch.batchGroupId },
               { field: 'status', to: batch.status },
             ],
           },
@@ -163,8 +213,16 @@ export class BatchService {
   }
 
   async update(data: UpdateBatchInput): Promise<BatchResponse> {
+    if ((data as any).year !== undefined) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Year cannot be updated directly on batches; it is derived from the selected cluster',
+      });
+    }
+
     const existing = await this.prisma.batch.findUnique({
       where: { id: data.id },
+      include: { cluster: true, branch: true, batchGroup: true },
     });
 
     if (!existing) {
@@ -174,21 +232,10 @@ export class BatchService {
       });
     }
 
-    if (data.departmentId) {
-      const department = await this.prisma.department.findUnique({
-        where: { id: data.departmentId },
-      });
-      if (!department) {
-        throw new RpcException({
-          code: ErrorCode.NOT_FOUND,
-          message: `Department with ID '${data.departmentId}' not found`,
-        });
-      }
-    }
+    let targetClusterId = existing.clusterId;
+    let targetYear = existing.year;
 
-    const targetClusterId = data.clusterId ?? existing.clusterId;
-    let targetClusterYear = existing.year;
-    if (data.clusterId) {
+    if (data.clusterId && data.clusterId !== existing.clusterId) {
       const cluster = await this.prisma.cluster.findUnique({
         where: { id: data.clusterId },
       });
@@ -198,10 +245,18 @@ export class BatchService {
           message: `Cluster with ID '${data.clusterId}' not found`,
         });
       }
-      targetClusterYear = cluster.year;
+      if (cluster.status === 'INACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Cannot move batch to inactive cluster '${cluster.name}'`,
+        });
+      }
+      targetClusterId = cluster.id;
+      targetYear = cluster.year;
     }
 
-    if (data.branchId) {
+    let targetBranchId = existing.branchId;
+    if (data.branchId && data.branchId !== existing.branchId) {
       const branch = await this.prisma.branch.findUnique({
         where: { id: data.branchId },
       });
@@ -213,15 +268,34 @@ export class BatchService {
       }
       if (branch.status !== 'ACTIVE') {
         throw new RpcException({
-          code: ErrorCode.VALIDATION_FAILED,
+          code: ErrorCode.CONFLICT,
           message: `Cannot assign inactive branch '${branch.code}'`,
         });
       }
-      if (branch.year !== targetClusterYear) {
-        throw new RpcException({
-          code: ErrorCode.VALIDATION_FAILED,
-          message: `Branch year (${branch.year}) must match cluster year (${targetClusterYear})`,
+      targetBranchId = branch.id;
+    }
+
+    let targetBatchGroupId = existing.batchGroupId;
+    if (data.batchGroupId !== undefined && data.batchGroupId !== existing.batchGroupId) {
+      if (data.batchGroupId) {
+        const bg = await this.prisma.batchGroup.findUnique({
+          where: { id: data.batchGroupId },
         });
+        if (!bg) {
+          throw new RpcException({
+            code: ErrorCode.NOT_FOUND,
+            message: `Batch group with ID '${data.batchGroupId}' not found`,
+          });
+        }
+        if (bg.status === 'INACTIVE') {
+          throw new RpcException({
+            code: ErrorCode.CONFLICT,
+            message: `Cannot assign inactive batch group '${bg.name}'`,
+          });
+        }
+        targetBatchGroupId = bg.id;
+      } else {
+        targetBatchGroupId = null;
       }
     }
 
@@ -241,20 +315,17 @@ export class BatchService {
     if (data.code && data.code !== existing.code) {
       changes.push({ field: 'code', from: existing.code, to: data.code });
     }
-    if (data.year !== undefined && data.year !== existing.year) {
-      changes.push({ field: 'year', from: existing.year, to: data.year });
+    if (targetClusterId !== existing.clusterId) {
+      changes.push({ field: 'clusterId', from: existing.clusterId, to: targetClusterId });
     }
-    if (data.clusterId && data.clusterId !== existing.clusterId) {
-      changes.push({ field: 'clusterId', from: existing.clusterId, to: data.clusterId });
+    if (targetYear !== existing.year) {
+      changes.push({ field: 'year', from: existing.year, to: targetYear });
     }
-    if (data.departmentId && data.departmentId !== existing.departmentId) {
-      changes.push({ field: 'departmentId', from: existing.departmentId, to: data.departmentId });
+    if (targetBranchId !== existing.branchId) {
+      changes.push({ field: 'branchId', from: existing.branchId, to: targetBranchId });
     }
-    if (data.branchId && data.branchId !== existing.branchId) {
-      changes.push({ field: 'branchId', from: existing.branchId, to: data.branchId });
-    }
-    if (data.batchGroup !== undefined && data.batchGroup !== existing.batchGroup) {
-      changes.push({ field: 'batchGroup', from: existing.batchGroup, to: data.batchGroup });
+    if (targetBatchGroupId !== existing.batchGroupId) {
+      changes.push({ field: 'batchGroupId', from: existing.batchGroupId, to: targetBatchGroupId });
     }
     if (data.status && data.status !== existing.status) {
       changes.push({ field: 'status', from: existing.status, to: data.status });
@@ -265,14 +336,17 @@ export class BatchService {
         where: { id: data.id },
         data: {
           ...(data.code ? { code: data.code } : {}),
-          ...(data.year !== undefined ? { year: data.year } : {}),
-          ...(data.clusterId ? { clusterId: data.clusterId } : {}),
-          ...(data.departmentId ? { departmentId: data.departmentId } : {}),
-          ...(data.branchId ? { branchId: data.branchId } : {}),
-          ...(data.batchGroup !== undefined ? { batchGroup: data.batchGroup } : {}),
+          year: targetYear,
+          clusterId: targetClusterId,
+          branchId: targetBranchId,
+          batchGroupId: targetBatchGroupId,
           ...(data.status ? { status: data.status as any } : {}),
         },
-        include: { branch: true },
+        include: {
+          branch: true,
+          cluster: true,
+          batchGroup: true,
+        },
       });
 
       if (this.auditService && changes.length > 0) {
@@ -304,6 +378,7 @@ export class BatchService {
   ): Promise<BatchResponse> {
     const existing = await this.prisma.batch.findUnique({
       where: { id },
+      include: { branch: true, cluster: true, batchGroup: true },
     });
 
     if (!existing) {
@@ -313,10 +388,49 @@ export class BatchService {
       });
     }
 
+    if (status === BatchStatus.INACTIVE && existing.status === BatchStatus.ACTIVE) {
+      const activeStudentsCount = await this.prisma.student.count({
+        where: {
+          batchId: id,
+          status: 'ACTIVE',
+        },
+      });
+
+      if (activeStudentsCount > 0) {
+        throw new RpcException({
+          code: ErrorCode.DEPENDENTS_EXIST,
+          message: `Cannot deactivate batch with ${activeStudentsCount} active student(s)`,
+          details: { activeStudentsCount },
+        });
+      }
+    }
+
+    if (status === BatchStatus.ACTIVE && existing.status === BatchStatus.INACTIVE) {
+      if (existing.branch && existing.branch.status !== 'ACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Cannot reactivate batch because its branch '${existing.branch.code}' is inactive`,
+        });
+      }
+      if (existing.cluster && existing.cluster.status !== 'ACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Cannot reactivate batch because its cluster '${existing.cluster.name}' is inactive`,
+        });
+      }
+      if (existing.batchGroup && existing.batchGroup.status !== 'ACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Cannot reactivate batch because its batch group '${existing.batchGroup.name}' is inactive`,
+        });
+      }
+    }
+
     const updated = await this.executeInTx(async (tx) => {
       const batch = await tx.batch.update({
         where: { id },
         data: { status: status as any },
+        include: { branch: true, cluster: true, batchGroup: true },
       });
 
       if (this.auditService && actor) {
@@ -346,7 +460,7 @@ export class BatchService {
   async get(id: string): Promise<BatchResponse> {
     const batch = await this.prisma.batch.findUnique({
       where: { id },
-      include: { branch: true },
+      include: { branch: true, cluster: true, batchGroup: true },
     });
 
     if (!batch) {
@@ -356,9 +470,6 @@ export class BatchService {
       });
     }
 
-    this.logger.log(
-      `Operation: ${USER_ADMIN_PATTERNS.BATCH.GET}, entityId: ${id}`,
-    );
     return this.mapResponse(batch);
   }
 
@@ -372,7 +483,17 @@ export class BatchService {
     if (query.clusterId) where.clusterId = query.clusterId;
     if (query.departmentId) where.departmentId = query.departmentId;
     if (query.branchId) where.branchId = query.branchId;
-    if (query.status) where.status = query.status;
+    if (query.batchGroupId) where.batchGroupId = query.batchGroupId;
+
+    if (query.status) {
+      where.status = query.status as any;
+    } else if (!query.includeInactive) {
+      where.status = 'ACTIVE';
+    }
+
+    if (query.search) {
+      where.code = { contains: query.search.trim(), mode: 'insensitive' };
+    }
 
     const [total, items] = await Promise.all([
       this.prisma.batch.count({ where }),
@@ -380,20 +501,64 @@ export class BatchService {
         where,
         skip,
         take: pageSize,
-        orderBy: { code: 'asc' },
-        include: { branch: true },
+        orderBy: [{ year: 'asc' }, { code: 'asc' }],
+        include: { branch: true, cluster: true, batchGroup: true },
       }),
     ]);
-
-    this.logger.log(
-      `Operation: ${USER_ADMIN_PATTERNS.BATCH.LIST}, count: ${items.length}`,
-    );
 
     return {
       items: items.map((item) => this.mapResponse(item)),
       total,
       page,
       pageSize,
+    };
+  }
+
+  async structureCheck(): Promise<BatchStructureCheckReport> {
+    const batches = await this.prisma.batch.findMany({
+      include: {
+        branch: true,
+        cluster: true,
+        batchGroup: true,
+      },
+    });
+
+    const inactiveBranchBatches: Array<{ batchId: string; batchCode: string; branchId: string }> = [];
+    const inactiveClusterBatches: Array<{ batchId: string; batchCode: string; clusterId: string }> = [];
+    const inactiveGroupBatches: Array<{ batchId: string; batchCode: string; batchGroupId: string }> = [];
+    const yearMismatchBatches: Array<{ batchId: string; batchCode: string; batchYear: number; clusterYear: number }> = [];
+
+    for (const b of batches) {
+      if (b.branch && b.branch.status !== 'ACTIVE') {
+        inactiveBranchBatches.push({ batchId: b.id, batchCode: b.code, branchId: b.branch.id });
+      }
+      if (b.cluster && b.cluster.status !== 'ACTIVE') {
+        inactiveClusterBatches.push({ batchId: b.id, batchCode: b.code, clusterId: b.cluster.id });
+      }
+      if (b.batchGroup && b.batchGroup.status !== 'ACTIVE') {
+        inactiveGroupBatches.push({ batchId: b.id, batchCode: b.code, batchGroupId: b.batchGroup.id });
+      }
+      if (b.cluster && b.year !== b.cluster.year) {
+        yearMismatchBatches.push({ batchId: b.id, batchCode: b.code, batchYear: b.year, clusterYear: b.cluster.year });
+      }
+    }
+
+    const teachersWithoutDept = await this.prisma.teacher.findMany({
+      where: { departmentId: null },
+      select: { id: true, name: true, email: true },
+    });
+
+    return {
+      inactiveBranchBatches,
+      inactiveClusterBatches,
+      inactiveGroupBatches,
+      yearMismatchBatches,
+      teachersWithoutDepartment: teachersWithoutDept.map((t) => ({
+        teacherId: t.id,
+        name: t.name,
+        email: t.email,
+      })),
+      subjectsWithoutDepartment: [],
     };
   }
 }

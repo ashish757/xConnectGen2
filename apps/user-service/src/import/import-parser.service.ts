@@ -17,7 +17,7 @@ export const OPTIONAL_STUDENT_HEADERS = ['sub_group'];
 
 export const REQUIRED_TEACHER_HEADERS = ['name', 'email'];
 
-export const OPTIONAL_TEACHER_HEADERS = ['employee_id', 'phone'];
+export const OPTIONAL_TEACHER_HEADERS = ['employee_id', 'phone', 'department_code'];
 
 
 export function normalizeHeader(header: string): string {

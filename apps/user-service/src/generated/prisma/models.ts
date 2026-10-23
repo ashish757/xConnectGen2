@@ -11,6 +11,7 @@
 export type * from './models/Department'
 export type * from './models/Branch'
 export type * from './models/Cluster'
+export type * from './models/BatchGroup'
 export type * from './models/Batch'
 export type * from './models/Student'
 export type * from './models/Teacher'

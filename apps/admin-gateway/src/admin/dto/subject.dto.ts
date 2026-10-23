@@ -5,6 +5,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
@@ -17,6 +18,10 @@ export class CreateSubjectDto {
   @IsString()
   @IsNotEmpty()
   name!: string;
+
+  @IsUUID()
+  @IsNotEmpty({ message: 'departmentId is required' })
+  departmentId!: string;
 }
 
 export class UpdateSubjectDto {
@@ -26,6 +31,10 @@ export class UpdateSubjectDto {
   name?: string;
 
   @IsOptional()
+  @IsUUID()
+  departmentId?: string;
+
+  @IsOptional()
   @IsBoolean()
   active?: boolean;
 }
@@ -33,6 +42,16 @@ export class UpdateSubjectDto {
 export class SetSubjectActiveDto {
   @IsBoolean()
   active!: boolean;
+}
+
+export class SetSubjectStatusDto {
+  @IsOptional()
+  @IsBoolean()
+  active?: boolean;
+
+  @IsOptional()
+  @IsString()
+  status?: string;
 }
 
 export class ListSubjectsQueryDto {
@@ -48,6 +67,19 @@ export class ListSubjectsQueryDto {
   })
   @IsBoolean()
   active?: boolean;
+
+  @IsOptional()
+  @IsUUID()
+  departmentId?: string;
+
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === 'true' || value === true) return true;
+    if (value === 'false' || value === false) return false;
+    return value;
+  })
+  @IsBoolean()
+  missingDepartment?: boolean;
 
   @IsOptional()
   @Type(() => Number)

@@ -23,6 +23,7 @@ import {
   CreateSubjectDto,
   ListSubjectsQueryDto,
   SetSubjectActiveDto,
+  SetSubjectStatusDto,
   UpdateSubjectDto,
 } from './dto/subject.dto';
 
@@ -116,6 +117,25 @@ export class SubjectController {
         .send<SubjectResponse>(ACADEMIC_ADMIN_PATTERNS.SUBJECT.SET_ACTIVE, {
           id,
           active: dto.active,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  @Patch(':id/status')
+  async setStatus(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: SetSubjectStatusDto,
+  ): Promise<SubjectResponse> {
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    const active = dto.active !== undefined ? dto.active : dto.status === 'ACTIVE';
+    return firstValueFrom(
+      this.academicClient
+        .send<SubjectResponse>(ACADEMIC_ADMIN_PATTERNS.SUBJECT.SET_ACTIVE, {
+          id,
+          active,
           actor,
         })
         .pipe(timeout(this.defaultTimeoutMs)),

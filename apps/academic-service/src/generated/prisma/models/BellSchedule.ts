@@ -27,6 +27,8 @@ export type AggregateBellSchedule = {
 export type BellScheduleMinAggregateOutputType = {
   id: string | null
   batchGroup: $Enums.BatchGroup | null
+  batchGroupId: string | null
+  batchGroupName: string | null
   name: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -35,6 +37,8 @@ export type BellScheduleMinAggregateOutputType = {
 export type BellScheduleMaxAggregateOutputType = {
   id: string | null
   batchGroup: $Enums.BatchGroup | null
+  batchGroupId: string | null
+  batchGroupName: string | null
   name: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -43,6 +47,8 @@ export type BellScheduleMaxAggregateOutputType = {
 export type BellScheduleCountAggregateOutputType = {
   id: number
   batchGroup: number
+  batchGroupId: number
+  batchGroupName: number
   name: number
   createdAt: number
   updatedAt: number
@@ -53,6 +59,8 @@ export type BellScheduleCountAggregateOutputType = {
 export type BellScheduleMinAggregateInputType = {
   id?: true
   batchGroup?: true
+  batchGroupId?: true
+  batchGroupName?: true
   name?: true
   createdAt?: true
   updatedAt?: true
@@ -61,6 +69,8 @@ export type BellScheduleMinAggregateInputType = {
 export type BellScheduleMaxAggregateInputType = {
   id?: true
   batchGroup?: true
+  batchGroupId?: true
+  batchGroupName?: true
   name?: true
   createdAt?: true
   updatedAt?: true
@@ -69,6 +79,8 @@ export type BellScheduleMaxAggregateInputType = {
 export type BellScheduleCountAggregateInputType = {
   id?: true
   batchGroup?: true
+  batchGroupId?: true
+  batchGroupName?: true
   name?: true
   createdAt?: true
   updatedAt?: true
@@ -149,7 +161,9 @@ export type BellScheduleGroupByArgs<ExtArgs extends runtime.Types.Extensions.Int
 
 export type BellScheduleGroupByOutputType = {
   id: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup: $Enums.BatchGroup | null
+  batchGroupId: string | null
+  batchGroupName: string | null
   name: string
   createdAt: Date
   updatedAt: Date
@@ -178,7 +192,9 @@ export type BellScheduleWhereInput = {
   OR?: Prisma.BellScheduleWhereInput[]
   NOT?: Prisma.BellScheduleWhereInput | Prisma.BellScheduleWhereInput[]
   id?: Prisma.StringFilter<"BellSchedule"> | string
-  batchGroup?: Prisma.EnumBatchGroupFilter<"BellSchedule"> | $Enums.BatchGroup
+  batchGroup?: Prisma.EnumBatchGroupNullableFilter<"BellSchedule"> | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.StringNullableFilter<"BellSchedule"> | string | null
+  batchGroupName?: Prisma.StringNullableFilter<"BellSchedule"> | string | null
   name?: Prisma.StringFilter<"BellSchedule"> | string
   createdAt?: Prisma.DateTimeFilter<"BellSchedule"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BellSchedule"> | Date | string
@@ -187,7 +203,9 @@ export type BellScheduleWhereInput = {
 
 export type BellScheduleOrderByWithRelationInput = {
   id?: Prisma.SortOrder
-  batchGroup?: Prisma.SortOrder
+  batchGroup?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -196,19 +214,23 @@ export type BellScheduleOrderByWithRelationInput = {
 
 export type BellScheduleWhereUniqueInput = Prisma.AtLeast<{
   id?: string
-  batchGroup?: $Enums.BatchGroup
+  batchGroupId?: string
   AND?: Prisma.BellScheduleWhereInput | Prisma.BellScheduleWhereInput[]
   OR?: Prisma.BellScheduleWhereInput[]
   NOT?: Prisma.BellScheduleWhereInput | Prisma.BellScheduleWhereInput[]
+  batchGroup?: Prisma.EnumBatchGroupNullableFilter<"BellSchedule"> | $Enums.BatchGroup | null
+  batchGroupName?: Prisma.StringNullableFilter<"BellSchedule"> | string | null
   name?: Prisma.StringFilter<"BellSchedule"> | string
   createdAt?: Prisma.DateTimeFilter<"BellSchedule"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BellSchedule"> | Date | string
   periods?: Prisma.BellPeriodListRelationFilter
-}, "id" | "batchGroup">
+}, "id" | "batchGroupId">
 
 export type BellScheduleOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
-  batchGroup?: Prisma.SortOrder
+  batchGroup?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrderInput | Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrderInput | Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -222,7 +244,9 @@ export type BellScheduleScalarWhereWithAggregatesInput = {
   OR?: Prisma.BellScheduleScalarWhereWithAggregatesInput[]
   NOT?: Prisma.BellScheduleScalarWhereWithAggregatesInput | Prisma.BellScheduleScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"BellSchedule"> | string
-  batchGroup?: Prisma.EnumBatchGroupWithAggregatesFilter<"BellSchedule"> | $Enums.BatchGroup
+  batchGroup?: Prisma.EnumBatchGroupNullableWithAggregatesFilter<"BellSchedule"> | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.StringNullableWithAggregatesFilter<"BellSchedule"> | string | null
+  batchGroupName?: Prisma.StringNullableWithAggregatesFilter<"BellSchedule"> | string | null
   name?: Prisma.StringWithAggregatesFilter<"BellSchedule"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"BellSchedule"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"BellSchedule"> | Date | string
@@ -230,7 +254,9 @@ export type BellScheduleScalarWhereWithAggregatesInput = {
 
 export type BellScheduleCreateInput = {
   id?: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -239,7 +265,9 @@ export type BellScheduleCreateInput = {
 
 export type BellScheduleUncheckedCreateInput = {
   id?: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -248,7 +276,9 @@ export type BellScheduleUncheckedCreateInput = {
 
 export type BellScheduleUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -257,7 +287,9 @@ export type BellScheduleUpdateInput = {
 
 export type BellScheduleUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -266,7 +298,9 @@ export type BellScheduleUncheckedUpdateInput = {
 
 export type BellScheduleCreateManyInput = {
   id?: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -274,7 +308,9 @@ export type BellScheduleCreateManyInput = {
 
 export type BellScheduleUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -282,7 +318,9 @@ export type BellScheduleUpdateManyMutationInput = {
 
 export type BellScheduleUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -291,6 +329,8 @@ export type BellScheduleUncheckedUpdateManyInput = {
 export type BellScheduleCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -299,6 +339,8 @@ export type BellScheduleCountOrderByAggregateInput = {
 export type BellScheduleMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -307,6 +349,8 @@ export type BellScheduleMaxOrderByAggregateInput = {
 export type BellScheduleMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   batchGroup?: Prisma.SortOrder
+  batchGroupId?: Prisma.SortOrder
+  batchGroupName?: Prisma.SortOrder
   name?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -333,7 +377,9 @@ export type BellScheduleUpdateOneRequiredWithoutPeriodsNestedInput = {
 
 export type BellScheduleCreateWithoutPeriodsInput = {
   id?: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -341,7 +387,9 @@ export type BellScheduleCreateWithoutPeriodsInput = {
 
 export type BellScheduleUncheckedCreateWithoutPeriodsInput = {
   id?: string
-  batchGroup: $Enums.BatchGroup
+  batchGroup?: $Enums.BatchGroup | null
+  batchGroupId?: string | null
+  batchGroupName?: string | null
   name: string
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -365,7 +413,9 @@ export type BellScheduleUpdateToOneWithWhereWithoutPeriodsInput = {
 
 export type BellScheduleUpdateWithoutPeriodsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -373,7 +423,9 @@ export type BellScheduleUpdateWithoutPeriodsInput = {
 
 export type BellScheduleUncheckedUpdateWithoutPeriodsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
-  batchGroup?: Prisma.EnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup
+  batchGroup?: Prisma.NullableEnumBatchGroupFieldUpdateOperationsInput | $Enums.BatchGroup | null
+  batchGroupId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   name?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -413,6 +465,8 @@ export type BellScheduleCountOutputTypeCountPeriodsArgs<ExtArgs extends runtime.
 export type BellScheduleSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -423,6 +477,8 @@ export type BellScheduleSelect<ExtArgs extends runtime.Types.Extensions.Internal
 export type BellScheduleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -431,6 +487,8 @@ export type BellScheduleSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
 export type BellScheduleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -439,12 +497,14 @@ export type BellScheduleSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
 export type BellScheduleSelectScalar = {
   id?: boolean
   batchGroup?: boolean
+  batchGroupId?: boolean
+  batchGroupName?: boolean
   name?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BellScheduleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchGroup" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["bellSchedule"]>
+export type BellScheduleOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchGroup" | "batchGroupId" | "batchGroupName" | "name" | "createdAt" | "updatedAt", ExtArgs["result"]["bellSchedule"]>
 export type BellScheduleInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   periods?: boolean | Prisma.BellSchedule$periodsArgs<ExtArgs>
   _count?: boolean | Prisma.BellScheduleCountOutputTypeDefaultArgs<ExtArgs>
@@ -459,7 +519,9 @@ export type $BellSchedulePayload<ExtArgs extends runtime.Types.Extensions.Intern
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
-    batchGroup: $Enums.BatchGroup
+    batchGroup: $Enums.BatchGroup | null
+    batchGroupId: string | null
+    batchGroupName: string | null
     name: string
     createdAt: Date
     updatedAt: Date
@@ -889,6 +951,8 @@ export interface Prisma__BellScheduleClient<T, Null = never, ExtArgs extends run
 export interface BellScheduleFieldRefs {
   readonly id: Prisma.FieldRef<"BellSchedule", 'String'>
   readonly batchGroup: Prisma.FieldRef<"BellSchedule", 'BatchGroup'>
+  readonly batchGroupId: Prisma.FieldRef<"BellSchedule", 'String'>
+  readonly batchGroupName: Prisma.FieldRef<"BellSchedule", 'String'>
   readonly name: Prisma.FieldRef<"BellSchedule", 'String'>
   readonly createdAt: Prisma.FieldRef<"BellSchedule", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"BellSchedule", 'DateTime'>

@@ -16,13 +16,14 @@ import {
   useDeleteCalendarDayMutation,
   useGetLecturesQuery,
   useGetBatchesQuery,
+  useGetBatchGroupsQuery,
 } from '../api/apiSlice';
 import {
   CalendarDayType,
   CalendarDayScopeKind,
-  BatchGroup,
   type CalendarDayResponse,
 } from '@xconnect/contracts';
+import { getBatchGroupName } from '../utils/timetableLayout';
 
 export const CalendarPage: React.FC = () => {
   const [currentDate, setCurrentDate] = useState<Date>(() => new Date());
@@ -36,7 +37,7 @@ export const CalendarPage: React.FC = () => {
   const [modalDate, setModalDate] = useState('');
   const [modalType, setModalType] = useState<CalendarDayType>(CalendarDayType.HOLIDAY);
   const [modalScope, setModalScope] = useState<CalendarDayScopeKind>(CalendarDayScopeKind.ALL);
-  const [modalBatchGroup, setModalBatchGroup] = useState<BatchGroup>(BatchGroup.GROUP_1);
+  const [modalBatchGroup, setModalBatchGroup] = useState<string>('');
   const [modalBatchIds, setModalBatchIds] = useState<string[]>([]);
   const [shortenedPeriod, setShortenedPeriod] = useState<number>(4);
   const [reason, setReason] = useState('');
@@ -133,12 +134,14 @@ export const CalendarPage: React.FC = () => {
     setCurrentDate((prev) => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
   };
 
+  const { data: batchGroupsData } = useGetBatchGroupsQuery();
+
   const handleOpenDeclare = (prefillDate?: string) => {
     const d = prefillDate || new Date().toISOString().split('T')[0];
     setModalDate(d);
     setModalType(CalendarDayType.HOLIDAY);
     setModalScope(CalendarDayScopeKind.ALL);
-    setModalBatchGroup(BatchGroup.GROUP_1);
+    setModalBatchGroup(batchGroupsData?.items?.[0]?.id || '');
     setModalBatchIds([]);
     setShortenedPeriod(4);
     setReason('');
@@ -497,11 +500,15 @@ export const CalendarPage: React.FC = () => {
                   </label>
                   <select
                     value={modalBatchGroup}
-                    onChange={(e) => setModalBatchGroup(e.target.value as BatchGroup)}
+                    onChange={(e) => setModalBatchGroup(e.target.value)}
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white cursor-pointer"
                   >
-                    <option value={BatchGroup.GROUP_1}>Group 1</option>
-                    <option value={BatchGroup.GROUP_2}>Group 2</option>
+                    <option value="">Select a Batch Group...</option>
+                    {batchGroupsData?.items?.map((bg) => (
+                      <option key={bg.id} value={bg.name}>
+                        {bg.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
               )}
@@ -523,7 +530,7 @@ export const CalendarPage: React.FC = () => {
                   >
                     {batchesData?.items?.map((b) => (
                       <option key={b.id} value={b.id}>
-                        {b.code} ({b.batchGroup})
+                        {b.code} ({getBatchGroupName(b.batchGroup) || 'No Group'})
                       </option>
                     ))}
                   </select>
