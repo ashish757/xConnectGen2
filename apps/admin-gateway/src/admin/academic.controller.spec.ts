@@ -219,35 +219,52 @@ describe('Admin Gateway Academic Controllers Tests', () => {
       );
     });
 
-    it('GET /admin/bell-schedules/:batchGroup calls BELL_SCHEDULE.GET', async () => {
+    it('GET /admin/day-settings calls DAY_SETTINGS.GET', async () => {
       const token = await getAdminToken();
-      mockAcademicClient.send.mockReturnValue(of({ batchGroup: BatchGroup.GROUP_1, periods: [] }));
+      mockAcademicClient.send.mockReturnValue(
+        of({
+          id: 'default',
+          firstLectureStart: '08:50',
+          lectureMinutes: 50,
+          breakAfterPeriod: 2,
+          breakMinutes: 10,
+          lunchMinutes: 50,
+          lecturesPerDay: 8,
+        }),
+      );
 
       await request(app.getHttpServer())
-        .get(`/admin/bell-schedules/${BatchGroup.GROUP_1}`)
+        .get('/admin/day-settings')
         .set('Authorization', `Bearer ${token}`)
         .expect(HttpStatus.OK);
 
       expect(mockAcademicClient.send).toHaveBeenCalledWith(
-        ACADEMIC_ADMIN_PATTERNS.BELL_SCHEDULE.GET,
-        expect.objectContaining({ batchGroup: BatchGroup.GROUP_1, actor: { userId: validAdminId, role: Role.SUPER_ADMIN } }),
+        ACADEMIC_ADMIN_PATTERNS.DAY_SETTINGS.GET,
+        expect.objectContaining({ actor: { userId: validAdminId, role: Role.SUPER_ADMIN } }),
       );
     });
 
-    it('PUT /admin/bell-schedules/:batchGroup calls BELL_SCHEDULE.REPLACE', async () => {
+    it('PUT /admin/day-settings calls DAY_SETTINGS.UPDATE', async () => {
       const token = await getAdminToken();
-      const periods = [{ periodNumber: 1, startTime: '08:50', endTime: '09:40', lunchAfter: false }];
-      mockAcademicClient.send.mockReturnValue(of({ batchGroup: BatchGroup.GROUP_1, periods }));
+      const payload = {
+        firstLectureStart: '09:00',
+        lectureMinutes: 50,
+        breakAfterPeriod: 2,
+        breakMinutes: 10,
+        lunchMinutes: 50,
+        lecturesPerDay: 8,
+      };
+      mockAcademicClient.send.mockReturnValue(of({ id: 'default', ...payload }));
 
       await request(app.getHttpServer())
-        .put(`/admin/bell-schedules/${BatchGroup.GROUP_1}`)
+        .put('/admin/day-settings')
         .set('Authorization', `Bearer ${token}`)
-        .send({ periods })
+        .send(payload)
         .expect(HttpStatus.OK);
 
       expect(mockAcademicClient.send).toHaveBeenCalledWith(
-        ACADEMIC_ADMIN_PATTERNS.BELL_SCHEDULE.REPLACE,
-        expect.objectContaining({ batchGroup: BatchGroup.GROUP_1, periods, actor: { userId: validAdminId, role: Role.SUPER_ADMIN } }),
+        ACADEMIC_ADMIN_PATTERNS.DAY_SETTINGS.UPDATE,
+        expect.objectContaining({ ...payload, actor: { userId: validAdminId, role: Role.SUPER_ADMIN } }),
       );
     });
   });

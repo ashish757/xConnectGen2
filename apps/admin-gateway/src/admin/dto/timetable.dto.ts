@@ -29,6 +29,12 @@ export class CreateTimetableDto {
   @IsString()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'effectiveTo must be YYYY-MM-DD' })
   effectiveTo?: string;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(11)
+  lunchAfterPeriod?: number;
 }
 
 export class UpdateTimetableDto {
@@ -41,6 +47,17 @@ export class UpdateTimetableDto {
   @IsString()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'effectiveTo must be YYYY-MM-DD' })
   effectiveTo?: string | null;
+
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(11)
+  lunchAfterPeriod?: number;
+
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'applyFrom must be YYYY-MM-DD' })
+  applyFrom?: string;
 }
 
 export class SetTimetableStatusDto {

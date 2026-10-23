@@ -1,6 +1,7 @@
 import {
   BatchGroup,
   CancelReason,
+  DEFAULT_DAY_SETTINGS,
   LectureSource,
   LectureStatus,
   SlotKind,
@@ -16,6 +17,7 @@ describe('LectureGenerationService', () => {
   let prisma: any;
   let auditService: any;
   let clockService: ClockService;
+  let daySettingsService: any;
   let attendanceChecker: IAttendanceSessionChecker;
   let calendarDayChecker: ICalendarDayChecker;
 
@@ -90,10 +92,15 @@ describe('LectureGenerationService', () => {
       getCalendarDayInfo: jest.fn().mockResolvedValue(null),
     };
 
+    daySettingsService = {
+      getSettingsConfig: jest.fn().mockResolvedValue(DEFAULT_DAY_SETTINGS),
+    };
+
     service = new LectureGenerationService(
       prisma,
       clockService,
       auditService,
+      daySettingsService,
       attendanceChecker,
       calendarDayChecker,
     );
@@ -242,6 +249,7 @@ describe('LectureGenerationService', () => {
         batchId: 'b-1',
         batchCode: 'G1-Batch',
         batchGroup: BatchGroup.GROUP_1,
+        lunchAfterPeriod: 4,
         status: TimetableStatus.ACTIVE,
         effectiveFrom: new Date('2026-10-21T00:00:00.000Z'),
         effectiveTo: null,
@@ -268,6 +276,7 @@ describe('LectureGenerationService', () => {
         batchId: 'b-2',
         batchCode: 'G2-Batch',
         batchGroup: BatchGroup.GROUP_2,
+        lunchAfterPeriod: 5,
         status: TimetableStatus.ACTIVE,
         effectiveFrom: new Date('2026-10-21T00:00:00.000Z'),
         effectiveTo: null,

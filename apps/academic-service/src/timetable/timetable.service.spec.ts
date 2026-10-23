@@ -2,6 +2,7 @@ import { of } from 'rxjs';
 import {
   ActorContext,
   BatchGroup,
+  DEFAULT_DAY_SETTINGS,
   Role,
   SERVICES,
   SlotKind,
@@ -22,6 +23,7 @@ describe('TimetableService', () => {
   let userClient: any;
   let clockService: ClockService;
   let conflictService: TimetableConflictService;
+  let daySettingsService: any;
 
   const mockActor: ActorContext = {
     userId: 'admin-uuid',
@@ -82,12 +84,16 @@ describe('TimetableService', () => {
 
     clockService = new ClockService();
     conflictService = new TimetableConflictService(clockService);
+    daySettingsService = {
+      getSettingsConfig: jest.fn().mockResolvedValue(DEFAULT_DAY_SETTINGS),
+    };
 
     service = new TimetableService(
       prisma,
       auditService,
       clockService,
       conflictService,
+      daySettingsService,
       userClient,
     );
   });

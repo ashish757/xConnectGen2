@@ -3,9 +3,8 @@ import { ClientProxy, MessagePattern, Payload, RpcException } from '@nestjs/micr
 import {
   ACADEMIC_CATALOG_PATTERNS,
   ActorContext,
-  BatchGroup,
-  BellScheduleResponse,
   CatalogListSubjectsResponse,
+  DaySettingsResponse,
   ErrorCode,
   Role,
   SERVICES,
@@ -15,11 +14,10 @@ import {
 } from '@xconnect/contracts';
 import { firstValueFrom, timeout } from 'rxjs';
 import { SubjectService } from '../subject/subject.service';
-import { BellScheduleService } from '../bell-schedule/bell-schedule.service';
+import { DaySettingsService } from '../day-settings/day-settings.service';
 import { TimetableService } from '../timetable/timetable.service';
 import { LectureService } from '../lecture/lecture.service';
 import { CalendarDayService } from '../calendar-day/calendar-day.service';
-import { CatalogGetBellScheduleDto } from './dto/catalog-get-bell-schedule.dto';
 import { GetCatalogCurrentTimetableDto } from '../timetable/dto/get-catalog-current-timetable.dto';
 import { CatalogListBatchLecturesDto } from '../lecture/dto/catalog-list-batch-lectures.dto';
 import { CatalogListTeacherLecturesDto } from '../lecture/dto/catalog-list-teacher-lectures.dto';
@@ -32,7 +30,7 @@ import { Actor, AllowedRoles } from '../common/decorators';
 export class AcademicCatalogController {
   constructor(
     private readonly subjectService: SubjectService,
-    private readonly bellScheduleService: BellScheduleService,
+    private readonly daySettingsService: DaySettingsService,
     private readonly timetableService: TimetableService,
     private readonly lectureService: LectureService,
     private readonly calendarDayService: CalendarDayService,
@@ -46,46 +44,9 @@ export class AcademicCatalogController {
     return this.subjectService.listCatalog();
   }
 
-  @MessagePattern(ACADEMIC_CATALOG_PATTERNS.BELL_SCHEDULE.GET)
-  async getBellSchedule(
-    @Payload() dto: CatalogGetBellScheduleDto,
-    @Actor() actor: ActorContext,
-  ): Promise<BellScheduleResponse> {
-    let targetBatchGroup: BatchGroup | undefined = dto?.batchGroup;
-
-    if (!targetBatchGroup) {
-      if (actor.role === Role.STUDENT) {
-        try {
-          const studentInfo = await firstValueFrom(
-            this.userClient
-              .send<StudentMeResponse>(USER_CATALOG_PATTERNS.STUDENT.ME, { actor })
-              .pipe(timeout(3000)),
-          );
-
-          if (!studentInfo || !studentInfo.batchGroup) {
-            throw new RpcException({
-              code: ErrorCode.NOT_FOUND,
-              message: 'Student has no assigned batch group',
-            });
-          }
-
-          targetBatchGroup = studentInfo.batchGroup as BatchGroup;
-        } catch (err: any) {
-          if (err instanceof RpcException) throw err;
-          throw new RpcException({
-            code: ErrorCode.NOT_FOUND,
-            message: 'Unable to resolve student batch group',
-          });
-        }
-      } else {
-        throw new RpcException({
-          code: ErrorCode.VALIDATION_FAILED,
-          message: 'batchGroup is required for non-student users',
-        });
-      }
-    }
-
-    return this.bellScheduleService.get(targetBatchGroup);
+  @MessagePattern(ACADEMIC_CATALOG_PATTERNS.DAY_SETTINGS.GET)
+  async getDaySettings(): Promise<DaySettingsResponse> {
+    return this.daySettingsService.getSettings();
   }
 
   @MessagePattern(ACADEMIC_CATALOG_PATTERNS.TIMETABLE.GET_CURRENT)

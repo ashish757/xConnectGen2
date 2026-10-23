@@ -44,6 +44,10 @@ export enum CalendarDayScopeKind {
 
 // Message Patterns
 export const ACADEMIC_ADMIN_PATTERNS = {
+  DAY_SETTINGS: {
+    GET: 'academic.admin.day-settings.get',
+    UPDATE: 'academic.admin.day-settings.update',
+  },
   BELL_SCHEDULE: {
     GET: 'academic.admin.bell-schedule.get',
     REPLACE: 'academic.admin.bell-schedule.replace',
@@ -120,8 +124,8 @@ export const ACADEMIC_CATALOG_PATTERNS = {
   SUBJECTS: {
     LIST: 'academic.catalog.subjects.list',
   },
-  BELL_SCHEDULE: {
-    GET: 'academic.catalog.bell-schedule.get',
+  DAY_SETTINGS: {
+    GET: 'academic.catalog.day-settings.get',
   },
   TIMETABLE: {
     GET_CURRENT: 'academic.catalog.timetable.get-current',
@@ -290,6 +294,7 @@ export interface TimetableResponse {
   effectiveTo?: string | null; // YYYY-MM-DD
   status: TimetableStatus;
   needsReview?: boolean;
+  lunchAfterPeriod: number;
   slots: TimetableSlotResponse[];
   createdAt: string;
   updatedAt: string;
@@ -301,6 +306,7 @@ export interface CreateTimetablePayload {
   name: string;
   effectiveFrom: string; // YYYY-MM-DD
   effectiveTo?: string | null; // YYYY-MM-DD
+  lunchAfterPeriod?: number;
 }
 
 export interface UpdateTimetablePayload {
@@ -309,6 +315,8 @@ export interface UpdateTimetablePayload {
   name?: string;
   effectiveFrom?: string;
   effectiveTo?: string | null;
+  lunchAfterPeriod?: number;
+  applyFrom?: string; // YYYY-MM-DD
 }
 
 export interface GetTimetablePayload {
@@ -631,6 +639,30 @@ export interface OverrideRevertDayResponse {
   message: string;
 }
 
+// DaySettings DTOs
+export interface DaySettingsResponse {
+  id: string;
+  firstLectureStart: string;
+  lectureMinutes: number;
+  breakAfterPeriod: number;
+  breakMinutes: number;
+  lunchMinutes: number;
+  lecturesPerDay: number;
+  createdAt: string;
+  updatedAt: string;
+}
 
+export interface GetDaySettingsPayload {
+  actor: ActorContext;
+}
 
-
+export interface UpdateDaySettingsPayload {
+  actor: ActorContext;
+  firstLectureStart?: string;
+  lectureMinutes?: number;
+  breakAfterPeriod?: number;
+  breakMinutes?: number;
+  lunchMinutes?: number;
+  lecturesPerDay?: number;
+  applyFrom?: string; // YYYY-MM-DD
+}

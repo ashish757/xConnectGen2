@@ -13,7 +13,7 @@ import { AuditController } from './audit.controller';
 import { AdminQuizController } from './admin-quiz.controller';
 
 import { SubjectController } from './subject.controller';
-import { BellScheduleController } from './bell-schedule.controller';
+import { DaySettingsController } from './day-settings.controller';
 import { TimetableController } from './timetable.controller';
 import { LectureController } from './lecture.controller';
 import { CalendarController } from './calendar.controller';
@@ -50,7 +50,7 @@ import { SecurityEventController } from './security-event.controller';
     AuditController,
     AdminQuizController,
     SubjectController,
-    BellScheduleController,
+    DaySettingsController,
     TimetableController,
     LectureController,
     CalendarController,

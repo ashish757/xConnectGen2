@@ -1,6 +1,6 @@
 import {
   BatchGroup,
-  BellPeriodItem,
+  DEFAULT_DAY_SETTINGS,
   ErrorCode,
   SlotKind,
   SubGroup,
@@ -16,28 +16,6 @@ import {
 describe('TimetableConflictService', () => {
   let service: TimetableConflictService;
   let clockService: ClockService;
-
-  const mockGroup1Periods: BellPeriodItem[] = [
-    { periodNumber: 1, startTime: '08:50', endTime: '09:40', lunchAfter: false },
-    { periodNumber: 2, startTime: '09:40', endTime: '10:30', lunchAfter: false },
-    { periodNumber: 3, startTime: '10:40', endTime: '11:30', lunchAfter: false },
-    { periodNumber: 4, startTime: '11:30', endTime: '12:20', lunchAfter: true },
-    { periodNumber: 5, startTime: '13:10', endTime: '14:00', lunchAfter: false },
-    { periodNumber: 6, startTime: '14:00', endTime: '14:50', lunchAfter: false },
-    { periodNumber: 7, startTime: '14:50', endTime: '15:40', lunchAfter: false },
-    { periodNumber: 8, startTime: '15:40', endTime: '16:30', lunchAfter: false },
-  ];
-
-  const mockGroup2Periods: BellPeriodItem[] = [
-    { periodNumber: 1, startTime: '08:50', endTime: '09:40', lunchAfter: false },
-    { periodNumber: 2, startTime: '09:40', endTime: '10:30', lunchAfter: false },
-    { periodNumber: 3, startTime: '10:40', endTime: '11:30', lunchAfter: false },
-    { periodNumber: 4, startTime: '11:30', endTime: '12:20', lunchAfter: false },
-    { periodNumber: 5, startTime: '12:20', endTime: '13:10', lunchAfter: true },
-    { periodNumber: 6, startTime: '14:00', endTime: '14:50', lunchAfter: false },
-    { periodNumber: 7, startTime: '14:50', endTime: '15:40', lunchAfter: false },
-    { periodNumber: 8, startTime: '15:40', endTime: '16:30', lunchAfter: false },
-  ];
 
   beforeEach(() => {
     clockService = new ClockService();
@@ -96,8 +74,8 @@ describe('TimetableConflictService', () => {
       const timeInfo = service.resolveSlotTimes(
         1,
         1,
-        mockGroup1Periods,
-        BatchGroup.GROUP_1,
+        DEFAULT_DAY_SETTINGS,
+        4,
       );
       expect(timeInfo.startTime).toBe('08:50');
       expect(timeInfo.endTime).toBe('09:40');
@@ -109,8 +87,8 @@ describe('TimetableConflictService', () => {
       const timeInfo = service.resolveSlotTimes(
         1,
         2,
-        mockGroup1Periods,
-        BatchGroup.GROUP_1,
+        DEFAULT_DAY_SETTINGS,
+        4,
       );
       expect(timeInfo.startTime).toBe('08:50');
       expect(timeInfo.endTime).toBe('10:30');
@@ -120,7 +98,7 @@ describe('TimetableConflictService', () => {
 
     it('rejects multi-period slot spanning across lunch break in GROUP_1 (P4-P5)', () => {
       expect(() =>
-        service.resolveSlotTimes(4, 2, mockGroup1Periods, BatchGroup.GROUP_1),
+        service.resolveSlotTimes(4, 2, DEFAULT_DAY_SETTINGS, 4),
       ).toThrow(RpcException);
     });
 
@@ -128,8 +106,8 @@ describe('TimetableConflictService', () => {
       const timeInfo = service.resolveSlotTimes(
         4,
         2,
-        mockGroup2Periods,
-        BatchGroup.GROUP_2,
+        DEFAULT_DAY_SETTINGS,
+        5,
       );
       expect(timeInfo.startTime).toBe('11:30');
       expect(timeInfo.endTime).toBe('13:10');
@@ -137,13 +115,13 @@ describe('TimetableConflictService', () => {
 
     it('rejects multi-period slot spanning across lunch break in GROUP_2 (P5-P6)', () => {
       expect(() =>
-        service.resolveSlotTimes(5, 2, mockGroup2Periods, BatchGroup.GROUP_2),
+        service.resolveSlotTimes(5, 2, DEFAULT_DAY_SETTINGS, 5),
       ).toThrow(RpcException);
     });
 
     it('rejects period outside bell schedule', () => {
       expect(() =>
-        service.resolveSlotTimes(9, 1, mockGroup1Periods, BatchGroup.GROUP_1),
+        service.resolveSlotTimes(9, 1, DEFAULT_DAY_SETTINGS, 4),
       ).toThrow(RpcException);
     });
   });

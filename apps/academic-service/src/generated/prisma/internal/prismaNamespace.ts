@@ -397,11 +397,10 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 
 export const ModelName = {
+  DaySettings: 'DaySettings',
   Subject: 'Subject',
   Timetable: 'Timetable',
   TimetableSlot: 'TimetableSlot',
-  BellSchedule: 'BellSchedule',
-  BellPeriod: 'BellPeriod',
   AuditEntry: 'AuditEntry',
   Lecture: 'Lecture',
   CalendarDay: 'CalendarDay',
@@ -426,10 +425,84 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "subject" | "timetable" | "timetableSlot" | "bellSchedule" | "bellPeriod" | "auditEntry" | "lecture" | "calendarDay" | "importJob" | "importRow" | "attendanceSession" | "attendanceRecord" | "attendanceEdit" | "attendancePolicy"
+    modelProps: "daySettings" | "subject" | "timetable" | "timetableSlot" | "auditEntry" | "lecture" | "calendarDay" | "importJob" | "importRow" | "attendanceSession" | "attendanceRecord" | "attendanceEdit" | "attendancePolicy"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
+    DaySettings: {
+      payload: Prisma.$DaySettingsPayload<ExtArgs>
+      fields: Prisma.DaySettingsFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DaySettingsFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DaySettingsFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload>
+        }
+        findFirst: {
+          args: Prisma.DaySettingsFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DaySettingsFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload>
+        }
+        findMany: {
+          args: Prisma.DaySettingsFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload>[]
+        }
+        create: {
+          args: Prisma.DaySettingsCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload>
+        }
+        createMany: {
+          args: Prisma.DaySettingsCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DaySettingsCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload>[]
+        }
+        delete: {
+          args: Prisma.DaySettingsDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload>
+        }
+        update: {
+          args: Prisma.DaySettingsUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload>
+        }
+        deleteMany: {
+          args: Prisma.DaySettingsDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DaySettingsUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DaySettingsUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload>[]
+        }
+        upsert: {
+          args: Prisma.DaySettingsUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DaySettingsPayload>
+        }
+        aggregate: {
+          args: Prisma.DaySettingsAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDaySettings>
+        }
+        groupBy: {
+          args: Prisma.DaySettingsGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DaySettingsGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DaySettingsCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DaySettingsCountAggregateOutputType> | number
+        }
+      }
+    }
     Subject: {
       payload: Prisma.$SubjectPayload<ExtArgs>
       fields: Prisma.SubjectFieldRefs
@@ -649,154 +722,6 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.TimetableSlotCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.TimetableSlotCountAggregateOutputType> | number
-        }
-      }
-    }
-    BellSchedule: {
-      payload: Prisma.$BellSchedulePayload<ExtArgs>
-      fields: Prisma.BellScheduleFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.BellScheduleFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.BellScheduleFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload>
-        }
-        findFirst: {
-          args: Prisma.BellScheduleFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.BellScheduleFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload>
-        }
-        findMany: {
-          args: Prisma.BellScheduleFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload>[]
-        }
-        create: {
-          args: Prisma.BellScheduleCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload>
-        }
-        createMany: {
-          args: Prisma.BellScheduleCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.BellScheduleCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload>[]
-        }
-        delete: {
-          args: Prisma.BellScheduleDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload>
-        }
-        update: {
-          args: Prisma.BellScheduleUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload>
-        }
-        deleteMany: {
-          args: Prisma.BellScheduleDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.BellScheduleUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.BellScheduleUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload>[]
-        }
-        upsert: {
-          args: Prisma.BellScheduleUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellSchedulePayload>
-        }
-        aggregate: {
-          args: Prisma.BellScheduleAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateBellSchedule>
-        }
-        groupBy: {
-          args: Prisma.BellScheduleGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.BellScheduleGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.BellScheduleCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.BellScheduleCountAggregateOutputType> | number
-        }
-      }
-    }
-    BellPeriod: {
-      payload: Prisma.$BellPeriodPayload<ExtArgs>
-      fields: Prisma.BellPeriodFieldRefs
-      operations: {
-        findUnique: {
-          args: Prisma.BellPeriodFindUniqueArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload> | null
-        }
-        findUniqueOrThrow: {
-          args: Prisma.BellPeriodFindUniqueOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload>
-        }
-        findFirst: {
-          args: Prisma.BellPeriodFindFirstArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload> | null
-        }
-        findFirstOrThrow: {
-          args: Prisma.BellPeriodFindFirstOrThrowArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload>
-        }
-        findMany: {
-          args: Prisma.BellPeriodFindManyArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload>[]
-        }
-        create: {
-          args: Prisma.BellPeriodCreateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload>
-        }
-        createMany: {
-          args: Prisma.BellPeriodCreateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        createManyAndReturn: {
-          args: Prisma.BellPeriodCreateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload>[]
-        }
-        delete: {
-          args: Prisma.BellPeriodDeleteArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload>
-        }
-        update: {
-          args: Prisma.BellPeriodUpdateArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload>
-        }
-        deleteMany: {
-          args: Prisma.BellPeriodDeleteManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateMany: {
-          args: Prisma.BellPeriodUpdateManyArgs<ExtArgs>
-          result: BatchPayload
-        }
-        updateManyAndReturn: {
-          args: Prisma.BellPeriodUpdateManyAndReturnArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload>[]
-        }
-        upsert: {
-          args: Prisma.BellPeriodUpsertArgs<ExtArgs>
-          result: runtime.Types.Utils.PayloadToResult<Prisma.$BellPeriodPayload>
-        }
-        aggregate: {
-          args: Prisma.BellPeriodAggregateArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.AggregateBellPeriod>
-        }
-        groupBy: {
-          args: Prisma.BellPeriodGroupByArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.BellPeriodGroupByOutputType>[]
-        }
-        count: {
-          args: Prisma.BellPeriodCountArgs<ExtArgs>
-          result: runtime.Types.Utils.Optional<Prisma.BellPeriodCountAggregateOutputType> | number
         }
       }
     }
@@ -1505,6 +1430,21 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
 
 
+export const DaySettingsScalarFieldEnum = {
+  id: 'id',
+  firstLectureStart: 'firstLectureStart',
+  lectureMinutes: 'lectureMinutes',
+  breakAfterPeriod: 'breakAfterPeriod',
+  breakMinutes: 'breakMinutes',
+  lunchMinutes: 'lunchMinutes',
+  lecturesPerDay: 'lecturesPerDay',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DaySettingsScalarFieldEnum = (typeof DaySettingsScalarFieldEnum)[keyof typeof DaySettingsScalarFieldEnum]
+
+
 export const SubjectScalarFieldEnum = {
   id: 'id',
   code: 'code',
@@ -1532,6 +1472,7 @@ export const TimetableScalarFieldEnum = {
   effectiveTo: 'effectiveTo',
   status: 'status',
   needsReview: 'needsReview',
+  lunchAfterPeriod: 'lunchAfterPeriod',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1559,33 +1500,6 @@ export const TimetableSlotScalarFieldEnum = {
 } as const
 
 export type TimetableSlotScalarFieldEnum = (typeof TimetableSlotScalarFieldEnum)[keyof typeof TimetableSlotScalarFieldEnum]
-
-
-export const BellScheduleScalarFieldEnum = {
-  id: 'id',
-  batchGroup: 'batchGroup',
-  batchGroupId: 'batchGroupId',
-  batchGroupName: 'batchGroupName',
-  name: 'name',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type BellScheduleScalarFieldEnum = (typeof BellScheduleScalarFieldEnum)[keyof typeof BellScheduleScalarFieldEnum]
-
-
-export const BellPeriodScalarFieldEnum = {
-  id: 'id',
-  scheduleId: 'scheduleId',
-  periodNumber: 'periodNumber',
-  startTime: 'startTime',
-  endTime: 'endTime',
-  lunchAfter: 'lunchAfter',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type BellPeriodScalarFieldEnum = (typeof BellPeriodScalarFieldEnum)[keyof typeof BellPeriodScalarFieldEnum]
 
 
 export const AuditEntryScalarFieldEnum = {
@@ -1821,9 +1735,16 @@ export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMod
 
 
 /**
- * Reference to a field of type 'Boolean'
+ * Reference to a field of type 'Int'
  */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
+    
+
+
+/**
+ * Reference to a field of type 'Int[]'
+ */
+export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
     
 
 
@@ -1838,6 +1759,13 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 
@@ -1866,20 +1794,6 @@ export type EnumTimetableStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$
  * Reference to a field of type 'TimetableStatus[]'
  */
 export type ListEnumTimetableStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TimetableStatus[]'>
-    
-
-
-/**
- * Reference to a field of type 'Int'
- */
-export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
-    
-
-
-/**
- * Reference to a field of type 'Int[]'
- */
-export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
     
 
 
@@ -2243,11 +2157,10 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
  */
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
+  daySettings?: Prisma.DaySettingsOmit
   subject?: Prisma.SubjectOmit
   timetable?: Prisma.TimetableOmit
   timetableSlot?: Prisma.TimetableSlotOmit
-  bellSchedule?: Prisma.BellScheduleOmit
-  bellPeriod?: Prisma.BellPeriodOmit
   auditEntry?: Prisma.AuditEntryOmit
   lecture?: Prisma.LectureOmit
   calendarDay?: Prisma.CalendarDayOmit

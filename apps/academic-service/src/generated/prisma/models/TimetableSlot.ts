@@ -709,14 +709,6 @@ export type TimetableSlotUncheckedUpdateManyWithoutTimetableNestedInput = {
   deleteMany?: Prisma.TimetableSlotScalarWhereInput | Prisma.TimetableSlotScalarWhereInput[]
 }
 
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type EnumSlotKindFieldUpdateOperationsInput = {
   set?: $Enums.SlotKind
 }

@@ -39,3 +39,4 @@ export * from './errors';
 export * from './quiz';
 export * from './academic';
 export * from './attendance';
+export * from './timing';

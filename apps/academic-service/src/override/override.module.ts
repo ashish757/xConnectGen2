@@ -2,7 +2,6 @@ import { Module, forwardRef } from '@nestjs/common';
 import { PrismaModule } from '../prisma/prisma.module';
 import { AuditModule } from '../audit/audit.module';
 import { ClockModule } from '../clock/clock.module';
-import { BellScheduleModule } from '../bell-schedule/bell-schedule.module';
 import { LectureModule } from '../lecture/lecture.module';
 import { OverrideService } from './override.service';
 import { OverrideAdminController } from './override-admin.controller';
@@ -16,7 +15,6 @@ import {
     PrismaModule,
     AuditModule,
     ClockModule,
-    BellScheduleModule,
     forwardRef(() => LectureModule),
   ],
   controllers: [OverrideAdminController],

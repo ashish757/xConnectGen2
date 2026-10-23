@@ -21,11 +21,12 @@ import {
   SlotKind,
   SubGroup,
   USER_CATALOG_PATTERNS,
+  calculatePeriodTimes,
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { ClockService } from '../clock/clock.service';
-import { BellScheduleService } from '../bell-schedule/bell-schedule.service';
+import { DaySettingsService } from '../day-settings/day-settings.service';
 import { LectureService } from '../lecture/lecture.service';
 import { LectureGenerationService } from '../lecture/lecture-generation.service';
 import {
@@ -49,7 +50,7 @@ export class OverrideService {
     private readonly prisma: PrismaService,
     private readonly auditService: AuditService,
     private readonly clockService: ClockService,
-    private readonly bellScheduleService: BellScheduleService,
+    private readonly daySettingsService: DaySettingsService,
     private readonly lectureService: LectureService,
     @Inject(forwardRef(() => LectureGenerationService))
     private readonly lectureGenService: LectureGenerationService,
@@ -495,30 +496,27 @@ export class OverrideService {
     }
 
     const duration = lecture.durationPeriods;
-    if (targetPeriodNumber + duration - 1 > 8) {
+    const settings = await this.daySettingsService.getSettingsConfig();
+    if (targetPeriodNumber < 1 || targetPeriodNumber + duration - 1 > settings.lecturesPerDay) {
       throw new RpcException({
         code: ErrorCode.VALIDATION_FAILED,
-        message: `Slot exceeds max periods (target P${targetPeriodNumber} + duration ${duration} > 8)`,
+        message: `Slot exceeds max periods (target P${targetPeriodNumber} + duration ${duration} > ${settings.lecturesPerDay})`,
       });
     }
 
-    // Bell schedule
-    const schedule = await this.bellScheduleService.get(lecture.batchGroup as BatchGroup);
-    const startBp = schedule.periods.find((p) => p.periodNumber === targetPeriodNumber);
-    const endBp = schedule.periods.find((p) => p.periodNumber === targetPeriodNumber + duration - 1);
-
-    if (!startBp || !endBp) {
-      throw new RpcException({
-        code: ErrorCode.VALIDATION_FAILED,
-        message: 'Invalid target period for batch bell schedule',
-      });
-    }
+    const activeTt = await this.prisma.timetable.findFirst({
+      where: {
+        batchId: lecture.batchId,
+        status: PrismaTimetableStatus.ACTIVE,
+      },
+      select: { lunchAfterPeriod: true },
+    });
+    const lunchAfterPeriod = activeTt?.lunchAfterPeriod || 4;
 
     // Check lunch boundary
     if (duration > 1) {
       for (let p = targetPeriodNumber; p < targetPeriodNumber + duration - 1; p++) {
-        const bp = schedule.periods.find((x) => x.periodNumber === p);
-        if (bp?.lunchAfter) {
+        if (p === lunchAfterPeriod) {
           throw new RpcException({
             code: ErrorCode.VALIDATION_FAILED,
             message: `Slot cannot span across lunch break (lunch is after period ${p})`,
@@ -528,8 +526,13 @@ export class OverrideService {
     }
 
     const dateStr = lecture.lectureDate.toISOString().slice(0, 10);
-    const newStartsAt = this.clockService.istTimeToUtcInstant(dateStr, startBp.startTime);
-    const newEndsAt = this.clockService.istTimeToUtcInstant(dateStr, endBp.endTime);
+    const startTimes = calculatePeriodTimes(targetPeriodNumber, settings, lunchAfterPeriod);
+    const endTimes =
+      duration > 1
+        ? calculatePeriodTimes(targetPeriodNumber + duration - 1, settings, lunchAfterPeriod)
+        : startTimes;
+    const newStartsAt = this.clockService.istTimeToUtcInstant(dateStr, startTimes.startTime);
+    const newEndsAt = this.clockService.istTimeToUtcInstant(dateStr, endTimes.endTime);
 
     // Intra-batch collision check at target period(s)
     const targetPeriods: number[] = [];
@@ -723,21 +726,26 @@ export class OverrideService {
       });
     }
 
-    const schedule = await this.bellScheduleService.get(batch.batchGroup);
-    const startBp = schedule.periods.find((p) => p.periodNumber === periodNumber);
-    const endBp = schedule.periods.find((p) => p.periodNumber === periodNumber + duration - 1);
-
-    if (!startBp || !endBp) {
+    const settings = await this.daySettingsService.getSettingsConfig();
+    if (periodNumber < 1 || periodNumber + duration - 1 > settings.lecturesPerDay) {
       throw new RpcException({
         code: ErrorCode.VALIDATION_FAILED,
-        message: 'Invalid periods for batch bell schedule',
+        message: `Invalid periods for day settings (P${periodNumber} to P${periodNumber + duration - 1} exceeds ${settings.lecturesPerDay})`,
       });
     }
 
+    const activeTt = await this.prisma.timetable.findFirst({
+      where: {
+        batchId,
+        status: PrismaTimetableStatus.ACTIVE,
+      },
+      select: { lunchAfterPeriod: true },
+    });
+    const lunchAfterPeriod = activeTt?.lunchAfterPeriod || 4;
+
     if (duration > 1) {
       for (let p = periodNumber; p < periodNumber + duration - 1; p++) {
-        const bp = schedule.periods.find((x) => x.periodNumber === p);
-        if (bp?.lunchAfter) {
+        if (p === lunchAfterPeriod) {
           throw new RpcException({
             code: ErrorCode.VALIDATION_FAILED,
             message: `Slot cannot span across lunch break (lunch is after period ${p})`,
@@ -746,8 +754,13 @@ export class OverrideService {
       }
     }
 
-    const startsAt = this.clockService.istTimeToUtcInstant(lectureDate, startBp.startTime);
-    const endsAt = this.clockService.istTimeToUtcInstant(lectureDate, endBp.endTime);
+    const startTimes = calculatePeriodTimes(periodNumber, settings, lunchAfterPeriod);
+    const endTimes =
+      duration > 1
+        ? calculatePeriodTimes(periodNumber + duration - 1, settings, lunchAfterPeriod)
+        : startTimes;
+    const startsAt = this.clockService.istTimeToUtcInstant(lectureDate, startTimes.startTime);
+    const endsAt = this.clockService.istTimeToUtcInstant(lectureDate, endTimes.endTime);
 
     const subGroupKey = subGroup ? subGroup.toString() : 'ALL';
 

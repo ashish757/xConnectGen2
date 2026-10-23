@@ -3,6 +3,7 @@ import { RpcException } from '@nestjs/microservices';
 import {
   BatchGroup,
   CancelReason,
+  DEFAULT_DAY_SETTINGS,
   ErrorCode,
   LectureSource,
   LectureStatus,
@@ -16,7 +17,7 @@ describe('OverrideService', () => {
   let mockPrisma: any;
   let mockAudit: any;
   let mockClock: any;
-  let mockBellSchedule: any;
+  let mockDaySettingsService: any;
   let mockLectureService: any;
   let mockLectureGenService: any;
   let mockUserClient: any;
@@ -95,12 +96,8 @@ describe('OverrideService', () => {
       }),
     };
 
-    mockBellSchedule = {
-      get: jest.fn().mockResolvedValue({
-        id: 'bs-1',
-        batchGroup: BatchGroup.GROUP_1,
-        periods: mockPeriods,
-      }),
+    mockDaySettingsService = {
+      getSettingsConfig: jest.fn().mockResolvedValue(DEFAULT_DAY_SETTINGS),
     };
 
     mockLectureService = {
@@ -162,7 +159,7 @@ describe('OverrideService', () => {
         }),
       },
       timetable: {
-        findFirst: jest.fn().mockResolvedValue({ id: 'tt-1', slots: [] }),
+        findFirst: jest.fn().mockResolvedValue({ id: 'tt-1', lunchAfterPeriod: 4, slots: [] }),
       },
       $transaction: jest.fn((callback) => callback(mockPrisma)),
     };
@@ -171,7 +168,7 @@ describe('OverrideService', () => {
       mockPrisma,
       mockAudit,
       mockClock,
-      mockBellSchedule,
+      mockDaySettingsService,
       mockLectureService,
       mockLectureGenService,
       mockUserClient,

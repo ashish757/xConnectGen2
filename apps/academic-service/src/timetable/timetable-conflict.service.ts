@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
   BatchGroup,
-  BellPeriodItem,
+  calculatePeriodTimes,
+  DaySettingsConfig,
   ErrorCode,
   SlotConflictDetail,
   SlotKind,
@@ -124,28 +125,27 @@ export class TimetableConflictService {
   }
 
   /**
-   * Resolves slot times from the bell schedule periods and checks bounds and lunch constraints.
+   * Resolves slot times from DaySettings and checks bounds and lunch constraints.
    */
   resolveSlotTimes(
     periodNumber: number,
     durationPeriods: number,
-    bellPeriods: BellPeriodItem[],
-    batchGroup: BatchGroup,
+    settings: import('@xconnect/contracts').DaySettingsConfig,
+    lunchAfterPeriod: number,
   ): SlotTimeInfo {
     const endPeriodNumber = periodNumber + durationPeriods - 1;
 
-    // Check each period in the range exists
-    for (let p = periodNumber; p <= endPeriodNumber; p++) {
-      const found = bellPeriods.find((bp) => bp.periodNumber === p);
-      if (!found) {
-        throw new RpcException({
-          code: ErrorCode.VALIDATION_FAILED,
-          message: `Period ${p} does not exist in bell schedule for ${batchGroup}`,
-        });
-      }
+    // Check bounds
+    if (periodNumber < 1 || endPeriodNumber > settings.lecturesPerDay) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Slot period range P${periodNumber}-P${endPeriodNumber} exceeds day limit (1 to ${settings.lecturesPerDay})`,
+      });
+    }
 
-      // Check lunch boundary: no multi-period slot may span across lunch
-      if (p < endPeriodNumber && found.lunchAfter) {
+    // Check lunch boundary: no multi-period slot may span across lunch
+    for (let p = periodNumber; p < endPeriodNumber; p++) {
+      if (p === lunchAfterPeriod) {
         throw new RpcException({
           code: ErrorCode.VALIDATION_FAILED,
           message: `Slot cannot span across lunch break (lunch is after period ${p})`,
@@ -153,17 +153,14 @@ export class TimetableConflictService {
       }
     }
 
-    const startBp = bellPeriods.find((bp) => bp.periodNumber === periodNumber)!;
-    const endBp = bellPeriods.find((bp) => bp.periodNumber === endPeriodNumber)!;
-
-    const startMinutes = this.clockService.timeToMinutes(startBp.startTime);
-    const endMinutes = this.clockService.timeToMinutes(endBp.endTime);
+    const startTiming = calculatePeriodTimes(periodNumber, settings, lunchAfterPeriod);
+    const endTiming = calculatePeriodTimes(endPeriodNumber, settings, lunchAfterPeriod);
 
     return {
-      startTime: startBp.startTime,
-      endTime: endBp.endTime,
-      startMinutes,
-      endMinutes,
+      startTime: startTiming.startTime,
+      endTime: endTiming.endTime,
+      startMinutes: startTiming.startMinutes,
+      endMinutes: endTiming.endMinutes,
     };
   }
 

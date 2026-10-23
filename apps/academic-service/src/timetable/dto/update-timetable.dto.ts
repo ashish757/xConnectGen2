@@ -16,4 +16,11 @@ export class UpdateTimetableDto {
   @IsOptional()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'effectiveTo must be in YYYY-MM-DD format' })
   effectiveTo?: string | null;
+
+  @IsOptional()
+  lunchAfterPeriod?: number;
+
+  @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'applyFrom must be in YYYY-MM-DD format' })
+  applyFrom?: string;
 }

@@ -18,6 +18,11 @@ export { Prisma }
 export * as $Enums from './enums'
 export * from './enums';
 /**
+ * Model DaySettings
+ * 
+ */
+export type DaySettings = Prisma.DaySettingsModel
+/**
  * Model Subject
  * 
  */
@@ -32,16 +37,6 @@ export type Timetable = Prisma.TimetableModel
  * 
  */
 export type TimetableSlot = Prisma.TimetableSlotModel
-/**
- * Model BellSchedule
- * 
- */
-export type BellSchedule = Prisma.BellScheduleModel
-/**
- * Model BellPeriod
- * 
- */
-export type BellPeriod = Prisma.BellPeriodModel
 /**
  * Model AuditEntry
  * 

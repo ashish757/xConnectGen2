@@ -23,6 +23,7 @@ export const OPTIONAL_TIMETABLE_HEADERS = [
   'duration',
   'duration_periods',
   'room',
+  'lunch_after_period',
 ] as const;
 
 export interface RawRowData {

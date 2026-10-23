@@ -6,7 +6,6 @@ import {
   ApplyTimetableFromPayload,
   ApplyTimetableFromResponse,
   BatchGroup,
-  BellPeriodItem,
   CancelReason,
   ErrorCode,
   GenerateLecturesRangePayload,
@@ -15,10 +14,12 @@ import {
   LectureStatus,
   SlotKind,
   SubGroup,
+  calculatePeriodTimes,
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClockService } from '../clock/clock.service';
 import { AuditService } from '../audit/audit.service';
+import { DaySettingsService } from '../day-settings/day-settings.service';
 import {
   ATTENDANCE_SESSION_CHECKER,
   DefaultAttendanceSessionChecker,
@@ -50,6 +51,7 @@ export class LectureGenerationService {
     private readonly prisma: PrismaService,
     private readonly clockService: ClockService,
     private readonly auditService: AuditService,
+    private readonly daySettingsService: DaySettingsService,
     @Optional()
     @Inject(ATTENDANCE_SESSION_CHECKER)
     private readonly attendanceChecker: IAttendanceSessionChecker = new DefaultAttendanceSessionChecker(),
@@ -57,72 +59,6 @@ export class LectureGenerationService {
     @Inject(CALENDAR_DAY_CHECKER)
     private readonly calendarDayChecker: ICalendarDayChecker = new DefaultCalendarDayChecker(),
   ) {}
-
-  /**
-   * Helper to fetch bell schedule periods for a batch group.
-   */
-  private async getBellPeriods(batchGroupIdOrGroup?: string | null): Promise<BellPeriodItem[]> {
-    if (!batchGroupIdOrGroup) {
-      return [];
-    }
-
-    let schedule: any = null;
-    const bellClient = this.prisma.bellSchedule as any;
-    if (batchGroupIdOrGroup.includes('-') && typeof bellClient.findUnique === 'function') {
-      schedule = await bellClient.findUnique({
-        where: { batchGroupId: batchGroupIdOrGroup },
-        include: {
-          periods: {
-            orderBy: { periodNumber: 'asc' },
-          },
-        },
-      });
-    }
-
-    if (!schedule) {
-      if (typeof bellClient.findFirst === 'function') {
-        schedule = await bellClient.findFirst({
-          where: {
-            OR: [
-              { batchGroupId: batchGroupIdOrGroup },
-              { batchGroup: batchGroupIdOrGroup as PrismaBatchGroup },
-            ],
-          },
-          include: {
-            periods: {
-              orderBy: { periodNumber: 'asc' },
-            },
-          },
-        });
-      } else if (typeof bellClient.findUnique === 'function') {
-        schedule = await bellClient.findUnique({
-          where: {
-            batchGroup: batchGroupIdOrGroup as any,
-          },
-          include: {
-            periods: {
-              orderBy: { periodNumber: 'asc' },
-            },
-          },
-        });
-      }
-    }
-
-    if (!schedule || schedule.periods.length === 0) {
-      throw new RpcException({
-        code: ErrorCode.NOT_FOUND,
-        message: `Bell schedule for batch group ${batchGroupIdOrGroup} not found`,
-      });
-    }
-
-    return schedule.periods.map((p: any) => ({
-      id: p.id,
-      periodNumber: p.periodNumber,
-      startTime: p.startTime,
-      endTime: p.endTime,
-      lunchAfter: p.lunchAfter,
-    }));
-  }
 
   /**
    * Generates lectures for a given active timetable across a calendar date range.
@@ -162,8 +98,8 @@ export class LectureGenerationService {
       return { createdCount: 0, skippedCount: 0 };
     }
 
-    const bellPeriods = await this.getBellPeriods(timetable.batchGroupId || timetable.batchGroup);
-    const periodsByNum = new Map(bellPeriods.map((p) => [p.periodNumber, p]));
+    const settings = await this.daySettingsService.getSettingsConfig();
+    const lunchAfterPeriod = (timetable as any).lunchAfterPeriod || 4;
 
     const ttEffectiveFrom = timetable.effectiveFrom.toISOString().slice(0, 10);
     const ttEffectiveTo = timetable.effectiveTo
@@ -231,23 +167,24 @@ export class LectureGenerationService {
           }
 
           const duration = slot.durationPeriods || 1;
-          const startBp = periodsByNum.get(slot.periodNumber);
-          const endBp = periodsByNum.get(slot.periodNumber + duration - 1);
-
-          if (!startBp || !endBp) {
-            this.logger.warn(
-              `Periods missing in bell schedule for slot P${slot.periodNumber} duration ${duration}`,
-            );
-            continue;
-          }
+          const startTimes = calculatePeriodTimes(
+            slot.periodNumber,
+            settings,
+            lunchAfterPeriod,
+          );
+          const endPeriodNumber = slot.periodNumber + duration - 1;
+          const endTimes =
+            duration > 1
+              ? calculatePeriodTimes(endPeriodNumber, settings, lunchAfterPeriod)
+              : startTimes;
 
           const startsAt = this.clockService.istTimeToUtcInstant(
             currentDateStr,
-            startBp.startTime,
+            startTimes.startTime,
           );
           const endsAt = this.clockService.istTimeToUtcInstant(
             currentDateStr,
-            endBp.endTime,
+            endTimes.endTime,
           );
 
           let status: PrismaLectureStatus = PrismaLectureStatus.SCHEDULED;
@@ -503,8 +440,8 @@ export class LectureGenerationService {
       });
     }
 
-    const bellPeriods = await this.getBellPeriods(timetable.batchGroupId || timetable.batchGroup);
-    const periodsByNum = new Map(bellPeriods.map((p) => [p.periodNumber, p]));
+    const settings = await this.daySettingsService.getSettingsConfig();
+    const lunchAfterPeriod = (timetable as any).lunchAfterPeriod || 4;
 
     const today = this.clockService.todayIst();
     const horizonDate = DateTime.fromISO(today, {
@@ -581,18 +518,24 @@ export class LectureGenerationService {
         const existing = existingMap.get(key);
 
         const duration = slot.durationPeriods || 1;
-        const startBp = periodsByNum.get(slot.periodNumber);
-        const endBp = periodsByNum.get(slot.periodNumber + duration - 1);
-
-        if (!startBp || !endBp) continue;
+        const startTimes = calculatePeriodTimes(
+          slot.periodNumber,
+          settings,
+          lunchAfterPeriod,
+        );
+        const endPeriodNumber = slot.periodNumber + duration - 1;
+        const endTimes =
+          duration > 1
+            ? calculatePeriodTimes(endPeriodNumber, settings, lunchAfterPeriod)
+            : startTimes;
 
         const startsAt = this.clockService.istTimeToUtcInstant(
           currentDateStr,
-          startBp.startTime,
+          startTimes.startTime,
         );
         const endsAt = this.clockService.istTimeToUtcInstant(
           currentDateStr,
-          endBp.endTime,
+          endTimes.endTime,
         );
 
         if (existing) {

@@ -524,6 +524,7 @@ export class ImportService {
             batchCode,
             batchGroup: (batchGroup || BatchGroup.GROUP_1) as BatchGroup,
             name: `${batchCode} (Imported ${new Date().toISOString().slice(0, 10)})`,
+            lunchAfterPeriod: firstRowNorm.lunchAfterPeriod || 4,
             effectiveFrom: effFromDate,
             effectiveTo: effToDate,
             status: PrismaTimetableStatus.ACTIVE,

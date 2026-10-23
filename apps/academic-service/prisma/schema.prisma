@@ -59,6 +59,20 @@ enum CalendarDayScopeKind {
   BATCHES
 }
 
+model DaySettings {
+  id                String   @id @default("default")
+  firstLectureStart String   @default("08:50")
+  lectureMinutes    Int      @default(50)
+  breakAfterPeriod  Int      @default(2)
+  breakMinutes      Int      @default(10)
+  lunchMinutes      Int      @default(50)
+  lecturesPerDay    Int      @default(8)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("day_settings")
+}
+
 model Subject {
   id             String          @id @default(uuid())
   code           String          @unique
@@ -75,20 +89,21 @@ model Subject {
 }
 
 model Timetable {
-  id             String          @id @default(uuid())
-  batchId        String
-  batchCode      String
-  batchGroup     BatchGroup?
-  batchGroupId   String?
-  batchGroupName String?
-  name           String
-  effectiveFrom  DateTime        @db.Date
-  effectiveTo    DateTime?       @db.Date
-  status         TimetableStatus @default(DRAFT)
-  needsReview    Boolean         @default(false)
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  slots          TimetableSlot[]
+  id               String          @id @default(uuid())
+  batchId          String
+  batchCode        String
+  batchGroup       BatchGroup?
+  batchGroupId     String?
+  batchGroupName   String?
+  name             String
+  effectiveFrom    DateTime        @db.Date
+  effectiveTo      DateTime?       @db.Date
+  status           TimetableStatus @default(DRAFT)
+  needsReview      Boolean         @default(false)
+  lunchAfterPeriod Int             @default(4)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  slots            TimetableSlot[]
 
   @@index([batchId])
   @@index([batchGroupId])
@@ -120,35 +135,6 @@ model TimetableSlot {
   @@index([timetableId])
   @@index([teacherId])
   @@map("timetable_slots")
-}
-
-model BellSchedule {
-  id             String       @id @default(uuid())
-  batchGroup     BatchGroup?
-  batchGroupId   String?      @unique
-  batchGroupName String?
-  name           String
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  periods        BellPeriod[]
-
-  @@map("bell_schedules")
-}
-
-model BellPeriod {
-  id           String       @id @default(uuid())
-  scheduleId   String
-  schedule     BellSchedule @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
-  periodNumber Int
-  startTime    String
-  endTime      String
-  lunchAfter   Boolean      @default(false)
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-
-  @@unique([scheduleId, periodNumber])
-  @@index([scheduleId])
-  @@map("bell_periods")
 }
 
 model AuditEntry {

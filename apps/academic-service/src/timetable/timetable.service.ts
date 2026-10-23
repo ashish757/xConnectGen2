@@ -5,10 +5,13 @@ import {
   ActorContext,
   AddSlotPayload,
   BatchGroup,
-  BellPeriodItem,
+  calculatePeriodTimes,
   CatalogBatchDetail,
   CatalogTeachersByIdsResponse,
   CreateTimetablePayload,
+  DEFAULT_DAY_SETTINGS,
+  DaySettingsConfig,
+  doIntervalsOverlap,
   ErrorCode,
   GetTimetablePayload,
   ListTimetablesPayload,
@@ -30,6 +33,7 @@ import {
 import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { ClockService } from '../clock/clock.service';
+import { DaySettingsService } from '../day-settings/day-settings.service';
 import {
   CandidateSlot,
   ResolvedSlot,
@@ -52,6 +56,7 @@ export class TimetableService {
     private readonly auditService: AuditService,
     private readonly clockService: ClockService,
     private readonly conflictService: TimetableConflictService,
+    private readonly daySettingsService: DaySettingsService,
     @Inject(SERVICES.USER) private readonly userClient: ClientProxy,
     @Optional()
     @Inject(forwardRef(() => LectureGenerationService))
@@ -59,96 +64,31 @@ export class TimetableService {
   ) {}
 
   /**
-   * Fetches the bell schedule periods for a given batch group.
-   */
-  async getBellPeriodsForGroup(batchGroupIdOrGroup?: string | null): Promise<BellPeriodItem[]> {
-    if (!batchGroupIdOrGroup) {
-      return [];
-    }
-
-    let schedule: any = null;
-    const bellClient = this.prisma.bellSchedule as any;
-    if (batchGroupIdOrGroup.includes('-') && typeof bellClient.findUnique === 'function') {
-      schedule = await bellClient.findUnique({
-        where: { batchGroupId: batchGroupIdOrGroup },
-        include: {
-          periods: {
-            orderBy: { periodNumber: 'asc' },
-          },
-        },
-      });
-    }
-
-    if (!schedule) {
-      if (typeof bellClient.findFirst === 'function') {
-        schedule = await bellClient.findFirst({
-          where: {
-            OR: [
-              { batchGroupId: batchGroupIdOrGroup },
-              { batchGroup: batchGroupIdOrGroup as PrismaBatchGroup },
-            ],
-          },
-          include: {
-            periods: {
-              orderBy: { periodNumber: 'asc' },
-            },
-          },
-        });
-      } else if (typeof bellClient.findUnique === 'function') {
-        schedule = await bellClient.findUnique({
-          where: {
-            batchGroup: batchGroupIdOrGroup as any,
-          },
-          include: {
-            periods: {
-              orderBy: { periodNumber: 'asc' },
-            },
-          },
-        });
-      }
-    }
-
-    if (!schedule || schedule.periods.length === 0) {
-      throw new RpcException({
-        code: ErrorCode.NOT_FOUND,
-        message: `Bell schedule for batch group ${batchGroupIdOrGroup} not found`,
-      });
-    }
-
-    return schedule.periods.map((p: any) => ({
-      id: p.id,
-      periodNumber: p.periodNumber,
-      startTime: p.startTime,
-      endTime: p.endTime,
-      lunchAfter: p.lunchAfter,
-    }));
-  }
-
-  /**
    * Helper to map a raw Prisma Timetable + slots to TimetableResponse.
    */
-  private async mapTimetableResponse(
+  private mapTimetableResponse(
     timetable: any,
-    bellPeriodsMap?: Map<string, BellPeriodItem[]>,
-  ): Promise<TimetableResponse> {
-    const groupKey = timetable.batchGroupId || (timetable.batchGroup as string);
-    let periods: BellPeriodItem[];
-
-    if (bellPeriodsMap && bellPeriodsMap.has(groupKey)) {
-      periods = bellPeriodsMap.get(groupKey)!;
-    } else {
-      periods = await this.getBellPeriodsForGroup(groupKey);
-      if (bellPeriodsMap) bellPeriodsMap.set(groupKey, periods);
-    }
-
-    const periodsByNum = new Map(periods.map((p) => [p.periodNumber, p]));
+    settings?: DaySettingsConfig,
+  ): TimetableResponse {
+    const activeSettings = settings || DEFAULT_DAY_SETTINGS;
+    const lunchAfter = timetable.lunchAfterPeriod ?? 4;
 
     const slots: TimetableSlotResponse[] = (timetable.slots || [])
       .map((slot: any) => {
-        const startBp = periodsByNum.get(slot.periodNumber);
-        const endBp = periodsByNum.get(
-          slot.periodNumber + (slot.durationPeriods || 1) - 1,
-        );
+        let startTime: string | undefined;
+        let endTime: string | undefined;
+        try {
+          const startTiming = calculatePeriodTimes(slot.periodNumber, activeSettings, lunchAfter);
+          const endTiming = calculatePeriodTimes(
+            slot.periodNumber + (slot.durationPeriods || 1) - 1,
+            activeSettings,
+            lunchAfter,
+          );
+          startTime = startTiming.startTime;
+          endTime = endTiming.endTime;
+        } catch {
+          // Ignore period out of bounds
+        }
 
         return {
           id: slot.id,
@@ -165,8 +105,8 @@ export class TimetableService {
           kind: slot.kind as SlotKind,
           subGroup: (slot.subGroup as SubGroup) || null,
           subGroupKey: slot.subGroupKey,
-          startTime: startBp ? startBp.startTime : undefined,
-          endTime: endBp ? endBp.endTime : undefined,
+          startTime,
+          endTime,
           createdAt: slot.createdAt.toISOString(),
           updatedAt: slot.updatedAt.toISOString(),
         };
@@ -191,6 +131,7 @@ export class TimetableService {
         : null,
       status: timetable.status as TimetableStatus,
       needsReview: timetable.needsReview ?? false,
+      lunchAfterPeriod: lunchAfter,
       slots,
       createdAt: timetable.createdAt.toISOString(),
       updatedAt: timetable.updatedAt.toISOString(),
@@ -315,35 +256,26 @@ export class TimetableService {
   /**
    * Resolves slots from a timetable with their clock times for conflict checking.
    */
-  private async resolveTimetableSlots(
+  private resolveTimetableSlots(
     timetable: any,
-    bellPeriodsMap: Map<BatchGroup, BellPeriodItem[]>,
-  ): Promise<ResolvedSlot[]> {
-    const batchGroup = timetable.batchGroup as BatchGroup;
-    let periods: BellPeriodItem[];
-
-    if (bellPeriodsMap.has(batchGroup)) {
-      periods = bellPeriodsMap.get(batchGroup)!;
-    } else {
-      periods = await this.getBellPeriodsForGroup(batchGroup);
-      bellPeriodsMap.set(batchGroup, periods);
-    }
-
+    settings: DaySettingsConfig,
+  ): ResolvedSlot[] {
+    const lunchAfter = timetable.lunchAfterPeriod ?? 4;
     const resolved: ResolvedSlot[] = [];
 
     for (const slot of timetable.slots || []) {
       const timeInfo = this.conflictService.resolveSlotTimes(
         slot.periodNumber,
         slot.durationPeriods || 1,
-        periods,
-        batchGroup,
+        settings,
+        lunchAfter,
       );
 
       resolved.push({
         id: slot.id,
         timetableId: timetable.id,
         batchCode: timetable.batchCode,
-        batchGroup,
+        batchGroup: timetable.batchGroup,
         dayOfWeek: slot.dayOfWeek,
         periodNumber: slot.periodNumber,
         durationPeriods: slot.durationPeriods || 1,
@@ -368,7 +300,16 @@ export class TimetableService {
   // ==========================================
 
   async create(payload: CreateTimetablePayload): Promise<TimetableResponse> {
-    const { actor, batchId, name, effectiveFrom, effectiveTo } = payload;
+    const { actor, batchId, name, effectiveFrom, effectiveTo, lunchAfterPeriod: inputLunch } = payload;
+    const settings = await this.daySettingsService.getSettingsConfig();
+    const lunchAfterPeriod = inputLunch ?? 4;
+
+    if (lunchAfterPeriod < 1 || lunchAfterPeriod >= settings.lecturesPerDay) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `lunchAfterPeriod must be between 1 and ${settings.lecturesPerDay - 1}`,
+      });
+    }
 
     if (effectiveTo && effectiveTo < effectiveFrom) {
       throw new RpcException({
@@ -394,6 +335,7 @@ export class TimetableService {
             ? new Date(`${effectiveTo}T00:00:00.000Z`)
             : null,
           status: PrismaTimetableStatus.DRAFT,
+          lunchAfterPeriod,
         },
         include: { slots: true },
       });
@@ -413,6 +355,7 @@ export class TimetableService {
             { field: 'effectiveFrom', to: effectiveFrom },
             { field: 'effectiveTo', to: effectiveTo || null },
             { field: 'status', to: timetable.status },
+            { field: 'lunchAfterPeriod', to: lunchAfterPeriod },
           ],
         },
         tx,
@@ -421,11 +364,12 @@ export class TimetableService {
       return timetable;
     });
 
-    return this.mapTimetableResponse(created);
+    return this.mapTimetableResponse(created, settings);
   }
 
   async update(payload: UpdateTimetablePayload): Promise<TimetableResponse> {
-    const { actor, id, name, effectiveFrom, effectiveTo } = payload;
+    const { actor, id, name, effectiveFrom, effectiveTo, lunchAfterPeriod, applyFrom } = payload;
+    const settings = await this.daySettingsService.getSettingsConfig();
 
     const existing = await this.prisma.timetable.findUnique({
       where: { id },
@@ -437,6 +381,15 @@ export class TimetableService {
         code: ErrorCode.NOT_FOUND,
         message: `Timetable with id '${id}' not found`,
       });
+    }
+
+    if (lunchAfterPeriod !== undefined) {
+      if (lunchAfterPeriod < 1 || lunchAfterPeriod >= settings.lecturesPerDay) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `lunchAfterPeriod must be between 1 and ${settings.lecturesPerDay - 1}`,
+        });
+      }
     }
 
     const newEffectiveFrom =
@@ -487,7 +440,90 @@ export class TimetableService {
       }
     }
 
+    // If active and lunchAfterPeriod changed: validate future lecture clashes
+    const proposedLectureUpdates: Array<{ id: string; startsAt: Date; endsAt: Date }> = [];
+    if (
+      existing.status === PrismaTimetableStatus.ACTIVE &&
+      lunchAfterPeriod !== undefined &&
+      lunchAfterPeriod !== existing.lunchAfterPeriod
+    ) {
+      const todayStr = this.clockService.todayIst();
+      const tomorrowStr = this.clockService
+        .nowIst()
+        .plus({ days: 1 })
+        .toFormat('yyyy-MM-dd');
+      const applyFromStr = applyFrom || tomorrowStr;
+
+      if (applyFromStr < todayStr) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `applyFrom date '${applyFromStr}' cannot be earlier than today (${todayStr})`,
+        });
+      }
+
+      const applyFromDate = new Date(applyFromStr);
+      const futureLectures = await this.prisma.lecture.findMany({
+        where: {
+          timetableId: existing.id,
+          lectureDate: { gte: applyFromDate },
+          status: 'SCHEDULED',
+        },
+      });
+
+      for (const lec of futureLectures) {
+        const times = calculatePeriodTimes(lec.periodNumber, settings, lunchAfterPeriod);
+        const dateStr = lec.lectureDate.toISOString().slice(0, 10);
+        const startsAt = this.clockService.istTimeToUtcInstant(dateStr, times.startTime);
+        const endsAt = this.clockService.istTimeToUtcInstant(dateStr, times.endTime);
+
+        proposedLectureUpdates.push({
+          id: lec.id,
+          startsAt,
+          endsAt,
+        });
+
+        const otherLectures = await this.prisma.lecture.findMany({
+          where: {
+            teacherId: lec.teacherId,
+            lectureDate: lec.lectureDate,
+            timetableId: { not: existing.id },
+            status: 'SCHEDULED',
+          },
+        });
+
+        for (const other of otherLectures) {
+          const otherStartMin = this.clockService.timeToMinutes(
+            this.clockService.toIst(other.startsAt).toFormat('HH:mm'),
+          );
+          const otherEndMin = this.clockService.timeToMinutes(
+            this.clockService.toIst(other.endsAt).toFormat('HH:mm'),
+          );
+          if (doIntervalsOverlap(times.startMinutes, times.endMinutes, otherStartMin, otherEndMin)) {
+            const otherTimes = `${this.clockService.toIst(other.startsAt).toFormat('HH:mm')}-${this.clockService.toIst(other.endsAt).toFormat('HH:mm')}`;
+            throw new RpcException({
+              code: ErrorCode.CONFLICT,
+              message: `Changing lunch position causes teacher clash for ${lec.teacherName} on ${dateStr}`,
+              details: {
+                lectureId: lec.id,
+                periodNumber: lec.periodNumber,
+                times: `${times.startTime}-${times.endTime}`,
+                conflictingLectureId: other.id,
+                conflictingTimes: otherTimes,
+              },
+            });
+          }
+        }
+      }
+    }
+
     const updated = await this.prisma.$transaction(async (tx) => {
+      for (const p of proposedLectureUpdates) {
+        await tx.lecture.update({
+          where: { id: p.id },
+          data: { startsAt: p.startsAt, endsAt: p.endsAt },
+        });
+      }
+
       const timetable = await tx.timetable.update({
         where: { id },
         data: {
@@ -502,6 +538,7 @@ export class TimetableService {
                 ? new Date(`${effectiveTo}T00:00:00.000Z`)
                 : null
               : undefined,
+          lunchAfterPeriod: lunchAfterPeriod !== undefined ? lunchAfterPeriod : undefined,
         },
         include: { slots: true },
       });
@@ -519,6 +556,12 @@ export class TimetableService {
           field: 'effectiveTo',
           from: existing.effectiveTo ? existing.effectiveTo.toISOString().slice(0, 10) : null,
           to: newEffectiveTo,
+        });
+      if (lunchAfterPeriod !== undefined)
+        changes.push({
+          field: 'lunchAfterPeriod',
+          from: existing.lunchAfterPeriod,
+          to: timetable.lunchAfterPeriod,
         });
 
       await this.auditService.record(
@@ -582,10 +625,8 @@ export class TimetableService {
       this.prisma.timetable.count({ where }),
     ]);
 
-    const bellPeriodsMap = new Map<string, BellPeriodItem[]>();
-    const items = await Promise.all(
-      timetables.map((t) => this.mapTimetableResponse(t, bellPeriodsMap)),
-    );
+    const settings = await this.daySettingsService.getSettingsConfig();
+    const items = timetables.map((t) => this.mapTimetableResponse(t, settings));
 
     return {
       items,
@@ -628,10 +669,8 @@ export class TimetableService {
       orderBy: { updatedAt: 'desc' },
     });
 
-    const bellPeriodsMap = new Map<string, BellPeriodItem[]>();
-    const items = await Promise.all(
-      reviewTimetables.map((t) => this.mapTimetableResponse(t, bellPeriodsMap)),
-    );
+    const settings = await this.daySettingsService.getSettingsConfig();
+    const items = reviewTimetables.map((t) => this.mapTimetableResponse(t, settings));
 
     return {
       items,
@@ -643,6 +682,7 @@ export class TimetableService {
 
   async setStatus(payload: SetTimetableStatusPayload): Promise<TimetableResponse> {
     const { actor, id, status } = payload;
+    const settings = await this.daySettingsService.getSettingsConfig();
 
     const existing = await this.prisma.timetable.findUnique({
       where: { id },
@@ -657,7 +697,7 @@ export class TimetableService {
     }
 
     if (existing.status === status) {
-      return this.mapTimetableResponse(existing);
+      return this.mapTimetableResponse(existing, settings);
     }
 
     // Activation validation: DRAFT -> ACTIVE
@@ -712,15 +752,14 @@ export class TimetableService {
         ),
       );
 
-      const bellPeriodsMap = new Map<BatchGroup, BellPeriodItem[]>();
-      const currentResolvedSlots = await this.resolveTimetableSlots(
+      const currentResolvedSlots = this.resolveTimetableSlots(
         existing,
-        bellPeriodsMap,
+        settings,
       );
 
       const otherResolvedSlots: ResolvedSlot[] = [];
       for (const other of overlappingActive) {
-        const slots = await this.resolveTimetableSlots(other, bellPeriodsMap);
+        const slots = this.resolveTimetableSlots(other, settings);
         otherResolvedSlots.push(...slots);
       }
 
@@ -807,15 +846,14 @@ export class TimetableService {
     const { subGroup: cleanSubGroup, subGroupKey } =
       this.conflictService.validateSlotKindAndSubGroup(kind, subGroup);
 
-    // Validate bell periods and lunch constraint
-    const bellPeriods = await this.getBellPeriodsForGroup(
-      timetable.batchGroup as BatchGroup,
-    );
+    // Validate period numbers and lunch constraint
+    const settings = await this.daySettingsService.getSettingsConfig();
+    const lunchAfter = timetable.lunchAfterPeriod ?? 4;
     const timeInfo = this.conflictService.resolveSlotTimes(
       periodNumber,
       durationPeriods,
-      bellPeriods,
-      timetable.batchGroup as BatchGroup,
+      settings,
+      lunchAfter,
     );
 
     // Validate subject and teacher
@@ -871,13 +909,9 @@ export class TimetableService {
     }
 
     // Check teacher clock conflicts against other timetables (ACTIVE & DRAFT) and within this timetable
-    const bellPeriodsMap = new Map<BatchGroup, BellPeriodItem[]>([
-      [timetable.batchGroup as BatchGroup, bellPeriods],
-    ]);
-
-    const currentResolvedSlots = await this.resolveTimetableSlots(
+    const currentResolvedSlots = this.resolveTimetableSlots(
       timetable,
-      bellPeriodsMap,
+      settings,
     );
 
     const targetResolvedSlot: ResolvedSlot = {
@@ -922,7 +956,7 @@ export class TimetableService {
 
     const otherResolvedSlots: ResolvedSlot[] = [];
     for (const other of overlappingOther) {
-      const slots = await this.resolveTimetableSlots(other, bellPeriodsMap);
+      const slots = this.resolveTimetableSlots(other, settings);
       otherResolvedSlots.push(...slots);
     }
 
@@ -1043,15 +1077,14 @@ export class TimetableService {
     const { subGroup: cleanSubGroup, subGroupKey } =
       this.conflictService.validateSlotKindAndSubGroup(kind, subGroup);
 
-    // Validate bell schedule
-    const bellPeriods = await this.getBellPeriodsForGroup(
-      timetable.batchGroup as BatchGroup,
-    );
+    // Validate period numbers and lunch constraint
+    const settings = await this.daySettingsService.getSettingsConfig();
+    const lunchAfter = timetable.lunchAfterPeriod ?? 4;
     const timeInfo = this.conflictService.resolveSlotTimes(
       periodNumber,
       durationPeriods,
-      bellPeriods,
-      timetable.batchGroup as BatchGroup,
+      settings,
+      lunchAfter,
     );
 
     // Validate subject and teacher if changed
@@ -1117,10 +1150,6 @@ export class TimetableService {
     }
 
     // Check teacher clock conflicts
-    const bellPeriodsMap = new Map<BatchGroup, BellPeriodItem[]>([
-      [timetable.batchGroup as BatchGroup, bellPeriods],
-    ]);
-
     const otherResolvedInTimetable: ResolvedSlot[] = otherSlotsInTimetable.map(
       (s) => ({
         ...s,
@@ -1130,8 +1159,8 @@ export class TimetableService {
         timeInfo: this.conflictService.resolveSlotTimes(
           s.periodNumber,
           s.durationPeriods,
-          bellPeriods,
-          timetable.batchGroup as BatchGroup,
+          settings,
+          lunchAfter,
         ),
       }),
     );
@@ -1177,7 +1206,7 @@ export class TimetableService {
 
     const otherResolvedSlots: ResolvedSlot[] = [];
     for (const other of overlappingOther) {
-      const slots = await this.resolveTimetableSlots(other, bellPeriodsMap);
+      const slots = this.resolveTimetableSlots(other, settings);
       otherResolvedSlots.push(...slots);
     }
 
@@ -1313,9 +1342,8 @@ export class TimetableService {
       });
     }
 
-    const bellPeriods = await this.getBellPeriodsForGroup(
-      timetable.batchGroup as BatchGroup,
-    );
+    const settings = await this.daySettingsService.getSettingsConfig();
+    const lunchAfter = timetable.lunchAfterPeriod ?? 4;
 
     // Batch validate all subjects and teachers
     const subjectIds = slotInputs.map((s) => s.subjectId);
@@ -1343,8 +1371,8 @@ export class TimetableService {
       const timeInfo = this.conflictService.resolveSlotTimes(
         input.periodNumber,
         durationPeriods,
-        bellPeriods,
-        timetable.batchGroup as BatchGroup,
+        settings,
+        lunchAfter,
       );
 
       const subject = subjectMap.get(input.subjectId)!;
@@ -1401,10 +1429,6 @@ export class TimetableService {
     }
 
     // 3. Inter-timetable teacher collision check (ACTIVE & DRAFT)
-    const bellPeriodsMap = new Map<BatchGroup, BellPeriodItem[]>([
-      [timetable.batchGroup as BatchGroup, bellPeriods],
-    ]);
-
     const otherTimetables = await this.prisma.timetable.findMany({
       where: {
         id: { not: timetable.id },
@@ -1424,7 +1448,7 @@ export class TimetableService {
 
     const otherResolvedSlots: ResolvedSlot[] = [];
     for (const other of overlappingOther) {
-      const slots = await this.resolveTimetableSlots(other, bellPeriodsMap);
+      const slots = this.resolveTimetableSlots(other, settings);
       otherResolvedSlots.push(...slots);
     }
 
@@ -1493,7 +1517,7 @@ export class TimetableService {
       return refreshed;
     });
 
-    return this.mapTimetableResponse(updated, bellPeriodsMap);
+    return this.mapTimetableResponse(updated);
   }
 
   // ==========================================

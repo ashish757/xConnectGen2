@@ -8,7 +8,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { ClockModule } from './clock/clock.module';
 import { AuditModule } from './audit/audit.module';
 import { SubjectModule } from './subject/subject.module';
-import { BellScheduleModule } from './bell-schedule/bell-schedule.module';
+import { DaySettingsModule } from './day-settings/day-settings.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { LectureModule } from './lecture/lecture.module';
 import { CalendarDayModule } from './calendar-day/calendar-day.module';
@@ -50,7 +50,7 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
     ClockModule,
     AuditModule,
     SubjectModule,
-    BellScheduleModule,
+    DaySettingsModule,
     TimetableModule,
     CalendarDayModule,
     LectureModule,

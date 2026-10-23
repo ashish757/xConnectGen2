@@ -8,11 +8,10 @@
  *
  * 🟢 You can import this file directly.
  */
+export type * from './models/DaySettings'
 export type * from './models/Subject'
 export type * from './models/Timetable'
 export type * from './models/TimetableSlot'
-export type * from './models/BellSchedule'
-export type * from './models/BellPeriod'
 export type * from './models/AuditEntry'
 export type * from './models/Lecture'
 export type * from './models/CalendarDay'

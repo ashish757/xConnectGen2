@@ -617,6 +617,7 @@ export interface TimetableImportRowFields {
   room?: string | null;
   effectiveFrom: string;
   effectiveTo?: string | null;
+  lunchAfterPeriod?: number;
 }
 
 export interface ImportJobResponse {

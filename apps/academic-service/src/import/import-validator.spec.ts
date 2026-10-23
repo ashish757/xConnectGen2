@@ -2,6 +2,7 @@ import { of } from 'rxjs';
 import {
   BatchGroup,
   BatchStatus,
+  DEFAULT_DAY_SETTINGS,
   ImportRowStatus,
   Role,
   SlotKind,
@@ -14,7 +15,7 @@ import { ImportValidatorService } from './import-validator.service';
 describe('ImportValidatorService', () => {
   let validator: ImportValidatorService;
   let mockPrisma: any;
-  let mockBellScheduleService: any;
+  let mockDaySettingsService: any;
   let mockUserClient: any;
 
   const adminActor = {
@@ -44,12 +45,8 @@ describe('ImportValidatorService', () => {
       },
     };
 
-    mockBellScheduleService = {
-      get: jest.fn().mockResolvedValue({
-        id: 'bs-1',
-        batchGroup: BatchGroup.GROUP_1,
-        periods: mockPeriods,
-      }),
+    mockDaySettingsService = {
+      getSettingsConfig: jest.fn().mockResolvedValue(DEFAULT_DAY_SETTINGS),
     };
 
     mockUserClient = {
@@ -91,7 +88,7 @@ describe('ImportValidatorService', () => {
 
     validator = new ImportValidatorService(
       mockPrisma,
-      mockBellScheduleService,
+      mockDaySettingsService,
       mockUserClient,
     );
   });

@@ -16,9 +16,11 @@ import {
   TimetableImportRowFields,
   USER_ADMIN_PATTERNS,
   UserStatus,
+  calculatePeriodTimes,
+  parseHHmmToMinutes,
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
-import { BellScheduleService } from '../bell-schedule/bell-schedule.service';
+import { DaySettingsService } from '../day-settings/day-settings.service';
 import { RawRowData, ValidatedRowResult } from './import.types';
 import { TimetableStatus as PrismaTimetableStatus } from '../generated/prisma/client';
 
@@ -51,8 +53,7 @@ function parseDate(val: string): string | null {
 }
 
 function timeToMinutes(timeStr: string): number {
-  const [h, m] = timeStr.split(':').map((x) => parseInt(x, 10));
-  return h * 60 + m;
+  return parseHHmmToMinutes(timeStr);
 }
 
 @Injectable()
@@ -61,7 +62,7 @@ export class ImportValidatorService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly bellScheduleService: BellScheduleService,
+    private readonly daySettingsService: DaySettingsService,
     @Inject(SERVICES.USER)
     private readonly userClient: ClientProxy,
   ) {}
@@ -90,6 +91,7 @@ export class ImportValidatorService {
         room?: string | null;
         effectiveFrom: string | null;
         effectiveTo?: string | null;
+        lunchAfterPeriod: number;
       };
     }[] = [];
 
@@ -260,6 +262,22 @@ export class ImportValidatorService {
         }
       }
 
+      // 10. Lunch After Period (Optional, default 4)
+      const lunchAfterRaw = (raw['lunch_after_period'] || '').trim();
+      let lunchAfterPeriod = 4;
+      if (lunchAfterRaw) {
+        const lap = parseInt(lunchAfterRaw, 10);
+        if (isNaN(lap) || lap < 1) {
+          errors.push({
+            field: 'lunch_after_period',
+            code: 'INVALID_LUNCH_AFTER_PERIOD',
+            message: 'lunch_after_period must be a positive integer',
+          });
+        } else {
+          lunchAfterPeriod = lap;
+        }
+      }
+
       const room = (raw['room'] || '').trim() || null;
 
       rowResults.push({
@@ -281,19 +299,18 @@ export class ImportValidatorService {
           room,
           effectiveFrom,
           effectiveTo,
+          lunchAfterPeriod,
         },
       });
     }
 
     // Bulk resolve external lookups
-    const [batchMap, teacherMap, subjectMap] = await Promise.all([
+    const [batchMap, teacherMap, subjectMap, settings] = await Promise.all([
       this.resolveBatches(actor, Array.from(batchCodesSet)),
       this.resolveTeachers(actor, Array.from(teacherEmailsSet)),
       this.resolveSubjects(Array.from(subjectCodesSet)),
+      this.daySettingsService.getSettingsConfig(),
     ]);
-
-    // Bell schedule cache
-    const schedulesMap = new Map<BatchGroup, any>();
 
     // Attach resolved entities & validate bell schedule
     for (const r of rowResults) {
@@ -343,21 +360,22 @@ export class ImportValidatorService {
         }
       }
 
-      // If batch and period valid, check bell schedule
+      // If batch and period valid, check settings and bounds
       if (batch && p.periodNumber !== null) {
-        const scheduleKey = (batch as any).batchGroupId || batch.batchGroup || BatchGroup.GROUP_1;
-        let schedule = schedulesMap.get(scheduleKey);
-        if (!schedule) {
-          schedule = await this.bellScheduleService.get(scheduleKey);
-          schedulesMap.set(scheduleKey, schedule);
+        if (p.lunchAfterPeriod >= settings.lecturesPerDay) {
+          r.errors.push({
+            field: 'lunch_after_period',
+            code: 'INVALID_LUNCH_AFTER_PERIOD',
+            message: `lunch_after_period must be between 1 and ${settings.lecturesPerDay - 1}`,
+          });
         }
 
-        const maxPeriods = schedule.periods.length;
+        const maxPeriods = settings.lecturesPerDay;
         if (p.periodNumber > maxPeriods) {
           r.errors.push({
             field: 'period',
             code: 'EXCEEDS_SCHEDULE',
-            message: `period P${p.periodNumber} exceeds maximum periods (${maxPeriods}) for ${batch.batchGroup || 'group'}`,
+            message: `period P${p.periodNumber} exceeds maximum periods (${maxPeriods})`,
           });
         } else if (p.periodNumber + p.durationPeriods - 1 > maxPeriods) {
           r.errors.push({
@@ -370,8 +388,7 @@ export class ImportValidatorService {
         // Lunch break boundary check
         if (p.durationPeriods > 1 && p.periodNumber <= maxPeriods) {
           for (let per = p.periodNumber; per < p.periodNumber + p.durationPeriods - 1; per++) {
-            const bp = schedule.periods.find((x: any) => x.periodNumber === per);
-            if (bp?.lunchAfter) {
+            if (per === p.lunchAfterPeriod) {
               r.errors.push({
                 field: 'period',
                 code: 'LUNCH_CONFLICT',
@@ -452,41 +469,37 @@ export class ImportValidatorService {
         for (let j = i + 1; j < rows.length; j++) {
           const r1 = rows[i];
           const r2 = rows[j];
-          const b1 = batchMap.get(r1.parsed.batchCode.toLowerCase())!;
-          const b2 = batchMap.get(r2.parsed.batchCode.toLowerCase())!;
-          const s1 = schedulesMap.get(b1.batchGroup || BatchGroup.GROUP_1);
-          const s2 = schedulesMap.get(b2.batchGroup || BatchGroup.GROUP_1);
 
-          if (!s1 || !s2) continue;
-
-          const bp1Start = s1.periods.find((x: any) => x.periodNumber === r1.parsed.periodNumber);
-          const bp1End = s1.periods.find(
-            (x: any) => x.periodNumber === r1.parsed.periodNumber! + r1.parsed.durationPeriods - 1,
+          const t1Start = calculatePeriodTimes(r1.parsed.periodNumber!, settings, r1.parsed.lunchAfterPeriod);
+          const t1End = calculatePeriodTimes(
+            r1.parsed.periodNumber! + r1.parsed.durationPeriods - 1,
+            settings,
+            r1.parsed.lunchAfterPeriod,
           );
-          const bp2Start = s2.periods.find((x: any) => x.periodNumber === r2.parsed.periodNumber);
-          const bp2End = s2.periods.find(
-            (x: any) => x.periodNumber === r2.parsed.periodNumber! + r2.parsed.durationPeriods - 1,
+          const t2Start = calculatePeriodTimes(r2.parsed.periodNumber!, settings, r2.parsed.lunchAfterPeriod);
+          const t2End = calculatePeriodTimes(
+            r2.parsed.periodNumber! + r2.parsed.durationPeriods - 1,
+            settings,
+            r2.parsed.lunchAfterPeriod,
           );
 
-          if (bp1Start && bp1End && bp2Start && bp2End) {
-            const start1 = timeToMinutes(bp1Start.startTime);
-            const end1 = timeToMinutes(bp1End.endTime);
-            const start2 = timeToMinutes(bp2Start.startTime);
-            const end2 = timeToMinutes(bp2End.endTime);
+          const start1 = timeToMinutes(t1Start.startTime);
+          const end1 = timeToMinutes(t1End.endTime);
+          const start2 = timeToMinutes(t2Start.startTime);
+          const end2 = timeToMinutes(t2End.endTime);
 
-            if (start1 < end2 && start2 < end1) {
-              const teacherName = teacherMap.get(r1.parsed.teacherEmail)?.name || r1.parsed.teacherEmail;
-              r1.errors.push({
-                field: 'teacher_email',
-                code: 'TEACHER_CONFLICT',
-                message: `Teacher collision: ${teacherName} is assigned to row ${r2.rowNumber} (batch ${r2.parsed.batchCode}) at overlapping time (${bp2Start.startTime}-${bp2End.endTime})`,
-              });
-              r2.errors.push({
-                field: 'teacher_email',
-                code: 'TEACHER_CONFLICT',
-                message: `Teacher collision: ${teacherName} is assigned to row ${r1.rowNumber} (batch ${r1.parsed.batchCode}) at overlapping time (${bp1Start.startTime}-${bp1End.endTime})`,
-              });
-            }
+          if (start1 < end2 && start2 < end1) {
+            const teacherName = teacherMap.get(r1.parsed.teacherEmail)?.name || r1.parsed.teacherEmail;
+            r1.errors.push({
+              field: 'teacher_email',
+              code: 'TEACHER_CONFLICT',
+              message: `Teacher collision: ${teacherName} is assigned to row ${r2.rowNumber} (batch ${r2.parsed.batchCode}) at overlapping time (${t2Start.startTime}-${t2End.endTime})`,
+            });
+            r2.errors.push({
+              field: 'teacher_email',
+              code: 'TEACHER_CONFLICT',
+              message: `Teacher collision: ${teacherName} is assigned to row ${r1.rowNumber} (batch ${r1.parsed.batchCode}) at overlapping time (${t1Start.startTime}-${t1End.endTime})`,
+            });
           }
         }
       }
@@ -526,18 +539,15 @@ export class ImportValidatorService {
         const batch = batchMap.get(r.parsed.batchCode.toLowerCase());
         if (!teacher || !batch) continue;
 
-        const scheduleKey = (batch as any).batchGroupId || batch.batchGroup || BatchGroup.GROUP_1;
-        const schedule = schedulesMap.get(scheduleKey) || (batch.batchGroup ? schedulesMap.get(batch.batchGroup) : undefined);
-        if (!schedule) continue;
-
-        const bpStart = schedule.periods.find((x: any) => x.periodNumber === r.parsed.periodNumber);
-        const bpEnd = schedule.periods.find(
-          (x: any) => x.periodNumber === r.parsed.periodNumber! + r.parsed.durationPeriods - 1,
+        const rStartTimes = calculatePeriodTimes(r.parsed.periodNumber, settings, r.parsed.lunchAfterPeriod);
+        const rEndTimes = calculatePeriodTimes(
+          r.parsed.periodNumber + r.parsed.durationPeriods - 1,
+          settings,
+          r.parsed.lunchAfterPeriod,
         );
-        if (!bpStart || !bpEnd) continue;
 
-        const startMin = timeToMinutes(bpStart.startTime);
-        const endMin = timeToMinutes(bpEnd.endTime);
+        const startMin = timeToMinutes(rStartTimes.startTime);
+        const endMin = timeToMinutes(rEndTimes.endTime);
 
         const rEffFrom = new Date(`${r.parsed.effectiveFrom}T00:00:00.000Z`);
 
@@ -553,12 +563,9 @@ export class ImportValidatorService {
           if (!datesOverlap) continue;
 
           // Compute existing slot clock time
-          const exSched = await this.bellScheduleService.get(ex.timetable.batchGroup as BatchGroup);
-          const exBpStart = exSched.periods.find((x: any) => x.periodNumber === ex.periodNumber);
-          const exBpEnd = exSched.periods.find(
-            (x: any) => x.periodNumber === ex.periodNumber + ex.durationPeriods - 1,
-          );
-          if (!exBpStart || !exBpEnd) continue;
+          const exLunch = (ex.timetable as any).lunchAfterPeriod || 4;
+          const exBpStart = calculatePeriodTimes(ex.periodNumber, settings, exLunch);
+          const exBpEnd = calculatePeriodTimes(ex.periodNumber + ex.durationPeriods - 1, settings, exLunch);
 
           const exStartMin = timeToMinutes(exBpStart.startTime);
           const exEndMin = timeToMinutes(exBpEnd.endTime);
@@ -615,6 +622,7 @@ export class ImportValidatorService {
           room: p.room || null,
           effectiveFrom: p.effectiveFrom,
           effectiveTo: p.effectiveTo || null,
+          lunchAfterPeriod: p.lunchAfterPeriod,
         };
       }
 

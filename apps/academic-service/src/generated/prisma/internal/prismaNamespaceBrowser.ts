@@ -51,11 +51,10 @@ export const AnyNull = runtime.AnyNull
 
 
 export const ModelName = {
+  DaySettings: 'DaySettings',
   Subject: 'Subject',
   Timetable: 'Timetable',
   TimetableSlot: 'TimetableSlot',
-  BellSchedule: 'BellSchedule',
-  BellPeriod: 'BellPeriod',
   AuditEntry: 'AuditEntry',
   Lecture: 'Lecture',
   CalendarDay: 'CalendarDay',
@@ -81,6 +80,21 @@ export const TransactionIsolationLevel = runtime.makeStrictEnum({
 } as const)
 
 export type TransactionIsolationLevel = (typeof TransactionIsolationLevel)[keyof typeof TransactionIsolationLevel]
+
+
+export const DaySettingsScalarFieldEnum = {
+  id: 'id',
+  firstLectureStart: 'firstLectureStart',
+  lectureMinutes: 'lectureMinutes',
+  breakAfterPeriod: 'breakAfterPeriod',
+  breakMinutes: 'breakMinutes',
+  lunchMinutes: 'lunchMinutes',
+  lecturesPerDay: 'lecturesPerDay',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DaySettingsScalarFieldEnum = (typeof DaySettingsScalarFieldEnum)[keyof typeof DaySettingsScalarFieldEnum]
 
 
 export const SubjectScalarFieldEnum = {
@@ -110,6 +124,7 @@ export const TimetableScalarFieldEnum = {
   effectiveTo: 'effectiveTo',
   status: 'status',
   needsReview: 'needsReview',
+  lunchAfterPeriod: 'lunchAfterPeriod',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -137,33 +152,6 @@ export const TimetableSlotScalarFieldEnum = {
 } as const
 
 export type TimetableSlotScalarFieldEnum = (typeof TimetableSlotScalarFieldEnum)[keyof typeof TimetableSlotScalarFieldEnum]
-
-
-export const BellScheduleScalarFieldEnum = {
-  id: 'id',
-  batchGroup: 'batchGroup',
-  batchGroupId: 'batchGroupId',
-  batchGroupName: 'batchGroupName',
-  name: 'name',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type BellScheduleScalarFieldEnum = (typeof BellScheduleScalarFieldEnum)[keyof typeof BellScheduleScalarFieldEnum]
-
-
-export const BellPeriodScalarFieldEnum = {
-  id: 'id',
-  scheduleId: 'scheduleId',
-  periodNumber: 'periodNumber',
-  startTime: 'startTime',
-  endTime: 'endTime',
-  lunchAfter: 'lunchAfter',
-  createdAt: 'createdAt',
-  updatedAt: 'updatedAt'
-} as const
-
-export type BellPeriodScalarFieldEnum = (typeof BellPeriodScalarFieldEnum)[keyof typeof BellPeriodScalarFieldEnum]
 
 
 export const AuditEntryScalarFieldEnum = {
