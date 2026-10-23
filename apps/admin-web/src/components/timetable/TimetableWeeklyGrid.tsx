@@ -1,0 +1,992 @@
+import React, { useState, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Clock,
+  Plus,
+  Trash2,
+  AlertTriangle,
+  Loader2,
+  X,
+  Sparkles,
+  Utensils,
+  BookOpen,
+  ArrowRight,
+  ExternalLink,
+} from 'lucide-react';
+import {
+  useGetDaySettingsQuery,
+  useGetGroupSubjectQuery,
+  useGetSubjectsQuery,
+  useAddSlotMutation,
+  useUpdateSlotMutation,
+  useRemoveSlotMutation,
+  useUpdateTimetableMutation,
+  useApplyTimetableFromMutation,
+  useAddGroupSubjectMutation,
+} from '../../api/apiSlice';
+import { TeacherSelect } from '../common/TeacherSelect';
+import { DayTimingsModal } from './DayTimingsModal';
+import {
+  SlotKind,
+  SubGroup,
+  TimetableStatus,
+  calculateAllPeriodTimes,
+  DEFAULT_DAY_SETTINGS,
+  type TimetableResponse,
+  type TimetableSlotResponse,
+} from '@xconnect/contracts';
+import {
+  buildWeeklyGridMatrix,
+  findIntraTimetableConflicts,
+  getSubjectColor,
+  DAYS_OF_WEEK,
+  DAY_LABELS,
+} from '../../utils/timetableLayout';
+
+interface TimetableWeeklyGridProps {
+  timetable: TimetableResponse;
+  onRefresh?: () => void;
+  branchHasSubgroups?: boolean;
+}
+
+export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
+  timetable,
+  onRefresh,
+  branchHasSubgroups,
+}) => {
+  const { data: daySettings, refetch: refetchDaySettings } = useGetDaySettingsQuery();
+  const { data: allActiveSubjects } = useGetSubjectsQuery({ active: true, pageSize: 200 });
+
+  // If batch has a group, fetch that group's subjects
+  const {
+    data: groupSubjectsView,
+    refetch: refetchGroupSubjects,
+  } = useGetGroupSubjectQuery(timetable.batchGroupId || '', {
+    skip: !timetable.batchGroupId,
+  });
+
+  const [addSlotMutation, { isLoading: isAdding }] = useAddSlotMutation();
+  const [updateSlotMutation, { isLoading: isUpdating }] = useUpdateSlotMutation();
+  const [removeSlotMutation, { isLoading: isRemoving }] = useRemoveSlotMutation();
+  const [updateTimetableMutation, { isLoading: isUpdatingTimetable }] = useUpdateTimetableMutation();
+  const [applyFromMutation, { isLoading: isActivating }] = useApplyTimetableFromMutation();
+  const [addGroupSubjectMutation, { isLoading: isAddingSubjectToGroup }] = useAddGroupSubjectMutation();
+
+  // Modals state
+  const [isDayTimingsOpen, setIsDayTimingsOpen] = useState(false);
+
+  // Lunch position change modal
+  const tomorrowStr = new Date(Date.now() + 24 * 60 * 60 * 1000)
+    .toISOString()
+    .split('T')[0];
+  const [pendingLunchPeriod, setPendingLunchPeriod] = useState<number | null>(null);
+  const [lunchApplyFrom, setLunchApplyFrom] = useState(tomorrowStr);
+  const [lunchChangeError, setLunchChangeError] = useState<string | null>(null);
+  const [lunchConflicts, setLunchConflicts] = useState<any[]>([]);
+
+  // Activation modal
+  const [activationModalOpen, setActivationModalOpen] = useState(false);
+  const [activationDate, setActivationDate] = useState(
+    timetable.effectiveFrom || tomorrowStr,
+  );
+  const [activationError, setActivationError] = useState<string | null>(null);
+
+  // Slot modal state
+  const [slotModal, setSlotModal] = useState<{
+    isOpen: boolean;
+    slotId?: string;
+    dayOfWeek: number;
+    periodNumber: number;
+    durationPeriods: number;
+    kind: SlotKind;
+    subGroup: SubGroup | 'ALL';
+    subjectId: string;
+    teacherId: string;
+    room: string;
+  }>({
+    isOpen: false,
+    dayOfWeek: 1,
+    periodNumber: 1,
+    durationPeriods: 1,
+    kind: SlotKind.LECTURE,
+    subGroup: 'ALL',
+    subjectId: '',
+    teacherId: '',
+    room: '',
+  });
+
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [modalConflictList, setModalConflictList] = useState<any[]>([]);
+
+  // Quick "Add to this group's subjects" inline dialog state
+  const [isAddGroupSubjectOpen, setIsAddGroupSubjectOpen] = useState(false);
+  const [newGroupSubjectId, setNewGroupSubjectId] = useState('');
+  const [addGroupSubjectError, setAddGroupSubjectError] = useState<string | null>(null);
+
+  // Pure time calculations
+  const settings = daySettings || DEFAULT_DAY_SETTINGS;
+  const currentLunchAfter = timetable.lunchAfterPeriod || 4;
+  const calculatedPeriods = useMemo(() => {
+    return calculateAllPeriodTimes(settings, currentLunchAfter);
+  }, [settings, currentLunchAfter]);
+
+  // Derive lunch time range
+  const lunchTimeRange = useMemo(() => {
+    const periodBefore = calculatedPeriods.find((p) => p.periodNumber === currentLunchAfter);
+    const periodAfter = calculatedPeriods.find((p) => p.periodNumber === currentLunchAfter + 1);
+    if (periodBefore && periodAfter) {
+      return `${periodBefore.endTime} - ${periodAfter.startTime}`;
+    }
+    return '';
+  }, [calculatedPeriods, currentLunchAfter]);
+
+  // Group subject options available for this timetable's batch
+  const availableSubjects = useMemo(() => {
+    if (timetable.batchGroupId) {
+      // Restricted to group subjects
+      return (groupSubjectsView?.subjects || []).map((s) => ({
+        id: s.subjectId,
+        code: s.subjectCode,
+        name: s.subjectName,
+        departmentId: s.departmentId,
+        active: s.active,
+      }));
+    }
+    // Unsegregated: all active catalog subjects
+    return (allActiveSubjects?.items || []).map((s) => ({
+      id: s.id,
+      code: s.code,
+      name: s.name,
+      departmentId: s.departmentId,
+      active: s.active,
+    }));
+  }, [timetable.batchGroupId, groupSubjectsView?.subjects, allActiveSubjects?.items]);
+
+  // Subject catalog options for adding to group
+  const unassignedCatalogSubjects = useMemo(() => {
+    if (!timetable.batchGroupId) return [];
+    const assignedIds = new Set((groupSubjectsView?.subjects || []).map((s) => s.subjectId));
+    return (allActiveSubjects?.items || []).filter((s) => !assignedIds.has(s.id));
+  }, [timetable.batchGroupId, groupSubjectsView?.subjects, allActiveSubjects?.items]);
+
+  const selectedSubjectObj = useMemo(() => {
+    return availableSubjects.find((s) => s.id === slotModal.subjectId);
+  }, [availableSubjects, slotModal.subjectId]);
+
+  const gridMatrix = useMemo(() => {
+    return buildWeeklyGridMatrix(
+      timetable.slots || [],
+      timetable.batchGroup,
+      settings.lecturesPerDay || 8,
+      currentLunchAfter,
+    );
+  }, [timetable.slots, timetable.batchGroup, settings.lecturesPerDay, currentLunchAfter]);
+
+  const conflicts = useMemo(() => {
+    return findIntraTimetableConflicts(
+      timetable.slots || [],
+      timetable.batchGroup,
+    );
+  }, [timetable.slots, timetable.batchGroup]);
+
+  // Handle lunch dropdown change
+  const handleLunchDropdownChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const val = Number(e.target.value);
+    if (val !== currentLunchAfter) {
+      setPendingLunchPeriod(val);
+      setLunchApplyFrom(tomorrowStr);
+      setLunchChangeError(null);
+      setLunchConflicts([]);
+    }
+  };
+
+  const handleConfirmLunchChange = async () => {
+    if (pendingLunchPeriod === null) return;
+    setLunchChangeError(null);
+    setLunchConflicts([]);
+
+    try {
+      await updateTimetableMutation({
+        id: timetable.id,
+        lunchAfterPeriod: pendingLunchPeriod,
+        applyFrom: lunchApplyFrom,
+        applyFromDate: lunchApplyFrom,
+      }).unwrap();
+
+      setPendingLunchPeriod(null);
+      if (onRefresh) onRefresh();
+    } catch (err: any) {
+      const data = err?.data;
+      setLunchChangeError(data?.message || err?.message || 'Failed to update lunch period.');
+      if (Array.isArray(data?.conflicts)) {
+        setLunchConflicts(data.conflicts);
+      }
+    }
+  };
+
+  const handleCellClick = (day: number, period: number, existingSlot?: TimetableSlotResponse) => {
+    setModalError(null);
+    setModalConflictList([]);
+    setIsAddGroupSubjectOpen(false);
+
+    if (existingSlot) {
+      setSlotModal({
+        isOpen: true,
+        slotId: existingSlot.id,
+        dayOfWeek: existingSlot.dayOfWeek,
+        periodNumber: existingSlot.periodNumber,
+        durationPeriods: existingSlot.durationPeriods || 1,
+        kind: existingSlot.kind,
+        subGroup: existingSlot.subGroup || 'ALL',
+        subjectId: existingSlot.subjectId,
+        teacherId: existingSlot.teacherId,
+        room: existingSlot.room || '',
+      });
+    } else {
+      const defaultSubId = availableSubjects[0]?.id || '';
+      setSlotModal({
+        isOpen: true,
+        dayOfWeek: day,
+        periodNumber: period,
+        durationPeriods: 1,
+        kind: SlotKind.LECTURE,
+        subGroup: 'ALL',
+        subjectId: defaultSubId,
+        teacherId: '',
+        room: '',
+      });
+    }
+  };
+
+  const handleSaveSlot = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setModalError(null);
+    setModalConflictList([]);
+
+    const targetSubjectId = slotModal.subjectId;
+    const targetTeacherId = slotModal.teacherId;
+
+    if (!targetSubjectId || !targetTeacherId) {
+      setModalError('Subject and faculty member selection are required.');
+      return;
+    }
+
+    try {
+      if (slotModal.slotId) {
+        await updateSlotMutation({
+          timetableId: timetable.id,
+          slotId: slotModal.slotId,
+          dayOfWeek: slotModal.dayOfWeek,
+          periodNumber: slotModal.periodNumber,
+          durationPeriods: Number(slotModal.durationPeriods),
+          kind: slotModal.kind,
+          subGroup: slotModal.subGroup === 'ALL' ? null : slotModal.subGroup,
+          subjectId: targetSubjectId,
+          teacherId: targetTeacherId,
+          room: slotModal.room ? slotModal.room.trim() : null,
+        }).unwrap();
+      } else {
+        await addSlotMutation({
+          timetableId: timetable.id,
+          dayOfWeek: slotModal.dayOfWeek,
+          periodNumber: slotModal.periodNumber,
+          durationPeriods: Number(slotModal.durationPeriods),
+          kind: slotModal.kind,
+          subGroup: slotModal.subGroup === 'ALL' ? null : slotModal.subGroup,
+          subjectId: targetSubjectId,
+          teacherId: targetTeacherId,
+          room: slotModal.room ? slotModal.room.trim() : null,
+        }).unwrap();
+      }
+
+      setSlotModal((prev) => ({ ...prev, isOpen: false }));
+      if (onRefresh) onRefresh();
+    } catch (err: any) {
+      const data = err?.data;
+      setModalError(data?.message || err?.message || 'Failed to save timetable slot.');
+      if (Array.isArray(data?.conflicts)) {
+        setModalConflictList(data.conflicts);
+      }
+    }
+  };
+
+  const handleDeleteSlot = async () => {
+    if (!slotModal.slotId) return;
+    if (!confirm('Are you sure you want to delete this timetable slot?')) return;
+    setModalError(null);
+
+    try {
+      await removeSlotMutation({
+        timetableId: timetable.id,
+        slotId: slotModal.slotId,
+      }).unwrap();
+      setSlotModal((prev) => ({ ...prev, isOpen: false }));
+      if (onRefresh) onRefresh();
+    } catch (err: any) {
+      setModalError(err?.data?.message || err?.message || 'Failed to delete slot.');
+    }
+  };
+
+  const handleAddSubjectToGroup = async () => {
+    if (!timetable.batchGroupId || !newGroupSubjectId) return;
+    setAddGroupSubjectError(null);
+
+    try {
+      await addGroupSubjectMutation({
+        batchGroupId: timetable.batchGroupId,
+        subjectId: newGroupSubjectId,
+      }).unwrap();
+
+      // Refresh group subjects and auto-select in slot modal
+      refetchGroupSubjects();
+      setSlotModal((prev) => ({ ...prev, subjectId: newGroupSubjectId }));
+      setIsAddGroupSubjectOpen(false);
+      setNewGroupSubjectId('');
+    } catch (err: any) {
+      setAddGroupSubjectError(err?.data?.message || 'Failed to add subject to group.');
+    }
+  };
+
+  const handleActivateTimetable = async () => {
+    setActivationError(null);
+    try {
+      await applyFromMutation({
+        id: timetable.id,
+        fromDate: activationDate,
+      }).unwrap();
+      setActivationModalOpen(false);
+      if (onRefresh) onRefresh();
+    } catch (err: any) {
+      setActivationError(err?.data?.message || err?.message || 'Failed to activate timetable.');
+    }
+  };
+
+  const isDraft = timetable.status === TimetableStatus.DRAFT;
+  const isActive = timetable.status === TimetableStatus.ACTIVE;
+
+  // Options for lunch dropdown: 4 and 5 first, then 1, 2, 3, 6, 7
+  const lunchDropdownOptions = [4, 5, 1, 2, 3, 6, 7].filter(
+    (p) => p < (settings.lecturesPerDay || 8),
+  );
+
+  return (
+    <div className="space-y-5">
+      {/* Header Card */}
+      <div className="bg-slate-900/80 p-5 rounded-2xl border border-slate-800/80 shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div>
+          <div className="flex flex-wrap items-center gap-2 mb-1.5">
+            <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-slate-800 text-slate-100 border border-slate-700">
+              {timetable.batchCode}
+            </span>
+
+            {timetable.batchGroupId ? (
+              <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-indigo-500/10 text-indigo-300 border border-indigo-500/25 flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5" />
+                <span>{timetable.batchGroupName || 'Group Assigned'}</span>
+              </span>
+            ) : (
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-800/80 text-slate-400 border border-slate-700/80">
+                  Unsegregated (No Group)
+                </span>
+                {branchHasSubgroups && (
+                  <Link
+                    to="/batches"
+                    className="text-xs font-medium text-indigo-400 hover:text-indigo-300 underline flex items-center gap-0.5"
+                  >
+                    <span>Assign subgroup</span>
+                    <ExternalLink className="w-3 h-3" />
+                  </Link>
+                )}
+              </div>
+            )}
+
+            <span
+              className={`text-xs font-semibold px-2.5 py-1 rounded-full border ${
+                isActive
+                  ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30'
+                  : isDraft
+                  ? 'bg-amber-500/10 text-amber-300 border-amber-500/30'
+                  : 'bg-slate-800 text-slate-400 border-slate-700'
+              }`}
+            >
+              {timetable.status}
+            </span>
+
+            <span className="text-xs text-slate-400 ml-1">
+              Effective: {timetable.effectiveFrom} {timetable.effectiveTo ? `to ${timetable.effectiveTo}` : ''}
+            </span>
+          </div>
+
+          <h2 className="text-xl font-bold text-white tracking-tight">{timetable.name}</h2>
+        </div>
+
+        {/* Header Controls: Lunch dropdown, Day timings, Activation */}
+        <div className="flex flex-wrap items-center gap-3">
+          {/* Lunch After Period Dropdown */}
+          <div className="flex items-center gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
+            <Utensils className="w-3.5 h-3.5 text-amber-400" />
+            <span className="text-slate-400 font-medium">Lunch after:</span>
+            <select
+              value={currentLunchAfter}
+              onChange={handleLunchDropdownChange}
+              className="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer"
+            >
+              {lunchDropdownOptions.map((opt) => (
+                <option key={opt} value={opt} className="bg-slate-900 text-slate-200">
+                  Period {opt} {opt === 4 ? '(Default)' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Day Timings Button */}
+          <button
+            type="button"
+            onClick={() => setIsDayTimingsOpen(true)}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition"
+          >
+            <Clock className="w-3.5 h-3.5 text-indigo-400" />
+            <span>Day Timings</span>
+          </button>
+
+          {/* Activate Schedule button */}
+          {isDraft && (
+            <button
+              type="button"
+              onClick={() => setActivationModalOpen(true)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Activate Timetable</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Intra-timetable Conflicts Alert */}
+      {conflicts.length > 0 && (
+        <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-300 text-xs space-y-1">
+          <div className="flex items-center gap-2 font-bold text-rose-400">
+            <AlertTriangle className="w-4 h-4" />
+            <span>Schedule Conflicts Detected ({conflicts.length})</span>
+          </div>
+          <ul className="list-disc pl-5 space-y-0.5">
+            {conflicts.map((c, idx) => (
+              <li key={idx}>
+                {DAY_LABELS[c.day]} Period {c.period}: {c.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {/* Weekly Matrix Grid */}
+      <div className="bg-slate-900/40 rounded-2xl border border-slate-800/80 overflow-x-auto shadow-2xl p-4">
+        <table className="w-full border-collapse min-w-[1050px]">
+          <thead>
+            <tr>
+              <th className="w-32 p-3 bg-slate-950 border border-slate-800 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">
+                Period
+              </th>
+              {DAYS_OF_WEEK.map((day) => (
+                <th
+                  key={day}
+                  className="p-3 bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 uppercase tracking-wider text-center"
+                >
+                  {DAY_LABELS[day]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {calculatedPeriods.map((periodInfo) => {
+              const pNum = periodInfo.periodNumber;
+              const isLunchBreak = pNum === currentLunchAfter;
+
+              return (
+                <React.Fragment key={pNum}>
+                  <tr>
+                    {/* Period Header with calculated time */}
+                    <td className="p-3 bg-slate-950/80 border border-slate-800 text-center font-mono">
+                      <div className="font-bold text-sm text-slate-200">P{pNum}</div>
+                      <div className="text-[11px] text-slate-400 font-sans mt-0.5">
+                        {periodInfo.startTime} - {periodInfo.endTime}
+                      </div>
+                    </td>
+
+                    {/* Monday - Friday Cells */}
+                    {DAYS_OF_WEEK.map((day) => {
+                      const cell = gridMatrix[day]?.[pNum];
+                      const slots = cell?.slots || [];
+
+                      return (
+                        <td
+                          key={day}
+                          className="p-1.5 border border-slate-800/80 bg-slate-950/40 hover:bg-slate-900/60 transition min-w-[190px] h-24 align-top relative group"
+                        >
+                          {slots.length === 0 ? (
+                            <button
+                              type="button"
+                              onClick={() => handleCellClick(day, pNum)}
+                              className="w-full h-full min-h-[5.5rem] rounded-xl border border-dashed border-transparent hover:border-indigo-500/40 flex items-center justify-center text-slate-600 hover:text-indigo-400 opacity-0 group-hover:opacity-100 transition cursor-pointer"
+                              title="Add slot"
+                            >
+                              <Plus className="w-5 h-5" />
+                            </button>
+                          ) : (
+                            <div className="flex flex-col gap-1.5 h-full">
+                              {slots.map(({ slot }) => {
+                                const palette = getSubjectColor(slot.subjectCode);
+                                return (
+                                  <div
+                                    key={slot.id}
+                                    onClick={() => handleCellClick(day, pNum, slot)}
+                                    className={`p-2 rounded-xl border transition cursor-pointer flex flex-col justify-between ${palette.bg} ${palette.border} ${palette.pattern} hover:shadow-lg`}
+                                  >
+                                    <div className="flex items-start justify-between gap-1">
+                                      <span className="font-bold text-xs text-white">
+                                        {slot.subjectCode}
+                                      </span>
+                                      {slot.subGroup && (
+                                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300">
+                                          G{slot.subGroup}
+                                        </span>
+                                      )}
+                                    </div>
+                                    <div className="text-xs text-slate-200 font-medium truncate mt-0.5">
+                                      {slot.subjectName}
+                                    </div>
+                                    <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+                                      <span className="truncate">{slot.teacherName}</span>
+                                      {slot.room && (
+                                        <span className="text-[10px] text-slate-500 ml-1">
+                                          {slot.room}
+                                        </span>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </td>
+                      );
+                    })}
+                  </tr>
+
+                  {/* Lunch Divider Row */}
+                  {isLunchBreak && (
+                    <tr className="bg-gradient-to-r from-amber-500/10 via-amber-500/20 to-amber-500/10 border-y border-amber-500/30">
+                      <td colSpan={6} className="py-2.5 px-4 text-center">
+                        <div className="flex items-center justify-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider">
+                          <Utensils className="w-4 h-4 text-amber-400" />
+                          <span>
+                            Lunch Break ({settings.lunchMinutes || 50} mins)
+                            {lunchTimeRange ? ` • ${lunchTimeRange}` : ''}
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
+                </React.Fragment>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Lunch Change Confirmation Modal */}
+      {pendingLunchPeriod !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <h3 className="font-bold text-base text-white flex items-center gap-2">
+              <Utensils className="w-5 h-5 text-amber-400" />
+              <span>Change Lunch Position</span>
+            </h3>
+            <p className="text-xs text-slate-300">
+              Move lunch break to after <strong>Period {pendingLunchPeriod}</strong> for batch{' '}
+              <strong>{timetable.batchCode}</strong>.
+            </p>
+
+            {lunchChangeError && (
+              <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">
+                <p className="font-semibold">{lunchChangeError}</p>
+                {lunchConflicts.length > 0 && (
+                  <ul className="list-disc list-inside mt-1.5 space-y-0.5 text-[11px]">
+                    {lunchConflicts.map((c, i) => (
+                      <li key={i}>{c.message || JSON.stringify(c)}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                Apply From Date
+              </label>
+              <input
+                type="date"
+                min={tomorrowStr}
+                value={lunchApplyFrom}
+                onChange={(e) => setLunchApplyFrom(e.target.value)}
+                required
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                Lectures on or after this date will be shifted to match the new period timings.
+              </p>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setPendingLunchPeriod(null)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-400 hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmLunchChange}
+                disabled={isUpdatingTimetable}
+                className="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-2 disabled:opacity-50"
+              >
+                {isUpdatingTimetable && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>Apply Change</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Activation Modal */}
+      {activationModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <h3 className="font-bold text-base text-white flex items-center gap-2">
+              <Sparkles className="w-5 h-5 text-emerald-400" />
+              <span>Activate Timetable</span>
+            </h3>
+            <p className="text-xs text-slate-300">
+              Activating this timetable will generate scheduled lectures for batch{' '}
+              <strong>{timetable.batchCode}</strong>.
+            </p>
+
+            {activationError && (
+              <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">
+                {activationError}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-300 mb-1">
+                Activate From Date
+              </label>
+              <input
+                type="date"
+                min={timetable.effectiveFrom || tomorrowStr}
+                value={activationDate}
+                onChange={(e) => setActivationDate(e.target.value)}
+                required
+                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setActivationModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-400 hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleActivateTimetable}
+                disabled={isActivating}
+                className="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-2 disabled:opacity-50"
+              >
+                {isActivating && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>Confirm Activation</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Slot Editor Modal */}
+      {slotModal.isOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg overflow-hidden shadow-2xl">
+            <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+              <h3 className="font-bold text-base text-white">
+                {slotModal.slotId ? 'Edit Timetable Slot' : 'Add Timetable Slot'} •{' '}
+                {DAY_LABELS[slotModal.dayOfWeek]} P{slotModal.periodNumber}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSlotModal((prev) => ({ ...prev, isOpen: false }))}
+                className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveSlot} className="p-6 space-y-4">
+              {modalError && (
+                <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">
+                  <p className="font-semibold">{modalError}</p>
+                  {modalConflictList.length > 0 && (
+                    <ul className="list-disc list-inside mt-1.5 space-y-0.5 text-[11px]">
+                      {modalConflictList.map((c, i) => (
+                        <li key={i}>{c.message || JSON.stringify(c)}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
+
+              {/* 1. Subject Picker */}
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-slate-300">
+                    Subject <span className="text-rose-400">*</span>
+                  </label>
+                  {timetable.batchGroupId ? (
+                    <span className="text-[10px] font-semibold text-indigo-300 bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
+                      Restricted to {timetable.batchGroupName || 'Group'} Subjects
+                    </span>
+                  ) : (
+                    <span className="text-[10px] font-semibold text-slate-400 bg-slate-800 px-2 py-0.5 rounded">
+                      Unsegregated (All Subjects)
+                    </span>
+                  )}
+                </div>
+
+                {availableSubjects.length === 0 ? (
+                  <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-500/30 text-amber-300 text-xs space-y-2">
+                    <p>
+                      This batch&apos;s group ({timetable.batchGroupName || 'Group'}) currently has no subjects in its list.
+                    </p>
+                    <Link
+                      to="/group-subjects"
+                      className="inline-flex items-center gap-1 font-semibold text-indigo-400 hover:underline"
+                    >
+                      <span>Open Group Subjects page to assign subjects</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <select
+                      value={slotModal.subjectId}
+                      onChange={(e) => setSlotModal((prev) => ({ ...prev, subjectId: e.target.value }))}
+                      required
+                      className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+                    >
+                      {availableSubjects.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.code} - {s.name}
+                        </option>
+                      ))}
+                    </select>
+
+                    {timetable.batchGroupId && (
+                      <div className="flex items-center justify-between pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setIsAddGroupSubjectOpen(!isAddGroupSubjectOpen)}
+                          className="text-xs text-indigo-400 hover:text-indigo-300 font-semibold flex items-center gap-1"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>Add to this group&apos;s subjects</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Inline "Add to this group's subjects" form */}
+                {isAddGroupSubjectOpen && timetable.batchGroupId && (
+                  <div className="mt-2.5 p-3 rounded-xl bg-slate-950/80 border border-indigo-500/30 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-semibold text-indigo-300">
+                        Add Catalog Subject to {timetable.batchGroupName || 'Group'}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setIsAddGroupSubjectOpen(false)}
+                        className="text-slate-400 hover:text-white"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    {addGroupSubjectError && (
+                      <p className="text-[11px] text-rose-400">{addGroupSubjectError}</p>
+                    )}
+
+                    <div className="flex gap-2">
+                      <select
+                        value={newGroupSubjectId}
+                        onChange={(e) => setNewGroupSubjectId(e.target.value)}
+                        className="flex-1 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-1.5 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                      >
+                        <option value="">Select subject to add...</option>
+                        {unassignedCatalogSubjects.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.code} - {s.name}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        onClick={handleAddSubjectToGroup}
+                        disabled={!newGroupSubjectId || isAddingSubjectToGroup}
+                        className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition disabled:opacity-50 flex items-center gap-1"
+                      >
+                        {isAddingSubjectToGroup && <Loader2 className="w-3 h-3 animate-spin" />}
+                        <span>Add</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 2. Teacher Picker */}
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1.5">
+                  Faculty Member <span className="text-rose-400">*</span>
+                </label>
+                <TeacherSelect
+                  value={slotModal.teacherId}
+                  onChange={(tId) => setSlotModal((prev) => ({ ...prev, teacherId: tId }))}
+                  departmentId={selectedSubjectObj?.departmentId || undefined}
+                  placeholder="Choose faculty member..."
+                />
+              </div>
+
+              {/* Grid properties: Duration, Kind, SubGroup, Room */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Duration (Periods)
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={4}
+                    value={slotModal.durationPeriods}
+                    onChange={(e) =>
+                      setSlotModal((prev) => ({
+                        ...prev,
+                        durationPeriods: Number(e.target.value),
+                      }))
+                    }
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Slot Kind
+                  </label>
+                  <select
+                    value={slotModal.kind}
+                    onChange={(e) =>
+                      setSlotModal((prev) => ({ ...prev, kind: e.target.value as SlotKind }))
+                    }
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value={SlotKind.LECTURE}>Lecture</option>
+                    <option value={SlotKind.LAB}>Lab</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Sub-Group (Partition)
+                  </label>
+                  <select
+                    value={slotModal.subGroup}
+                    onChange={(e) =>
+                      setSlotModal((prev) => ({
+                        ...prev,
+                        subGroup: e.target.value as SubGroup | 'ALL',
+                      }))
+                    }
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+                  >
+                    <option value="ALL">Entire Batch (ALL)</option>
+                    <option value="1">Sub-Group 1</option>
+                    <option value="2">Sub-Group 2</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Room / Lab Code
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. LAB-201"
+                    value={slotModal.room}
+                    onChange={(e) => setSlotModal((prev) => ({ ...prev, room: e.target.value }))}
+                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+                  />
+                </div>
+              </div>
+
+              {/* Modal Actions */}
+              <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
+                <div>
+                  {slotModal.slotId && (
+                    <button
+                      type="button"
+                      onClick={handleDeleteSlot}
+                      disabled={isRemoving}
+                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition flex items-center gap-1.5"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                      <span>Delete Slot</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setSlotModal((prev) => ({ ...prev, isOpen: false }))}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold text-slate-400 hover:text-white"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isAdding || isUpdating}
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition flex items-center gap-2 disabled:opacity-50"
+                  >
+                    {(isAdding || isUpdating) && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>Save Slot</span>
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Day Timings Modal */}
+      <DayTimingsModal
+        isOpen={isDayTimingsOpen}
+        onClose={() => {
+          setIsDayTimingsOpen(false);
+          refetchDaySettings();
+          if (onRefresh) onRefresh();
+        }}
+      />
+    </div>
+  );
+};

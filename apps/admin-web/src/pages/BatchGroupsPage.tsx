@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   Boxes,
   Plus,
@@ -15,38 +15,55 @@ import {
   useCreateBatchGroupMutation,
   useUpdateBatchGroupMutation,
   useSetBatchGroupStatusMutation,
-  useCopyBellScheduleMutation,
+  useGetBranchesQuery,
+  useGetGroupSubjectsQuery,
 } from '../api/apiSlice';
 import { BatchGroupStatus, type BatchGroupResponse } from '@xconnect/contracts';
 
 export const BatchGroupsPage: React.FC = () => {
   const [search, setSearch] = useState('');
+  const [branchFilter, setBranchFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [editingGroup, setEditingGroup] = useState<BatchGroupResponse | null>(null);
 
   // Form states
   const [name, setName] = useState('');
-  const [copyFromGroupId, setCopyFromGroupId] = useState('');
+  const [branchId, setBranchId] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Confirmation dialog for status toggle
   const [confirmToggleGroup, setConfirmToggleGroup] = useState<BatchGroupResponse | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
 
+  const { data: branchesData } = useGetBranchesQuery({ pageSize: 100 });
+  const { data: groupSubjectsViews } = useGetGroupSubjectsQuery();
   const { data, isLoading } = useGetBatchGroupsQuery({
     search: search || undefined,
+    branchId: branchFilter || undefined,
     status: (statusFilter as BatchGroupStatus) || undefined,
   });
 
   const [createBatchGroup, { isLoading: creating }] = useCreateBatchGroupMutation();
   const [updateBatchGroup, { isLoading: updating }] = useUpdateBatchGroupMutation();
   const [setBatchGroupStatus, { isLoading: settingStatus }] = useSetBatchGroupStatusMutation();
-  const [copyBellSchedule] = useCopyBellScheduleMutation();
+
+  // Map of group id to subject count
+  const subjectCountMap = useMemo(() => {
+    const map = new Map<string, number>();
+    if (groupSubjectsViews) {
+      for (const g of groupSubjectsViews) {
+        map.set(g.batchGroupId, g.subjects.length);
+      }
+    }
+    return map;
+  }, [groupSubjectsViews]);
+
+  const branches = branchesData?.items || [];
 
   const handleOpenCreate = () => {
     setName('');
-    setCopyFromGroupId('');
+    setBranchId(branches[0]?.id || '');
     setErrorMsg(null);
     setIsCreateModalOpen(true);
   };
@@ -54,6 +71,7 @@ export const BatchGroupsPage: React.FC = () => {
   const handleOpenEdit = (group: BatchGroupResponse) => {
     setEditingGroup(group);
     setName(group.name);
+    setBranchId(group.branchId || '');
     setErrorMsg(null);
   };
 
@@ -67,20 +85,10 @@ export const BatchGroupsPage: React.FC = () => {
     }
 
     try {
-      const created = await createBatchGroup({
+      await createBatchGroup({
         name: name.trim(),
+        branchId: branchId || undefined,
       }).unwrap();
-
-      if (copyFromGroupId) {
-        try {
-          await copyBellSchedule({
-            sourceGroupId: copyFromGroupId,
-            targetGroupId: created.id,
-          }).unwrap();
-        } catch (copyErr: any) {
-          console.warn('Created group but failed to copy bell schedule:', copyErr);
-        }
-      }
 
       setIsCreateModalOpen(false);
     } catch (err: any) {
@@ -102,6 +110,7 @@ export const BatchGroupsPage: React.FC = () => {
       await updateBatchGroup({
         id: editingGroup.id,
         name: name.trim(),
+        branchId: branchId || undefined,
       }).unwrap();
       setEditingGroup(null);
     } catch (err: any) {
@@ -126,131 +135,182 @@ export const BatchGroupsPage: React.FC = () => {
       setConfirmToggleGroup(null);
     } catch (err: any) {
       setToggleError(
-        err?.data?.message ||
-          err?.data?.code ||
-          'Failed to update batch group status. Active batches may belong to this group.',
+        err?.data?.message || err?.data?.code || 'Failed to update batch group status',
       );
     }
   };
 
-  const activeGroups = data?.items?.filter((g) => g.status === BatchGroupStatus.ACTIVE) || [];
+  const groups = data?.items || [];
 
   return (
-    <div className="space-y-6 max-w-7xl">
+    <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <Boxes className="w-6 h-6 text-indigo-400" />
-            <span>Batch Groups</span>
+            <Boxes className="w-7 h-7 text-indigo-400" />
+            <span>Branch Subgroups</span>
           </h1>
           <p className="text-sm text-slate-400 mt-1">
-            Dynamic bell schedule groupings (e.g. Group 1, Group 2, Morning, Evening). Batches are assigned to a group to inherit its bell schedule.
+            Create optional subgroups within branches (e.g. Group 1, Group 2 for CSE). Branches without subgroups remain unsegregated.
           </p>
         </div>
+
         <button
           onClick={handleOpenCreate}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-medium transition shadow-lg shadow-indigo-600/25 cursor-pointer"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition shadow-lg shadow-indigo-600/25 shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Add Batch Group</span>
         </button>
       </div>
 
-      {/* Filters */}
-      <div className="p-4 rounded-xl bg-slate-900/60 border border-slate-800/80 flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[240px] max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+      {/* Filters Toolbar */}
+      <div className="flex flex-col sm:flex-row gap-3">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500" />
           <input
             type="text"
+            placeholder="Search batch groups by name..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search batch groups by name..."
-            className="w-full pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+            className="w-full bg-slate-900/60 border border-slate-800 rounded-xl pl-9 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-500"
           />
         </div>
 
-        <select
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-1.5 bg-slate-950 border border-slate-700/80 rounded-lg text-sm text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-        >
-          <option value="">All Statuses</option>
-          <option value={BatchGroupStatus.ACTIVE}>Active Only</option>
-          <option value={BatchGroupStatus.INACTIVE}>Inactive Only</option>
-        </select>
+        <div className="w-full sm:w-52">
+          <select
+            value={branchFilter}
+            onChange={(e) => setBranchFilter(e.target.value)}
+            className="w-full bg-slate-900/60 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+          >
+            <option value="">All Branches</option>
+            {branches.map((b) => (
+              <option key={b.id} value={b.id}>
+                {b.name} ({b.code})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="w-full sm:w-40">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="w-full bg-slate-900/60 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+          >
+            <option value="">All Statuses</option>
+            <option value={BatchGroupStatus.ACTIVE}>Active</option>
+            <option value={BatchGroupStatus.INACTIVE}>Inactive</option>
+          </select>
+        </div>
       </div>
 
       {/* Table */}
-      <div className="rounded-2xl bg-slate-900/60 border border-slate-800/80 overflow-hidden">
+      <div className="bg-slate-900/60 rounded-2xl border border-slate-800/80 overflow-hidden">
         {isLoading ? (
-          <div className="py-16 text-center text-sm text-slate-400 flex items-center justify-center gap-2">
-            <Loader2 className="w-5 h-5 animate-spin text-indigo-400" />
+          <div className="p-12 text-center text-slate-400 flex items-center justify-center gap-3">
+            <Loader2 className="w-6 h-6 animate-spin text-indigo-500" />
             <span>Loading batch groups...</span>
           </div>
-        ) : data?.items?.length ? (
+        ) : groups.length > 0 ? (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm text-slate-300">
-              <thead className="text-xs uppercase bg-slate-950/60 text-slate-400 border-b border-slate-800">
+              <thead className="bg-slate-900/80 text-xs uppercase text-slate-400 font-semibold border-b border-slate-800/80">
                 <tr>
-                  <th className="px-6 py-3.5 font-semibold">Group Name</th>
-                  <th className="px-6 py-3.5 font-semibold">Active Batches</th>
-                  <th className="px-6 py-3.5 font-semibold">Status</th>
-                  <th className="px-6 py-3.5 font-semibold text-right">Actions</th>
+                  <th className="py-3 px-4">Group Name</th>
+                  <th className="py-3 px-4">Branch</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4 text-center">Batches</th>
+                  <th className="py-3 px-4 text-center">Group Subjects</th>
+                  <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60">
-                {data.items.map((group) => (
-                  <tr key={group.id} className="hover:bg-slate-800/30 transition">
-                    <td className="px-6 py-4 font-semibold text-slate-100 flex items-center gap-2.5">
-                      <Boxes className="w-4 h-4 text-indigo-400 shrink-0" />
-                      <span>{group.name}</span>
-                    </td>
-                    <td className="px-6 py-4 text-slate-300">
-                      <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 font-mono text-xs text-slate-200">
-                        {group.activeBatchesCount ?? 0}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4">
-                      <button
-                        onClick={() => {
-                          setToggleError(null);
-                          setConfirmToggleGroup(group);
-                        }}
-                        title="Click to toggle status"
-                        className={`inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-full font-medium transition cursor-pointer ${
-                          group.status === BatchGroupStatus.ACTIVE
-                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
-                            : 'bg-slate-800 text-slate-400 border border-slate-700 hover:bg-slate-750'
-                        }`}
-                      >
-                        {group.status === BatchGroupStatus.ACTIVE ? (
-                          <CheckCircle2 className="w-3.5 h-3.5" />
+                {groups.map((group) => {
+                  const subjectCount = subjectCountMap.get(group.id) || 0;
+                  const batchCount = group.activeBatchesCount || 0;
+
+                  return (
+                    <tr key={group.id} className="hover:bg-slate-800/30 transition">
+                      <td className="py-3.5 px-4 font-semibold text-white flex items-center gap-2">
+                        <Boxes className="w-4 h-4 text-indigo-400 shrink-0" />
+                        <span>{group.name}</span>
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        {group.branch ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-semibold text-slate-200">{group.branch.code}</span>
+                            <span className="text-xs text-slate-400">({group.branch.name})</span>
+                          </div>
                         ) : (
-                          <XCircle className="w-3.5 h-3.5" />
+                          <span className="text-xs text-slate-500 italic">No branch linked</span>
                         )}
-                        <span>{group.status}</span>
-                      </button>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex items-center justify-end gap-1.5">
-                        <button
-                          onClick={() => handleOpenEdit(group)}
-                          className="p-1.5 text-slate-400 hover:text-indigo-400 hover:bg-slate-800 rounded-lg transition"
-                          title="Rename Batch Group"
+                      </td>
+
+                      <td className="py-3.5 px-4">
+                        <span
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                            group.status === BatchGroupStatus.ACTIVE
+                              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                              : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                          }`}
                         >
-                          <Edit2 className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {group.status === BatchGroupStatus.ACTIVE ? (
+                            <CheckCircle2 className="w-3 h-3" />
+                          ) : (
+                            <XCircle className="w-3 h-3" />
+                          )}
+                          <span>{group.status}</span>
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-center">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 border border-slate-700/50">
+                          {batchCount}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-center">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-md bg-indigo-950/40 text-indigo-300 border border-indigo-500/30">
+                          {subjectCount}
+                        </span>
+                      </td>
+
+                      <td className="py-3.5 px-4 text-right">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => handleOpenEdit(group)}
+                            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                            title="Edit group"
+                          >
+                            <Edit2 className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              setConfirmToggleGroup(group);
+                              setToggleError(null);
+                            }}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition ${
+                              group.status === BatchGroupStatus.ACTIVE
+                                ? 'text-rose-400 hover:bg-rose-500/10'
+                                : 'text-emerald-400 hover:bg-emerald-500/10'
+                            }`}
+                          >
+                            {group.status === BatchGroupStatus.ACTIVE ? 'Deactivate' : 'Reactivate'}
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         ) : (
           <div className="py-16 text-center text-slate-500 text-sm">
-            No batch groups found. Click "Add Batch Group" to create one.
+            No batch groups found. Click &quot;Add Batch Group&quot; to create one under a branch.
           </div>
         )}
       </div>
@@ -267,10 +327,10 @@ export const BatchGroupsPage: React.FC = () => {
             </button>
             <h2 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
               <Boxes className="w-5 h-5 text-indigo-400" />
-              <span>Add Batch Group</span>
+              <span>Add Branch Subgroup</span>
             </h2>
             <p className="text-xs text-slate-400 mb-4">
-              Create a new managed batch group for timetable & bell schedule organization.
+              Create a subgroup for a branch (e.g. Group 1 for CSE). Batches in this branch will then be able to select this subgroup.
             </p>
 
             {errorMsg && (
@@ -283,37 +343,35 @@ export const BatchGroupsPage: React.FC = () => {
             <form onSubmit={handleCreate} className="space-y-4">
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Branch <span className="text-rose-400">*</span>
+                </label>
+                <select
+                  value={branchId}
+                  onChange={(e) => setBranchId(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                  required
+                >
+                  <option value="">Select Branch...</option>
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} ({b.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
                   Group Name <span className="text-rose-400">*</span>
                 </label>
                 <input
                   type="text"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="e.g. Group 3, Evening Shift"
+                  placeholder="e.g. Group 1, Group 2"
                   className="w-full px-3 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                   required
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1">
-                  Copy Bell Schedule from (Optional)
-                </label>
-                <select
-                  value={copyFromGroupId}
-                  onChange={(e) => setCopyFromGroupId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-                >
-                  <option value="">Start with empty schedule</option>
-                  {activeGroups.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-[11px] text-slate-500 mt-1">
-                  If selected, periods from this group's bell schedule will be duplicated into the new group.
-                </p>
               </div>
 
               <div className="flex items-center justify-end gap-3 pt-2">
@@ -330,7 +388,7 @@ export const BatchGroupsPage: React.FC = () => {
                   className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white text-sm font-medium transition shadow-lg shadow-indigo-600/25 flex items-center gap-2"
                 >
                   {creating && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>Create Group</span>
+                  <span>Create Subgroup</span>
                 </button>
               </div>
             </form>
@@ -338,7 +396,7 @@ export const BatchGroupsPage: React.FC = () => {
         </div>
       )}
 
-      {/* Edit / Rename Modal */}
+      {/* Edit Modal */}
       {editingGroup && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
@@ -350,7 +408,7 @@ export const BatchGroupsPage: React.FC = () => {
             </button>
             <h2 className="text-lg font-bold text-white mb-1 flex items-center gap-2">
               <Boxes className="w-5 h-5 text-indigo-400" />
-              <span>Rename Batch Group</span>
+              <span>Edit Batch Group</span>
             </h2>
 
             {errorMsg && (
@@ -361,6 +419,24 @@ export const BatchGroupsPage: React.FC = () => {
             )}
 
             <form onSubmit={handleUpdate} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-300 mb-1">
+                  Branch
+                </label>
+                <select
+                  value={branchId}
+                  onChange={(e) => setBranchId(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                >
+                  <option value="">None / Unassigned</option>
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name} ({b.code})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
               <div>
                 <label className="block text-xs font-semibold text-slate-300 mb-1">
                   Group Name <span className="text-rose-400">*</span>

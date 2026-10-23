@@ -41,8 +41,10 @@ import {
   type ImportRowStatus,
   type SubjectResponse,
   type ListSubjectsResponse,
-  type BellScheduleResponse,
-  type BellPeriodItem,
+  type DaySettingsResponse,
+  type GroupSubjectItem,
+  type GroupSubjectsGroupView,
+  type InvalidSlotsReportResponse,
   type TimetableResponse,
   type TimetableSlotResponse,
   type TimetableStatus,
@@ -147,7 +149,8 @@ export const apiSlice = createApi({
     'Audit',
     'Quizzes',
     'Subjects',
-    'BellSchedules',
+    'DaySettings',
+    'GroupSubjects',
     'Timetables',
     'Lectures',
     'CalendarDays',
@@ -289,11 +292,12 @@ export const apiSlice = createApi({
     // Batch Groups
     getBatchGroups: builder.query<
       PaginatedResult<BatchGroupResponse>,
-      { search?: string; status?: BatchGroupStatus; includeInactive?: boolean; page?: number; pageSize?: number } | void
+      { search?: string; branchId?: string; status?: BatchGroupStatus; includeInactive?: boolean; page?: number; pageSize?: number } | void
     >({
       query: (params) => {
         const searchParams = new URLSearchParams();
         if (params?.search) searchParams.append('search', params.search);
+        if (params?.branchId) searchParams.append('branchId', params.branchId);
         if (params?.status) searchParams.append('status', params.status);
         if (params?.includeInactive !== undefined) searchParams.append('includeInactive', params.includeInactive.toString());
         if (params?.page) searchParams.append('page', params.page.toString());
@@ -305,7 +309,7 @@ export const apiSlice = createApi({
     }),
     createBatchGroup: builder.mutation<
       BatchGroupResponse,
-      { name: string }
+      { name: string; branchId?: string }
     >({
       query: (body) => ({
         url: '/admin/batch-groups',
@@ -316,7 +320,7 @@ export const apiSlice = createApi({
     }),
     updateBatchGroup: builder.mutation<
       BatchGroupResponse,
-      { id: string; name: string }
+      { id: string; name?: string; branchId?: string }
     >({
       query: ({ id, ...body }) => ({
         url: `/admin/batch-groups/${id}`,
@@ -876,13 +880,14 @@ export const apiSlice = createApi({
     // --- Subjects ---
     getSubjects: builder.query<
       ListSubjectsResponse,
-      { search?: string; active?: boolean; departmentId?: string; missingDepartment?: boolean; page?: number; pageSize?: number } | void
+      { search?: string; active?: boolean; departmentId?: string; groupId?: string; missingDepartment?: boolean; page?: number; pageSize?: number } | void
     >({
       query: (params) => {
         const searchParams = new URLSearchParams();
         if (params?.search) searchParams.append('search', params.search);
         if (params?.active !== undefined) searchParams.append('active', String(params.active));
         if (params?.departmentId) searchParams.append('departmentId', params.departmentId);
+        if (params?.groupId) searchParams.append('groupId', params.groupId);
         if (params?.missingDepartment !== undefined) searchParams.append('missingDepartment', String(params.missingDepartment));
         if (params?.page) searchParams.append('page', params.page.toString());
         if (params?.pageSize) searchParams.append('pageSize', params.pageSize.toString());
@@ -928,32 +933,76 @@ export const apiSlice = createApi({
       invalidatesTags: ['Subjects'],
     }),
 
-    // --- Bell Schedules ---
-    getBellSchedule: builder.query<BellScheduleResponse, string>({
-      query: (idOrGroup) => `/admin/bell-schedules/${idOrGroup}`,
-      providesTags: (_res, _err, bg) => [{ type: 'BellSchedules', id: bg }],
+    // --- Day Settings ---
+    getDaySettings: builder.query<DaySettingsResponse, void>({
+      query: () => '/admin/day-settings',
+      providesTags: ['DaySettings'],
     }),
-    replaceBellSchedule: builder.mutation<
-      BellScheduleResponse,
-      { idOrGroup: string; periods: BellPeriodItem[] }
-    >({
-      query: ({ idOrGroup, periods }) => ({
-        url: `/admin/bell-schedules/${idOrGroup}`,
-        method: 'PUT',
-        body: { periods },
-      }),
-      invalidatesTags: ['BellSchedules', 'Timetables', 'Lectures'],
-    }),
-    copyBellSchedule: builder.mutation<
-      BellScheduleResponse,
-      { sourceGroupId: string; targetGroupId: string }
+    updateDaySettings: builder.mutation<
+      DaySettingsResponse,
+      {
+        firstLectureStart?: string;
+        lectureMinutes?: number;
+        breakAfterPeriod?: number;
+        breakMinutes?: number;
+        lunchMinutes?: number;
+        lecturesPerDay?: number;
+        applyFrom?: string;
+      }
     >({
       query: (body) => ({
-        url: '/admin/bell-schedules/copy',
+        url: '/admin/day-settings',
+        method: 'PUT',
+        body,
+      }),
+      invalidatesTags: ['DaySettings', 'Timetables', 'Lectures'],
+    }),
+
+    // --- Group Subjects ---
+    getGroupSubjects: builder.query<GroupSubjectsGroupView[], void>({
+      query: () => '/admin/group-subjects',
+      providesTags: ['GroupSubjects'],
+    }),
+    getGroupSubject: builder.query<GroupSubjectsGroupView, string>({
+      query: (batchGroupId) => `/admin/group-subjects/${batchGroupId}`,
+      providesTags: (_res, _err, id) => [{ type: 'GroupSubjects', id }],
+    }),
+    setGroupSubjects: builder.mutation<
+      GroupSubjectItem[],
+      { batchGroupId: string; subjectIds: string[] }
+    >({
+      query: ({ batchGroupId, subjectIds }) => ({
+        url: `/admin/group-subjects/${batchGroupId}`,
+        method: 'PUT',
+        body: { subjectIds },
+      }),
+      invalidatesTags: ['GroupSubjects', 'Subjects', 'Timetables'],
+    }),
+    addGroupSubject: builder.mutation<
+      GroupSubjectItem,
+      { batchGroupId: string; subjectId: string }
+    >({
+      query: (body) => ({
+        url: '/admin/group-subjects/add',
         method: 'POST',
         body,
       }),
-      invalidatesTags: ['BellSchedules', 'Timetables', 'Lectures'],
+      invalidatesTags: ['GroupSubjects', 'Subjects', 'Timetables'],
+    }),
+    swapGroupSubjects: builder.mutation<
+      { success: boolean; countA: number; countB: number },
+      { group1Id: string; group2Id: string }
+    >({
+      query: (body) => ({
+        url: '/admin/group-subjects/swap',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['GroupSubjects', 'Subjects', 'Timetables'],
+    }),
+    getInvalidSlotsReport: builder.query<InvalidSlotsReportResponse, void>({
+      query: () => '/admin/group-subjects/report-invalid-slots',
+      providesTags: ['GroupSubjects', 'Timetables'],
     }),
 
     // --- Timetables & Slots ---
@@ -982,7 +1031,7 @@ export const apiSlice = createApi({
     }),
     createTimetable: builder.mutation<
       TimetableResponse,
-      { batchId: string; name: string; effectiveFrom: string; effectiveTo?: string | null }
+      { batchId: string; name: string; effectiveFrom: string; effectiveTo?: string | null; lunchAfterPeriod?: number }
     >({
       query: (body) => ({
         url: '/admin/timetables',
@@ -993,14 +1042,14 @@ export const apiSlice = createApi({
     }),
     updateTimetable: builder.mutation<
       TimetableResponse,
-      { id: string; name?: string; effectiveFrom?: string; effectiveTo?: string | null }
+      { id: string; name?: string; effectiveFrom?: string; effectiveTo?: string | null; lunchAfterPeriod?: number; applyFrom?: string; applyFromDate?: string }
     >({
       query: ({ id, ...body }) => ({
         url: `/admin/timetables/${id}`,
         method: 'PATCH',
         body,
       }),
-      invalidatesTags: ['Timetables'],
+      invalidatesTags: ['Timetables', 'Lectures'],
     }),
     setTimetableStatus: builder.mutation<
       TimetableResponse,
@@ -1348,6 +1397,13 @@ export const apiSlice = createApi({
       }),
       invalidatesTags: ['AcademicImports'],
     }),
+    revalidateAcademicImport: builder.mutation<ImportJobResponse, string>({
+      query: (id) => ({
+        url: `/admin/academic-imports/${id}/revalidate`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['AcademicImports', 'AcademicImportRows'],
+    }),
   }),
 });
 
@@ -1414,10 +1470,16 @@ export const {
   useUpdateSubjectMutation,
   useSetSubjectActiveMutation,
   useSetSubjectStatusMutation,
-  // Bell Schedules
-  useGetBellScheduleQuery,
-  useReplaceBellScheduleMutation,
-  useCopyBellScheduleMutation,
+  // Day Settings
+  useGetDaySettingsQuery,
+  useUpdateDaySettingsMutation,
+  // Group Subjects
+  useGetGroupSubjectsQuery,
+  useGetGroupSubjectQuery,
+  useSetGroupSubjectsMutation,
+  useAddGroupSubjectMutation,
+  useSwapGroupSubjectsMutation,
+  useGetInvalidSlotsReportQuery,
   // Timetables & Slots
   useGetTimetablesQuery,
   useGetTimetableQuery,
@@ -1455,5 +1517,6 @@ export const {
   useRemoveAcademicImportRowMutation,
   useCommitAcademicImportMutation,
   useCancelAcademicImportMutation,
+  useRevalidateAcademicImportMutation,
 } = apiSlice;
 

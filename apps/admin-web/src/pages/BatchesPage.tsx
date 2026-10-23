@@ -312,11 +312,13 @@ export const BatchesPage: React.FC = () => {
                       </td>
                       <td className="px-6 py-4 text-xs text-slate-400">
                         {bGroupName !== '—' ? (
-                          <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-200 font-medium">
+                          <span className="px-2 py-0.5 rounded bg-indigo-950/40 border border-indigo-500/30 text-indigo-300 font-medium">
                             {bGroupName}
                           </span>
                         ) : (
-                          <span className="text-slate-500 italic">None</span>
+                          <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-900 border border-slate-800 text-slate-500">
+                            Unsegregated
+                          </span>
                         )}
                       </td>
                       <td className="px-6 py-4" onClick={(e) => e.stopPropagation()}>
@@ -627,20 +629,47 @@ export const BatchesPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
-                  Batch Group (Bell Schedule Assignment)
+                  Branch Subgroup
                 </label>
-                <select
-                  value={batchGroupId}
-                  onChange={(e) => setBatchGroupId(e.target.value)}
-                  className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
-                >
-                  <option value="">None / Unassigned</option>
-                  {batchGroupsData?.items?.map((g) => (
-                    <option key={g.id} value={g.id}>
-                      {g.name}
-                    </option>
-                  ))}
-                </select>
+                {branchId ? (
+                  (() => {
+                    const branchSubgroups =
+                      batchGroupsData?.items?.filter((g) => g.branchId === branchId) || [];
+                    if (branchSubgroups.length === 0) {
+                      return (
+                        <div>
+                          <div className="p-3 bg-slate-950/60 border border-slate-800 rounded-xl text-xs text-slate-400 flex items-center justify-between">
+                            <span>No subgroups created for this branch</span>
+                            <span className="text-[10px] font-semibold text-slate-400 uppercase px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
+                              Unsegregated
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-slate-500 mt-1">
+                            Batches in this branch will not have a group tag and have unrestricted subject choices.
+                          </p>
+                        </div>
+                      );
+                    }
+                    return (
+                      <select
+                        value={batchGroupId}
+                        onChange={(e) => setBatchGroupId(e.target.value)}
+                        className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                      >
+                        <option value="">None (Unsegregated)</option>
+                        {branchSubgroups.map((g) => (
+                          <option key={g.id} value={g.id}>
+                            {g.name}
+                          </option>
+                        ))}
+                      </select>
+                    );
+                  })()
+                ) : (
+                  <div className="p-2.5 bg-slate-950/40 border border-slate-800 rounded-xl text-xs text-slate-500">
+                    Select a branch first to see available subgroups.
+                  </div>
+                )}
               </div>
 
               <div className="flex justify-end gap-3 pt-3">

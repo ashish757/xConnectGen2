@@ -15,15 +15,21 @@ import {
   useGetLecturesQuery,
   useGetBatchGroupsQuery,
   useGenerateLecturesRangeMutation,
+  useGetDaySettingsQuery,
+  useGetTimetablesQuery,
 } from '../api/apiSlice';
 import {
   LectureStatus,
   LectureSource,
+  TimetableStatus,
+  calculateAllPeriodTimes,
+  DEFAULT_DAY_SETTINGS,
   type LectureResponse,
   type BatchResponse,
+  type TimetableResponse,
 } from '@xconnect/contracts';
 import { OverrideModal } from '../components/timetable/OverrideModal';
-import { getSubjectColor, getLunchBreakAfterPeriod, getBatchGroupName } from '../utils/timetableLayout';
+import { getSubjectColor, getBatchGroupName } from '../utils/timetableLayout';
 
 export const DayOverviewPage: React.FC = () => {
   const [selectedDate, setSelectedDate] = useState<string>(
@@ -64,6 +70,22 @@ export const DayOverviewPage: React.FC = () => {
     date: selectedDate,
     pageSize: 500,
   });
+
+  const { data: daySettings } = useGetDaySettingsQuery();
+  const { data: activeTimetablesData } = useGetTimetablesQuery({
+    status: TimetableStatus.ACTIVE,
+    pageSize: 200,
+  });
+
+  const activeTimetablesMap = useMemo(() => {
+    const map = new Map<string, TimetableResponse>();
+    if (activeTimetablesData?.items) {
+      for (const t of activeTimetablesData.items) {
+        map.set(t.batchId, t);
+      }
+    }
+    return map;
+  }, [activeTimetablesData?.items]);
 
   const [generateRange, { isLoading: isGenerating }] = useGenerateLecturesRangeMutation();
 
@@ -282,7 +304,12 @@ export const DayOverviewPage: React.FC = () => {
             <tbody className="divide-y divide-slate-800/60">
               {filteredBatches.map((batch) => {
                 const bgName = getBatchGroupName(batch.batchGroup);
-                const batchLunchAfter = getLunchBreakAfterPeriod(bgName);
+                const batchTimetable = activeTimetablesMap.get(batch.id);
+                const batchLunchAfter = batchTimetable?.lunchAfterPeriod || 4;
+                const batchTimes = calculateAllPeriodTimes(
+                  daySettings || DEFAULT_DAY_SETTINGS,
+                  batchLunchAfter,
+                );
                 const batchPeriods = lectureMatrix[batch.id] || {};
 
                 return (
@@ -292,12 +319,15 @@ export const DayOverviewPage: React.FC = () => {
                       <div className="font-mono font-bold text-sm text-white">
                         {batch.code}
                       </div>
-                      <div className="flex items-center gap-1.5 mt-1">
+                      <div className="flex flex-wrap items-center gap-1.5 mt-1">
                         {bgName && (
                           <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
                             {bgName}
                           </span>
                         )}
+                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20">
+                          Lunch: P{batchLunchAfter}
+                        </span>
                         <span className="text-[10px] text-slate-500">
                           Yr {batch.year}
                         </span>
@@ -308,14 +338,23 @@ export const DayOverviewPage: React.FC = () => {
                     {[1, 2, 3, 4, 5, 6, 7, 8].map((periodNum) => {
                       const lectures = batchPeriods[periodNum] || [];
                       const isLunchBreak = periodNum === batchLunchAfter;
+                      const periodInfo = batchTimes.find((p) => p.periodNumber === periodNum);
 
                       return (
                         <td
                           key={periodNum}
                           className={`p-1.5 border-r border-slate-800/60 min-w-[130px] h-20 align-top relative group ${
-                            isLunchBreak ? 'border-r-2 border-r-amber-500/40' : ''
+                            isLunchBreak ? 'border-r-4 border-r-amber-500/80 bg-amber-500/5' : ''
                           }`}
                         >
+                          <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1 px-1">
+                            <span>P{periodNum}</span>
+                            {periodInfo && (
+                              <span className="font-mono text-slate-400 text-[9px]">
+                                {periodInfo.startTime}-{periodInfo.endTime}
+                              </span>
+                            )}
+                          </div>
                           {lectures.length === 0 ? (
                             <button
                               onClick={() => handleCellClick(batch, periodNum)}
