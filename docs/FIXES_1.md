@@ -24,7 +24,7 @@ Read in this order: `AGENTS.md`, `docs/DECISIONS.md`, `docs/PRD.md`, `docs/TASKS
 
 1. **Branch is missing.** When adding a batch, the form asks for its parent "academic department". In reality a batch belongs to a **branch** (CSE, Mechanical, Electrical and so on). Academic departments also exist in the college, but they are a different concept.
 2. **Cluster already contains the year.** A cluster belongs to one academic year. "Cluster 1" can exist in all four years, so cluster lists must show the year (for example "Cluster 1 (Year 2)"). When creating a batch and a cluster is selected, the batch must not ask for the year again.
-3. **Batch groups are hard-coded.** The form offers Group 1 and Group 2 with text saying Group 1 has lunch after 4 periods and Group 2 after 5. Admins must be able to **create, name, rename and deactivate** batch groups, and the lunch position must be data on the bell schedule, not text in the UI.
+3. **Batch groups are optional branch subgroups.** Batch groups represent academic subject-rotation cohorts within a branch (e.g. Group 1 and Group 2 for CSE). Branches without subgroups (e.g. Mechanical) are unsegregated (`batchGroupId = null`). Admins can create, name, rename and toggle batch groups per branch. Lunch is configured per timetable, not on batch groups.
 4. **No delete or deactivate controls** on departments, clusters, batches (and, by extension, other managed records).
 5. **Subjects belong to a department**, not to a batch. The **colour field on subjects is useless** and must be removed.
 6. **Teachers must belong to a department**, chosen from a dropdown of existing departments, when a teacher is added.
@@ -38,11 +38,11 @@ Read in this order: `AGENTS.md`, `docs/DECISIONS.md`, `docs/PRD.md`, `docs/TASKS
 | Department | An academic department of the college (for example Computer Science, Mathematics, Physics, Mechanical). It employs teachers and owns subjects. | user-service | code (unique), name, status |
 | Branch | A programme students are enrolled in (CSE, ECE, ME, EE, ...). A batch belongs to a branch. | user-service | code (unique), name, status, optional `homeDepartmentId` |
 | Cluster | A division of batches inside one academic year. | user-service | year (1 to 4, max configurable), name; unique on (year, name); shown as "Name (Year N)" |
-| BatchGroup | A named set of batches that share a bell schedule (today "Group 1" and "Group 2"). Admin-managed. | user-service | name (unique, case-insensitive), status |
-| Batch | One class, for example CSE15. | user-service | code (unique), branchId, clusterId, batchGroupId, status. **year is derived from the cluster**, never entered. |
+| BatchGroup | An optional subgroup within a branch (e.g. "Group 1", "Group 2"). Admin-managed. | user-service | branchId, name (unique per branch), status |
+| Batch | One class, for example CSE15. | user-service | code (unique), branchId, clusterId, batchGroupId (nullable), status. **year is derived from the cluster**, never entered. |
 | Subject | A subject taught in the college. | academic-service | code (unique), name, departmentId (plain id) plus department snapshot, status. **No colour field.** |
 | Teacher | A staff member. | user-service | departmentId (real foreign key, inside user-service), required for new records |
-| BellSchedule | The periods and lunch position of a batch group. | academic-service | keyed by `batchGroupId` (plain id) plus a name snapshot; lunch is a marker on a period (data, not text) |
+| GroupSubject | Curated subject offerings for a subgroup. (BellSchedule is deprecated & removed; lunch is on Timetable). | academic-service | `batchGroupId`, `subjectId` |
 
 Other rules:
 - Batch is not linked to a department any more. The old `Batch.departmentId` goes away after migration.
@@ -137,12 +137,12 @@ Other rules:
 **Do:**
 1. user-service migration 1 (expand): create `BatchGroup` (name unique case-insensitive, status). Create rows "Group 1" and "Group 2" from the existing enum values (use the names the user chose in B0). Add nullable `Batch.batchGroupId` and backfill from the old enum column.
 2. Admin handlers (audited): batch group create, update (rename), get, list (`includeInactive`), set-status. Batch create and update take `batchGroupId` (must exist and be ACTIVE). Responses carry `batchGroup { id, name }`.
-3. academic-service: change `BellSchedule` to be keyed by `batchGroupId` (plain id) with a name snapshot, instead of the enum. Where `Timetable`, `Lecture` and calendar-day scope store the batch group, store the group id plus name snapshot. Write a one-off, idempotent migration script (`scripts/migrate-batch-groups`) that fetches the group ids from user-service over TCP and updates the academic rows (the services' schemas are separate, so no cross-schema SQL). Rehearse it on the restored copy.
-4. Lunch position is data: a bell schedule period carries a `lunchAfter` marker (already modelled). Add a "copy bell schedule from another group" admin message so a new group can start from an existing schedule. Remove every hard-coded statement about which group has lunch after which period (in code, labels, samples and docs proposals).
-5. Lecture generation uses the bell schedule of the batch's group. If a batch's group differs from the group stored on its ACTIVE timetable (the batch was moved), the generation job skips that timetable, records an integrity issue, and exposes a read message listing such timetables for the admin screen (default behaviour from the user's answer in B0).
+3. academic-service: batch groups represent optional branch subgroups. Where `Timetable`, `Lecture` and calendar-day scope store the batch group, store the group id plus name snapshot. (Bell schedules are deprecated and removed in Round 2; DaySettings and per-timetable lunchBreak take over).
+4. Remove every hard-coded statement about which group has lunch after which period (in code, labels, samples and docs proposals).
+5. Lecture generation uses DaySettings and the timetable's lunch position.
 6. Contracts: remove the `BatchGroup` enum and every `GROUP_1` or `GROUP_2` literal. Update gateways, tests, smoke scripts and samples.
 7. Migration 2 (contract) only after the user confirms: drop the old enum columns.
-8. Tests: group rules (unique names, rename, deactivation blocked while active batches use it), bell schedule copy, generation with a moved batch, the one-off script on fixtures.
+8. Tests: group rules (unique names per branch, rename, deactivation blocked while active batches use it), generation with moved batch, the one-off script on fixtures.
 
 **Do not:** touch web screens (B6).
 
@@ -196,7 +196,7 @@ Other rules:
 2. Branches page: list, create, edit, deactivate and reactivate (optional home department dropdown).
 3. Clusters: list shows "Name (Year N)" and can be filtered by year; the create and edit form asks for year (1 to 4) and name.
 4. Batches: the form asks for **branch**, **cluster** (options shown with their year) and **batch group** (a dropdown of the groups from the API). There is **no year field**: show the derived year as read-only text after a cluster is picked. The list shows branch, cluster with year, group and status, and can filter by year, branch, cluster and group.
-5. Batch groups page: list, create, rename, deactivate and reactivate, and a "copy bell schedule from..." option when creating. The bell schedule editor treats the lunch position as a setting on a period. Remove every hard-coded sentence about which group has lunch when.
+5. Batch groups page: list, create, rename, deactivate and reactivate per branch. Shows branch, status, batch count, and subject count. Remove every hard-coded sentence about which group has lunch when.
 6. Subjects: the form has a department dropdown (required) and **no colour field**. The list shows the department and can filter by it and by "missing department".
 7. Teachers: the form has a required department dropdown fed by the active departments; the list shows the department, filters by it and by "missing department".
 8. Status controls on every list page: a Deactivate or Reactivate action with a confirmation dialog that shows the blocking counts returned by the API, and a "Show inactive" toggle. Inactive rows are visually distinct.

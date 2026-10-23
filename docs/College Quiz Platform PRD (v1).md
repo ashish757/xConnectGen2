@@ -44,8 +44,7 @@ The college's structure, as described, is modelled as follows.
 - **Department**: for example CSE, ECE, Data Science, AIML, IT.
 - **Year**: first, second, third.
 - **Cluster**: a division of batches within a year (Cluster 1, 2, 3; the number varies). Clusters are year-scoped.
-- **Batch**: the smallest class unit, such as CSE11 or CSE21. Each batch has a year, a cluster and a department. One cluster can mix departments (for example 5 CSE batches and 5 ECE batches in the same cluster).
-- **Batch group**: batches of a semester are split into two groups that swap subjects between semesters (for example one group studies electrical in semester 1 and electronics in semester 2, the other the reverse). In v1 this is stored as an attribute of the batch so it is available later for schedules; it does not affect quizzes.
+- **Batch group (Branch Subgroups)**: Optional groupings within a branch (e.g. Group 1, Group 2 in large departments like CSE with 30 batches; omitted in smaller departments like Mechanical with 3 batches). When configured for a branch, each subgroup has a curated group subject list that rotates between semesters. Batches assigned to a group are restricted to that group's subjects in their timetable. Batches in branches without subgroups have `batchGroupId = null` (unsegregated) and enjoy unrestricted subject selection. Batch groups do not dictate bell schedules or lunch timings.
 - **Sub-group (G1 / G2)**: a split within a batch, mainly for labs. Each student carries a sub-group value, which may be empty.
 
 Rules:
@@ -376,21 +375,22 @@ This part adds the academic side of the college to the platform: a weekly timeta
 ## 14. College facts the system must model
 
 - Classes run Monday to Friday. Saturday and Sunday are off.
-- There are 8 lectures a day, each 50 minutes. The day runs roughly 08:50 to 16:30. Eight 50-minute lectures starting at 08:50 would end at 15:30, so about an hour of the day is breaks. The exact period times must be supplied by the college and are stored as data, never hard-coded.
-- Batches belong to one of two batch groups. Group 1 has its lunch break after the 4th lecture (4 lectures before and 4 after). Group 2 has lunch after the 5th (5 before and 3 after). So the same period number can fall at different clock times for the two groups.
+- **Institutional Day Timings:** The college defines a single global day timing configuration (`DaySettings`): first lecture start time (e.g. 08:50), lecture duration (e.g. 50 mins), morning break period & duration (e.g. 10 mins after period 2), lunch break duration (e.g. 50 mins), and total lectures per day (e.g. 8). All period clock times across the institution are dynamically calculated from this institutional configuration plus each timetable's individual lunch break position.
+- **Per-Timetable Lunch Break:** Each weekly timetable specifies its own lunch break position via `lunchAfterPeriod` (typically after period 4 or period 5, but configurable to any period 1 to N-1). Batches from the same or different subgroups can have distinct lunch positions.
 - Every batch has its own timetable (CSE15, CSE16 and so on each have one).
 - A lecture is either a normal lecture for the whole batch, or a lab for one sub-group (G1 or G2) of the batch. In a lab period, G1 and G2 can have different teachers and different subjects at the same time.
 - Each lecture has a subject (name and code), a teacher, a period number, and start and end times.
 
-The existing batch group attribute on a batch (currently free text in the User Service) becomes a validated value: GROUP\_1 or GROUP\_2.
+Batch groups are dynamic records created optionally per branch by super admins, not hardcoded enums.
 
 ## 15. Timetable data model
 
 All of these live in the Academic Service.
 
-- **BellSchedule and BellPeriod:** one bell schedule per batch group, with periods 1 to 8, each with a start time, an end time, and a marker for where lunch falls. Admins can edit them. They provide the default times for lectures.
-- **Subject:** code (unique) and name.
-- **Timetable:** belongs to one batch. It has a name (for example the semester), an effective-from date, an optional effective-to date, and a status (DRAFT, ACTIVE, ARCHIVED). A batch can have only one ACTIVE timetable on any given date.
+- **DaySettings:** A single institutional configuration specifying `firstLectureStart`, `lectureMinutes`, `breakAfterPeriod`, `breakMinutes`, `lunchMinutes`, and `lecturesPerDay`. Period clock times are computed dynamically via `calculateAllPeriodTimes(daySettings, timetable.lunchAfterPeriod)`.
+- **Subject:** code (unique), name, and owning department.
+- **Timetable:** belongs to one batch. It has a name (for example the semester), an effective-from date, an optional effective-to date, a status (DRAFT, ACTIVE, ARCHIVED), and a mandatory `lunchAfterPeriod` integer specifying when the batch's lunch break occurs. A batch can have only one ACTIVE timetable on any given date.
+- **GroupSubject:** Curated subject offerings mapped to a batch group (`batchGroupId`, `subjectId`). Slots for batches with an assigned subgroup must select subjects from this list. Batches without a subgroup are unsegregated and unrestricted.
 - **TimetableSlot:** a repeating weekly slot with timetable, day of week (Monday to Friday), period number, subject, teacher, kind (LECTURE or LAB), and sub-group (none for the whole batch, or G1 or G2).
 - **Lecture:** a concrete lecture on a date, generated from the slots. It has a batch id and batch code snapshot, a sub-group key (ALL, G1 or G2), the lecture date (a calendar date), the period number, start and end instants, snapshots of the subject code and name, the teacher id, the kind, a status (SCHEDULED or CANCELLED with a reason such as HOLIDAY, ADMIN or SHORTENED\_DAY) and a source (TEMPLATE, OVERRIDE or EXTRA). Attendance and quizzes refer to lectures, never to weekly slots, so history stays stable when timetables change.
 - **CalendarDay:** a date marked as a holiday, no-classes day or shortened day, with its scope (everyone, one batch group, or specific batches) and a reason.
@@ -399,7 +399,7 @@ All of these live in the Academic Service.
 
 **Conflict rules (enforced on every change)**
 
-- A teacher cannot have two SCHEDULED lectures whose time ranges overlap. This must be checked by clock-time overlap, not by period number, because the two batch groups have different bell times (period 5 of Group 1 starts after lunch, while period 5 of Group 2 starts before it). Prefer a database exclusion constraint on the teacher and the time range (this needs the btree\_gist extension), plus a service-level check.
+- A teacher cannot have two SCHEDULED lectures whose time ranges overlap. This is enforced by clock-time overlap (calculated dynamically from `DaySettings` and each timetable's `lunchAfterPeriod`), backed by a PostgreSQL exclusion constraint (`tsrange` on `startsAt` and `endsAt`) and service-level validation.
 - A batch cannot have two lectures in the same period for the same sub-group key, and a whole-batch lecture conflicts with any G1 or G2 lecture in the same period. A G1 lab and a G2 lab in the same period are allowed.
 - A batch cannot have two ACTIVE timetables on the same date.
 
@@ -423,8 +423,8 @@ Removing the marker restores the cancelled lectures. Only that date is affected,
 
 The admin web app gets a proper schedule experience, and teachers and students get read-only views.
 
-- **Weekly grid per batch:** days across and periods down, with the lunch break drawn at the position for the batch's group. Subjects have stable colours derived from their code. Lab cells are split in two for G1 and G2. Cancelled lectures are striped, overridden lectures carry a badge, and conflicts are highlighted. Clicking a cell opens an editor.
-- **Day overview:** a single day for many batches at once (batches as rows, periods as columns), using each group's bell times, so the admin sees the whole college at a glance and spots gaps and clashes.
+- **Weekly grid per batch:** Days across and periods down, with period start/end times derived from institutional day timings and a distinctive lunch line drawn after `timetable.lunchAfterPeriod`. The slot editor restricts subjects to the batch's group subject list (or allows all active subjects if unsegregated). Faculty is selected via `TeacherSelect` with automatic department filtering and an all-teachers toggle.
+- **Day overview:** A single day across batches (batches as rows, periods as columns), where each batch calculates period times and places its lunch marker from its active timetable's `lunchAfterPeriod`.
 - **Teacher week view:** a teacher's lectures across all their batches, which also helps detect overload.
 - **Calendar:** a month grid showing holidays, no-class days and shortened days, where the admin can add or remove them with a reason.
 - **Editing aids:** swap and move on the day view (drag and drop is welcome but optional), a clear preview of what a change affects before saving, and a visible history of changes.
@@ -432,7 +432,7 @@ The admin web app gets a proper schedule experience, and teachers and students g
 
 ## 18. Timetable import
 
-The admin can import a timetable from CSV or Excel, using the same staged approach as the student and teacher import: upload, clean and validate, review and fix rows, then commit in the background. Columns: batch code, day, period, subject code, subject name, teacher email, kind, sub-group, effective-from date, and an optional effective-to date. Batch codes and teacher emails are resolved through lookup messages to the User Service. Validation covers unknown batches, teachers or subjects, malformed values, and every conflict rule. Importing for a batch that already has an active timetable creates a new version effective from the given date and ends the old one the day before. Subjects are matched by code and created when new. The same upload limits and safety rules as the other imports apply, and staged rows are cleaned up on the same schedule.
+The admin can import a timetable from CSV or Excel, using the same staged approach as the student and teacher import: upload, clean and validate, review and fix rows, then commit in the background. Columns: required (`day_of_week`, `period_number`, `batch_code`, `subject_code`, `teacher_email`), optional (`lunch_after_period`, `room`, `slot_kind`, `sub_group`). Staged imports provide a default `lunch_after_period` selector (defaults to 4) for batches without existing timetables, enforce the `SUBJECT_NOT_IN_GROUP` rule with direct links to Group Subjects management, and feature an atomic Re-validate action. Batch codes and teacher emails are resolved through lookup messages to the User Service. Validation covers unknown batches, teachers or subjects, malformed values, and every conflict rule. Importing for a batch that already has an active timetable creates a new version effective from the given date and ends the old one the day before. Subjects are matched by code and created when new. The same upload limits and safety rules as the other imports apply, and staged rows are cleaned up on the same schedule.
 
 ## 19. Attendance: model and rules
 
@@ -499,10 +499,10 @@ College rule: quizzes are online, so a student could take one from home. The sys
 
 ## 23. Services, messages and access
 
-- **Academic Service:** port 4004, schema academic, a health.ping handler, and the same actor guard, validation, exception filter, logging and testing patterns as the other services. Message groups: `academic.subject.*`, `academic.bell.*`, `academic.timetable.*`, `academic.calendar.*`, `academic.lecture.*`, `academic.attendance.*`, `academic.report.*` and `academic.import.*`.
+- **Academic Service:** port 4004, schema academic, a health.ping handler, and the same actor guard, validation, exception filter, logging and testing patterns as the other services. Message groups: `academic.subject.*`, `academic.day-settings.*`, `academic.group-subjects.*`, `academic.timetable.*`, `academic.calendar.*`, `academic.lecture.*`, `academic.attendance.*`, `academic.report.*` and `academic.import.*`.
 - **User Service additions:** a roster message for teachers and admins (student id, admission number, name and sub-group only, never phone or email), bulk lookup messages used by imports (batch codes to batches, teacher emails to teachers), and the validated batch group values.
 - **Quiz Service additions:** the lecture reference on a quiz, counted score and void reason on an attempt, the reconciliation job, and calls to the Academic Service for lecture validation and attendance status.
-- **Gateways:** the public gateway gets teacher routes (my lectures, pending lectures, roster, mark and edit attendance, history, reports) and student routes (my attendance, my timetable). The admin gateway gets subjects, bell schedules, timetables, imports, calendar days, lecture overrides, attendance overrides and the edit-history view.
+- **Gateways:** the public gateway gets teacher routes (my lectures, pending lectures, roster, mark and edit attendance, history, reports) and student routes (my attendance, my timetable). The admin gateway gets subjects, day settings, group subjects, timetables, imports, calendar days, lecture overrides, attendance overrides and the edit-history view.
 
 Access summary:
 
@@ -530,7 +530,7 @@ Internal service-to-service calls travel on the private network and carry the ac
 
 Phases 0 and 1 (skeleton and identity) are complete. Phase 2 (quiz authoring, attempts, grading and results) is largely built and is being finished.
 
-- **Phase 3, Academic foundation:** the Academic Service skeleton, subjects, bell schedules, timetables and conflict rules, lecture generation, calendar days and overrides, timetable import.
+- **Phase 3, Academic foundation:** the Academic Service skeleton, subjects, day settings, timetables and conflict rules, lecture generation, calendar days and overrides, timetable import.
 - **Phase 4, Attendance:** marking rules, teacher flows, student views, reports and policy.
 - **Phase 5, Integration:** the quiz-attendance link and reconciliation.
 - **Phase 6, Interfaces:** the admin web app (management screens, timetable visualisation, imports, audit viewers), and the teacher and student screens for timetable and attendance.

@@ -42,8 +42,9 @@
 
 ## Timetable
 - A weekly Timetable per batch (versioned by effective dates) with TimetableSlots, plus generated dated Lectures. Attendance and quizzes refer to Lectures, never to weekly slots.
-- Two batch groups (GROUP_1: lunch after lecture 4; GROUP_2: lunch after lecture 5) with their own bell schedules. Monday to Friday, 8 lectures of 50 minutes.
-- Teacher clashes are detected by clock-time overlap, not period number, ideally with a database exclusion constraint.
+- Global institutional DaySettings (`firstLectureStart`, `lectureMinutes`, `breakAfterPeriod`, `breakMinutes`, `lunchMinutes`, `lecturesPerDay`) define college schedule parameters.
+- Each timetable specifies its own `lunchAfterPeriod` (1 to lecturesPerDay - 1). Period times are computed dynamically via `calculateAllPeriodTimes(daySettings, lunchAfterPeriod)`.
+- Teacher clashes are detected by clock-time overlap, not period number, backed by a PostgreSQL exclusion constraint.
 - Weekly pattern changes apply from a chosen date and never alter the past. Holidays, shortened days and one-day overrides edit lectures for specific dates only and are audited.
 
 ## Attendance
@@ -58,9 +59,10 @@
 - Student dashboard: Attendance is the primary landing view, featuring subject-wise, daily, and overall statistics, a target attendance percentage slider / bunk calculator (surplus lectures skippable or deficit lectures required), and an urgent banner for quizzes that are currently live or starting within 1 hour.
 
 ## Academic Operations (Confirmed Decisions)
-- College schedule: 08:50 to 16:30 IST. 8 periods of 50 minutes each. Morning break 10:30–10:40 (10 min). No afternoon break. Lunch break 50 min.
-- Batch Group 1: P1 (08:50-09:40), P2 (09:40-10:30), Break (10:30-10:40), P3 (10:40-11:30), P4 (11:30-12:20), Lunch (12:20-13:10), P5 (13:10-14:00), P6 (14:00-14:50), P7 (14:50-15:40), P8 (15:40-16:30).
-- Batch Group 2: P1 (08:50-09:40), P2 (09:40-10:30), Break (10:30-10:40), P3 (10:40-11:30), P4 (11:30-12:20), P5 (12:20-13:10), Lunch (13:10-14:00), P6 (14:00-14:50), P7 (14:50-15:40), P8 (15:40-16:30).
+- Institutional schedule: 08:50 to 16:30 IST. 8 periods of 50 minutes each. Morning break 10:30–10:40 (10 min after period 2). Lunch break 50 min.
+- Period times are calculated dynamically via `calculateAllPeriodTimes(daySettings, timetable.lunchAfterPeriod)`.
+- Timetables with `lunchAfterPeriod = 4`: P1 (08:50-09:40), P2 (09:40-10:30), Break (10:30-10:40), P3 (10:40-11:30), P4 (11:30-12:20), Lunch (12:20-13:10), P5 (13:10-14:00), P6 (14:00-14:50), P7 (14:50-15:40), P8 (15:40-16:30).
+- Timetables with `lunchAfterPeriod = 5`: P1 (08:50-09:40), P2 (09:40-10:30), Break (10:30-10:40), P3 (10:40-11:30), P4 (11:30-12:20), P5 (12:20-13:10), Lunch (13:10-14:00), P6 (14:00-14:50), P7 (14:50-15:40), P8 (15:40-16:30).
 - Labs: Default 2 consecutive periods (100 min). Exactly one primary teacher per lecture or lab slot in v1.
 - Sub-group assignment: For lab splits, batch students ordered alphabetically by name; first half assigned to G1, second half to G2. Students without a sub-group are omitted from lab rosters and flagged.
 - Quiz-attendance integration: Passively linked with teacher control. Attempts are always captured; evaluation marks countedScore to 0 with voidReason ATTENDANCE if the student was marked absent.
@@ -69,7 +71,7 @@
 ## Calendar Days & One-Day Overrides (Task A6 Decisions)
 - Creation Date Bounds: Past dates are allowed if and only if no attendance sessions exist in scope.
 - Reason: Optional for both calendar days and overrides (can be blank or omitted).
-- Calendar Day Scopes: `ALL` (entire college), `BATCH_GROUP` (`GROUP_1` or `GROUP_2`), and `BATCHES` (array of batch IDs).
+- Calendar Day Scopes: `ALL` (entire college), `BATCH_GROUP` (optional branch subgroup), and `BATCHES` (array of batch IDs).
 - Calendar Day Types: `HOLIDAY` (all lectures in scope cancelled with reason `HOLIDAY`), `NO_CLASSES` (cancelled with reason `HOLIDAY`), `SHORTENED` (cancelled for periods strictly after `shortenedAfterPeriod` with reason `SHORTENED_DAY`).
 - Restoring on Removal: Removing a CalendarDay restores lectures cancelled due to that day (`HOLIDAY` or `SHORTENED_DAY`) by regenerating them from the active weekly timetable pattern, leaving lectures cancelled for other reasons or overrides intact.
 - One-Day Overrides: Support change teacher, change subject, swap two lectures of the same batch and date, move a lecture to a free period, cancel a lecture, add an extra lecture (source `EXTRA`), and revert a batch and date to the weekly pattern.
@@ -93,3 +95,46 @@
 - Subjects: Owned by a Department (`departmentId` plain UUID plus snapshot `departmentCode`, `departmentName`). A subject belongs to exactly one department. The subject `color` field is removed everywhere; frontend derives color dynamically from subject code. Existing subjects with null department stay null; new subjects require department.
 - Teachers: Must belong to a Department (`departmentId` foreign key in user-service). Existing teachers may have null department until edited; new teachers require department. No constraint forcing subject department to match teacher department.
 - Imports: Teacher import requires `department_code` for new teachers. Timetable import requires `subject_department_code` for new subjects. Batch structure check endpoint reports structural integrity issues.
+
+## Institutional Day Timings, Per-Timetable Lunch & Branch Subgroups (Fixes Round 2, Tasks D1–D4)
+
+### 1. Institutional Day Timings (`DaySettings`)
+- Institutional bell schedules (`BellSchedule` / `BellPeriod`) are completely removed from the domain model.
+- College schedule parameters are stored as a single institutional configuration row in `academic.day_settings`:
+  - `firstLectureStart` (e.g. '08:50', 24-hr IST)
+  - `lectureMinutes` (e.g. 50 mins, range 20–120)
+  - `breakAfterPeriod` (e.g. period 2, range 1–6)
+  - `breakMinutes` (e.g. 10 mins, range 0–60)
+  - `lunchMinutes` (e.g. 50 mins, range 10–120)
+  - `lecturesPerDay` (e.g. 8 lectures, range 1–12)
+- Updates to `DaySettings` require an apply-from date (`applyFrom`, default tomorrow, never past). The system validates teacher clock-time overlap across all active lectures from `applyFrom`; conflicts refuse the update with the full conflict list.
+
+### 2. Per-Timetable Lunch Break (`Timetable.lunchAfterPeriod`)
+- Lunch is an attribute of the weekly timetable, not of a batch group or bell schedule.
+- `Timetable.lunchAfterPeriod` is an integer specifying after which period lunch occurs (typically 4 or 5; valid range `1` to `lecturesPerDay - 1`).
+- Different batches—even within the same branch or subgroup—can have different lunch break positions.
+- Changing `lunchAfterPeriod` requires an apply-from date and performs teacher conflict checks against upcoming scheduled lectures before regenerating future lectures.
+
+### 3. Pure Period Time Calculation (`calculateAllPeriodTimes`)
+- Period start and end times are never stored as static records. They are derived purely on demand:
+  `calculateAllPeriodTimes(settings: DaySettingsConfig, lunchAfterPeriod: number): PeriodTimeRange[]`
+- Period times proceed sequentially from `firstLectureStart`, inserting morning break after `breakAfterPeriod` and lunch break after `lunchAfterPeriod`.
+- Shared identically across backend (`academic-service`), gateway (`admin-gateway`), and frontend (`admin-web`) via `@xconnect/contracts`.
+
+### 4. Branch Subgroups & Optionality
+- Batch groups represent academic subject-rotation cohorts within a branch, created optionally by the super admin (`users."BatchGroup".branchId`).
+- Subgroups are optional per branch:
+  - Branches with many batches (e.g. CSE with 30 batches) create subgroups (e.g. Group 1, Group 2) to rotate lab and theory subjects.
+  - Branches with few batches (e.g. Mechanical with 3 batches) do not need segregation; super admins create no subgroups for the branch.
+- Batches in unsegregated branches have `batchGroupId = null`. In the UI, they display an "Unsegregated" badge and have unrestricted access to all active subjects.
+
+### 5. Group Subject Lists & Slot Subject Rule
+- Subgroup offerings are stored in `academic.group_subjects` (`batchGroupId`, `subjectId`).
+- Super admins manage group lists via `/admin/group-subjects` (add, atomically replace, or atomically swap between two groups with audit logging).
+- **The Slot Rule:** Adding or updating a slot on a timetable whose batch has a `batchGroupId` strictly requires the subject to be in the group's subject list. Violations return error code `SUBJECT_NOT_IN_GROUP`.
+- Unsegregated batches (`batchGroupId = null`) are not restricted by this rule.
+- Existing slots that violate new group rules remain intact but are reported via `academic.group-subjects.invalid-slots-report` for review in the admin banner.
+
+### 6. Shared Pickers
+- **Faculty Selection:** Shared `TeacherSelect` component with automatic department filtering based on the subject's owning department, plus a toggle to show all teachers across the institution.
+- **Subject Selection:** Unified subject picker restricted to group subjects when segregated (with an inline "+ Add to this group's subjects" quick action and link to group subjects management), or showing all active catalog subjects when unsegregated.

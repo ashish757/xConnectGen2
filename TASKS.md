@@ -69,12 +69,12 @@ These are the known gaps. Each task lists which ones it needs.
 |---|---|---|---|
 | A1 | 3 | Prepare existing services (batch group, roster, lookups) | none |
 | A2 | 3 | Academic Service skeleton | none |
-| A3 | 3 | Subjects, bell schedules and the academic audit log | A2 |
+| A3 | 3 | Subjects, Day Timings, Group Subjects, and academic audit log | A2 |
 | A4 | 3 | Timetables and slots with conflict rules | A1, A3 |
 | A5 | 3 | Lecture generation | A4 |
 | A6 | 3 | Calendar days and one-day overrides | A5 |
 | A7 | 3 | Timetable import | A1, A4 |
-| A8 | 3 | Admin gateway routes and audit viewer for the academic features | A3 to A7 |
+| A8 | 3 | Admin gateway routes and audit viewer for academic features | A3 to A7 |
 | A9 | 4 | Attendance database and contracts | A5 |
 | A10 | 4 | Teacher read side (today, pending, roster) | A1, A9 |
 | A11 | 4 | Marking and editing attendance | A10 |
@@ -128,23 +128,18 @@ These are the known gaps. Each task lists which ones it needs.
 
 ---
 
-## A3. Subjects, bell schedules and the academic audit log
+## A3. Subjects, Day Timings, Group Subjects, and academic audit log
 
 **Depends on:** A2.
 
-**Ask the user first:** I1 (exact period times and breaks for both groups), whether subject codes are unique across departments (default: yes, globally unique), whether labs have their own subject codes (default: a lab is just a subject with kind LAB on the slot, not on the subject), and the user must add `DATABASE_URL` with `?schema=academic` to `apps/academic-service/.env`.
-
 **Do:**
 1. Add Prisma to academic-service (own schema, client, migrations, `PrismaModule`, same approach as the other services).
-2. Models: `Subject` (code unique and trimmed uppercase, name, active); `BellSchedule` (batchGroup enum GROUP_1 or GROUP_2, unique, name); `BellPeriod` (schedule, periodNumber 1 to 10, startTime and endTime as local IST times, `lunchAfter` boolean). Constraints: unique (schedule, periodNumber); end after start; periods must be in order and not overlap (validated in the service on replace).
+2. Models: `Subject` (code unique and trimmed uppercase, name, departmentId, active); `DaySettings` (single institutional row for `firstLectureStart`, `lectureMinutes`, `breakAfterPeriod`, `breakMinutes`, `lunchMinutes`, `lecturesPerDay`); `GroupSubject` (`batchGroupId`, `subjectId` unique pair). Bell schedules are fully deprecated and removed.
 3. `AuditEntry` in the academic schema, same design as the user-service audit table (append-only by database trigger, masking helper, same fields), and an `AuditService`. Every admin change in this service from here on writes an audit entry in the same transaction as the change.
-4. Messages and handlers (admin only, actor required, same guard as user-service): subject create, update, get, list (search, active filter, pagination), set-active; bell schedule get (by group) and replace (replaces all periods of a group atomically with validation); audit list and get (same filters as the user-service audit read side).
-5. Contracts, DTOs, exception filter mapping, tests (validation, uniqueness, overlap detection, audit written with the change and rolled back with it, trigger blocks update and delete).
-6. A dev-only script that loads a bell schedule from a JSON file path argument, so the user can enter the times once. Provide `docs/samples/bell-schedule-sample.json` with CLEARLY FAKE example times marked as examples; the real times come from the user.
+4. Messages and handlers (admin only, actor required, same guard as user-service): subject create, update, get, list (search, active filter, pagination), set-active; `academic.day-settings.get` and `academic.day-settings.update` (validated parameters, applies from a chosen date, verifies teacher clock-time conflicts); `academic.group-subjects.get`, `academic.group-subjects.list-all`, `academic.group-subjects.set`, `academic.group-subjects.add`, `academic.group-subjects.swap`, and `academic.group-subjects.invalid-slots-report`; audit list and get.
+5. Contracts, DTOs, pure period calculation via `calculateAllPeriodTimes(daySettings, lunchAfterPeriod)`, tests for DaySettings, GroupSubjects, and audit logging.
 
-**Do not:** build timetables, slots or lectures. Do not guess real bell times.
-
-**Done when:** migration applies; the trigger blocks UPDATE and DELETE on audit rows (show the statements and error); build and tests pass; a smoke run creates, lists and updates a subject and replaces a bell schedule over TCP, then cleans up through Prisma.
+**Done when:** migrations apply; build and tests pass; tests verify day settings update, group subjects management and atomic swap, and pure period calculations.
 
 ---
 
@@ -157,10 +152,10 @@ These are the known gaps. Each task lists which ones it needs.
 **Do:**
 1. Models and migration: `Timetable` (batchId plain value, batchCode and batchGroup snapshots, name, effectiveFrom date, effectiveTo date optional, status DRAFT, ACTIVE or ARCHIVED); `TimetableSlot` (timetable, dayOfWeek 1 to 5, periodNumber, subject, teacherId plain value with teacherName snapshot, kind LECTURE or LAB, subGroup null, G1 or G2). Unique per (timetable, dayOfWeek, periodNumber, subGroup key). Indexes on batchId, status and teacherId.
 2. Handlers (admin only, audited): timetable create (validates the batch through `user.catalog.batches.get`), update, get (with slots), list (filters batch, status, date), set-status; slot add, update, remove, and replace-all for a timetable (atomic).
-3. Validation: period exists in the bell schedule of the batch's group; subject exists and is active; teacher exists and is active (through the User Service lookup, batched); LAB slots may use G1 or G2 or none; a LECTURE slot has no sub-group; a whole-batch slot conflicts with any G1 or G2 slot in the same period; G1 and G2 slots in the same period are allowed.
-4. Teacher conflicts at slot level: compare weekly time ranges using each slot's batch group bell schedule (clock-time overlap, not period number), across all ACTIVE and DRAFT timetables whose effective date ranges overlap. Return the full list of conflicts (teacher, both batches, day, times) in the error details.
-5. Activation (DRAFT to ACTIVE) runs the complete check: no other ACTIVE timetable for the batch overlapping in dates, and no teacher or batch conflicts across all active timetables. It fails with the complete list of problems.
-6. Contracts, DTOs, tests for every rule including the Group 1 vs Group 2 clock-time overlap case.
+3. Validation: period number within 1..DaySettings.lecturesPerDay; subject exists and is active; subject belongs to batch's group list if segregated (unsegregated batches have unrestricted choices); teacher exists and is active (through the User Service lookup, batched); LAB slots may use G1 or G2 or none; a LECTURE slot has no sub-group; a whole-batch slot conflicts with any G1 or G2 slot in the same period; G1 and G2 slots in the same period are allowed.
+4. Teacher conflicts at slot level: compare weekly time ranges computed dynamically via `calculateAllPeriodTimes(daySettings, timetable.lunchAfterPeriod)` (clock-time overlap, not period number), across all ACTIVE and DRAFT timetables whose effective date ranges overlap. Return the full list of conflicts (teacher, both batches, day, times) in the error details.
+5. Activation (DRAFT to ACTIVE) runs the complete check: no other ACTIVE timetable for the batch overlapping in dates, no teacher or batch conflicts, and all slot subjects belong to the batch's group subject list. It fails with the complete list of problems.
+6. Contracts, DTOs, tests for every rule including clock-time overlap and group subject restrictions.
 
 **Do not:** generate lectures, handle holidays, build import.
 
@@ -175,7 +170,7 @@ These are the known gaps. Each task lists which ones it needs.
 **Ask the user first:** I1 and I3 if not answered; the generation horizon (default 21 days ahead); how far back to generate when a timetable is activated with a past effective-from date (default: back to the attendance backdating limit of 30 days, not further); the time of the nightly job (default 01:00 IST).
 
 **Do:**
-1. Model and migration: `Lecture` (batchId, batchCode, batchGroup, subGroupKey ALL, G1 or G2, lectureDate date, periodNumber, startsAt and endsAt as UTC instants computed from the bell schedule in IST, subject snapshot, teacherId and teacherName snapshot, kind, status SCHEDULED or CANCELLED, cancelReason optional enum HOLIDAY, ADMIN, SHORTENED_DAY, PATTERN_CHANGE, source TEMPLATE, OVERRIDE or EXTRA, timetableId and slotId optional, version). Unique on (batchId, lectureDate, periodNumber, subGroupKey).
+1. Model and migration: `Lecture` (batchId, batchCode, batchGroup, subGroupKey ALL, G1 or G2, lectureDate date, periodNumber, startsAt and endsAt as UTC instants computed from DaySettings and timetable.lunchAfterPeriod in IST, subject snapshot, teacherId and teacherName snapshot, kind, status SCHEDULED or CANCELLED, cancelReason optional enum HOLIDAY, ADMIN, SHORTENED_DAY, PATTERN_CHANGE, source TEMPLATE, OVERRIDE or EXTRA, timetableId and slotId optional, version). Unique on (batchId, lectureDate, periodNumber, subGroupKey).
 2. In the migration add SQL for a database exclusion constraint preventing a teacher having two SCHEDULED lectures with overlapping time ranges (needs the btree_gist extension; check that it can be created with the database role you have, and if not, report it and implement a service-level check inside a serialised transaction instead). Comment this clearly.
 3. Generation service, idempotent: for each ACTIVE timetable and each date in the range, skipping Saturday and Sunday, create missing lectures from the slots. Existing lectures are never duplicated. Lectures with source OVERRIDE or EXTRA are never modified by generation. (Calendar days are added in A6; leave a clearly marked hook.)
 4. Triggers: when a timetable is activated (the range from effectiveFrom, limited as agreed), nightly with the Nest scheduler, and on demand with an admin message `academic.lecture.generate-range`.
@@ -219,7 +214,7 @@ These are the known gaps. Each task lists which ones it needs.
 1. Tables `ImportJob` and `ImportRow` in the academic schema (statuses UPLOADED, STAGED, COMMITTING, COMPLETED, CANCELLED; row status VALID or ERROR or REMOVED; outcome per row).
 2. Limits and safety exactly as the other imports (5 MB, 5000 rows, first sheet only, content checks on the file type, formulas never evaluated, a maintained xlsx library, npm audit reported).
 3. Headers (case-insensitive; spaces, hyphens and underscores alike): batch_code, day, period, subject_code, subject_name, teacher_email, kind, sub_group, effective_from, effective_to (optional). Parse the formats the user chose.
-4. Validation per row: required fields; day 1 to 5; period valid for the batch's bell schedule; kind LECTURE or LAB; sub-group rules; batch code and teacher email resolved with the A1 bulk lookup messages (unknown or inactive batch or teacher is an error); subject matched by code; all conflict rules from A4 within the file and against existing active timetables.
+4. Validation per row: required fields; day 1 to 5; period valid for DaySettings; optional lunch_after_period parsed per row or defaulted; kind LECTURE or LAB; sub-group rules; batch code and teacher email resolved with the A1 bulk lookup messages; subject matched by code and verified against batch group subject list (reporting SUBJECT_NOT_IN_GROUP error code); all conflict rules from A4 within the file and against existing active timetables. Includes atomic revalidateImport endpoint.
 5. Commit: grouped per batch. For each batch create a new Timetable version with all its slots and activate it from effective_from, ending any previous ACTIVE timetable for that batch the day before, then trigger lecture generation (A5) for the new range. A batch whose rows contain errors is skipped as a whole unless the admin fixed or removed the bad rows; report per batch outcomes.
 6. Handlers for stage, list jobs, get job, list rows, update row, remove row, commit, cancel; admin only; audit entries for stage, commit start, commit end and cancel. A scheduled purge of staged row payloads after 7 days (env configurable).
 7. A sample file `docs/samples/timetable-sample.csv` with clearly fake data using batch codes that exist, and tests as for the other imports plus conflict cases.
@@ -237,7 +232,7 @@ These are the known gaps. Each task lists which ones it needs.
 **Ask the user first:** nothing new. If a message or payload from A3 to A7 looks wrong or awkward when you write the routes, ask before changing contracts.
 
 **Do:** add to `apps/admin-gateway` (admin guards, `no-store` headers, actor from the token only, validation DTOs for request shape only, the shared exception filter, rate limits as for the other admin routes):
-1. `/admin/subjects` (create, list, get, update, set-active) and `/admin/bell-schedules` (get by group, replace).
+1. `/admin/subjects` (create, list, get, update, set-active), `/admin/day-settings` (get, update), and `/admin/group-subjects` (get, set, add, swap, invalid-slots-report). `/admin/bell-schedules` is deprecated and removed.
 2. `/admin/timetables` (create, list, get, update, set-status, apply-from) and `/admin/timetables/:id/slots` (add, update, remove, replace-all). A larger body limit (for example 1 MB) only on the replace-all route.
 3. `/admin/lectures` (list with filters, get, generate-range) and `/admin/calendar` (create, remove, list, get).
 4. `/admin/lectures/:id/override/...` for change-teacher, change-subject, swap, move, cancel, add-extra, and `/admin/overrides/revert`.
@@ -420,9 +415,9 @@ These are the known gaps. Each task lists which ones it needs.
 **Ask the user first:** I10 (drag and drop required, printing or PDF export of timetables, colour accessibility needs), and the exact bell times (I1) so the grid shows the real breaks.
 
 **Do:**
-1. Screens for subjects and bell schedules (view and edit per group).
-2. Timetable list per batch with status and effective dates, and the weekly grid editor: days across, periods down, the lunch break drawn at the correct position for the batch's group, stable subject colours derived from the subject code, lab cells split into G1 and G2, a cell editor with searchable subject and teacher pickers, server conflict errors shown inline on the affected cells, and an activation flow that shows the full conflict report.
-3. Day overview: batches as rows and periods as columns for a chosen date, using each group's bell times, with filters (year, department, cluster, batch group), cancelled lectures striped, overridden lectures badged.
+1. Screens for subjects, Day Timings modal, and Group Subjects page (card per group, search, multi-select, and atomic swap).
+2. Timetable list per batch with status and effective dates, and the weekly grid editor: Batch Picker (Year, Branch, Cluster, Batch Group filters, and code search), days across, periods down, dynamic period times from DaySettings, the lunch break drawn at the timetable's chosen `lunchAfterPeriod` dropdown (periods 4 and 5 prioritized), stable subject colours derived from the subject code, lab cells split into G1 and G2, a cell editor with group-restricted subject picker and shared `TeacherSelect` with department filter and all-teachers toggle, inline "+ Add to this group's subjects", server conflict errors shown inline on the affected cells, and an activation flow with conflict reporting.
+3. Day overview: batches as rows and periods as columns for a chosen date, using each batch timetable's dynamic period times and lunch markers, with filters (year, department, cluster, batch group).
 4. Teacher week view: all lectures of one teacher across batches.
 5. Calendar: a month grid showing holidays, no-class days and shortened days, with dialogs to add and remove them (reason required) and a preview of how many lectures are affected.
 6. Override dialogs on a day or lecture: change teacher, change subject, swap, move, cancel, add extra, revert, each with a reason and a preview, and a change history panel (audit entries for the batch and date).
