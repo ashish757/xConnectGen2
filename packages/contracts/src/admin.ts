@@ -266,16 +266,18 @@ export interface ListClustersQuery extends PaginationQuery {
   includeInactive?: boolean;
 }
 
-// BatchGroup Contracts (Task B3)
+// BatchGroup Contracts (Task B3 / D3)
 export interface CreateBatchGroupInput {
   actor: ActorContext;
   name: string;
+  branchId?: string;
 }
 
 export interface UpdateBatchGroupInput {
   actor: ActorContext;
   id: string;
   name: string;
+  branchId?: string | null;
 }
 
 export interface SetBatchGroupStatusInput {
@@ -287,6 +289,12 @@ export interface SetBatchGroupStatusInput {
 export interface BatchGroupResponse {
   id: string;
   name: string;
+  branchId?: string;
+  branch?: {
+    id: string;
+    code: string;
+    name: string;
+  };
   status: BatchGroupStatus;
   activeBatchesCount?: number;
   createdAt: string;
@@ -295,6 +303,7 @@ export interface BatchGroupResponse {
 
 export interface ListBatchGroupsQuery extends PaginationQuery {
   actor: ActorContext;
+  branchId?: string;
   search?: string;
   status?: BatchGroupStatus;
   includeInactive?: boolean;
@@ -765,6 +774,9 @@ export enum AuditAction {
   TIMETABLE_IMPORT_COMMIT_STARTED = 'TIMETABLE_IMPORT_COMMIT_STARTED',
   TIMETABLE_IMPORT_COMMIT_COMPLETED = 'TIMETABLE_IMPORT_COMMIT_COMPLETED',
   TIMETABLE_IMPORT_CANCELLED = 'TIMETABLE_IMPORT_CANCELLED',
+  GROUP_SUBJECTS_SET = 'GROUP_SUBJECTS_SET',
+  GROUP_SUBJECT_ADDED = 'GROUP_SUBJECT_ADDED',
+  GROUP_SUBJECTS_SWAPPED = 'GROUP_SUBJECTS_SWAPPED',
 }
 
 export interface AuditChange {
@@ -823,6 +835,8 @@ export interface LookupBatchItem {
   code: string;
   year: number;
   batchGroup: BatchGroup | null;
+  batchGroupId?: string | null;
+  batchGroupName?: string | null;
   status: BatchStatus;
 }
 

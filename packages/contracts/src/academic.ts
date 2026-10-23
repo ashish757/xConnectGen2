@@ -48,10 +48,13 @@ export const ACADEMIC_ADMIN_PATTERNS = {
     GET: 'academic.admin.day-settings.get',
     UPDATE: 'academic.admin.day-settings.update',
   },
-  BELL_SCHEDULE: {
-    GET: 'academic.admin.bell-schedule.get',
-    REPLACE: 'academic.admin.bell-schedule.replace',
-    COPY: 'academic.admin.bell-schedule.copy',
+  GROUP_SUBJECTS: {
+    GET: 'academic.admin.group-subjects.get',
+    LIST_ALL: 'academic.admin.group-subjects.list-all',
+    SET: 'academic.admin.group-subjects.set',
+    ADD: 'academic.admin.group-subjects.add',
+    SWAP: 'academic.admin.group-subjects.swap',
+    REPORT_INVALID_SLOTS: 'academic.admin.group-subjects.report-invalid-slots',
   },
   SUBJECT: {
     CREATE: 'academic.admin.subject.create',
@@ -104,6 +107,7 @@ export const ACADEMIC_ADMIN_PATTERNS = {
     REMOVE_ROW: 'academic.admin.import.remove-row',
     COMMIT: 'academic.admin.import.commit',
     CANCEL: 'academic.admin.import.cancel',
+    REVALIDATE: 'academic.admin.import.revalidate',
   },
   AUDIT: {
     LIST: 'academic.admin.audit.list',
@@ -210,6 +214,7 @@ export interface ListSubjectsPayload {
   search?: string;
   active?: boolean;
   departmentId?: string;
+  groupId?: string;
   missingDepartment?: boolean;
   includeInactive?: boolean;
 }
@@ -665,4 +670,75 @@ export interface UpdateDaySettingsPayload {
   lunchMinutes?: number;
   lecturesPerDay?: number;
   applyFrom?: string; // YYYY-MM-DD
+}
+
+// GroupSubject DTOs (Task D3)
+export interface GroupSubjectItem {
+  id: string;
+  batchGroupId: string;
+  batchGroupName: string;
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+  departmentId?: string | null;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface GroupSubjectsGroupView {
+  batchGroupId: string;
+  batchGroupName: string;
+  subjects: GroupSubjectItem[];
+}
+
+export interface GetGroupSubjectsPayload {
+  actor: ActorContext;
+  batchGroupId: string;
+}
+
+export interface ListAllGroupSubjectsPayload {
+  actor: ActorContext;
+}
+
+export interface SetGroupSubjectsPayload {
+  actor: ActorContext;
+  batchGroupId: string;
+  subjectIds: string[];
+}
+
+export interface AddGroupSubjectPayload {
+  actor: ActorContext;
+  batchGroupId: string;
+  subjectId: string;
+}
+
+export interface SwapGroupSubjectsPayload {
+  actor: ActorContext;
+  group1Id: string;
+  group2Id: string;
+}
+
+export interface InvalidSlotReportItem {
+  slotId: string;
+  timetableId: string;
+  timetableName: string;
+  batchId: string;
+  batchCode: string;
+  batchGroupId?: string | null;
+  batchGroupName?: string | null;
+  dayOfWeek: number;
+  periodNumber: number;
+  subjectId: string;
+  subjectCode: string;
+  subjectName: string;
+}
+
+export interface InvalidSlotsReportResponse {
+  count: number;
+  invalidSlots: InvalidSlotReportItem[];
+}
+
+export interface RevalidateImportPayload {
+  actor: ActorContext;
+  jobId: string;
 }

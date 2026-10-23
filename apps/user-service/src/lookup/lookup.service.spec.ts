@@ -25,10 +25,15 @@ describe('LookupService', () => {
           code: 'CSE11',
           year: 1,
           batchGroup: BatchGroup.GROUP_1,
+          batchGroupId: 'bg-1',
+          batchGroupOld: BatchGroup.GROUP_1,
           status: BatchStatus.ACTIVE,
         },
       ];
       prisma.batch.findMany.mockResolvedValue(mockBatches);
+      (prisma as any).batchGroup = {
+        findMany: jest.fn().mockResolvedValue([{ id: 'bg-1', name: 'Group 1' }]),
+      };
 
       const result = await service.lookupBatchesByCodes([' CSE11 ', 'ME202']);
 
@@ -39,6 +44,8 @@ describe('LookupService', () => {
           code: true,
           year: true,
           batchGroup: true,
+          batchGroupId: true,
+          batchGroupOld: true,
           status: true,
         },
       });
@@ -48,6 +55,8 @@ describe('LookupService', () => {
           code: 'CSE11',
           year: 1,
           batchGroup: BatchGroup.GROUP_1,
+          batchGroupId: 'bg-1',
+          batchGroupName: 'Group 1',
           status: BatchStatus.ACTIVE,
         },
       ]);

@@ -9,6 +9,7 @@ import { ClockModule } from './clock/clock.module';
 import { AuditModule } from './audit/audit.module';
 import { SubjectModule } from './subject/subject.module';
 import { DaySettingsModule } from './day-settings/day-settings.module';
+import { GroupSubjectModule } from './group-subject/group-subject.module';
 import { TimetableModule } from './timetable/timetable.module';
 import { LectureModule } from './lecture/lecture.module';
 import { CalendarDayModule } from './calendar-day/calendar-day.module';
@@ -51,6 +52,7 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
     AuditModule,
     SubjectModule,
     DaySettingsModule,
+    GroupSubjectModule,
     TimetableModule,
     CalendarDayModule,
     LectureModule,

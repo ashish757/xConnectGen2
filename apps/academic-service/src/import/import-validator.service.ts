@@ -312,6 +312,29 @@ export class ImportValidatorService {
       this.daySettingsService.getSettingsConfig(),
     ]);
 
+    const groupIdsToFetch = Array.from(
+      new Set(
+        Array.from(batchMap.values())
+          .map((b) => b.batchGroupId)
+          .filter(Boolean) as string[],
+      ),
+    );
+
+    const groupSubjects = groupIdsToFetch.length > 0
+      ? await this.prisma.groupSubject.findMany({
+          where: { batchGroupId: { in: groupIdsToFetch } },
+          select: { batchGroupId: true, subjectId: true },
+        })
+      : [];
+
+    const allowedGroupSubjectsMap = new Map<string, Set<string>>();
+    for (const gs of groupSubjects) {
+      if (!allowedGroupSubjectsMap.has(gs.batchGroupId)) {
+        allowedGroupSubjectsMap.set(gs.batchGroupId, new Set());
+      }
+      allowedGroupSubjectsMap.get(gs.batchGroupId)!.add(gs.subjectId);
+    }
+
     // Attach resolved entities & validate bell schedule
     for (const r of rowResults) {
       const p = r.parsed;
@@ -357,6 +380,18 @@ export class ImportValidatorService {
               message: `subject_department_code '${p.subjectDepartmentCode}' does not match subject's department '${(subject as any).departmentCode}'`,
             });
           }
+        }
+      }
+
+      // Check GroupSubject restriction if batch has a batchGroupId
+      if (batch && batch.batchGroupId && subject) {
+        const allowed = allowedGroupSubjectsMap.get(batch.batchGroupId);
+        if (!allowed || !allowed.has(subject.id)) {
+          r.errors.push({
+            field: 'subject_code',
+            code: 'SUBJECT_NOT_IN_GROUP',
+            message: `Subject '${p.subjectCode}' is not in the subject list for batch group '${batch.batchGroupName || 'group'}'`,
+          });
         }
       }
 
@@ -640,8 +675,8 @@ export class ImportValidatorService {
   private async resolveBatches(
     actor: ActorContext,
     codes: string[],
-  ): Promise<Map<string, { id: string; code: string; batchGroup: BatchGroup | null; batchGroupId?: string }>> {
-    const map = new Map<string, { id: string; code: string; batchGroup: BatchGroup | null; batchGroupId?: string }>();
+  ): Promise<Map<string, { id: string; code: string; batchGroup: BatchGroup | null; batchGroupId?: string | null; batchGroupName?: string | null }>> {
+    const map = new Map<string, { id: string; code: string; batchGroup: BatchGroup | null; batchGroupId?: string | null; batchGroupName?: string | null }>();
     if (codes.length === 0) return map;
 
     try {
@@ -658,7 +693,8 @@ export class ImportValidatorService {
               id: b.id,
               code: b.code,
               batchGroup: b.batchGroup,
-              batchGroupId: (b as any).batchGroupId,
+              batchGroupId: b.batchGroupId,
+              batchGroupName: b.batchGroupName,
             });
           }
         }

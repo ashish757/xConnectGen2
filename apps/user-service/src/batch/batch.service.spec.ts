@@ -29,6 +29,11 @@ describe('BatchService', () => {
     student: {
       count: jest.Mock;
     };
+    batchGroup: {
+      count: jest.Mock;
+      findUnique: jest.Mock;
+      findFirst: jest.Mock;
+    };
   };
 
   beforeEach(() => {
@@ -51,6 +56,11 @@ describe('BatchService', () => {
       },
       student: {
         count: jest.fn().mockResolvedValue(0),
+      },
+      batchGroup: {
+        count: jest.fn().mockResolvedValue(0),
+        findUnique: jest.fn(),
+        findFirst: jest.fn(),
       },
     };
     service = new BatchService(prisma as unknown as PrismaService);
@@ -147,5 +157,80 @@ describe('BatchService', () => {
         data: { status: BatchStatus.INACTIVE },
       }),
     );
+  });
+
+  it('should reject assigning subgroup when branch has no subgroups created', async () => {
+    prisma.batch.findUnique.mockResolvedValue(null);
+    prisma.branch.findUnique.mockResolvedValue({ id: 'branch-me', status: 'ACTIVE' });
+    prisma.cluster.findUnique.mockResolvedValue({ id: 'cluster-1', year: 1, status: 'ACTIVE' });
+    prisma.batchGroup.count.mockResolvedValue(0); // No subgroups for Mechanical
+
+    await expect(
+      service.create({
+        actor: mockActor,
+        code: 'ME11',
+        clusterId: 'cluster-1',
+        branchId: 'branch-me',
+        batchGroupId: 'group-1',
+      }),
+    ).rejects.toThrow(RpcException);
+  });
+
+  it('should reject subgroup belonging to another branch', async () => {
+    prisma.batch.findUnique.mockResolvedValue(null);
+    prisma.branch.findUnique.mockResolvedValue({ id: 'branch-cse', status: 'ACTIVE' });
+    prisma.cluster.findUnique.mockResolvedValue({ id: 'cluster-1', year: 1, status: 'ACTIVE' });
+    prisma.batchGroup.count.mockResolvedValue(2); // Subgroups exist for CSE
+    prisma.batchGroup.findUnique.mockResolvedValue({
+      id: 'group-ece',
+      name: 'ECE Group A',
+      status: 'ACTIVE',
+      branchId: 'branch-ece', // Belongs to different branch
+    });
+
+    await expect(
+      service.create({
+        actor: mockActor,
+        code: 'CSE11',
+        clusterId: 'cluster-1',
+        branchId: 'branch-cse',
+        batchGroupId: 'group-ece',
+      }),
+    ).rejects.toThrow(RpcException);
+  });
+
+  it('should allow assigning subgroup belonging to the same branch', async () => {
+    prisma.batch.findUnique.mockResolvedValue(null);
+    prisma.branch.findUnique.mockResolvedValue({ id: 'branch-cse', status: 'ACTIVE' });
+    prisma.cluster.findUnique.mockResolvedValue({ id: 'cluster-1', year: 1, status: 'ACTIVE' });
+    prisma.batchGroup.count.mockResolvedValue(2);
+    prisma.batchGroup.findUnique.mockResolvedValue({
+      id: 'group-cse-1',
+      name: 'CSE Group 1',
+      status: 'ACTIVE',
+      branchId: 'branch-cse',
+    });
+    prisma.batch.create.mockResolvedValue({
+      id: 'batch-cse-1',
+      code: 'CSE11',
+      year: 1,
+      clusterId: 'cluster-1',
+      branchId: 'branch-cse',
+      batchGroupId: 'group-cse-1',
+      status: BatchStatus.ACTIVE,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+
+    const res = await service.create({
+      actor: mockActor,
+      code: 'CSE11',
+      clusterId: 'cluster-1',
+      branchId: 'branch-cse',
+      batchGroupId: 'group-cse-1',
+    });
+
+    expect(res.id).toBe('batch-cse-1');
+    expect(res.batchGroupId).toBe('group-cse-1');
   });
 });

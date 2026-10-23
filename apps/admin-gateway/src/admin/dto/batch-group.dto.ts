@@ -6,6 +6,7 @@ import {
   IsNotEmpty,
   IsOptional,
   IsString,
+  IsUUID,
   Max,
   Min,
 } from 'class-validator';
@@ -15,12 +16,20 @@ export class CreateBatchGroupDto {
   @IsString()
   @IsNotEmpty()
   name!: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'branchId must be a valid UUID' })
+  branchId?: string;
 }
 
 export class UpdateBatchGroupDto {
   @IsString()
   @IsNotEmpty()
   name!: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'branchId must be a valid UUID' })
+  branchId?: string | null;
 }
 
 export class SetBatchGroupStatusDto {
@@ -46,6 +55,10 @@ export class ListBatchGroupsQueryDto {
   @IsOptional()
   @IsString()
   search?: string;
+
+  @IsOptional()
+  @IsUUID('4', { message: 'branchId must be a valid UUID' })
+  branchId?: string;
 
   @IsOptional()
   @IsEnum(BatchGroupStatus)

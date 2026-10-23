@@ -10,6 +10,7 @@
  */
 export type * from './models/DaySettings'
 export type * from './models/Subject'
+export type * from './models/GroupSubject'
 export type * from './models/Timetable'
 export type * from './models/TimetableSlot'
 export type * from './models/AuditEntry'

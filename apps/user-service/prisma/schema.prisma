@@ -75,6 +75,7 @@ model Branch {
   homeDepartmentId String?
   homeDepartment   Department?  @relation(fields: [homeDepartmentId], references: [id])
   batches          Batch[]
+  batchGroups      BatchGroup[]
   createdAt        DateTime     @default(now())
   updatedAt        DateTime     @updatedAt
 }
@@ -93,11 +94,16 @@ model Cluster {
 
 model BatchGroup {
   id        String           @id @default(uuid())
-  name      String           @unique
+  name      String
+  branchId  String?
+  branch    Branch?          @relation(fields: [branchId], references: [id])
   status    BatchGroupStatus @default(ACTIVE)
   batches   Batch[]
   createdAt DateTime         @default(now())
   updatedAt DateTime         @updatedAt
+
+  @@unique([branchId, name])
+  @@index([branchId])
 }
 
 model Batch {

@@ -84,8 +84,24 @@ model Subject {
   createdAt      DateTime        @default(now())
   updatedAt      DateTime        @updatedAt
   slots          TimetableSlot[]
+  groupSubjects  GroupSubject[]
 
   @@map("subjects")
+}
+
+model GroupSubject {
+  id             String   @id @default(uuid())
+  batchGroupId   String
+  batchGroupName String
+  subjectId      String
+  subject        Subject  @relation(fields: [subjectId], references: [id])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([batchGroupId, subjectId])
+  @@index([batchGroupId])
+  @@index([subjectId])
+  @@map("group_subjects")
 }
 
 model Timetable {

@@ -399,6 +399,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 export const ModelName = {
   DaySettings: 'DaySettings',
   Subject: 'Subject',
+  GroupSubject: 'GroupSubject',
   Timetable: 'Timetable',
   TimetableSlot: 'TimetableSlot',
   AuditEntry: 'AuditEntry',
@@ -425,7 +426,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "daySettings" | "subject" | "timetable" | "timetableSlot" | "auditEntry" | "lecture" | "calendarDay" | "importJob" | "importRow" | "attendanceSession" | "attendanceRecord" | "attendanceEdit" | "attendancePolicy"
+    modelProps: "daySettings" | "subject" | "groupSubject" | "timetable" | "timetableSlot" | "auditEntry" | "lecture" | "calendarDay" | "importJob" | "importRow" | "attendanceSession" | "attendanceRecord" | "attendanceEdit" | "attendancePolicy"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -574,6 +575,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.SubjectCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.SubjectCountAggregateOutputType> | number
+        }
+      }
+    }
+    GroupSubject: {
+      payload: Prisma.$GroupSubjectPayload<ExtArgs>
+      fields: Prisma.GroupSubjectFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.GroupSubjectFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.GroupSubjectFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload>
+        }
+        findFirst: {
+          args: Prisma.GroupSubjectFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.GroupSubjectFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload>
+        }
+        findMany: {
+          args: Prisma.GroupSubjectFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload>[]
+        }
+        create: {
+          args: Prisma.GroupSubjectCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload>
+        }
+        createMany: {
+          args: Prisma.GroupSubjectCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.GroupSubjectCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload>[]
+        }
+        delete: {
+          args: Prisma.GroupSubjectDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload>
+        }
+        update: {
+          args: Prisma.GroupSubjectUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload>
+        }
+        deleteMany: {
+          args: Prisma.GroupSubjectDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.GroupSubjectUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.GroupSubjectUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload>[]
+        }
+        upsert: {
+          args: Prisma.GroupSubjectUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$GroupSubjectPayload>
+        }
+        aggregate: {
+          args: Prisma.GroupSubjectAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateGroupSubject>
+        }
+        groupBy: {
+          args: Prisma.GroupSubjectGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GroupSubjectGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.GroupSubjectCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.GroupSubjectCountAggregateOutputType> | number
         }
       }
     }
@@ -1460,6 +1535,18 @@ export const SubjectScalarFieldEnum = {
 export type SubjectScalarFieldEnum = (typeof SubjectScalarFieldEnum)[keyof typeof SubjectScalarFieldEnum]
 
 
+export const GroupSubjectScalarFieldEnum = {
+  id: 'id',
+  batchGroupId: 'batchGroupId',
+  batchGroupName: 'batchGroupName',
+  subjectId: 'subjectId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GroupSubjectScalarFieldEnum = (typeof GroupSubjectScalarFieldEnum)[keyof typeof GroupSubjectScalarFieldEnum]
+
+
 export const TimetableScalarFieldEnum = {
   id: 'id',
   batchId: 'batchId',
@@ -2159,6 +2246,7 @@ export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaC
 export type GlobalOmitConfig = {
   daySettings?: Prisma.DaySettingsOmit
   subject?: Prisma.SubjectOmit
+  groupSubject?: Prisma.GroupSubjectOmit
   timetable?: Prisma.TimetableOmit
   timetableSlot?: Prisma.TimetableSlotOmit
   auditEntry?: Prisma.AuditEntryOmit

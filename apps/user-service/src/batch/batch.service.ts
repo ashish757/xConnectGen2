@@ -144,8 +144,20 @@ export class BatchService {
       });
     }
 
+    const branchSubgroupsCount = await this.prisma.batchGroup.count({
+      where: { branchId, status: 'ACTIVE' },
+    });
+
     let batchGroupId = data.batchGroupId;
-    if (batchGroupId) {
+    if (branchSubgroupsCount === 0) {
+      if (batchGroupId) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'This branch does not have subgroups; batches in this branch cannot be assigned a group',
+        });
+      }
+      batchGroupId = undefined;
+    } else if (batchGroupId) {
       const bg = await this.prisma.batchGroup.findUnique({
         where: { id: batchGroupId },
       });
@@ -159,6 +171,12 @@ export class BatchService {
         throw new RpcException({
           code: ErrorCode.CONFLICT,
           message: `Cannot assign inactive batch group '${bg.name}'`,
+        });
+      }
+      if (bg.branchId && bg.branchId !== branchId) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Subgroup '${bg.name}' does not belong to the selected branch`,
         });
       }
     }
@@ -296,6 +314,27 @@ export class BatchService {
         targetBatchGroupId = bg.id;
       } else {
         targetBatchGroupId = null;
+      }
+    }
+
+    if (targetBatchGroupId && (data.batchGroupId !== undefined || targetBranchId !== existing.branchId)) {
+      const branchSubgroupsCount = await this.prisma.batchGroup.count({
+        where: { branchId: targetBranchId, status: 'ACTIVE' },
+      });
+      if (branchSubgroupsCount === 0) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'This branch does not have subgroups; batches in this branch cannot be assigned a group',
+        });
+      }
+      const bg = await this.prisma.batchGroup.findUnique({
+        where: { id: targetBatchGroupId },
+      });
+      if (bg?.branchId && bg.branchId !== targetBranchId) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Subgroup '${bg.name}' does not belong to the selected branch`,
+        });
       }
     }
 

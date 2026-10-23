@@ -162,13 +162,6 @@ export class TimetableService {
         });
       }
 
-      if (!batch.batchGroup) {
-        throw new RpcException({
-          code: ErrorCode.VALIDATION_FAILED,
-          message: `Batch '${batch.code}' has no assigned batchGroup`,
-        });
-      }
-
       return batch;
     } catch (err: any) {
       if (err instanceof RpcException) throw err;
@@ -251,6 +244,55 @@ export class TimetableService {
     }
 
     return map;
+  }
+
+  /**
+   * Validates that candidate slots belong to the timetable's batch group subject list.
+   * If the timetable has no batchGroupId, subjects are unrestricted.
+   */
+  private async validateSlotsGroupSubjects(
+    timetable: { id: string; batchGroupId?: string | null; batchGroupName?: string | null },
+    slotsToCheck: Array<{ periodNumber: number; dayOfWeek: number; subjectId: string; subjectCode?: string }>,
+  ): Promise<void> {
+    if (!timetable.batchGroupId) {
+      return;
+    }
+
+    const groupSubjects = await this.prisma.groupSubject.findMany({
+      where: { batchGroupId: timetable.batchGroupId },
+      select: { subjectId: true },
+    });
+
+    const allowedSubjectIds = new Set(groupSubjects.map((gs) => gs.subjectId));
+
+    const violations: Array<{
+      periodNumber: number;
+      dayOfWeek: number;
+      subjectId: string;
+      subjectCode?: string;
+    }> = [];
+
+    for (const slot of slotsToCheck) {
+      if (!allowedSubjectIds.has(slot.subjectId)) {
+        violations.push(slot);
+      }
+    }
+
+    if (violations.length > 0) {
+      throw new RpcException({
+        code: ErrorCode.SUBJECT_NOT_IN_GROUP,
+        message: `Subject '${violations[0].subjectCode || violations[0].subjectId}' is not in the subject list for batch group '${timetable.batchGroupName || 'group'}'`,
+        details: {
+          batchGroupId: timetable.batchGroupId,
+          violations: violations.map((v) => ({
+            periodNumber: v.periodNumber,
+            dayOfWeek: v.dayOfWeek,
+            subjectId: v.subjectId,
+            subjectCode: v.subjectCode,
+          })),
+        },
+      });
+    }
   }
 
   /**
@@ -709,6 +751,17 @@ export class TimetableService {
         });
       }
 
+      // Validate all slots belong to batch group subject list
+      await this.validateSlotsGroupSubjects(
+        existing,
+        existing.slots.map((s) => ({
+          periodNumber: s.periodNumber,
+          dayOfWeek: s.dayOfWeek,
+          subjectId: s.subjectId,
+          subjectCode: s.subjectCode,
+        })),
+      );
+
       // Check no other ACTIVE timetable exists for this batch overlapping in dates
       const otherActiveForBatch = await this.prisma.timetable.findMany({
         where: {
@@ -864,6 +917,16 @@ export class TimetableService {
 
     const subject = subjectMap.get(subjectId)!;
     const teacherName = teacherMap.get(teacherId)!;
+
+    // Validate subject belongs to batch group subject list
+    await this.validateSlotsGroupSubjects(timetable, [
+      {
+        periodNumber,
+        dayOfWeek,
+        subjectId,
+        subjectCode: subject.code,
+      },
+    ]);
 
     const candidateSlot: CandidateSlot = {
       dayOfWeek,
@@ -1102,6 +1165,16 @@ export class TimetableService {
       const teacherMap = await this.validateTeachers(actor, [teacherId]);
       teacherName = teacherMap.get(teacherId)!;
     }
+
+    // Validate subject belongs to batch group subject list
+    await this.validateSlotsGroupSubjects(timetable, [
+      {
+        periodNumber,
+        dayOfWeek,
+        subjectId,
+        subjectCode,
+      },
+    ]);
 
     const candidateSlot: CandidateSlot = {
       id: existingSlot.id,
@@ -1353,6 +1426,17 @@ export class TimetableService {
       this.validateSubjects(subjectIds),
       this.validateTeachers(actor, teacherIds),
     ]);
+
+    // Validate all subjects belong to batch group subject list
+    await this.validateSlotsGroupSubjects(
+      timetable,
+      slotInputs.map((s) => ({
+        periodNumber: s.periodNumber,
+        dayOfWeek: s.dayOfWeek,
+        subjectId: s.subjectId,
+        subjectCode: subjectMap.get(s.subjectId)?.code,
+      })),
+    );
 
     // Build candidate slots and resolved slots
     const candidateSlots: CandidateSlot[] = [];

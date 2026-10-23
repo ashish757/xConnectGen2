@@ -28,6 +28,11 @@ export type DaySettings = Prisma.DaySettingsModel
  */
 export type Subject = Prisma.SubjectModel
 /**
+ * Model GroupSubject
+ * 
+ */
+export type GroupSubject = Prisma.GroupSubjectModel
+/**
  * Model Timetable
  * 
  */

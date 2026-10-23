@@ -53,6 +53,7 @@ export const AnyNull = runtime.AnyNull
 export const ModelName = {
   DaySettings: 'DaySettings',
   Subject: 'Subject',
+  GroupSubject: 'GroupSubject',
   Timetable: 'Timetable',
   TimetableSlot: 'TimetableSlot',
   AuditEntry: 'AuditEntry',
@@ -110,6 +111,18 @@ export const SubjectScalarFieldEnum = {
 } as const
 
 export type SubjectScalarFieldEnum = (typeof SubjectScalarFieldEnum)[keyof typeof SubjectScalarFieldEnum]
+
+
+export const GroupSubjectScalarFieldEnum = {
+  id: 'id',
+  batchGroupId: 'batchGroupId',
+  batchGroupName: 'batchGroupName',
+  subjectId: 'subjectId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type GroupSubjectScalarFieldEnum = (typeof GroupSubjectScalarFieldEnum)[keyof typeof GroupSubjectScalarFieldEnum]
 
 
 export const TimetableScalarFieldEnum = {

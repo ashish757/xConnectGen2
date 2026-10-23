@@ -73,6 +73,10 @@ export class ListSubjectsQueryDto {
   departmentId?: string;
 
   @IsOptional()
+  @IsUUID('4', { message: 'groupId must be a valid UUID' })
+  groupId?: string;
+
+  @IsOptional()
   @Transform(({ value }) => {
     if (value === 'true' || value === true) return true;
     if (value === 'false' || value === false) return false;

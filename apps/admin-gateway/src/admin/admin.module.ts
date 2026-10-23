@@ -14,6 +14,7 @@ import { AdminQuizController } from './admin-quiz.controller';
 
 import { SubjectController } from './subject.controller';
 import { DaySettingsController } from './day-settings.controller';
+import { GroupSubjectController } from './group-subject.controller';
 import { TimetableController } from './timetable.controller';
 import { LectureController } from './lecture.controller';
 import { CalendarController } from './calendar.controller';
@@ -51,6 +52,7 @@ import { SecurityEventController } from './security-event.controller';
     AdminQuizController,
     SubjectController,
     DaySettingsController,
+    GroupSubjectController,
     TimetableController,
     LectureController,
     CalendarController,

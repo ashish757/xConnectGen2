@@ -6,6 +6,7 @@ import {
   CatalogBatchBranch,
   CatalogBatchDetail,
   CatalogBatchGroupItem,
+  CatalogBatchGroupsByIdsResponse,
   CatalogBatchItem,
   CatalogBatchStudentItem,
   CatalogFilterDepartment,
@@ -292,12 +293,42 @@ export class CatalogService {
     });
   }
 
-  async listBatchGroups(): Promise<CatalogBatchGroupItem[]> {
+  async listBatchGroups(branchId?: string): Promise<CatalogBatchGroupItem[]> {
+    const where: any = { status: 'ACTIVE' };
+    if (branchId) {
+      where.branchId = branchId;
+    }
     return this.prisma.batchGroup.findMany({
-      where: { status: 'ACTIVE' },
+      where,
       select: { id: true, name: true },
       orderBy: { name: 'asc' },
     });
+  }
+
+  async getBatchGroupsByIds(
+    ids: string[],
+  ): Promise<CatalogBatchGroupsByIdsResponse> {
+    const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+    if (uniqueIds.length === 0) return { groups: [] };
+
+    const groups = await this.prisma.batchGroup.findMany({
+      where: {
+        id: { in: uniqueIds },
+      },
+      select: {
+        id: true,
+        name: true,
+        branchId: true,
+      },
+    });
+
+    return {
+      groups: groups.map((g) => ({
+        id: g.id,
+        name: g.name,
+        branchId: g.branchId ?? undefined,
+      })),
+    };
   }
 
   async getStudentProfile(studentId: string): Promise<StudentProfileDetail> {

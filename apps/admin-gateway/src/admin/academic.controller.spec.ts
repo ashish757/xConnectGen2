@@ -172,6 +172,24 @@ describe('Admin Gateway Academic Controllers Tests', () => {
       );
     });
 
+    it('GET /admin/subjects forwards groupId to SUBJECT.LIST', async () => {
+      const token = await getAdminToken();
+      mockAcademicClient.send.mockReturnValue(of({ items: [], total: 0, page: 1, pageSize: 20 }));
+
+      await request(app.getHttpServer())
+        .get(`/admin/subjects?groupId=${testUuid}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(HttpStatus.OK);
+
+      expect(mockAcademicClient.send).toHaveBeenCalledWith(
+        ACADEMIC_ADMIN_PATTERNS.SUBJECT.LIST,
+        expect.objectContaining({
+          groupId: testUuid,
+          actor: { userId: validAdminId, role: Role.SUPER_ADMIN },
+        }),
+      );
+    });
+
     it('GET /admin/subjects/:id calls SUBJECT.GET', async () => {
       const token = await getAdminToken();
       mockAcademicClient.send.mockReturnValue(of({ id: testUuid, code: 'CS101' }));
@@ -814,6 +832,26 @@ describe('Admin Gateway Academic Controllers Tests', () => {
         }),
       );
     });
+
+    it('POST /admin/academic-imports/:id/revalidate calls IMPORT.REVALIDATE', async () => {
+      const token = await getAdminToken();
+      mockAcademicClient.send.mockReturnValue(
+        of({ id: testUuid, status: ImportJobStatus.STAGED, errorRowsCount: 0, validRowsCount: 5 }),
+      );
+
+      await request(app.getHttpServer())
+        .post(`/admin/academic-imports/${testUuid}/revalidate`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(HttpStatus.OK);
+
+      expect(mockAcademicClient.send).toHaveBeenCalledWith(
+        ACADEMIC_ADMIN_PATTERNS.IMPORT.REVALIDATE,
+        expect.objectContaining({
+          id: testUuid,
+          actor: { userId: validAdminId, role: Role.SUPER_ADMIN },
+        }),
+      );
+    });
   });
 
   // ==========================================
@@ -870,7 +908,124 @@ describe('Admin Gateway Academic Controllers Tests', () => {
   });
 
   // ==========================================
-  // 7. Security: Role and Audience enforcement
+  // 7. Group Subjects
+  // ==========================================
+  describe('Group Subjects', () => {
+    it('GET /admin/group-subjects calls GROUP_SUBJECTS.LIST_ALL', async () => {
+      const token = await getAdminToken();
+      mockAcademicClient.send.mockReturnValue(of([]));
+
+      await request(app.getHttpServer())
+        .get('/admin/group-subjects')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(HttpStatus.OK);
+
+      expect(mockAcademicClient.send).toHaveBeenCalledWith(
+        ACADEMIC_ADMIN_PATTERNS.GROUP_SUBJECTS.LIST_ALL,
+        expect.objectContaining({
+          actor: { userId: validAdminId, role: Role.SUPER_ADMIN },
+        }),
+      );
+    });
+
+    it('GET /admin/group-subjects/report-invalid-slots calls REPORT_INVALID_SLOTS', async () => {
+      const token = await getAdminToken();
+      mockAcademicClient.send.mockReturnValue(of({ invalidSlots: [], total: 0 }));
+
+      await request(app.getHttpServer())
+        .get('/admin/group-subjects/report-invalid-slots')
+        .set('Authorization', `Bearer ${token}`)
+        .expect(HttpStatus.OK);
+
+      expect(mockAcademicClient.send).toHaveBeenCalledWith(
+        ACADEMIC_ADMIN_PATTERNS.GROUP_SUBJECTS.REPORT_INVALID_SLOTS,
+        expect.objectContaining({
+          actor: { userId: validAdminId, role: Role.SUPER_ADMIN },
+        }),
+      );
+    });
+
+    it('GET /admin/group-subjects/:batchGroupId calls GROUP_SUBJECTS.GET', async () => {
+      const token = await getAdminToken();
+      mockAcademicClient.send.mockReturnValue(of({ batchGroupId: testUuid, batchGroupName: 'Group 1', subjects: [] }));
+
+      await request(app.getHttpServer())
+        .get(`/admin/group-subjects/${testUuid}`)
+        .set('Authorization', `Bearer ${token}`)
+        .expect(HttpStatus.OK);
+
+      expect(mockAcademicClient.send).toHaveBeenCalledWith(
+        ACADEMIC_ADMIN_PATTERNS.GROUP_SUBJECTS.GET,
+        expect.objectContaining({
+          batchGroupId: testUuid,
+          actor: { userId: validAdminId, role: Role.SUPER_ADMIN },
+        }),
+      );
+    });
+
+    it('PUT /admin/group-subjects/:batchGroupId calls GROUP_SUBJECTS.SET', async () => {
+      const token = await getAdminToken();
+      mockAcademicClient.send.mockReturnValue(of([]));
+
+      await request(app.getHttpServer())
+        .put(`/admin/group-subjects/${testUuid}`)
+        .set('Authorization', `Bearer ${token}`)
+        .send({ subjectIds: [testUuid2] })
+        .expect(HttpStatus.OK);
+
+      expect(mockAcademicClient.send).toHaveBeenCalledWith(
+        ACADEMIC_ADMIN_PATTERNS.GROUP_SUBJECTS.SET,
+        expect.objectContaining({
+          batchGroupId: testUuid,
+          subjectIds: [testUuid2],
+          actor: { userId: validAdminId, role: Role.SUPER_ADMIN },
+        }),
+      );
+    });
+
+    it('POST /admin/group-subjects/add calls GROUP_SUBJECTS.ADD', async () => {
+      const token = await getAdminToken();
+      mockAcademicClient.send.mockReturnValue(of({ id: testUuid, batchGroupId: testUuid, subjectId: testUuid2 }));
+
+      await request(app.getHttpServer())
+        .post('/admin/group-subjects/add')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ batchGroupId: testUuid, subjectId: testUuid2 })
+        .expect(HttpStatus.CREATED);
+
+      expect(mockAcademicClient.send).toHaveBeenCalledWith(
+        ACADEMIC_ADMIN_PATTERNS.GROUP_SUBJECTS.ADD,
+        expect.objectContaining({
+          batchGroupId: testUuid,
+          subjectId: testUuid2,
+          actor: { userId: validAdminId, role: Role.SUPER_ADMIN },
+        }),
+      );
+    });
+
+    it('POST /admin/group-subjects/swap calls GROUP_SUBJECTS.SWAP', async () => {
+      const token = await getAdminToken();
+      mockAcademicClient.send.mockReturnValue(of({ success: true, countA: 2, countB: 2 }));
+
+      await request(app.getHttpServer())
+        .post('/admin/group-subjects/swap')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ group1Id: testUuid, group2Id: testUuid2 })
+        .expect(HttpStatus.CREATED);
+
+      expect(mockAcademicClient.send).toHaveBeenCalledWith(
+        ACADEMIC_ADMIN_PATTERNS.GROUP_SUBJECTS.SWAP,
+        expect.objectContaining({
+          group1Id: testUuid,
+          group2Id: testUuid2,
+          actor: { userId: validAdminId, role: Role.SUPER_ADMIN },
+        }),
+      );
+    });
+  });
+
+  // ==========================================
+  // 8. Security: Role and Audience enforcement
   // ==========================================
   describe('Role and Audience enforcement', () => {
     it('rejects TEACHER role with 403 Forbidden', async () => {

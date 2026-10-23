@@ -29,9 +29,23 @@ export class LookupService {
         code: true,
         year: true,
         batchGroup: true,
+        batchGroupId: true,
+        batchGroupOld: true,
         status: true,
       },
     });
+
+    const groupIds = Array.from(new Set(batches.map((b) => b.batchGroupId).filter(Boolean) as string[]));
+    const groupNameMap = new Map<string, string>();
+    if (groupIds.length > 0) {
+      const groups = await this.prisma.batchGroup.findMany({
+        where: { id: { in: groupIds } },
+        select: { id: true, name: true },
+      });
+      for (const g of groups) {
+        groupNameMap.set(g.id, g.name);
+      }
+    }
 
     this.logger.log(
       `Operation: ${USER_ADMIN_PATTERNS.LOOKUP.BATCHES_BY_CODES}, requested: ${codes.length}, found: ${batches.length}`,
@@ -42,7 +56,9 @@ export class LookupService {
         id: b.id,
         code: b.code,
         year: b.year,
-        batchGroup: b.batchGroup as BatchGroup | null,
+        batchGroup: (b.batchGroupOld || b.batchGroup) as BatchGroup | null,
+        batchGroupId: b.batchGroupId,
+        batchGroupName: b.batchGroupId ? groupNameMap.get(b.batchGroupId) || null : null,
         status: b.status as BatchStatus,
       })),
     };

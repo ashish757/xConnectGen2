@@ -215,6 +215,7 @@ export type SubjectWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Subject"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Subject"> | Date | string
   slots?: Prisma.TimetableSlotListRelationFilter
+  groupSubjects?: Prisma.GroupSubjectListRelationFilter
 }
 
 export type SubjectOrderByWithRelationInput = {
@@ -228,6 +229,7 @@ export type SubjectOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   slots?: Prisma.TimetableSlotOrderByRelationAggregateInput
+  groupSubjects?: Prisma.GroupSubjectOrderByRelationAggregateInput
 }
 
 export type SubjectWhereUniqueInput = Prisma.AtLeast<{
@@ -244,6 +246,7 @@ export type SubjectWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Subject"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Subject"> | Date | string
   slots?: Prisma.TimetableSlotListRelationFilter
+  groupSubjects?: Prisma.GroupSubjectListRelationFilter
 }, "id" | "code">
 
 export type SubjectOrderByWithAggregationInput = {
@@ -287,6 +290,7 @@ export type SubjectCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   slots?: Prisma.TimetableSlotCreateNestedManyWithoutSubjectInput
+  groupSubjects?: Prisma.GroupSubjectCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUncheckedCreateInput = {
@@ -300,6 +304,7 @@ export type SubjectUncheckedCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   slots?: Prisma.TimetableSlotUncheckedCreateNestedManyWithoutSubjectInput
+  groupSubjects?: Prisma.GroupSubjectUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUpdateInput = {
@@ -313,6 +318,7 @@ export type SubjectUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slots?: Prisma.TimetableSlotUpdateManyWithoutSubjectNestedInput
+  groupSubjects?: Prisma.GroupSubjectUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectUncheckedUpdateInput = {
@@ -326,6 +332,7 @@ export type SubjectUncheckedUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slots?: Prisma.TimetableSlotUncheckedUpdateManyWithoutSubjectNestedInput
+  groupSubjects?: Prisma.GroupSubjectUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectCreateManyInput = {
@@ -413,6 +420,20 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
+export type SubjectCreateNestedOneWithoutGroupSubjectsInput = {
+  create?: Prisma.XOR<Prisma.SubjectCreateWithoutGroupSubjectsInput, Prisma.SubjectUncheckedCreateWithoutGroupSubjectsInput>
+  connectOrCreate?: Prisma.SubjectCreateOrConnectWithoutGroupSubjectsInput
+  connect?: Prisma.SubjectWhereUniqueInput
+}
+
+export type SubjectUpdateOneRequiredWithoutGroupSubjectsNestedInput = {
+  create?: Prisma.XOR<Prisma.SubjectCreateWithoutGroupSubjectsInput, Prisma.SubjectUncheckedCreateWithoutGroupSubjectsInput>
+  connectOrCreate?: Prisma.SubjectCreateOrConnectWithoutGroupSubjectsInput
+  upsert?: Prisma.SubjectUpsertWithoutGroupSubjectsInput
+  connect?: Prisma.SubjectWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.SubjectUpdateToOneWithWhereWithoutGroupSubjectsInput, Prisma.SubjectUpdateWithoutGroupSubjectsInput>, Prisma.SubjectUncheckedUpdateWithoutGroupSubjectsInput>
+}
+
 export type SubjectCreateNestedOneWithoutSlotsInput = {
   create?: Prisma.XOR<Prisma.SubjectCreateWithoutSlotsInput, Prisma.SubjectUncheckedCreateWithoutSlotsInput>
   connectOrCreate?: Prisma.SubjectCreateOrConnectWithoutSlotsInput
@@ -427,6 +448,74 @@ export type SubjectUpdateOneRequiredWithoutSlotsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.SubjectUpdateToOneWithWhereWithoutSlotsInput, Prisma.SubjectUpdateWithoutSlotsInput>, Prisma.SubjectUncheckedUpdateWithoutSlotsInput>
 }
 
+export type SubjectCreateWithoutGroupSubjectsInput = {
+  id?: string
+  code: string
+  name: string
+  departmentId?: string | null
+  departmentCode?: string | null
+  departmentName?: string | null
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  slots?: Prisma.TimetableSlotCreateNestedManyWithoutSubjectInput
+}
+
+export type SubjectUncheckedCreateWithoutGroupSubjectsInput = {
+  id?: string
+  code: string
+  name: string
+  departmentId?: string | null
+  departmentCode?: string | null
+  departmentName?: string | null
+  active?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  slots?: Prisma.TimetableSlotUncheckedCreateNestedManyWithoutSubjectInput
+}
+
+export type SubjectCreateOrConnectWithoutGroupSubjectsInput = {
+  where: Prisma.SubjectWhereUniqueInput
+  create: Prisma.XOR<Prisma.SubjectCreateWithoutGroupSubjectsInput, Prisma.SubjectUncheckedCreateWithoutGroupSubjectsInput>
+}
+
+export type SubjectUpsertWithoutGroupSubjectsInput = {
+  update: Prisma.XOR<Prisma.SubjectUpdateWithoutGroupSubjectsInput, Prisma.SubjectUncheckedUpdateWithoutGroupSubjectsInput>
+  create: Prisma.XOR<Prisma.SubjectCreateWithoutGroupSubjectsInput, Prisma.SubjectUncheckedCreateWithoutGroupSubjectsInput>
+  where?: Prisma.SubjectWhereInput
+}
+
+export type SubjectUpdateToOneWithWhereWithoutGroupSubjectsInput = {
+  where?: Prisma.SubjectWhereInput
+  data: Prisma.XOR<Prisma.SubjectUpdateWithoutGroupSubjectsInput, Prisma.SubjectUncheckedUpdateWithoutGroupSubjectsInput>
+}
+
+export type SubjectUpdateWithoutGroupSubjectsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slots?: Prisma.TimetableSlotUpdateManyWithoutSubjectNestedInput
+}
+
+export type SubjectUncheckedUpdateWithoutGroupSubjectsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  code?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  slots?: Prisma.TimetableSlotUncheckedUpdateManyWithoutSubjectNestedInput
+}
+
 export type SubjectCreateWithoutSlotsInput = {
   id?: string
   code: string
@@ -437,6 +526,7 @@ export type SubjectCreateWithoutSlotsInput = {
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  groupSubjects?: Prisma.GroupSubjectCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectUncheckedCreateWithoutSlotsInput = {
@@ -449,6 +539,7 @@ export type SubjectUncheckedCreateWithoutSlotsInput = {
   active?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  groupSubjects?: Prisma.GroupSubjectUncheckedCreateNestedManyWithoutSubjectInput
 }
 
 export type SubjectCreateOrConnectWithoutSlotsInput = {
@@ -477,6 +568,7 @@ export type SubjectUpdateWithoutSlotsInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  groupSubjects?: Prisma.GroupSubjectUpdateManyWithoutSubjectNestedInput
 }
 
 export type SubjectUncheckedUpdateWithoutSlotsInput = {
@@ -489,6 +581,7 @@ export type SubjectUncheckedUpdateWithoutSlotsInput = {
   active?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  groupSubjects?: Prisma.GroupSubjectUncheckedUpdateManyWithoutSubjectNestedInput
 }
 
 
@@ -498,10 +591,12 @@ export type SubjectUncheckedUpdateWithoutSlotsInput = {
 
 export type SubjectCountOutputType = {
   slots: number
+  groupSubjects: number
 }
 
 export type SubjectCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   slots?: boolean | SubjectCountOutputTypeCountSlotsArgs
+  groupSubjects?: boolean | SubjectCountOutputTypeCountGroupSubjectsArgs
 }
 
 /**
@@ -521,6 +616,13 @@ export type SubjectCountOutputTypeCountSlotsArgs<ExtArgs extends runtime.Types.E
   where?: Prisma.TimetableSlotWhereInput
 }
 
+/**
+ * SubjectCountOutputType without action
+ */
+export type SubjectCountOutputTypeCountGroupSubjectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.GroupSubjectWhereInput
+}
+
 
 export type SubjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -533,6 +635,7 @@ export type SubjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   createdAt?: boolean
   updatedAt?: boolean
   slots?: boolean | Prisma.Subject$slotsArgs<ExtArgs>
+  groupSubjects?: boolean | Prisma.Subject$groupSubjectsArgs<ExtArgs>
   _count?: boolean | Prisma.SubjectCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["subject"]>
 
@@ -575,6 +678,7 @@ export type SubjectSelectScalar = {
 export type SubjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "departmentId" | "departmentCode" | "departmentName" | "active" | "createdAt" | "updatedAt", ExtArgs["result"]["subject"]>
 export type SubjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   slots?: boolean | Prisma.Subject$slotsArgs<ExtArgs>
+  groupSubjects?: boolean | Prisma.Subject$groupSubjectsArgs<ExtArgs>
   _count?: boolean | Prisma.SubjectCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type SubjectIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -584,6 +688,7 @@ export type $SubjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
   name: "Subject"
   objects: {
     slots: Prisma.$TimetableSlotPayload<ExtArgs>[]
+    groupSubjects: Prisma.$GroupSubjectPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -990,6 +1095,7 @@ readonly fields: SubjectFieldRefs;
 export interface Prisma__SubjectClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   slots<T extends Prisma.Subject$slotsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subject$slotsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TimetableSlotPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  groupSubjects<T extends Prisma.Subject$groupSubjectsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Subject$groupSubjectsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$GroupSubjectPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1442,6 +1548,30 @@ export type Subject$slotsArgs<ExtArgs extends runtime.Types.Extensions.InternalA
   take?: number
   skip?: number
   distinct?: Prisma.TimetableSlotScalarFieldEnum | Prisma.TimetableSlotScalarFieldEnum[]
+}
+
+/**
+ * Subject.groupSubjects
+ */
+export type Subject$groupSubjectsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the GroupSubject
+   */
+  select?: Prisma.GroupSubjectSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the GroupSubject
+   */
+  omit?: Prisma.GroupSubjectOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.GroupSubjectInclude<ExtArgs> | null
+  where?: Prisma.GroupSubjectWhereInput
+  orderBy?: Prisma.GroupSubjectOrderByWithRelationInput | Prisma.GroupSubjectOrderByWithRelationInput[]
+  cursor?: Prisma.GroupSubjectWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.GroupSubjectScalarFieldEnum | Prisma.GroupSubjectScalarFieldEnum[]
 }
 
 /**

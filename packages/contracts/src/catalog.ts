@@ -17,6 +17,7 @@ export const USER_CATALOG_PATTERNS = {
   },
   BATCH_GROUPS: {
     LIST: 'user.catalog.batch-groups.list',
+    BY_IDS: 'user.catalog.batch-groups.by-ids',
   },
   ROSTER: {
     GET: 'user.catalog.roster.get',
@@ -184,6 +185,19 @@ export interface CatalogTeacherItem {
 
 export interface CatalogTeachersByIdsResponse {
   teachers: CatalogTeacherItem[];
+}
+
+export interface CatalogBatchGroupsByIdsQuery {
+  actor: ActorContext;
+  ids: string[];
+}
+
+export interface CatalogBatchGroupsByIdsResponse {
+  groups: Array<{
+    id: string;
+    name: string;
+    branchId?: string;
+  }>;
 }
 
 export function formatAcademicYear(year: number): string {

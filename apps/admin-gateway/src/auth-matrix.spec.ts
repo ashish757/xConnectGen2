@@ -100,6 +100,7 @@ describe('A20 Automated Authorization Matrix Suite (Admin Gateway)', () => {
       '/admin/timetables',
       '/admin/lectures',
       '/admin/calendar',
+      '/admin/group-subjects',
       '/admin/audit',
       '/admin/security/events',
       '/admin/security/summary',

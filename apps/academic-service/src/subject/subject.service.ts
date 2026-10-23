@@ -159,6 +159,11 @@ export class SubjectService {
     if (payload.departmentId) {
       where.departmentId = payload.departmentId;
     }
+    if (payload.groupId) {
+      where.groupSubjects = {
+        some: { batchGroupId: payload.groupId },
+      };
+    }
     if (payload.missingDepartment === true) {
       where.departmentId = null;
     }

@@ -17,6 +17,7 @@ import { UpdateImportRowDto } from './dto/update-import-row.dto';
 import { RemoveImportRowDto } from './dto/remove-import-row.dto';
 import { CommitImportDto } from './dto/commit-import.dto';
 import { CancelImportDto } from './dto/cancel-import.dto';
+import { RevalidateImportDto } from './dto/revalidate-import.dto';
 import { AdminOnly, Actor } from '../common/decorators';
 
 @AdminOnly()
@@ -89,5 +90,13 @@ export class ImportAdminController {
     @Actor() actor: ActorContext,
   ): Promise<ImportJobResponse> {
     return this.importService.cancel(actor, dto.id);
+  }
+
+  @MessagePattern(ACADEMIC_ADMIN_PATTERNS.IMPORT.REVALIDATE)
+  async revalidate(
+    @Payload() dto: RevalidateImportDto,
+    @Actor() actor: ActorContext,
+  ): Promise<ImportJobResponse> {
+    return this.importService.revalidate(actor, dto.id);
   }
 }

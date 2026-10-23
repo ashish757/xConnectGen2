@@ -119,6 +119,7 @@ export type ClusterScalarFieldEnum = (typeof ClusterScalarFieldEnum)[keyof typeo
 export const BatchGroupScalarFieldEnum = {
   id: 'id',
   name: 'name',
+  branchId: 'branchId',
   status: 'status',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

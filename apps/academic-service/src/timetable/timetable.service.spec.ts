@@ -71,6 +71,9 @@ describe('TimetableService', () => {
         findUnique: jest.fn(),
         findMany: jest.fn(),
       },
+      groupSubject: {
+        findMany: jest.fn().mockResolvedValue([]),
+      },
       $transaction: jest.fn((cb) => cb(prisma)),
     };
 
@@ -298,6 +301,119 @@ describe('TimetableService', () => {
           subGroup: SubGroup.G1,
         }),
       ).rejects.toThrow(RpcException);
+    });
+
+    it('rejects slot when subject is not in batch group subject list', async () => {
+      prisma.timetable.findUnique.mockResolvedValue({
+        id: 'tt-1',
+        batchGroupId: 'group-1',
+        batchGroupName: 'Group 1',
+        lunchAfterPeriod: 4,
+        slots: [],
+      });
+
+      prisma.subject.findMany.mockResolvedValue([
+        { id: 'sub-unallowed', code: 'ME101', name: 'Thermo', active: true },
+      ]);
+      userClient.send.mockReturnValue(of({ teachers: [{ id: 'teacher-1', name: 'Dr. Turing' }] }));
+      prisma.groupSubject.findMany.mockResolvedValue([
+        { batchGroupId: 'group-1', subjectId: 'sub-allowed' },
+      ]);
+
+      await expect(
+        service.addSlot({
+          actor: mockActor,
+          timetableId: 'tt-1',
+          dayOfWeek: 1,
+          periodNumber: 1,
+          subjectId: 'sub-unallowed',
+          teacherId: 'teacher-1',
+          kind: SlotKind.LECTURE,
+        }),
+      ).rejects.toThrow(RpcException);
+    });
+
+    it('allows slot when batch has no group (e.g. Mechanical branch)', async () => {
+      prisma.timetable.findUnique.mockResolvedValue({
+        id: 'tt-me',
+        batchGroupId: null, // Unsegregated batch
+        lunchAfterPeriod: 4,
+        slots: [],
+      });
+      prisma.timetable.findMany.mockResolvedValue([]);
+
+      prisma.subject.findMany.mockResolvedValue([
+        { id: 'sub-me', code: 'ME101', name: 'Thermo', active: true },
+      ]);
+      userClient.send.mockReturnValue(of({ teachers: [{ id: 'teacher-1', name: 'Dr. Turing' }] }));
+      prisma.timetableSlot.create.mockResolvedValue({
+        id: 'slot-me-1',
+        timetableId: 'tt-me',
+        dayOfWeek: 1,
+        periodNumber: 1,
+        durationPeriods: 1,
+        subjectId: 'sub-me',
+        subjectCode: 'ME101',
+        subjectName: 'Thermo',
+        teacherId: 'teacher-1',
+        teacherName: 'Dr. Turing',
+        room: null,
+        kind: 'LECTURE',
+        subGroup: null,
+        subGroupKey: 'ALL',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const res = await service.addSlot({
+        actor: mockActor,
+        timetableId: 'tt-me',
+        dayOfWeek: 1,
+        periodNumber: 1,
+        subjectId: 'sub-me',
+        teacherId: 'teacher-1',
+        kind: SlotKind.LECTURE,
+      });
+
+      expect(res.id).toBe('slot-me-1');
+      expect(res.subjectCode).toBe('ME101');
+    });
+
+    it('creates timetable for batch without a group tag successfully', async () => {
+      userClient.send.mockReturnValue(
+        of({
+          id: 'batch-me-101',
+          code: 'ME101',
+          batchGroupId: null,
+          batchGroup: null,
+        }),
+      );
+
+      prisma.timetable.create.mockResolvedValue({
+        id: 'tt-me-created',
+        batchId: 'batch-me-101',
+        batchCode: 'ME101',
+        batchGroupId: null,
+        batchGroupName: null,
+        name: 'ME101 Fall',
+        effectiveFrom: new Date('2026-11-01T00:00:00Z'),
+        effectiveTo: null,
+        status: TimetableStatus.DRAFT,
+        lunchAfterPeriod: 4,
+        slots: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const res = await service.create({
+        actor: mockActor,
+        batchId: 'batch-me-101',
+        name: 'ME101 Fall',
+        effectiveFrom: '2026-11-01',
+      });
+
+      expect(res.id).toBe('tt-me-created');
+      expect(res.batchGroupId).toBeUndefined();
     });
   });
 });

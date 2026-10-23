@@ -4,6 +4,7 @@ import {
   ActorContext,
   CatalogBatchDetail,
   CatalogBatchItem,
+  CatalogBatchGroupsByIdsResponse,
   CatalogFiltersResponse,
   CatalogRosterResponse,
   CatalogTeachersByIdsResponse,
@@ -73,8 +74,16 @@ export class CatalogController {
 
   @AllowedRoles(Role.TEACHER, Role.STUDENT, Role.SUPER_ADMIN)
   @MessagePattern(USER_CATALOG_PATTERNS.BATCH_GROUPS.LIST)
-  async listBatchGroups() {
-    return this.catalogService.listBatchGroups();
+  async listBatchGroups(@Payload() payload?: { branchId?: string }) {
+    return this.catalogService.listBatchGroups(payload?.branchId);
+  }
+
+  @AllowedRoles(Role.TEACHER, Role.STUDENT, Role.SUPER_ADMIN)
+  @MessagePattern(USER_CATALOG_PATTERNS.BATCH_GROUPS.BY_IDS)
+  async getBatchGroupsByIds(
+    @Payload() payload: { ids: string[] },
+  ): Promise<CatalogBatchGroupsByIdsResponse> {
+    return this.catalogService.getBatchGroupsByIds(payload.ids || []);
   }
 
   @AllowedRoles(Role.STUDENT, Role.TEACHER, Role.SUPER_ADMIN)

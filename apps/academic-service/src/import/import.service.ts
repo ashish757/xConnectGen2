@@ -658,4 +658,73 @@ export class ImportService {
 
     return this.mapJobResponse(updatedJob);
   }
+
+  async revalidate(actor: ActorContext, jobId: string): Promise<ImportJobResponse> {
+    const job = await this.prisma.importJob.findUnique({
+      where: { id: jobId },
+    });
+
+    if (!job) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import job '${jobId}' not found`,
+      });
+    }
+
+    if (job.status !== ImportJobStatus.STAGED) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Cannot revalidate an import job with status '${job.status}'`,
+      });
+    }
+
+    const allRows = await this.prisma.importRow.findMany({
+      where: { jobId },
+      orderBy: { rowNumber: 'asc' },
+    });
+
+    const activeRows = allRows.filter((r) => r.status !== ImportRowStatus.REMOVED);
+    const allRawRows = activeRows.map((r) => ({
+      rowNumber: r.rowNumber,
+      raw: r.raw as Record<string, string>,
+    }));
+
+    const validatedAll = await this.validator.validateRows(actor, allRawRows);
+    const validatedMap = new Map(validatedAll.map((v) => [v.rowNumber, v]));
+
+    await this.prisma.$transaction(async (tx) => {
+      for (const row of activeRows) {
+        const v = validatedMap.get(row.rowNumber);
+        if (!v) continue;
+        await tx.importRow.update({
+          where: { id: row.id },
+          data: {
+            normalized: v.normalized
+              ? (v.normalized as unknown as Prisma.InputJsonValue)
+              : Prisma.DbNull,
+            status: v.status,
+            plannedAction: v.plannedAction,
+            errors: v.errors as unknown as Prisma.InputJsonValue,
+          },
+        });
+      }
+
+      const [validRows, errorRows, removedRows] = await Promise.all([
+        tx.importRow.count({ where: { jobId, status: ImportRowStatus.VALID } }),
+        tx.importRow.count({ where: { jobId, status: ImportRowStatus.ERROR } }),
+        tx.importRow.count({ where: { jobId, status: ImportRowStatus.REMOVED } }),
+      ]);
+
+      await tx.importJob.update({
+        where: { id: jobId },
+        data: { validRows, errorRows, removedRows },
+      });
+    });
+
+    const updatedJob = await this.prisma.importJob.findUnique({
+      where: { id: jobId },
+    });
+
+    return this.mapJobResponse(updatedJob!);
+  }
 }

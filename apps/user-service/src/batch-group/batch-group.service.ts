@@ -31,16 +31,18 @@ export class BatchGroupService {
     return fn(this.prisma);
   }
 
-  private mapResponse(group: {
-    id: string;
-    name: string;
-    status: any;
-    createdAt: Date;
-    updatedAt: Date;
-  }): BatchGroupResponse {
+  private mapResponse(group: any): BatchGroupResponse {
     return {
       id: group.id,
       name: group.name,
+      branchId: group.branchId ?? undefined,
+      branch: group.branch
+        ? {
+            id: group.branch.id,
+            code: group.branch.code,
+            name: group.branch.name,
+          }
+        : undefined,
       status: group.status as BatchGroupStatus,
       createdAt: group.createdAt.toISOString(),
       updatedAt: group.updatedAt.toISOString(),
@@ -50,8 +52,27 @@ export class BatchGroupService {
   async create(data: CreateBatchGroupInput): Promise<BatchGroupResponse> {
     const name = data.name.trim();
 
+    if (data.branchId) {
+      const branch = await this.prisma.branch.findUnique({
+        where: { id: data.branchId },
+      });
+      if (!branch) {
+        throw new RpcException({
+          code: ErrorCode.NOT_FOUND,
+          message: `Branch with ID '${data.branchId}' not found`,
+        });
+      }
+      if (branch.status !== 'ACTIVE') {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Cannot assign inactive branch '${branch.code}'`,
+        });
+      }
+    }
+
     const existing = await this.prisma.batchGroup.findFirst({
       where: {
+        branchId: data.branchId ?? null,
         name: { equals: name, mode: 'insensitive' },
       },
     });
@@ -59,7 +80,7 @@ export class BatchGroupService {
     if (existing) {
       throw new RpcException({
         code: ErrorCode.CONFLICT,
-        message: `Batch group with name '${name}' already exists`,
+        message: `Batch group with name '${name}' already exists in this branch`,
       });
     }
 
@@ -67,7 +88,11 @@ export class BatchGroupService {
       const bg = await tx.batchGroup.create({
         data: {
           name,
+          branchId: data.branchId ?? null,
           status: 'ACTIVE',
+        },
+        include: {
+          branch: true,
         },
       });
 
@@ -79,7 +104,10 @@ export class BatchGroupService {
             entityType: 'BatchGroup',
             entityId: bg.id,
             summary: `Created batch group ${bg.name}`,
-            changes: [{ field: 'name', to: bg.name }],
+            changes: [
+              { field: 'name', to: bg.name },
+              { field: 'branchId', to: bg.branchId },
+            ],
           },
           tx,
         );
@@ -97,6 +125,7 @@ export class BatchGroupService {
   async update(data: UpdateBatchGroupInput): Promise<BatchGroupResponse> {
     const group = await this.prisma.batchGroup.findUnique({
       where: { id: data.id },
+      include: { branch: true },
     });
 
     if (!group) {
@@ -107,11 +136,38 @@ export class BatchGroupService {
     }
 
     const targetName = data.name.trim();
+    let targetBranchId = group.branchId;
+    if (data.branchId !== undefined) {
+      if (data.branchId) {
+        const branch = await this.prisma.branch.findUnique({
+          where: { id: data.branchId },
+        });
+        if (!branch) {
+          throw new RpcException({
+            code: ErrorCode.NOT_FOUND,
+            message: `Branch with ID '${data.branchId}' not found`,
+          });
+        }
+        if (branch.status !== 'ACTIVE') {
+          throw new RpcException({
+            code: ErrorCode.CONFLICT,
+            message: `Cannot assign inactive branch '${branch.code}'`,
+          });
+        }
+        targetBranchId = data.branchId;
+      } else {
+        targetBranchId = null;
+      }
+    }
 
-    if (targetName.toLowerCase() !== group.name.toLowerCase()) {
+    if (
+      targetName.toLowerCase() !== group.name.toLowerCase() ||
+      targetBranchId !== group.branchId
+    ) {
       const duplicate = await this.prisma.batchGroup.findFirst({
         where: {
           id: { not: data.id },
+          branchId: targetBranchId ?? null,
           name: { equals: targetName, mode: 'insensitive' },
         },
       });
@@ -119,7 +175,7 @@ export class BatchGroupService {
       if (duplicate) {
         throw new RpcException({
           code: ErrorCode.CONFLICT,
-          message: `Batch group with name '${targetName}' already exists`,
+          message: `Batch group with name '${targetName}' already exists in this branch`,
         });
       }
     }
@@ -127,10 +183,14 @@ export class BatchGroupService {
     const updated = await this.executeInTx(async (tx) => {
       const res = await tx.batchGroup.update({
         where: { id: data.id },
-        data: { name: targetName },
+        data: {
+          name: targetName,
+          branchId: targetBranchId,
+        },
+        include: { branch: true },
       });
 
-      if (this.auditService && targetName !== group.name) {
+      if (this.auditService && (targetName !== group.name || targetBranchId !== group.branchId)) {
         await this.auditService.record(
           {
             actor: data.actor,
@@ -138,7 +198,10 @@ export class BatchGroupService {
             entityType: 'BatchGroup',
             entityId: res.id,
             summary: `Updated batch group ${res.name}`,
-            changes: [{ field: 'name', from: group.name, to: res.name }],
+            changes: [
+              { field: 'name', from: group.name, to: res.name },
+              { field: 'branchId', from: group.branchId, to: res.branchId },
+            ],
           },
           tx,
         );
@@ -156,6 +219,7 @@ export class BatchGroupService {
   async get(id: string): Promise<BatchGroupResponse> {
     const group = await this.prisma.batchGroup.findUnique({
       where: { id },
+      include: { branch: true },
     });
 
     if (!group) {
@@ -181,6 +245,10 @@ export class BatchGroupService {
       where.status = 'ACTIVE';
     }
 
+    if (query.branchId) {
+      where.branchId = query.branchId;
+    }
+
     if (query.search) {
       where.name = { contains: query.search.trim(), mode: 'insensitive' };
     }
@@ -191,6 +259,7 @@ export class BatchGroupService {
         where,
         skip,
         take: pageSize,
+        include: { branch: true },
         orderBy: [{ name: 'asc' }],
       }),
     ]);
