@@ -315,7 +315,7 @@ export class DaySettingsService {
 
     // Record audit entry
     await this.auditService.record({
-      actor: dto.actor,
+      actor: dto.actor || ({ userId: 'system', role: 'SUPER_ADMIN' } as any),
       action: 'UPDATE_DAY_SETTINGS',
       entityType: 'DaySettings',
       entityId: 'default',

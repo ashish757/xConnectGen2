@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
-import { LectureStatus } from '@xconnect/contracts';
+import { Allow, IsEnum, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
+import { ActorContext, LectureStatus } from '@xconnect/contracts';
 
 export class ListLecturesDto {
   @IsOptional()
@@ -20,6 +20,10 @@ export class ListLecturesDto {
   toDate?: string;
 
   @IsOptional()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'date must be in YYYY-MM-DD format' })
+  date?: string;
+
+  @IsOptional()
   @IsEnum(LectureStatus, { message: 'status must be SCHEDULED or CANCELLED' })
   status?: LectureStatus;
 
@@ -35,4 +39,9 @@ export class ListLecturesDto {
   @Min(1)
   @Max(500)
   pageSize?: number = 50;
+
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 }
+

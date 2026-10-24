@@ -21,6 +21,7 @@ import {
   useUpdateSlotMutation,
   useRemoveSlotMutation,
   useUpdateTimetableMutation,
+  useSetTimetableStatusMutation,
   useApplyTimetableFromMutation,
   useAddGroupSubjectMutation,
   useGetBatchPartitionsQuery,
@@ -85,8 +86,11 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
   const [updateSlotMutation, { isLoading: isUpdating }] = useUpdateSlotMutation();
   const [removeSlotMutation, { isLoading: isRemoving }] = useRemoveSlotMutation();
   const [updateTimetableMutation, { isLoading: isUpdatingTimetable }] = useUpdateTimetableMutation();
-  const [applyFromMutation, { isLoading: isActivating }] = useApplyTimetableFromMutation();
+  const [setTimetableStatusMutation, { isLoading: isSettingStatus }] = useSetTimetableStatusMutation();
+  const [applyFromMutation, { isLoading: isApplyingFrom }] = useApplyTimetableFromMutation();
   const [addGroupSubjectMutation, { isLoading: isAddingSubjectToGroup }] = useAddGroupSubjectMutation();
+
+  const isActivating = isSettingStatus || isApplyingFrom;
 
   // Modals state
   const [isDayTimingsOpen, setIsDayTimingsOpen] = useState(false);
@@ -160,11 +164,23 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
     return '';
   }, [calculatedPeriods, currentLunchAfter]);
 
+interface AvailableSubjectOption {
+  id: string;
+  code: string;
+  name: string;
+  shortName: string | null;
+  departmentId?: string;
+  active?: boolean;
+}
+
   // Group subject options available for this timetable's batch
-  const availableSubjects = useMemo(() => {
+  const availableSubjects = useMemo<AvailableSubjectOption[]>(() => {
     if (timetable.batchGroupId) {
       // Restricted to group subjects
-      return (groupSubjectsView?.subjects || []).map((s) => ({
+      const groupList = Array.isArray(groupSubjectsView)
+        ? groupSubjectsView
+        : (groupSubjectsView as any)?.subjects || [];
+      return groupList.map((s: any) => ({
         id: s.subjectId,
         code: s.subjectCode,
         name: s.subjectName,
@@ -184,14 +200,17 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
       departmentId: s.departmentId,
       active: s.active,
     }));
-  }, [timetable.batchGroupId, groupSubjectsView?.subjects, allActiveSubjects?.items]);
+  }, [timetable.batchGroupId, groupSubjectsView, allActiveSubjects?.items]);
 
   // Subject catalog options for adding to group
   const unassignedCatalogSubjects = useMemo(() => {
     if (!timetable.batchGroupId) return [];
-    const assignedIds = new Set((groupSubjectsView?.subjects || []).map((s) => s.subjectId));
+    const groupList = Array.isArray(groupSubjectsView)
+      ? groupSubjectsView
+      : (groupSubjectsView as any)?.subjects || [];
+    const assignedIds = new Set(groupList.map((s: any) => s.subjectId));
     return (allActiveSubjects?.items || []).filter((s) => !assignedIds.has(s.id));
-  }, [timetable.batchGroupId, groupSubjectsView?.subjects, allActiveSubjects?.items]);
+  }, [timetable.batchGroupId, groupSubjectsView, allActiveSubjects?.items]);
 
   const selectedSubjectObj = useMemo(() => {
     return availableSubjects.find((s) => s.id === slotModal.subjectId);
@@ -424,10 +443,24 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
   const handleActivateTimetable = async () => {
     setActivationError(null);
     try {
-      await applyFromMutation({
-        id: timetable.id,
-        fromDate: activationDate,
-      }).unwrap();
+      if (isDraft) {
+        if (activationDate && activationDate !== timetable.effectiveFrom) {
+          await updateTimetableMutation({
+            id: timetable.id,
+            name: timetable.name,
+            effectiveFrom: activationDate,
+          }).unwrap();
+        }
+        await setTimetableStatusMutation({
+          id: timetable.id,
+          status: TimetableStatus.ACTIVE,
+        }).unwrap();
+      } else {
+        await applyFromMutation({
+          id: timetable.id,
+          fromDate: activationDate,
+        }).unwrap();
+      }
       setActivationModalOpen(false);
       if (onRefresh) onRefresh();
     } catch (err: any) {

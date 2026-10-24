@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
+import { Allow, IsNotEmpty, IsOptional, IsString, IsUUID, Matches } from 'class-validator';
+import { ActorContext } from '@xconnect/contracts';
 
 export class CreateTimetableDto {
   @IsUUID('4', { message: 'batchId must be a valid UUID' })
@@ -17,4 +18,9 @@ export class CreateTimetableDto {
 
   @IsOptional()
   lunchAfterPeriod?: number;
+
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 }
+

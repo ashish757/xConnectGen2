@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsArray, IsUUID, ValidateNested } from 'class-validator';
+import { Allow, IsArray, IsOptional, IsUUID, ValidateNested } from 'class-validator';
+import { ActorContext } from '@xconnect/contracts';
 import { SlotInputDto } from './slot-input.dto';
 
 export class ReplaceAllSlotsDto {
@@ -10,4 +11,9 @@ export class ReplaceAllSlotsDto {
   @ValidateNested({ each: true })
   @Type(() => SlotInputDto)
   slots!: SlotInputDto[];
+
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 }
+

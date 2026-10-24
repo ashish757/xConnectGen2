@@ -999,7 +999,7 @@ export const apiSlice = createApi({
       query: () => '/admin/group-subjects',
       providesTags: ['GroupSubjects'],
     }),
-    getGroupSubject: builder.query<GroupSubjectsGroupView, string>({
+    getGroupSubject: builder.query<GroupSubjectItem[], string>({
       query: (batchGroupId) => `/admin/group-subjects/${batchGroupId}`,
       providesTags: (_res, _err, id) => [{ type: 'GroupSubjects', id }],
     }),

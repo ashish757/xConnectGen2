@@ -1,6 +1,6 @@
-import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
-import { SlotKind, SubGroup } from '@xconnect/contracts';
+import { Transform, Type } from 'class-transformer';
+import { Allow, IsEnum, IsInt, IsOptional, IsString, IsUUID, Max, Min } from 'class-validator';
+import { ActorContext, SlotKind, SubGroup } from '@xconnect/contracts';
 
 export class UpdateSlotDto {
   @IsUUID('4', { message: 'id must be a valid UUID' })
@@ -37,7 +37,13 @@ export class UpdateSlotDto {
 
   @IsOptional()
   @IsString()
+  @Transform(({ value }) => (value === null ? undefined : value))
   room?: string;
+
+  @IsOptional()
+  @IsString()
+  roomLabel?: string | null;
+
 
   @IsOptional()
   @IsEnum(SlotKind, { message: 'kind must be LECTURE or LAB' })
@@ -54,4 +60,9 @@ export class UpdateSlotDto {
   @IsOptional()
   @IsString()
   sectionCode?: string | null;
+
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 }
+

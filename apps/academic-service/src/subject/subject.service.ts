@@ -173,7 +173,7 @@ export class SubjectService {
 
   async list(payload: ListSubjectsPayload): Promise<ListSubjectsResponse> {
     const page = Math.max(1, payload.page || 1);
-    const pageSize = Math.min(100, Math.max(1, payload.pageSize || 20));
+    const pageSize = Math.min(500, Math.max(1, payload.pageSize || 20));
     const skip = (page - 1) * pageSize;
 
     const where: Prisma.SubjectWhereInput = {};

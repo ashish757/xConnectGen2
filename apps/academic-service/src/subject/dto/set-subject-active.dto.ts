@@ -1,4 +1,5 @@
-import { IsBoolean, IsUUID } from 'class-validator';
+import { Allow, IsBoolean, IsOptional, IsUUID } from 'class-validator';
+import { ActorContext } from '@xconnect/contracts';
 
 export class SetSubjectActiveDto {
   @IsUUID('4', { message: 'id must be a valid UUID' })
@@ -6,4 +7,9 @@ export class SetSubjectActiveDto {
 
   @IsBoolean()
   active!: boolean;
+
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 }
+

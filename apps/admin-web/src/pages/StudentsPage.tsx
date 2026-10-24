@@ -50,7 +50,9 @@ export const StudentsPage: React.FC = () => {
   const [detailStudent, setDetailStudent] = useState<StudentResponse | null>(null);
   const [editingStudent, setEditingStudent] = useState<StudentResponse | null>(null);
 
-  // One-time credential dialog state
+  // Credentials Reset confirmation & display modals
+  const [confirmResetStudent, setConfirmResetStudent] = useState<StudentResponse | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
   const [credModal, setCredModal] = useState<{
     isOpen: boolean;
     studentName: string;
@@ -179,18 +181,28 @@ export const StudentsPage: React.FC = () => {
     }
   };
 
-  const handleResetCreds = async (student: StudentResponse) => {
+  const handleInitiateReset = (student: StudentResponse) => {
+    setResetError(null);
+    setConfirmResetStudent(student);
+  };
+
+  const handleConfirmReset = async () => {
+    if (!confirmResetStudent) return;
+    setResetError(null);
     try {
-      await resetCredentials({ id: student.id }).unwrap();
-      const last10 = student.phone.replace(/\D/g, '').slice(-10);
+      await resetCredentials({ id: confirmResetStudent.id }).unwrap();
+      const last10 = confirmResetStudent.phone.replace(/\D/g, '').slice(-10);
+      const studentName = confirmResetStudent.name;
+      const admissionNumber = confirmResetStudent.admissionNumber;
+      setConfirmResetStudent(null);
       setCredModal({
         isOpen: true,
-        studentName: student.name,
-        admissionNumber: student.admissionNumber,
+        studentName,
+        admissionNumber,
         defaultPassword: last10,
       });
     } catch (err: any) {
-      alert(err?.data?.message || 'Password reset failed');
+      setResetError(err?.data?.message || err?.message || 'Password reset failed');
     }
   };
 
@@ -386,9 +398,10 @@ export const StudentsPage: React.FC = () => {
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => handleResetCreds(s)}
+                            type="button"
+                            onClick={() => handleInitiateReset(s)}
                             disabled={resetting}
-                            className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition"
+                            className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition cursor-pointer"
                             title="Reset Credentials"
                           >
                             <KeyRound className="w-4 h-4" />
@@ -550,7 +563,7 @@ export const StudentsPage: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleResetCreds(detailStudent)}
+                    onClick={() => handleInitiateReset(detailStudent)}
                     disabled={resetting}
                     className="px-3 py-1.5 text-xs font-medium text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 rounded-xl transition cursor-pointer"
                   >
@@ -708,6 +721,58 @@ export const StudentsPage: React.FC = () => {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Reset Password Confirmation Modal */}
+      {confirmResetStudent && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                <KeyRound className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-white">Reset Student Password?</h3>
+                <p className="text-xs text-slate-400">{confirmResetStudent.name} (Admission # {confirmResetStudent.admissionNumber})</p>
+              </div>
+            </div>
+            <p className="text-sm text-slate-300 mb-4">
+              Are you sure you want to reset the password for student{' '}
+              <span className="font-semibold text-white">{confirmResetStudent.name}</span>?
+              Their password will be reset to the default value (the last 10 digits of their phone number).
+            </p>
+
+            {resetError && (
+              <div className="p-3 mb-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{resetError}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmResetStudent(null);
+                  setResetError(null);
+                }}
+                disabled={resetting}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmReset}
+                disabled={resetting}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-white bg-amber-600 hover:bg-amber-500 transition flex items-center gap-2 cursor-pointer shadow-lg shadow-amber-900/30"
+              >
+                {resetting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>Confirm Reset</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -1,4 +1,5 @@
-import { IsOptional, IsUUID, Matches } from 'class-validator';
+import { Allow, IsOptional, IsUUID, Matches } from 'class-validator';
+import { ActorContext } from '@xconnect/contracts';
 
 export class GenerateLecturesRangeDto {
   @IsOptional()
@@ -10,4 +11,9 @@ export class GenerateLecturesRangeDto {
 
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'toDate must be in YYYY-MM-DD format' })
   toDate!: string;
+
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 }
+

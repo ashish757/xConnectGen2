@@ -94,13 +94,16 @@ export class LectureService {
     if (payload.teacherId) where.teacherId = payload.teacherId;
     if (payload.status) where.status = payload.status as PrismaLectureStatus;
 
-    if (payload.fromDate || payload.toDate) {
+    const fromDate = (payload as any).date || payload.fromDate;
+    const toDate = (payload as any).date || payload.toDate;
+
+    if (fromDate || toDate) {
       where.lectureDate = {};
-      if (payload.fromDate) {
-        where.lectureDate.gte = new Date(`${payload.fromDate}T00:00:00.000Z`);
+      if (fromDate) {
+        where.lectureDate.gte = new Date(`${fromDate}T00:00:00.000Z`);
       }
-      if (payload.toDate) {
-        where.lectureDate.lte = new Date(`${payload.toDate}T00:00:00.000Z`);
+      if (toDate) {
+        where.lectureDate.lte = new Date(`${toDate}T00:00:00.000Z`);
       }
     }
 

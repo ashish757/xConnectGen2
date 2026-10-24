@@ -1,5 +1,6 @@
-import { IsBoolean, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { Allow, IsBoolean, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { Transform, Type } from 'class-transformer';
+import { ActorContext } from '@xconnect/contracts';
 
 export class ListSubjectsDto {
   @IsOptional()
@@ -12,7 +13,7 @@ export class ListSubjectsDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(500)
   pageSize: number = 20;
 
   @IsOptional()
@@ -34,6 +35,10 @@ export class ListSubjectsDto {
   departmentId?: string;
 
   @IsOptional()
+  @IsString()
+  groupId?: string;
+
+  @IsOptional()
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   missingDepartment?: boolean;
@@ -42,4 +47,9 @@ export class ListSubjectsDto {
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   includeInactive?: boolean;
+
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 }
+

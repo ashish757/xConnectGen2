@@ -1,6 +1,6 @@
 import { Type } from 'class-transformer';
-import { IsEnum, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
-import { TimetableStatus } from '@xconnect/contracts';
+import { Allow, IsEnum, IsInt, IsOptional, IsUUID, Matches, Max, Min } from 'class-validator';
+import { ActorContext, TimetableStatus } from '@xconnect/contracts';
 
 export class ListTimetablesDto {
   @IsOptional()
@@ -25,6 +25,11 @@ export class ListTimetablesDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(500)
   pageSize?: number = 20;
+
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 }
+

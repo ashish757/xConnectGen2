@@ -1,6 +1,6 @@
-import { IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, ValidateIf } from 'class-validator';
+import { Allow, IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, Matches, ValidateIf } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { SubjectType } from '@xconnect/contracts';
+import { ActorContext, SubjectType } from '@xconnect/contracts';
 
 export class CreateSubjectDto {
   @IsString()
@@ -29,4 +29,9 @@ export class CreateSubjectDto {
   @IsUUID('4', { message: 'departmentId must be a valid UUID' })
   @IsNotEmpty({ message: 'departmentId is required' })
   departmentId!: string;
+
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 }
+

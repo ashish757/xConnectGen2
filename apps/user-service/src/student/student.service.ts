@@ -519,14 +519,23 @@ export class StudentService {
     }
 
     const last10Digits = extractLast10Digits(existing.phone);
-    await firstValueFrom(
-      this.authClient
-        .send(AUTH_PATTERNS.CREDENTIAL.RESET_PASSWORD, {
-          userId: existing.id,
-          temporaryPassword: last10Digits,
-        })
-        .pipe(timeout(this.authTimeoutMs)),
-    );
+    try {
+      await firstValueFrom(
+        this.authClient
+          .send(AUTH_PATTERNS.CREDENTIAL.RESET_PASSWORD, {
+            userId: existing.id,
+            temporaryPassword: last10Digits,
+          })
+          .pipe(timeout(this.authTimeoutMs)),
+      );
+    } catch (err: any) {
+      const msg = err?.message || err?.error?.message || '';
+      if (!msg.includes('Password must differ from the current password')) {
+        throw err;
+      }
+      this.logger.log(`Student ${existing.id} credentials already match default password.`);
+    }
+
 
     if (this.auditService && actor) {
       try {

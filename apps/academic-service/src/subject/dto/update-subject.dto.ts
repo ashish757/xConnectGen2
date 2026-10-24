@@ -1,6 +1,6 @@
-import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, ValidateIf } from 'class-validator';
+import { Allow, IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, ValidateIf } from 'class-validator';
 import { Transform } from 'class-transformer';
-import { SubjectType } from '@xconnect/contracts';
+import { ActorContext, SubjectType } from '@xconnect/contracts';
 
 export class UpdateSubjectDto {
   @IsUUID('4', { message: 'id must be a valid UUID' })
@@ -29,4 +29,9 @@ export class UpdateSubjectDto {
   @IsOptional()
   @IsBoolean()
   active?: boolean;
+
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 }
+

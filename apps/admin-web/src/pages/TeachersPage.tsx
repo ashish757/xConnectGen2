@@ -55,7 +55,9 @@ export const TeachersPage: React.FC = () => {
   const [confirmToggleTeacher, setConfirmToggleTeacher] = useState<TeacherResponse | null>(null);
   const [toggleError, setToggleError] = useState<string | null>(null);
 
-  // Credentials Reset / Provision display modal
+  // Credentials Reset confirmation & display modals
+  const [confirmResetTeacher, setConfirmResetTeacher] = useState<TeacherResponse | null>(null);
+  const [resetError, setResetError] = useState<string | null>(null);
   const [credModal, setCredModal] = useState<{
     isOpen: boolean;
     teacherName: string;
@@ -208,24 +210,28 @@ export const TeachersPage: React.FC = () => {
     }
   };
 
-  const handleResetCreds = async (teacher: TeacherResponse) => {
-    if (
-      !confirm(
-        `Reset credentials for faculty member ${teacher.name}? A new temporary password will be generated.`,
-      )
-    ) {
-      return;
-    }
+  const handleInitiateReset = (teacher: TeacherResponse) => {
+    setResetError(null);
+    setConfirmResetTeacher(teacher);
+  };
+
+  const handleConfirmReset = async () => {
+    if (!confirmResetTeacher) return;
+    setResetError(null);
     try {
-      const res = await resetCredentials({ id: teacher.id }).unwrap();
+      const res = await resetCredentials({ id: confirmResetTeacher.id }).unwrap();
+      const teacherName = res.teacher.name;
+      const email = res.teacher.email;
+      const temporaryPassword = res.temporaryPassword;
+      setConfirmResetTeacher(null);
       setCredModal({
         isOpen: true,
-        teacherName: res.teacher.name,
-        email: res.teacher.email,
-        temporaryPassword: res.temporaryPassword,
+        teacherName,
+        email,
+        temporaryPassword,
       });
     } catch (err: any) {
-      alert(err?.data?.message || 'Password reset failed');
+      setResetError(err?.data?.message || err?.message || 'Password reset failed');
     }
   };
 
@@ -439,9 +445,10 @@ export const TeachersPage: React.FC = () => {
                             <Eye className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() => handleResetCreds(t)}
+                            type="button"
+                            onClick={() => handleInitiateReset(t)}
                             disabled={resetting}
-                            className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition"
+                            className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition cursor-pointer"
                             title="Reset Credentials"
                           >
                             <KeyRound className="w-4 h-4" />
@@ -553,6 +560,58 @@ export const TeachersPage: React.FC = () => {
         </div>
       )}
 
+      {/* Reset Credentials Confirmation Modal */}
+      {confirmResetTeacher && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-2xl relative">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
+                <KeyRound className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="text-lg font-bold text-white">Reset Credentials?</h3>
+                <p className="text-xs text-slate-400">{confirmResetTeacher.name} ({confirmResetTeacher.email})</p>
+              </div>
+            </div>
+            <p className="text-sm text-slate-300 mb-4">
+              Are you sure you want to reset credentials for faculty member{' '}
+              <span className="font-semibold text-white">{confirmResetTeacher.name}</span>?
+              A new temporary password will be generated. The user will be required to change their password on next sign-in.
+            </p>
+
+            {resetError && (
+              <div className="p-3 mb-4 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{resetError}</span>
+              </div>
+            )}
+
+            <div className="flex items-center justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmResetTeacher(null);
+                  setResetError(null);
+                }}
+                disabled={resetting}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-800 transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmReset}
+                disabled={resetting}
+                className="px-4 py-2 rounded-xl text-sm font-medium text-white bg-amber-600 hover:bg-amber-500 transition flex items-center gap-2 cursor-pointer shadow-lg shadow-amber-900/30"
+              >
+                {resetting && <Loader2 className="w-4 h-4 animate-spin" />}
+                <span>Confirm Reset</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Detail Drawer */}
       {detailTeacher && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
@@ -602,6 +661,16 @@ export const TeachersPage: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-end gap-2 pt-4 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleInitiateReset(detailTeacher);
+                  }}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-amber-400 hover:text-amber-300 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 rounded-xl transition cursor-pointer"
+                >
+                  <KeyRound className="w-3.5 h-3.5" />
+                  <span>Reset Credentials</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {

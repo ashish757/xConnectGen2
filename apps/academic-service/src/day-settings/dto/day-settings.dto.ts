@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  Allow,
   IsArray,
   IsDateString,
   IsInt,
@@ -29,7 +30,9 @@ export class ShortBreakDto implements ShortBreakConfig {
 }
 
 export class UpdateDaySettingsDto {
-  actor!: ActorContext;
+  @IsOptional()
+  @Allow()
+  actor?: ActorContext;
 
   @IsOptional()
   @Matches(/^([0-1][0-9]|2[0-3]):[0-5][0-9]$/, {
