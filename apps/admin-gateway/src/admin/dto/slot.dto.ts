@@ -17,7 +17,7 @@ import { SlotKind, SubGroup } from '@xconnect/contracts';
 export class AddSlotDto {
   @IsInt()
   @Min(1)
-  @Max(5)
+  @Max(6)
   dayOfWeek!: number;
 
   @IsInt()
@@ -67,7 +67,7 @@ export class UpdateSlotDto {
   @IsOptional()
   @IsInt()
   @Min(1)
-  @Max(5)
+  @Max(6)
   dayOfWeek?: number;
 
   @IsOptional()

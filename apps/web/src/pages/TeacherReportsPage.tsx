@@ -13,6 +13,7 @@ import {
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
 import { Alert, AlertDescription } from '../components/ui/alert';
+import { TeacherNavbar } from '../components/layout/TeacherNavbar';
 import {
   Calendar,
   Filter,
@@ -20,7 +21,6 @@ import {
   Users,
   AlertTriangle,
   Clock,
-  ArrowLeft,
   FileSpreadsheet,
   CheckCircle2,
   AlertCircle,
@@ -155,28 +155,20 @@ export function TeacherReportsPage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Top Navigation */}
-      <header className="border-b bg-card/60 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/teacher')}
-              className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Back to Dashboard</span>
-            </Button>
-            <div className="h-4 w-px bg-border hidden sm:block" />
-            <div>
-              <h1 className="font-bold text-foreground text-base tracking-tight flex items-center gap-2">
-                Faculty Attendance Reports
-              </h1>
-              <p className="text-[11px] text-muted-foreground">
-                Official institutional records, shortage audits & compliance
-              </p>
-            </div>
+      {/* Top Persistent Navigation */}
+      <TeacherNavbar currentTab="reports" />
+
+      {/* Main Content */}
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* Banner with Title and Export Button */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6 rounded-2xl border">
+          <div className="space-y-1">
+            <h1 className="font-extrabold text-foreground text-2xl sm:text-3xl tracking-tight flex items-center gap-2">
+              Faculty Attendance Reports
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              Official institutional records, shortage audits & compliance
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -185,7 +177,7 @@ export function TeacherReportsPage() {
               size="sm"
               onClick={handleExportCsv}
               disabled={exporting}
-              className="gap-2 text-xs font-semibold shadow-sm text-foreground hover:bg-accent"
+              className="gap-2 text-xs font-semibold border-2 border-border text-foreground hover:bg-accent bg-card"
               id="export-csv-btn"
             >
               {exporting ? (
@@ -197,10 +189,7 @@ export function TeacherReportsPage() {
             </Button>
           </div>
         </div>
-      </header>
 
-      {/* Main Content */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {exportError && (
           <Alert variant="destructive">
             <AlertCircle className="w-4 h-4" />
@@ -268,7 +257,7 @@ export function TeacherReportsPage() {
         </div>
 
         {/* Filters Panel */}
-        <div className="bg-card border rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
+        <div className="bg-card border-2 border-border rounded-2xl p-4 sm:p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div className="text-xs font-semibold text-muted-foreground uppercase tracking-wider flex items-center gap-1.5">
               <Filter className="w-3.5 h-3.5" />
@@ -353,7 +342,7 @@ export function TeacherReportsPage() {
 
         {/* Tab 1: Per-Lecture Summaries */}
         {activeTab === 'LECTURES' && (
-          <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
+          <div className="bg-card border-2 border-border rounded-2xl overflow-hidden">
             {lecturesQuery.isLoading ? (
               <div className="p-12 text-center text-muted-foreground flex flex-col items-center gap-3">
                 <RefreshCw className="w-6 h-6 animate-spin text-primary" />
@@ -455,7 +444,7 @@ export function TeacherReportsPage() {
 
         {/* Tab 2: Batch & Subject Aggregates */}
         {activeTab === 'BATCHES' && (
-          <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
+          <div className="bg-card border-2 border-border rounded-2xl overflow-hidden">
             {batchesQuery.isLoading ? (
               <div className="p-12 text-center text-muted-foreground flex flex-col items-center gap-3">
                 <RefreshCw className="w-6 h-6 animate-spin text-primary" />
@@ -539,7 +528,7 @@ export function TeacherReportsPage() {
               </span>
             </div>
 
-            <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
+            <div className="bg-card border-2 border-border rounded-2xl overflow-hidden">
               {shortageQuery.isLoading ? (
                 <div className="p-12 text-center text-muted-foreground flex flex-col items-center gap-3">
                   <RefreshCw className="w-6 h-6 animate-spin text-rose-500" />
@@ -614,7 +603,7 @@ export function TeacherReportsPage() {
 
         {/* Tab 4: Unmarked Sessions */}
         {activeTab === 'UNMARKED' && (
-          <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
+          <div className="bg-card border-2 border-border rounded-2xl overflow-hidden">
             {unmarkedQuery.isLoading ? (
               <div className="p-12 text-center text-muted-foreground flex flex-col items-center gap-3">
                 <RefreshCw className="w-6 h-6 animate-spin text-amber-500" />
@@ -684,7 +673,7 @@ export function TeacherReportsPage() {
 
         {/* Tab 5: Late-Marked Audits */}
         {activeTab === 'LATE_MARKED' && (
-          <div className="bg-card border rounded-2xl shadow-sm overflow-hidden">
+          <div className="bg-card border-2 border-border rounded-2xl overflow-hidden">
             {lateMarkedQuery.isLoading ? (
               <div className="p-12 text-center text-muted-foreground flex flex-col items-center gap-3">
                 <RefreshCw className="w-6 h-6 animate-spin text-primary" />

@@ -46,6 +46,7 @@ export class TeacherLectureService {
       where: {
         teacherId: actor.userId,
         lectureDate: todayDate,
+        status: { not: LectureStatus.CANCELLED },
       },
       include: {
         attendanceSession: true,
@@ -135,6 +136,7 @@ export class TeacherLectureService {
           gte: fromDate,
           lte: toDate,
         },
+        status: { not: LectureStatus.CANCELLED },
       },
       include: {
         attendanceSession: true,

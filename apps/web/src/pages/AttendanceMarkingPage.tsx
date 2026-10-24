@@ -396,7 +396,7 @@ export function AttendanceMarkingPage() {
       )}
 
       {/* Lecture Context Header Card */}
-      <div className="bg-card border rounded-2xl p-5 shadow-sm space-y-4">
+      <div className="bg-card border-2 border-border rounded-2xl p-5 space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex flex-wrap items-center gap-2 mb-1.5">
@@ -450,7 +450,7 @@ export function AttendanceMarkingPage() {
                   size="sm"
                   disabled={isLocked || unmarkedCount > 0 || isSaving || !hasUnsavedChanges}
                   onClick={() => setShowConfirmModal(true)}
-                  className="gap-2 text-xs font-semibold shadow-md"
+                  className="gap-2 text-xs font-semibold border-2 border-primary"
                 >
                   {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
                   <span>{isAlreadyMarked ? 'Update Attendance' : 'Save Attendance'}</span>
@@ -559,7 +559,7 @@ export function AttendanceMarkingPage() {
       {/* Roster Table / Interactive Student List */}
       <div
         ref={rosterTableRef}
-        className="bg-card border rounded-2xl overflow-hidden shadow-sm"
+        className="bg-card border-2 border-border rounded-2xl overflow-hidden"
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
@@ -630,7 +630,7 @@ export function AttendanceMarkingPage() {
                           }}
                           className={`px-3 py-1.5 rounded-lg font-bold text-xs transition border cursor-pointer disabled:cursor-not-allowed ${
                             currentStatus === AttendanceRecordStatus.PRESENT
-                              ? 'bg-emerald-600 text-white border-emerald-600 shadow-sm'
+                              ? 'bg-emerald-600 text-white border-emerald-600'
                               : 'bg-muted/40 text-muted-foreground border-transparent hover:border-emerald-500/40 hover:text-emerald-600 dark:hover:text-emerald-400'
                           }`}
                           title="Present (Key: 1 or P)"
@@ -648,7 +648,7 @@ export function AttendanceMarkingPage() {
                           }}
                           className={`px-3 py-1.5 rounded-lg font-bold text-xs transition border cursor-pointer disabled:cursor-not-allowed ${
                             currentStatus === AttendanceRecordStatus.ABSENT
-                              ? 'bg-rose-600 text-white border-rose-600 shadow-sm'
+                              ? 'bg-rose-600 text-white border-rose-600'
                               : 'bg-muted/40 text-muted-foreground border-transparent hover:border-rose-500/40 hover:text-rose-600 dark:hover:text-rose-400'
                           }`}
                           title="Absent (Key: 0 or A)"
@@ -666,7 +666,7 @@ export function AttendanceMarkingPage() {
                           }}
                           className={`px-3 py-1.5 rounded-lg font-bold text-xs transition border cursor-pointer disabled:cursor-not-allowed ${
                             currentStatus === AttendanceRecordStatus.LEAVE
-                              ? 'bg-amber-600 text-white border-amber-600 shadow-sm'
+                              ? 'bg-amber-600 text-white border-amber-600'
                               : 'bg-muted/40 text-muted-foreground border-transparent hover:border-amber-500/40 hover:text-amber-600 dark:hover:text-amber-400'
                           }`}
                           title="Approved Leave (Key: L)"
@@ -684,7 +684,7 @@ export function AttendanceMarkingPage() {
                           }}
                           className={`px-3 py-1.5 rounded-lg font-bold text-xs transition border cursor-pointer disabled:cursor-not-allowed ${
                             currentStatus === AttendanceRecordStatus.EXEMPT
-                              ? 'bg-cyan-600 text-white border-cyan-600 shadow-sm'
+                              ? 'bg-cyan-600 text-white border-cyan-600'
                               : 'bg-muted/40 text-muted-foreground border-transparent hover:border-cyan-500/40 hover:text-cyan-600 dark:hover:text-cyan-400'
                           }`}
                           title="Exempt (Key: E)"
@@ -704,7 +704,7 @@ export function AttendanceMarkingPage() {
       {/* Confirmation Save Dialog Modal */}
       {showConfirmModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm">
-          <div className="bg-card border rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+          <div className="bg-card border-2 border-border rounded-2xl w-full max-w-md p-6 space-y-4">
             <h3 className="text-lg font-bold text-foreground flex items-center gap-2">
               <CheckCircle2 className="w-5 h-5 text-primary" />
               <span>Confirm Attendance Submission</span>

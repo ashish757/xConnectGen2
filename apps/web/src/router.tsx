@@ -9,9 +9,11 @@ import { StudentDashboardPage } from './pages/StudentDashboardPage';
 import { StudentAttendancePage } from './pages/StudentAttendancePage';
 import { StudentTimetablePage } from './pages/StudentTimetablePage';
 import { TeacherDashboardPage } from './pages/TeacherDashboardPage';
+import { TeacherQuizzesPage } from './pages/TeacherQuizzesPage';
 import { AttendanceMarkingPage } from './pages/AttendanceMarkingPage';
 import { TeacherReportsPage } from './pages/TeacherReportsPage';
 import { TeacherTimetablePage } from './pages/TeacherTimetablePage';
+import { TeacherProfilePage } from './pages/TeacherProfilePage';
 import { RootRedirect } from './pages/RootRedirect';
 import { ProtectedRoute, PublicAuthRoute } from './components/ProtectedRoute';
 import { Role } from '@xconnect/contracts';
@@ -90,6 +92,18 @@ export const router = createBrowserRouter([
         ),
       },
       {
+        path: 'teacher/dashboard',
+        element: <Navigate to="/teacher" replace />,
+      },
+      {
+        path: 'teacher/quizzes',
+        element: (
+          <ProtectedRoute allowedRoles={[Role.TEACHER]}>
+            <TeacherQuizzesPage />
+          </ProtectedRoute>
+        ),
+      },
+      {
         path: 'teacher/attendance/:lectureId',
         element: (
           <ProtectedRoute allowedRoles={[Role.TEACHER]}>
@@ -110,6 +124,14 @@ export const router = createBrowserRouter([
         element: (
           <ProtectedRoute allowedRoles={[Role.TEACHER]}>
             <TeacherTimetablePage />
+          </ProtectedRoute>
+        ),
+      },
+      {
+        path: 'teacher/profile',
+        element: (
+          <ProtectedRoute allowedRoles={[Role.TEACHER]}>
+            <TeacherProfilePage />
           </ProtectedRoute>
         ),
       },

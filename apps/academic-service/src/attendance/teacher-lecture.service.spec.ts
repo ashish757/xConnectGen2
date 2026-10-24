@@ -139,6 +139,7 @@ describe('TeacherLectureService & Controller (A10)', () => {
         where: {
           teacherId: teacherActor.userId,
           lectureDate: new Date('2026-10-21T00:00:00.000Z'),
+          status: { not: LectureStatus.CANCELLED },
         },
         include: { attendanceSession: true },
         orderBy: [{ periodNumber: 'asc' }],

@@ -4,11 +4,11 @@ import { useGetTeacherLecturesRangeQuery } from '../api/apiSlice';
 import { AttendanceState, type TeacherLectureItem } from '@xconnect/contracts';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
+import { TeacherNavbar } from '../components/layout/TeacherNavbar';
 import {
   Calendar,
   ChevronLeft,
   ChevronRight,
-  ArrowLeft,
   RefreshCw,
   MapPin,
   Users,
@@ -61,10 +61,13 @@ export function TeacherTimetablePage() {
   const fromDate = weekDays[0].dateStr;
   const toDate = weekDays[weekDays.length - 1].dateStr;
 
-  const { data: lectures, isLoading, isError, refetch } = useGetTeacherLecturesRangeQuery({
-    fromDate,
-    toDate,
-  });
+  const { data: lectures, isLoading, isError, refetch } = useGetTeacherLecturesRangeQuery(
+    {
+      fromDate,
+      toDate,
+    },
+    { refetchOnMountOrArgChange: true },
+  );
 
   const handlePrevWeek = () => {
     setCurrentMonday((prev) => {
@@ -86,14 +89,15 @@ export function TeacherTimetablePage() {
     setCurrentMonday(getMonday(new Date()));
   };
 
-  // Group lectures by dateStr
+  // Group lectures by dateStr (exclude CANCELLED lectures)
   const lecturesByDate = React.useMemo(() => {
     const map: Record<string, TeacherLectureItem[]> = {};
     for (const day of weekDays) {
       map[day.dateStr] = [];
     }
-    if (lectures) {
+    if (Array.isArray(lectures)) {
       for (const lec of lectures) {
+        if (lec.status === 'CANCELLED') continue;
         if (!map[lec.lectureDate]) {
           map[lec.lectureDate] = [];
         }
@@ -106,6 +110,16 @@ export function TeacherTimetablePage() {
     }
     return map;
   }, [weekDays, lectures]);
+
+  // Saturday should only be shown if there is at least one scheduled class on Saturday
+  const visibleWeekDays = React.useMemo(() => {
+    const saturday = weekDays.find((d) => d.name === 'Saturday');
+    const hasSaturdayLectures = saturday && (lecturesByDate[saturday.dateStr]?.length || 0) > 0;
+    if (hasSaturdayLectures) {
+      return weekDays;
+    }
+    return weekDays.filter((d) => d.name !== 'Saturday');
+  }, [weekDays, lecturesByDate]);
 
   // Determine periods list (e.g. 1 through 8)
   const periods = [1, 2, 3, 4, 5, 6, 7, 8];
@@ -134,32 +148,23 @@ export function TeacherTimetablePage() {
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {/* Top Header */}
-      <header className="border-b bg-card/60 backdrop-blur-md sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/teacher')}
-              className="gap-1.5 text-xs text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Dashboard</span>
-            </Button>
-            <div className="h-4 w-px bg-border hidden sm:block" />
-            <div>
-              <h1 className="font-bold text-foreground text-base tracking-tight flex items-center gap-2">
-                Faculty Weekly Timetable
-              </h1>
-              <p className="text-[11px] text-muted-foreground">
-                Your assigned lecture schedule & quick attendance marking
-              </p>
-            </div>
+      {/* Top Persistent Navigation */}
+      <TeacherNavbar currentTab="timetable" />
+
+      {/* Page Title & View Controls Banner */}
+      <div className="border-b bg-card/40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <h1 className="font-extrabold text-foreground text-xl sm:text-2xl tracking-tight flex items-center gap-2">
+              Faculty Weekly Timetable
+            </h1>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Your assigned lecture schedule & quick attendance marking
+            </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="flex items-center border rounded-lg p-0.5 bg-muted/40">
+            <div className="flex items-center border rounded-xl p-0.5 bg-muted/40">
               <Button
                 variant={viewMode === 'grid' ? 'secondary' : 'ghost'}
                 size="sm"
@@ -184,12 +189,13 @@ export function TeacherTimetablePage() {
               size="sm"
               onClick={() => refetch()}
               className="h-8 px-2.5 text-xs text-muted-foreground"
+              aria-label="Refresh timetable"
             >
               <RefreshCw className="w-3.5 h-3.5" />
             </Button>
           </div>
         </div>
-      </header>
+      </div>
 
       {/* Week Navigation Toolbar */}
       <div className="border-b bg-card/30">
@@ -224,7 +230,7 @@ export function TeacherTimetablePage() {
             <div className="text-xs font-semibold text-foreground ml-2 flex items-center gap-1.5">
               <Calendar className="w-4 h-4 text-primary" />
               <span>
-                {weekDays[0].displayDate} — {weekDays[weekDays.length - 1].displayDate},{' '}
+                {visibleWeekDays[0].displayDate} — {visibleWeekDays[visibleWeekDays.length - 1].displayDate},{' '}
                 {currentMonday.getFullYear()}
               </span>
             </div>
@@ -260,14 +266,17 @@ export function TeacherTimetablePage() {
           </div>
         ) : viewMode === 'grid' ? (
           /* Grid View */
-          <div className="border rounded-2xl bg-card shadow-sm overflow-x-auto">
+          <div className="border-2 border-border rounded-2xl bg-card overflow-x-auto">
             <div className="min-w-[840px]">
               {/* Day Headers */}
-              <div className="grid grid-cols-7 border-b bg-muted/40 text-xs font-semibold text-muted-foreground">
+              <div
+                style={{ gridTemplateColumns: `80px repeat(${visibleWeekDays.length}, minmax(0, 1fr))` }}
+                className="grid border-b bg-muted/40 text-xs font-semibold text-muted-foreground"
+              >
                 <div className="py-3 px-3 text-center border-r uppercase tracking-wider text-[11px]">
                   Period
                 </div>
-                {weekDays.map((d) => (
+                {visibleWeekDays.map((d) => (
                   <div
                     key={d.dateStr}
                     className={`py-3 px-3 text-center border-r last:border-r-0 ${
@@ -283,7 +292,11 @@ export function TeacherTimetablePage() {
               {/* Periods rows */}
               <div className="divide-y divide-border">
                 {periods.map((periodNum) => (
-                  <div key={periodNum} className="grid grid-cols-7 min-h-[90px]">
+                  <div
+                    key={periodNum}
+                    style={{ gridTemplateColumns: `80px repeat(${visibleWeekDays.length}, minmax(0, 1fr))` }}
+                    className="grid min-h-[90px]"
+                  >
                     {/* Period label column */}
                     <div className="py-3 px-2 text-center border-r bg-muted/20 flex flex-col justify-center items-center">
                       <span className="text-xs font-bold text-foreground">P{periodNum}</span>
@@ -291,7 +304,7 @@ export function TeacherTimetablePage() {
                     </div>
 
                     {/* Day columns */}
-                    {weekDays.map((d) => {
+                    {visibleWeekDays.map((d) => {
                       const dayLectures = lecturesByDate[d.dateStr] || [];
                       const matchingLectures = dayLectures.filter(
                         (lec) => lec.periodNumber === periodNum,
@@ -326,7 +339,7 @@ export function TeacherTimetablePage() {
                                 <button
                                   key={lec.id}
                                   onClick={() => navigate(`/teacher/attendance/${lec.id}`)}
-                                  className="w-full text-left p-2 rounded-xl border bg-card hover:bg-accent hover:border-primary/40 transition-all shadow-xs group"
+                                  className="w-full text-left p-2 rounded-xl border-2 border-border/80 bg-card hover:bg-accent hover:border-primary/60 transition-all group"
                                 >
                                   <div className="flex items-center justify-between gap-1 mb-1">
                                     <div className="flex items-center gap-1">
@@ -373,10 +386,10 @@ export function TeacherTimetablePage() {
         ) : (
           /* List View for Mobile / Compact */
           <div className="space-y-4">
-            {weekDays.map((d) => {
+            {visibleWeekDays.map((d) => {
               const dayLectures = lecturesByDate[d.dateStr] || [];
               return (
-                <div key={d.dateStr} className="border rounded-2xl bg-card shadow-sm overflow-hidden">
+                <div key={d.dateStr} className="border-2 border-border rounded-2xl bg-card overflow-hidden">
                   <div
                     className={`px-4 py-3 border-b flex items-center justify-between ${
                       d.isToday ? 'bg-primary/10' : 'bg-muted/30'
@@ -453,7 +466,7 @@ export function TeacherTimetablePage() {
                             variant="default"
                             size="sm"
                             onClick={() => navigate(`/teacher/attendance/${lec.id}`)}
-                            className="gap-1.5 text-xs shadow-sm"
+                            className="gap-1.5 text-xs border border-primary/40"
                           >
                             <span>Mark / View</span>
                             <ExternalLink className="w-3 h-3" />

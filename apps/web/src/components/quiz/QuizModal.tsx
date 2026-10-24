@@ -87,7 +87,7 @@ export function QuizModal({ isOpen, onClose, quiz }: QuizModalProps) {
 
   const handleLectureChange = (selectedLectureId: string) => {
     setLectureId(selectedLectureId);
-    if (selectedLectureId && todayLectures) {
+    if (selectedLectureId && Array.isArray(todayLectures)) {
       const selected = todayLectures.find((l) => l.id === selectedLectureId);
       if (selected) {
         setBatchId(selected.batchId);
@@ -221,7 +221,7 @@ export function QuizModal({ isOpen, onClose, quiz }: QuizModalProps) {
               className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
             >
               <option value="">None (Standalone Quiz - No attendance rule)</option>
-              {todayLectures?.map((lec) => (
+              {Array.isArray(todayLectures) && todayLectures.map((lec) => (
                 <option key={lec.id} value={lec.id}>
                   P{lec.periodNumber}: {lec.subjectCode} - {lec.batchCode}
                   {lec.subGroupKey ? ` (${lec.subGroupKey})` : ''} [{lec.room || 'TBA'}]

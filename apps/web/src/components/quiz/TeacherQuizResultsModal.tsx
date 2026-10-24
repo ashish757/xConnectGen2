@@ -148,7 +148,7 @@ export function TeacherQuizResultsModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-background/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-5xl bg-card border rounded-3xl shadow-2xl flex flex-col h-[94vh] overflow-hidden">
+      <div className="relative w-full max-w-5xl bg-card border-2 border-border rounded-3xl flex flex-col h-[94vh] overflow-hidden">
         {/* Header */}
         <header className="px-6 py-4 border-b shrink-0 bg-muted/20 flex items-center justify-between">
           <div className="space-y-0.5">
@@ -299,7 +299,7 @@ export function TeacherQuizResultsModal({
                   onClick={() => setActiveTab('questions')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                     activeTab === 'questions'
-                      ? 'bg-card text-foreground shadow-sm'
+                      ? 'bg-card text-foreground border-2 border-border'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -309,7 +309,7 @@ export function TeacherQuizResultsModal({
                   onClick={() => setActiveTab('students')}
                   className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
                     activeTab === 'students'
-                      ? 'bg-card text-foreground shadow-sm'
+                      ? 'bg-card text-foreground border-2 border-border'
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
@@ -344,7 +344,7 @@ export function TeacherQuizResultsModal({
                   {results.questions.map((q, idx) => (
                     <div
                       key={q.questionId}
-                      className="p-5 bg-card border rounded-2xl space-y-3 transition-shadow hover:shadow-sm"
+                      className="p-5 bg-card border-2 border-border hover:border-primary/50 transition-colors rounded-2xl space-y-3"
                     >
                       <div className="flex items-start justify-between gap-4">
                         <div className="space-y-1">
@@ -399,7 +399,7 @@ export function TeacherQuizResultsModal({
                   ))}
                 </div>
               ) : (
-                <div className="border rounded-2xl overflow-hidden bg-card shadow-sm">
+                <div className="border-2 border-border rounded-2xl overflow-hidden bg-card">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="border-b bg-muted/40 text-muted-foreground">
@@ -523,7 +523,7 @@ export function TeacherQuizResultsModal({
         {/* Key Correction Modal Overlay */}
         {selectedQuestionForCorrection && (
           <div className="absolute inset-0 z-50 bg-background/80 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="w-full max-w-lg bg-card border rounded-2xl shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150">
+            <div className="w-full max-w-lg bg-card border-2 border-border rounded-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <div className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">

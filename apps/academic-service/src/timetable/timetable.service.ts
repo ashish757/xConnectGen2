@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, Optional, forwardRef } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
+import { DateTime } from 'luxon';
 import { firstValueFrom, timeout } from 'rxjs';
 import {
   ActorContext,
@@ -62,6 +63,17 @@ export class TimetableService {
     @Inject(forwardRef(() => LectureGenerationService))
     private readonly lectureGenService?: LectureGenerationService,
   ) {}
+
+  private getSyncFromDate(effectiveFrom: Date): string {
+    const today = this.clockService.todayIst();
+    const backdateLimit = DateTime.fromISO(today, {
+      zone: this.clockService.timezone,
+    })
+      .minus({ days: 30 })
+      .toFormat('yyyy-MM-dd');
+    const ttEffectiveFrom = effectiveFrom.toISOString().slice(0, 10);
+    return ttEffectiveFrom > backdateLimit ? ttEffectiveFrom : backdateLimit;
+  }
 
   /**
    * Helper to map a raw Prisma Timetable + slots to TimetableResponse.
@@ -1132,11 +1144,11 @@ export class TimetableService {
       });
     }
 
-    // 2. Check teacher conflicts against other ACTIVE or DRAFT timetables with overlapping dates
+    // 2. Check teacher conflicts against other ACTIVE timetables with overlapping dates
     const otherTimetables = await this.prisma.timetable.findMany({
       where: {
         id: { not: timetable.id },
-        status: { in: [PrismaTimetableStatus.ACTIVE, PrismaTimetableStatus.DRAFT] },
+        status: PrismaTimetableStatus.ACTIVE,
       },
       include: { slots: true },
     });
@@ -1221,7 +1233,7 @@ export class TimetableService {
         await this.lectureGenService.applyTimetableFrom({
           actor,
           timetableId: timetable.id,
-          fromDate: this.clockService.todayIst(),
+          fromDate: this.getSyncFromDate(timetable.effectiveFrom),
         });
       } catch (err: any) {
         this.logger.warn(`Lecture synchronization on addSlot warned: ${err.message}`);
@@ -1441,11 +1453,11 @@ export class TimetableService {
       });
     }
 
-    // External teacher conflicts
+    // External teacher conflicts (only ACTIVE timetables)
     const otherTimetables = await this.prisma.timetable.findMany({
       where: {
         id: { not: timetable.id },
-        status: { in: [PrismaTimetableStatus.ACTIVE, PrismaTimetableStatus.DRAFT] },
+        status: PrismaTimetableStatus.ACTIVE,
       },
       include: { slots: true },
     });
@@ -1529,7 +1541,7 @@ export class TimetableService {
         await this.lectureGenService.applyTimetableFrom({
           actor,
           timetableId: timetable.id,
-          fromDate: this.clockService.todayIst(),
+          fromDate: this.getSyncFromDate(timetable.effectiveFrom),
         });
       } catch (err: any) {
         this.logger.warn(`Lecture synchronization on updateSlot warned: ${err.message}`);
@@ -1599,7 +1611,7 @@ export class TimetableService {
         await this.lectureGenService.applyTimetableFrom({
           actor,
           timetableId: existingSlot.timetable.id,
-          fromDate: this.clockService.todayIst(),
+          fromDate: this.getSyncFromDate(existingSlot.timetable.effectiveFrom),
         });
       } catch (err: any) {
         this.logger.warn(`Lecture synchronization on removeSlot warned: ${err.message}`);
@@ -1740,11 +1752,11 @@ export class TimetableService {
       });
     }
 
-    // 3. Inter-timetable teacher collision check (ACTIVE & DRAFT)
+    // 3. Inter-timetable teacher collision check (only ACTIVE timetables)
     const otherTimetables = await this.prisma.timetable.findMany({
       where: {
         id: { not: timetable.id },
-        status: { in: [PrismaTimetableStatus.ACTIVE, PrismaTimetableStatus.DRAFT] },
+        status: PrismaTimetableStatus.ACTIVE,
       },
       include: { slots: true },
     });
@@ -1837,7 +1849,7 @@ export class TimetableService {
         await this.lectureGenService.applyTimetableFrom({
           actor,
           timetableId: timetable.id,
-          fromDate: this.clockService.todayIst(),
+          fromDate: this.getSyncFromDate(timetable.effectiveFrom),
         });
       } catch (err: any) {
         this.logger.warn(`Lecture synchronization on replaceAllSlots warned: ${err.message}`);

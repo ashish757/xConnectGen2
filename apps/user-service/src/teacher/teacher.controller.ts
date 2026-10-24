@@ -16,13 +16,15 @@ import { SetTeacherStatusDto } from './dto/set-teacher-status.dto';
 import { ListTeachersDto } from './dto/list-teachers.dto';
 import { ListTeacherOptionsDto } from './dto/list-teacher-options.dto';
 import { GetByIdDto } from '../common/dto/get-by-id.dto';
-import { AdminOnly, Actor } from '../common/decorators';
+import { AdminOnly, Actor, AllowedRoles } from '../common/decorators';
+import { ErrorCode, Role } from '@xconnect/contracts';
+import { RpcException } from '@nestjs/microservices';
 
-@AdminOnly()
 @Controller()
 export class TeacherController {
   constructor(private readonly teacherService: TeacherService) {}
 
+  @AdminOnly()
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.CREATE)
   async create(
     @Payload() dto: CreateTeacherDto,
@@ -31,6 +33,7 @@ export class TeacherController {
     return this.teacherService.create({ ...dto, actor });
   }
 
+  @AdminOnly()
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.UPDATE)
   async update(
     @Payload() dto: UpdateTeacherDto,
@@ -39,14 +42,22 @@ export class TeacherController {
     return this.teacherService.update({ ...dto, actor });
   }
 
+  @AllowedRoles(Role.SUPER_ADMIN, Role.TEACHER)
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.GET)
   async get(
     @Payload() dto: GetByIdDto,
     @Actor() actor: ActorContext,
   ): Promise<TeacherResponse> {
+    if (actor.role === Role.TEACHER && dto.id !== actor.userId) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'Forbidden: cannot view other teacher profile',
+      });
+    }
     return this.teacherService.get(dto.id);
   }
 
+  @AdminOnly()
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.LIST)
   async list(
     @Payload() dto: ListTeachersDto,
@@ -55,6 +66,7 @@ export class TeacherController {
     return this.teacherService.list({ ...dto, actor });
   }
 
+  @AdminOnly()
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.OPTIONS)
   async options(
     @Payload() dto: ListTeacherOptionsDto,
@@ -63,6 +75,7 @@ export class TeacherController {
     return this.teacherService.getOptions({ ...dto, actor });
   }
 
+  @AdminOnly()
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.SET_STATUS)
   async setStatus(
     @Payload() dto: SetTeacherStatusDto,
@@ -71,6 +84,7 @@ export class TeacherController {
     return this.teacherService.setStatus(dto.id, dto.status, actor);
   }
 
+  @AdminOnly()
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.PROVISION)
   async provision(
     @Payload() dto: GetByIdDto,
@@ -79,6 +93,7 @@ export class TeacherController {
     return this.teacherService.provision(dto.id, actor);
   }
 
+  @AdminOnly()
   @MessagePattern(USER_ADMIN_PATTERNS.TEACHER.RESET_CREDENTIALS)
   async resetCredentials(
     @Payload() dto: GetByIdDto,

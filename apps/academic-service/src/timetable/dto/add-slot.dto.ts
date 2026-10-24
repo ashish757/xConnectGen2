@@ -8,8 +8,8 @@ export class AddSlotDto {
 
   @Type(() => Number)
   @IsInt({ message: 'dayOfWeek must be an integer' })
-  @Min(1, { message: 'dayOfWeek must be between 1 and 5' })
-  @Max(5, { message: 'dayOfWeek must be between 1 and 5' })
+  @Min(1, { message: 'dayOfWeek must be between 1 and 6' })
+  @Max(6, { message: 'dayOfWeek must be between 1 and 6' })
   dayOfWeek!: number;
 
   @Type(() => Number)

@@ -130,8 +130,8 @@ export class LectureGenerationService {
     while (startDt <= endDt) {
       const weekday = startDt.weekday; // 1 (Mon) - 5 (Fri), 6 (Sat), 7 (Sun)
 
-      // Skip weekends
-      if (weekday > 5) {
+      // Skip Sunday (7), and skip Saturday (6) unless timetable has Saturday slots
+      if (weekday > 6 || (weekday === 6 && !slots.some((s: any) => s.dayOfWeek === 6))) {
         startDt = startDt.plus({ days: 1 });
         continue;
       }
@@ -498,7 +498,10 @@ export class LectureGenerationService {
 
     while (startDt <= endDt) {
       const weekday = startDt.weekday;
-      if (weekday > 5) {
+      if (
+        weekday > 6 ||
+        (weekday === 6 && !timetable.slots?.some((s: any) => s.dayOfWeek === 6))
+      ) {
         startDt = startDt.plus({ days: 1 });
         continue;
       }

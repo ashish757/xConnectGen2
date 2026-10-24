@@ -12,6 +12,8 @@ import {
   BookOpen,
   ArrowRight,
   ExternalLink,
+  Columns,
+  Rows,
 } from 'lucide-react';
 import {
   useGetDaySettingsQuery,
@@ -44,6 +46,7 @@ import {
   findIntraTimetableConflicts,
   getSubjectColor,
   DAYS_OF_WEEK,
+  ALL_DAYS_OF_WEEK,
   DAY_LABELS,
 } from '../../utils/timetableLayout';
 
@@ -173,6 +176,17 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
 
   const [modalError, setModalError] = useState<string | null>(null);
   const [modalConflictList, setModalConflictList] = useState<any[]>([]);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+
+  // Layout view orientation & Saturday option (default off)
+  const [layoutOrientation, setLayoutOrientation] = useState<'days-cols' | 'days-rows'>('days-cols');
+  const [includeSaturday, setIncludeSaturday] = useState<boolean>(() => {
+    return timetable.slots?.some((s) => s.dayOfWeek === 6) ?? false;
+  });
+  const activeDays = useMemo(
+    () => (includeSaturday ? ALL_DAYS_OF_WEEK : DAYS_OF_WEEK),
+    [includeSaturday],
+  );
 
   // Quick "Add to this group's subjects" inline dialog state
   const [isAddGroupSubjectOpen, setIsAddGroupSubjectOpen] = useState(false);
@@ -255,8 +269,9 @@ interface AvailableSubjectOption {
       settings.lecturesPerDay || 8,
       currentLunchAfter,
       settings.shortBreaks,
+      activeDays,
     );
-  }, [timetable.slots, timetable.batchGroup, settings.lecturesPerDay, currentLunchAfter, settings.shortBreaks]);
+  }, [timetable.slots, timetable.batchGroup, settings.lecturesPerDay, currentLunchAfter, settings.shortBreaks, activeDays]);
 
   const conflicts = useMemo(() => {
     return findIntraTimetableConflicts(
@@ -268,8 +283,8 @@ interface AvailableSubjectOption {
   }, [timetable.slots, timetable.batchGroup, currentLunchAfter, settings.shortBreaks]);
 
   const renderedGrid = useMemo(() => {
-    const result: Record<number, Record<number, { rendered: boolean; rowSpan?: number }>> = {};
-    for (const day of DAYS_OF_WEEK) {
+    const result: Record<number, Record<number, { rendered: boolean; span?: number }>> = {};
+    for (const day of activeDays) {
       result[day] = {};
       let skipUntilPeriod = 0;
       for (const p of calculatedPeriods) {
@@ -282,15 +297,15 @@ interface AvailableSubjectOption {
         const startingSlots = (cell?.slots || []).filter((s) => !s.isMultiPeriodContinuation);
         const maxDuration = Math.max(1, ...startingSlots.map((s) => s.slot.durationPeriods || 1));
         if (maxDuration > 1) {
-          result[day][pNum] = { rendered: true, rowSpan: maxDuration };
+          result[day][pNum] = { rendered: true, span: maxDuration };
           skipUntilPeriod = pNum + maxDuration - 1;
         } else {
-          result[day][pNum] = { rendered: true, rowSpan: 1 };
+          result[day][pNum] = { rendered: true, span: 1 };
         }
       }
     }
     return result;
-  }, [calculatedPeriods, gridMatrix]);
+  }, [calculatedPeriods, gridMatrix, activeDays]);
 
   // Handle lunch dropdown change
   const handleLunchDropdownChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -330,6 +345,7 @@ interface AvailableSubjectOption {
   const handleCellClick = (day: number, period: number, existingSlot?: TimetableSlotResponse) => {
     setModalError(null);
     setModalConflictList([]);
+    setIsConfirmingDelete(false);
     setIsAddGroupSubjectOpen(false);
     setShowAddInlineGroup(false);
     setInlineGroupInput('');
@@ -457,7 +473,6 @@ interface AvailableSubjectOption {
 
   const handleDeleteSlot = async () => {
     if (!slotModal.slotId) return;
-    if (!confirm('Are you sure you want to delete this timetable slot?')) return;
     setModalError(null);
 
     try {
@@ -465,9 +480,11 @@ interface AvailableSubjectOption {
         timetableId: timetable.id,
         slotId: slotModal.slotId,
       }).unwrap();
+      setIsConfirmingDelete(false);
       setSlotModal((prev) => ({ ...prev, isOpen: false }));
       if (onRefresh) onRefresh();
     } catch (err: any) {
+      setIsConfirmingDelete(false);
       setModalError(err?.data?.message || err?.message || 'Failed to delete slot.');
     }
   };
@@ -540,6 +557,116 @@ interface AvailableSubjectOption {
     (p) => p < (settings.lecturesPerDay || 8),
   );
 
+  const renderSlotCellContent = (day: number, pNum: number) => {
+    const cell = gridMatrix[day]?.[pNum];
+    const startingSlots = (cell?.slots || []).filter((s) => !s.isMultiPeriodContinuation);
+    const sortedSlots = [...startingSlots].sort((a, b) =>
+      (a.slot.sectionCode || a.slot.subGroup || '').localeCompare(
+        b.slot.sectionCode || b.slot.subGroup || '',
+      ),
+    );
+
+    if (sortedSlots.length === 0) {
+      return (
+        <button
+          type="button"
+          onClick={() => handleCellClick(day, pNum)}
+          className="w-full h-full min-h-[5.5rem] rounded-xl border border-dashed border-transparent hover:border-indigo-500/40 flex items-center justify-center text-slate-600 hover:text-indigo-400 opacity-0 group-hover:opacity-100 transition cursor-pointer"
+          title="Add slot"
+        >
+          <Plus className="w-5 h-5" />
+        </button>
+      );
+    }
+
+    return (
+      <div className="flex flex-col gap-1.5 h-full">
+        {sortedSlots.map(({ slot }) => {
+          const palette = getSubjectColor(slot.subjectCode);
+          const teacherInitial = teacherShortCodes.get(slot.teacherId);
+          const subjectShortName = subjectShortNames.get(slot.subjectCode);
+          const slotConflicts = conflicts.filter(
+            (c) => c.slotId1 === slot.id || c.slotId2 === slot.id,
+          );
+          const hasConflict = slotConflicts.length > 0;
+          const duration = slot.durationPeriods || 1;
+          const endPeriod = slot.periodNumber + duration - 1;
+          const sectionLabel =
+            slot.sectionCode
+              ? slot.sectionCode.replace(/,/g, ' + ')
+              : slot.subGroup
+              ? `G${slot.subGroup}`
+              : null;
+          const roomText = slot.roomLabel || slot.room;
+
+          return (
+            <div
+              key={slot.id}
+              onClick={() => handleCellClick(day, pNum, slot)}
+              title={`${slot.subjectCode} - ${slot.subjectName}\nFaculty: ${slot.teacherName}${teacherInitial ? ` (${teacherInitial})` : ''}\n${sectionLabel ? `Section: ${sectionLabel}\n` : ''}${roomText ? `Room: ${roomText}\n` : ''}${duration > 1 ? `Periods: P${slot.periodNumber}-P${endPeriod} (${duration} periods)` : `Period P${slot.periodNumber}`}${hasConflict ? `\n\nCONFLICTS:\n${slotConflicts.map((c) => c.message).join('\n')}` : ''}`}
+              className={`p-2 rounded-xl border transition cursor-pointer flex flex-col justify-between ${
+                hasConflict
+                  ? 'bg-rose-950/50 border-rose-500/70 ring-1 ring-rose-500'
+                  : `${palette.bg} ${palette.border} ${palette.pattern}`
+              } hover:shadow-lg relative`}
+            >
+              <div className="flex items-start justify-between gap-1">
+                <div className="flex items-center gap-1 flex-wrap">
+                  <span className="font-bold text-xs text-white">
+                    {slot.subjectCode}
+                  </span>
+                  {subjectShortName && (
+                    <span className="text-[10px] font-semibold text-slate-300">
+                      ({subjectShortName})
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-1">
+                  {hasConflict && (
+                    <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                  )}
+                  {sectionLabel && (
+                    <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                      {sectionLabel}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="text-xs text-slate-200 font-medium truncate mt-0.5">
+                {slot.subjectName}
+              </div>
+
+              {duration > 1 && (
+                <div className="mt-1">
+                  <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                    P{slot.periodNumber}-P{endPeriod} ({duration} periods)
+                  </span>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
+                <span className="truncate flex items-center gap-1">
+                  {teacherInitial ? (
+                    <span className="font-mono font-bold text-amber-300 px-1 py-0.2 rounded bg-amber-500/10 border border-amber-500/20 text-[10px]">
+                      {teacherInitial}
+                    </span>
+                  ) : null}
+                  <span className="truncate">{slot.teacherName}</span>
+                </span>
+                {roomText && (
+                  <span className="text-[10px] text-slate-300 font-mono bg-slate-900/80 px-1.5 py-0.2 rounded border border-slate-700 ml-1">
+                    {roomText}
+                  </span>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-5">
       {/* Header Card */}
@@ -592,8 +719,49 @@ interface AvailableSubjectOption {
           <h2 className="text-xl font-bold text-white tracking-tight">{timetable.name}</h2>
         </div>
 
-        {/* Header Controls: Lunch dropdown, Day timings, Activation */}
+        {/* Header Controls: Lunch dropdown, Day timings, Activation, Orientation, Saturday */}
         <div className="flex flex-wrap items-center gap-3">
+          {/* Orientation View Switcher */}
+          <div className="flex items-center bg-slate-950/70 border border-slate-800 rounded-xl p-1 text-xs">
+            <button
+              type="button"
+              onClick={() => setLayoutOrientation('days-cols')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer ${
+                layoutOrientation === 'days-cols'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+              title="Days in Columns, Periods in Rows"
+            >
+              <Columns className="w-3.5 h-3.5" />
+              <span>Days in Columns</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLayoutOrientation('days-rows')}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg font-semibold transition cursor-pointer ${
+                layoutOrientation === 'days-rows'
+                  ? 'bg-indigo-600 text-white shadow-xs'
+                  : 'text-slate-400 hover:text-slate-200'
+              }`}
+              title="Days in Rows, Periods in Columns"
+            >
+              <Rows className="w-3.5 h-3.5" />
+              <span>Days in Rows</span>
+            </button>
+          </div>
+
+          {/* Saturday Classes Toggle */}
+          <label className="flex items-center gap-2 cursor-pointer bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-1.5 text-xs select-none hover:border-slate-700 transition">
+            <input
+              type="checkbox"
+              checked={includeSaturday}
+              onChange={(e) => setIncludeSaturday(e.target.checked)}
+              className="w-4 h-4 rounded border-slate-700 bg-slate-900 text-indigo-600 focus:ring-0 focus:ring-offset-0 cursor-pointer"
+            />
+            <span className="text-slate-300 font-medium">Saturday Classes</span>
+          </label>
+
           {/* Lunch After Period Dropdown */}
           <div className="flex items-center gap-2 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-1.5 text-xs">
             <Utensils className="w-3.5 h-3.5 text-amber-400" />
@@ -615,7 +783,7 @@ interface AvailableSubjectOption {
           <button
             type="button"
             onClick={() => setIsDayTimingsOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800/80 hover:bg-slate-800 text-slate-200 border border-slate-700/80 transition cursor-pointer"
           >
             <Clock className="w-3.5 h-3.5 text-indigo-400" />
             <span>Day Timings</span>
@@ -679,198 +847,164 @@ interface AvailableSubjectOption {
 
       {/* Weekly Matrix Grid */}
       <div className="bg-slate-900/40 rounded-2xl border border-slate-800/80 overflow-x-auto shadow-2xl p-4">
-        <table className="w-full border-collapse min-w-[1050px]">
-          <thead>
-            <tr>
-              <th className="w-32 p-3 bg-slate-950 border border-slate-800 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">
-                Period
-              </th>
-              {DAYS_OF_WEEK.map((day) => (
-                <th
-                  key={day}
-                  className="p-3 bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 uppercase tracking-wider text-center"
-                >
-                  {DAY_LABELS[day]}
+        {layoutOrientation === 'days-cols' ? (
+          <table className="w-full border-collapse min-w-[1050px]">
+            <thead>
+              <tr>
+                <th className="w-32 p-3 bg-slate-950 border border-slate-800 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">
+                  Period
                 </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {calculatedPeriods.map((periodInfo) => {
-              const pNum = periodInfo.periodNumber;
-              const isLunchBreak = pNum === currentLunchAfter;
-              const shortBreakAfterThisPeriod = (settings.shortBreaks || []).find((b) => b.afterPeriod === pNum);
+                {activeDays.map((day) => (
+                  <th
+                    key={day}
+                    className="p-3 bg-slate-950 border border-slate-800 text-xs font-bold text-slate-200 uppercase tracking-wider text-center"
+                  >
+                    {DAY_LABELS[day]}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {calculatedPeriods.map((periodInfo) => {
+                const pNum = periodInfo.periodNumber;
+                const isLunchBreak = pNum === currentLunchAfter;
+                const shortBreakAfterThisPeriod = (settings.shortBreaks || []).find((b) => b.afterPeriod === pNum);
 
-              return (
-                <React.Fragment key={pNum}>
-                  <tr>
-                    {/* Period Header with calculated time */}
-                    <td className="p-3 bg-slate-950/80 border border-slate-800 text-center font-mono">
-                      <div className="font-bold text-sm text-slate-200">P{pNum}</div>
-                      <div className="text-[11px] text-slate-400 font-sans mt-0.5">
-                        {periodInfo.startTime} - {periodInfo.endTime}
-                      </div>
-                    </td>
+                return (
+                  <React.Fragment key={pNum}>
+                    <tr>
+                      {/* Period Header with calculated time */}
+                      <td className="p-3 bg-slate-950/80 border border-slate-800 text-center font-mono">
+                        <div className="font-bold text-sm text-slate-200">P{pNum}</div>
+                        <div className="text-[11px] text-slate-400 font-sans mt-0.5">
+                          {periodInfo.startTime} - {periodInfo.endTime}
+                        </div>
+                      </td>
 
-                    {/* Monday - Friday Cells */}
-                    {DAYS_OF_WEEK.map((day) => {
-                      const cellMeta = renderedGrid[day]?.[pNum];
-                      if (!cellMeta || !cellMeta.rendered) {
-                        return null; // Merged with previous period via rowSpan
-                      }
+                      {/* Monday - Saturday Cells */}
+                      {activeDays.map((day) => {
+                        const cellMeta = renderedGrid[day]?.[pNum];
+                        if (!cellMeta || !cellMeta.rendered) {
+                          return null; // Merged with previous period via rowSpan
+                        }
 
-                      const cell = gridMatrix[day]?.[pNum];
-                      const startingSlots = (cell?.slots || []).filter((s) => !s.isMultiPeriodContinuation);
-                      // Sort in stable order by section code/subgroup
-                      const sortedSlots = [...startingSlots].sort((a, b) =>
-                        (a.slot.sectionCode || a.slot.subGroup || '').localeCompare(
-                          b.slot.sectionCode || b.slot.subGroup || '',
-                        ),
-                      );
+                        const rowSpan = cellMeta.span && cellMeta.span > 1 ? cellMeta.span : undefined;
 
-                      const rowSpan = cellMeta.rowSpan && cellMeta.rowSpan > 1 ? cellMeta.rowSpan : undefined;
+                        return (
+                          <td
+                            key={day}
+                            rowSpan={rowSpan}
+                            className={`p-1.5 border border-slate-800/80 bg-slate-950/40 hover:bg-slate-900/60 transition min-w-[190px] ${
+                              rowSpan ? `h-${24 * rowSpan}` : 'h-24'
+                            } align-top relative group`}
+                          >
+                            {renderSlotCellContent(day, pNum)}
+                          </td>
+                        );
+                      })}
+                    </tr>
 
-                      return (
-                        <td
-                          key={day}
-                          rowSpan={rowSpan}
-                          className={`p-1.5 border border-slate-800/80 bg-slate-950/40 hover:bg-slate-900/60 transition min-w-[190px] ${
-                            rowSpan ? `h-${24 * rowSpan}` : 'h-24'
-                          } align-top relative group`}
-                        >
-                          {sortedSlots.length === 0 ? (
-                            <button
-                              type="button"
-                              onClick={() => handleCellClick(day, pNum)}
-                              className="w-full h-full min-h-[5.5rem] rounded-xl border border-dashed border-transparent hover:border-indigo-500/40 flex items-center justify-center text-slate-600 hover:text-indigo-400 opacity-0 group-hover:opacity-100 transition cursor-pointer"
-                              title="Add slot"
-                            >
-                              <Plus className="w-5 h-5" />
-                            </button>
-                          ) : (
-                            <div className="flex flex-col gap-1.5 h-full">
-                              {sortedSlots.map(({ slot }) => {
-                                const palette = getSubjectColor(slot.subjectCode);
-                                const teacherInitial = teacherShortCodes.get(slot.teacherId);
-                                const subjectShortName = subjectShortNames.get(slot.subjectCode);
-                                const slotConflicts = conflicts.filter(
-                                  (c) => c.slotId1 === slot.id || c.slotId2 === slot.id,
-                                );
-                                const hasConflict = slotConflicts.length > 0;
-                                const duration = slot.durationPeriods || 1;
-                                const endPeriod = slot.periodNumber + duration - 1;
-                                const sectionLabel =
-                                  slot.sectionCode
-                                    ? slot.sectionCode.replace(/,/g, ' + ')
-                                    : slot.subGroup
-                                    ? `G${slot.subGroup}`
-                                    : null;
-                                const roomText = slot.roomLabel || slot.room;
-
-                                return (
-                                  <div
-                                    key={slot.id}
-                                    onClick={() => handleCellClick(day, pNum, slot)}
-                                    title={`${slot.subjectCode} - ${slot.subjectName}\nFaculty: ${slot.teacherName}${teacherInitial ? ` (${teacherInitial})` : ''}\n${sectionLabel ? `Section: ${sectionLabel}\n` : ''}${roomText ? `Room: ${roomText}\n` : ''}${duration > 1 ? `Periods: P${slot.periodNumber}-P${endPeriod} (${duration} periods)` : `Period P${slot.periodNumber}`}${hasConflict ? `\n\nCONFLICTS:\n${slotConflicts.map((c) => c.message).join('\n')}` : ''}`}
-                                    className={`p-2 rounded-xl border transition cursor-pointer flex flex-col justify-between ${
-                                      hasConflict
-                                        ? 'bg-rose-950/50 border-rose-500/70 ring-1 ring-rose-500'
-                                        : `${palette.bg} ${palette.border} ${palette.pattern}`
-                                    } hover:shadow-lg relative`}
-                                  >
-                                    <div className="flex items-start justify-between gap-1">
-                                      <div className="flex items-center gap-1 flex-wrap">
-                                        <span className="font-bold text-xs text-white">
-                                          {slot.subjectCode}
-                                        </span>
-                                        {subjectShortName && (
-                                          <span className="text-[10px] font-semibold text-slate-300">
-                                            ({subjectShortName})
-                                          </span>
-                                        )}
-                                      </div>
-                                      <div className="flex items-center gap-1">
-                                        {hasConflict && (
-                                          <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
-                                        )}
-                                        {sectionLabel && (
-                                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
-                                            {sectionLabel}
-                                          </span>
-                                        )}
-                                      </div>
-                                    </div>
-
-                                    <div className="text-xs text-slate-200 font-medium truncate mt-0.5">
-                                      {slot.subjectName}
-                                    </div>
-
-                                    {duration > 1 && (
-                                      <div className="mt-1">
-                                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
-                                          P{slot.periodNumber}-P{endPeriod} ({duration} periods)
-                                        </span>
-                                      </div>
-                                    )}
-
-                                    <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
-                                      <span className="truncate flex items-center gap-1">
-                                        {teacherInitial ? (
-                                          <span className="font-mono font-bold text-amber-300 px-1 py-0.2 rounded bg-amber-500/10 border border-amber-500/20 text-[10px]">
-                                            {teacherInitial}
-                                          </span>
-                                        ) : null}
-                                        <span className="truncate">{slot.teacherName}</span>
-                                      </span>
-                                      {roomText && (
-                                        <span className="text-[10px] text-slate-300 font-mono bg-slate-900/80 px-1.5 py-0.2 rounded border border-slate-700 ml-1">
-                                          {roomText}
-                                        </span>
-                                      )}
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
+                    {/* Short Break Divider Row */}
+                    {shortBreakAfterThisPeriod && (
+                      <tr className="bg-gradient-to-r from-indigo-500/10 via-indigo-500/20 to-indigo-500/10 border-y border-indigo-500/30">
+                        <td colSpan={activeDays.length + 1} className="py-2 px-4 text-center">
+                          <div className="flex items-center justify-center gap-2 text-xs font-bold text-indigo-300 uppercase tracking-wider">
+                            <Clock className="w-3.5 h-3.5 text-indigo-400" />
+                            <span>
+                              {shortBreakAfterThisPeriod.label || 'Short Break'} ({shortBreakAfterThisPeriod.durationMinutes} mins)
+                            </span>
+                          </div>
                         </td>
-                      );
-                    })}
-                  </tr>
+                      </tr>
+                    )}
 
-                  {/* Short Break Divider Row */}
-                  {shortBreakAfterThisPeriod && (
-                    <tr className="bg-gradient-to-r from-indigo-500/10 via-indigo-500/20 to-indigo-500/10 border-y border-indigo-500/30">
-                      <td colSpan={6} className="py-2 px-4 text-center">
-                        <div className="flex items-center justify-center gap-2 text-xs font-bold text-indigo-300 uppercase tracking-wider">
-                          <Clock className="w-3.5 h-3.5 text-indigo-400" />
-                          <span>
-                            {shortBreakAfterThisPeriod.label || 'Short Break'} ({shortBreakAfterThisPeriod.durationMinutes} mins)
-                          </span>
+                    {/* Lunch Divider Row */}
+                    {isLunchBreak && (
+                      <tr className="bg-gradient-to-r from-amber-500/10 via-amber-500/20 to-amber-500/10 border-y border-amber-500/30">
+                        <td colSpan={activeDays.length + 1} className="py-2.5 px-4 text-center">
+                          <div className="flex items-center justify-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider">
+                            <Utensils className="w-4 h-4 text-amber-400" />
+                            <span>
+                              Lunch Break ({settings.lunchMinutes || 50} mins)
+                              {lunchTimeRange ? ` • ${lunchTimeRange}` : ''}
+                            </span>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </React.Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : (
+          /* Days in Rows, Periods in Columns */
+          <table className="w-full border-collapse min-w-[1050px]">
+            <thead>
+              <tr>
+                <th className="w-32 p-3 bg-slate-950 border border-slate-800 text-xs font-bold text-slate-400 uppercase tracking-wider text-center">
+                  Day
+                </th>
+                {calculatedPeriods.map((periodInfo) => {
+                  const pNum = periodInfo.periodNumber;
+                  const isLunchBreak = pNum === currentLunchAfter;
+                  return (
+                    <React.Fragment key={pNum}>
+                      <th className="p-2.5 bg-slate-950 border border-slate-800 text-center font-mono min-w-[180px]">
+                        <div className="font-bold text-xs text-slate-200">P{pNum}</div>
+                        <div className="text-[10px] text-slate-400 font-sans mt-0.5">
+                          {periodInfo.startTime} - {periodInfo.endTime}
                         </div>
-                      </td>
-                    </tr>
-                  )}
+                      </th>
+                      {isLunchBreak && (
+                        <th className="p-2 bg-amber-950/40 border border-amber-800/60 text-center w-24">
+                          <div className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-amber-300 uppercase tracking-wider">
+                            <Utensils className="w-3.5 h-3.5 text-amber-400" />
+                            <span>Lunch</span>
+                          </div>
+                        </th>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
+              </tr>
+            </thead>
+            <tbody>
+              {activeDays.map((day) => (
+                <tr key={day}>
+                  <td className="p-3 bg-slate-950/80 border border-slate-800 text-center font-bold text-sm text-slate-200">
+                    {DAY_LABELS[day]}
+                  </td>
+                  {calculatedPeriods.map((periodInfo) => {
+                    const pNum = periodInfo.periodNumber;
+                    const isLunchBreak = pNum === currentLunchAfter;
+                    const cellMeta = renderedGrid[day]?.[pNum];
 
-                  {/* Lunch Divider Row */}
-                  {isLunchBreak && (
-                    <tr className="bg-gradient-to-r from-amber-500/10 via-amber-500/20 to-amber-500/10 border-y border-amber-500/30">
-                      <td colSpan={6} className="py-2.5 px-4 text-center">
-                        <div className="flex items-center justify-center gap-2 text-xs font-bold text-amber-300 uppercase tracking-wider">
-                          <Utensils className="w-4 h-4 text-amber-400" />
-                          <span>
-                            Lunch Break ({settings.lunchMinutes || 50} mins)
-                            {lunchTimeRange ? ` • ${lunchTimeRange}` : ''}
-                          </span>
-                        </div>
-                      </td>
-                    </tr>
-                  )}
-                </React.Fragment>
-              );
-            })}
-          </tbody>
-        </table>
+                    return (
+                      <React.Fragment key={pNum}>
+                        {cellMeta?.rendered ? (
+                          <td
+                            colSpan={cellMeta.span && cellMeta.span > 1 ? cellMeta.span : undefined}
+                            className="p-1.5 border border-slate-800/80 bg-slate-950/40 hover:bg-slate-900/60 transition min-w-[180px] h-24 align-top relative group"
+                          >
+                            {renderSlotCellContent(day, pNum)}
+                          </td>
+                        ) : null}
+                        {isLunchBreak && (
+                          <td className="p-1.5 bg-amber-950/20 border border-amber-800/30 text-center align-middle">
+                            <span className="text-[10px] font-semibold text-amber-400/80 uppercase tracking-wider block">
+                              Break
+                            </span>
+                          </td>
+                        )}
+                      </React.Fragment>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
 
       {/* Lunch Change Confirmation Modal */}
@@ -1385,15 +1519,50 @@ interface AvailableSubjectOption {
               <div className="pt-4 border-t border-slate-800 flex items-center justify-between">
                 <div>
                   {slotModal.slotId && (
-                    <button
-                      type="button"
-                      onClick={handleDeleteSlot}
-                      disabled={isRemoving}
-                      className="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition flex items-center gap-1.5"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                      <span>Delete Slot</span>
-                    </button>
+                    !isConfirmingDelete ? (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setIsConfirmingDelete(true);
+                        }}
+                        disabled={isRemoving}
+                        className="px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition flex items-center gap-1.5 cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                        <span>Delete Slot</span>
+                      </button>
+                    ) : (
+                      <div className="flex items-center gap-2 bg-rose-500/10 border border-rose-500/30 px-3 py-1.5 rounded-xl">
+                        <span className="text-xs text-rose-300 font-medium">Delete slot?</span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleDeleteSlot();
+                          }}
+                          disabled={isRemoving}
+                          className="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-500 text-white transition flex items-center gap-1 cursor-pointer"
+                        >
+                          {isRemoving && <Loader2 className="w-3 h-3 animate-spin" />}
+                          <span>Yes, Delete</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setIsConfirmingDelete(false);
+                          }}
+                          disabled={isRemoving}
+                          className="px-2 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    )
                   )}
                 </div>
 

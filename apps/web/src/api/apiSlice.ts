@@ -27,6 +27,7 @@ import {
   type TeacherQuizResults,
   AttendanceRecordStatus,
   AttendanceState,
+  type TeacherResponse,
   type TeacherLectureItem,
   type LectureRosterResponse,
   type AttendanceSessionResponse,
@@ -283,6 +284,7 @@ export const apiSlice = createApi({
     'TeacherReports',
     'StudentAttendance',
     'StudentTimetable',
+    'TeacherProfile',
   ],
   endpoints: (builder) => ({
     getHealth: builder.query<HealthApiResponse, void>({
@@ -533,6 +535,12 @@ export const apiSlice = createApi({
       ],
     }),
 
+    // Teacher Profile
+    getTeacherProfile: builder.query<TeacherResponse, void>({
+      query: () => '/teacher/profile',
+      providesTags: ['TeacherProfile'],
+    }),
+
     // Teacher Lectures & Attendance
     getTeacherLecturesToday: builder.query<TeacherLectureItem[], void>({
       query: () => '/teacher/lectures/today',
@@ -682,4 +690,5 @@ export const {
   useGetStudentAttendanceCalendarQuery,
   useGetStudentAttendanceRecordsQuery,
   useGetStudentTimetableQuery,
+  useGetTeacherProfileQuery,
 } = apiSlice;

@@ -99,6 +99,7 @@ export function getSubjectColor(code: string = ''): SubjectColor {
 }
 
 export const DAYS_OF_WEEK: number[] = [1, 2, 3, 4, 5];
+export const ALL_DAYS_OF_WEEK: number[] = [1, 2, 3, 4, 5, 6];
 
 export const DAY_LABELS: Record<number, string> = {
   1: 'Monday',
@@ -106,6 +107,7 @@ export const DAY_LABELS: Record<number, string> = {
   3: 'Wednesday',
   4: 'Thursday',
   5: 'Friday',
+  6: 'Saturday',
 };
 
 /**
@@ -145,7 +147,7 @@ export interface GridCell {
 }
 
 /**
- * Builds a structured weekly grid for Periods 1..periodsCount (default 8) across Mon-Fri (1..5).
+ * Builds a structured weekly grid for Periods 1..periodsCount (default 8) across Mon-Sat (1..6).
  */
 export function buildWeeklyGridMatrix(
   slots: TimetableSlotResponse[] = [],
@@ -153,12 +155,13 @@ export function buildWeeklyGridMatrix(
   periodsCount: number = 8,
   customLunchAfter?: number,
   shortBreaks?: Array<{ afterPeriod: number; durationMinutes: number; label?: string }>,
+  days: number[] = ALL_DAYS_OF_WEEK,
 ): Record<number, Record<number, GridCell>> {
   const lunchAfter = getLunchBreakAfterPeriod(batchGroup, customLunchAfter);
 
   const grid: Record<number, Record<number, GridCell>> = {};
 
-  for (const day of DAYS_OF_WEEK) {
+  for (const day of days) {
     grid[day] = {};
     for (let p = 1; p <= periodsCount; p++) {
       const matchingBreak = shortBreaks?.find((b) => b.afterPeriod === p);
