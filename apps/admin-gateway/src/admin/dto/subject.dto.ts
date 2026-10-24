@@ -1,6 +1,7 @@
 import { Type, Transform } from 'class-transformer';
 import {
   IsBoolean,
+  IsEnum,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -10,6 +11,7 @@ import {
   Min,
   ValidateIf,
 } from 'class-validator';
+import { SubjectType } from '@xconnect/contracts';
 
 export class CreateSubjectDto {
   @IsString()
@@ -24,6 +26,10 @@ export class CreateSubjectDto {
   @ValidateIf((_o, v) => v !== null && v !== undefined)
   @IsString()
   shortName?: string | null;
+
+  @IsOptional()
+  @IsEnum(SubjectType)
+  type?: SubjectType;
 
   @IsUUID()
   @IsNotEmpty({ message: 'departmentId is required' })
@@ -40,6 +46,10 @@ export class UpdateSubjectDto {
   @ValidateIf((_o, v) => v !== null && v !== undefined)
   @IsString()
   shortName?: string | null;
+
+  @IsOptional()
+  @IsEnum(SubjectType)
+  type?: SubjectType;
 
   @IsOptional()
   @IsUUID()

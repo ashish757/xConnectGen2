@@ -19,6 +19,11 @@ enum TimetableStatus {
   ARCHIVED
 }
 
+enum SubjectType {
+  THEORY
+  LAB
+}
+
 enum SlotKind {
   LECTURE
   LAB
@@ -79,6 +84,7 @@ model Subject {
   code           String          @unique
   name           String
   shortName      String?         @db.VarChar(12)
+  type           SubjectType     @default(THEORY)
   departmentId   String?
   departmentCode String?
   departmentName String?

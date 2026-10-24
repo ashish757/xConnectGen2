@@ -8,6 +8,11 @@ export enum TimetableStatus {
   ARCHIVED = 'ARCHIVED',
 }
 
+export enum SubjectType {
+  THEORY = 'THEORY',
+  LAB = 'LAB',
+}
+
 export enum SlotKind {
   LECTURE = 'LECTURE',
   LAB = 'LAB',
@@ -195,6 +200,7 @@ export interface SubjectResponse {
   code: string;
   name: string;
   shortName?: string | null;
+  type: SubjectType;
   departmentId?: string;
   departmentCode?: string;
   departmentName?: string;
@@ -208,6 +214,7 @@ export interface CreateSubjectPayload {
   code: string;
   name: string;
   shortName?: string;
+  type?: SubjectType;
   departmentId?: string;
 }
 
@@ -240,6 +247,7 @@ export interface UpdateSubjectPayload {
   id: string;
   name?: string;
   shortName?: string | null;
+  type?: SubjectType;
   departmentId?: string;
   active?: boolean;
 }
@@ -256,6 +264,7 @@ export interface CatalogSubjectItem {
   code: string;
   name: string;
   shortName?: string | null;
+  type?: SubjectType;
 }
 
 export interface CatalogListSubjectsPayload {

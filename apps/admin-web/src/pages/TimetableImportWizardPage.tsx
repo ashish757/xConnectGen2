@@ -729,7 +729,7 @@ export const TimetableImportWizardPage: React.FC = () => {
                                               </span>
                                               <div>
                                                 <Link
-                                                  to="/group-subjects"
+                                                  to="/batch-groups?tab=curriculum"
                                                   className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-400 hover:text-indigo-300 underline"
                                                 >
                                                   <span>Manage Group Subjects &rarr;</span>

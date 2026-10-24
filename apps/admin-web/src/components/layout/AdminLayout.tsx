@@ -16,7 +16,6 @@ import {
   Sparkles,
   KeyRound,
   BookOpen,
-  ListChecks,
   CalendarDays,
   CalendarRange,
   Calendar,
@@ -51,7 +50,6 @@ export const AdminLayout: React.FC = () => {
         { to: '/batch-groups', label: 'Batch Groups', icon: Boxes },
         { to: '/batches', label: 'Batches', icon: GraduationCap },
         { to: '/subjects', label: 'Subjects', icon: BookOpen },
-        { to: '/group-subjects', label: 'Group Subjects', icon: ListChecks },
       ],
     },
     {

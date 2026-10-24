@@ -14,6 +14,7 @@ import {
   SERVICES,
   SetSubjectActivePayload,
   SubjectResponse,
+  SubjectType,
   UpdateSubjectPayload,
   USER_CATALOG_PATTERNS,
 } from '@xconnect/contracts';
@@ -85,6 +86,7 @@ export class SubjectService {
       code: subject.code,
       name: subject.name,
       shortName: subject.shortName ?? null,
+      type: (subject.type as SubjectType) ?? SubjectType.THEORY,
       departmentId: subject.departmentId,
       departmentCode: subject.departmentCode,
       departmentName: subject.departmentName,
@@ -98,6 +100,7 @@ export class SubjectService {
     const code = payload.code.trim().toUpperCase();
     const name = payload.name.trim();
     const shortName = payload.shortName ? payload.shortName.trim() : null;
+    const type = payload.type ?? SubjectType.THEORY;
 
     if (shortName && shortName.length > 12) {
       throw new RpcException({
@@ -132,6 +135,7 @@ export class SubjectService {
           code,
           name,
           shortName: shortName ?? null,
+          type,
           departmentId: dept.id,
           departmentCode: dept.code,
           departmentName: dept.name,
@@ -150,6 +154,7 @@ export class SubjectService {
             { field: 'code', to: subject.code },
             { field: 'name', to: subject.name },
             { field: 'shortName', to: subject.shortName },
+            { field: 'type', to: subject.type },
             { field: 'departmentId', to: dept.id },
             { field: 'departmentCode', to: dept.code },
             { field: 'departmentName', to: dept.name },
@@ -282,6 +287,11 @@ export class SubjectService {
       }
     }
 
+    if (payload.type !== undefined && payload.type !== existing.type) {
+      changes.push({ field: 'type', from: existing.type, to: payload.type });
+      data.type = payload.type;
+    }
+
     if (payload.active !== undefined && payload.active !== existing.active) {
       changes.push({ field: 'active', from: existing.active, to: payload.active });
       data.active = payload.active;
@@ -332,10 +342,19 @@ export class SubjectService {
         code: true,
         name: true,
         shortName: true,
+        type: true,
       },
       orderBy: { code: 'asc' },
     });
 
-    return { items: items.map(s => ({ id: s.id, code: s.code, name: s.name, shortName: s.shortName ?? null })) };
+    return {
+      items: items.map((s) => ({
+        id: s.id,
+        code: s.code,
+        name: s.name,
+        shortName: s.shortName ?? null,
+        type: (s.type as SubjectType) ?? SubjectType.THEORY,
+      })),
+    };
   }
 }

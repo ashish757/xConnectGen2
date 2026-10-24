@@ -26,6 +26,14 @@ export const TimetableStatus = {
 export type TimetableStatus = (typeof TimetableStatus)[keyof typeof TimetableStatus]
 
 
+export const SubjectType = {
+  THEORY: 'THEORY',
+  LAB: 'LAB'
+} as const
+
+export type SubjectType = (typeof SubjectType)[keyof typeof SubjectType]
+
+
 export const SlotKind = {
   LECTURE: 'LECTURE',
   LAB: 'LAB'

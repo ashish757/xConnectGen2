@@ -42,5 +42,9 @@ describe('SubjectsPage', () => {
 
     expect(screen.getByText('Create New Subject')).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/CS101/i)).toBeInTheDocument();
+    expect(screen.getByText('Batch Group Assignment')).toBeInTheDocument();
+    expect(screen.getByText('All Batch Groups (Shared/Core)')).toBeInTheDocument();
+    expect(screen.getByText('Exclusive to Specific Group(s)')).toBeInTheDocument();
   });
 });
+

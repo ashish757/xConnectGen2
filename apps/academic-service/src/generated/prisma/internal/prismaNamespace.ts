@@ -1526,6 +1526,7 @@ export const SubjectScalarFieldEnum = {
   code: 'code',
   name: 'name',
   shortName: 'shortName',
+  type: 'type',
   departmentId: 'departmentId',
   departmentCode: 'departmentCode',
   departmentName: 'departmentName',
@@ -1873,6 +1874,20 @@ export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel
  * Reference to a field of type 'DateTime[]'
  */
 export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime[]'>
+    
+
+
+/**
+ * Reference to a field of type 'SubjectType'
+ */
+export type EnumSubjectTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubjectType'>
+    
+
+
+/**
+ * Reference to a field of type 'SubjectType[]'
+ */
+export type ListEnumSubjectTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'SubjectType[]'>
     
 
 

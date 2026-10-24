@@ -29,6 +29,7 @@ export type SubjectMinAggregateOutputType = {
   code: string | null
   name: string | null
   shortName: string | null
+  type: $Enums.SubjectType | null
   departmentId: string | null
   departmentCode: string | null
   departmentName: string | null
@@ -42,6 +43,7 @@ export type SubjectMaxAggregateOutputType = {
   code: string | null
   name: string | null
   shortName: string | null
+  type: $Enums.SubjectType | null
   departmentId: string | null
   departmentCode: string | null
   departmentName: string | null
@@ -55,6 +57,7 @@ export type SubjectCountAggregateOutputType = {
   code: number
   name: number
   shortName: number
+  type: number
   departmentId: number
   departmentCode: number
   departmentName: number
@@ -70,6 +73,7 @@ export type SubjectMinAggregateInputType = {
   code?: true
   name?: true
   shortName?: true
+  type?: true
   departmentId?: true
   departmentCode?: true
   departmentName?: true
@@ -83,6 +87,7 @@ export type SubjectMaxAggregateInputType = {
   code?: true
   name?: true
   shortName?: true
+  type?: true
   departmentId?: true
   departmentCode?: true
   departmentName?: true
@@ -96,6 +101,7 @@ export type SubjectCountAggregateInputType = {
   code?: true
   name?: true
   shortName?: true
+  type?: true
   departmentId?: true
   departmentCode?: true
   departmentName?: true
@@ -182,6 +188,7 @@ export type SubjectGroupByOutputType = {
   code: string
   name: string
   shortName: string | null
+  type: $Enums.SubjectType
   departmentId: string | null
   departmentCode: string | null
   departmentName: string | null
@@ -216,6 +223,7 @@ export type SubjectWhereInput = {
   code?: Prisma.StringFilter<"Subject"> | string
   name?: Prisma.StringFilter<"Subject"> | string
   shortName?: Prisma.StringNullableFilter<"Subject"> | string | null
+  type?: Prisma.EnumSubjectTypeFilter<"Subject"> | $Enums.SubjectType
   departmentId?: Prisma.StringNullableFilter<"Subject"> | string | null
   departmentCode?: Prisma.StringNullableFilter<"Subject"> | string | null
   departmentName?: Prisma.StringNullableFilter<"Subject"> | string | null
@@ -231,6 +239,7 @@ export type SubjectOrderByWithRelationInput = {
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
   shortName?: Prisma.SortOrderInput | Prisma.SortOrder
+  type?: Prisma.SortOrder
   departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   departmentCode?: Prisma.SortOrderInput | Prisma.SortOrder
   departmentName?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -249,6 +258,7 @@ export type SubjectWhereUniqueInput = Prisma.AtLeast<{
   NOT?: Prisma.SubjectWhereInput | Prisma.SubjectWhereInput[]
   name?: Prisma.StringFilter<"Subject"> | string
   shortName?: Prisma.StringNullableFilter<"Subject"> | string | null
+  type?: Prisma.EnumSubjectTypeFilter<"Subject"> | $Enums.SubjectType
   departmentId?: Prisma.StringNullableFilter<"Subject"> | string | null
   departmentCode?: Prisma.StringNullableFilter<"Subject"> | string | null
   departmentName?: Prisma.StringNullableFilter<"Subject"> | string | null
@@ -264,6 +274,7 @@ export type SubjectOrderByWithAggregationInput = {
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
   shortName?: Prisma.SortOrderInput | Prisma.SortOrder
+  type?: Prisma.SortOrder
   departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   departmentCode?: Prisma.SortOrderInput | Prisma.SortOrder
   departmentName?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -283,6 +294,7 @@ export type SubjectScalarWhereWithAggregatesInput = {
   code?: Prisma.StringWithAggregatesFilter<"Subject"> | string
   name?: Prisma.StringWithAggregatesFilter<"Subject"> | string
   shortName?: Prisma.StringNullableWithAggregatesFilter<"Subject"> | string | null
+  type?: Prisma.EnumSubjectTypeWithAggregatesFilter<"Subject"> | $Enums.SubjectType
   departmentId?: Prisma.StringNullableWithAggregatesFilter<"Subject"> | string | null
   departmentCode?: Prisma.StringNullableWithAggregatesFilter<"Subject"> | string | null
   departmentName?: Prisma.StringNullableWithAggregatesFilter<"Subject"> | string | null
@@ -296,6 +308,7 @@ export type SubjectCreateInput = {
   code: string
   name: string
   shortName?: string | null
+  type?: $Enums.SubjectType
   departmentId?: string | null
   departmentCode?: string | null
   departmentName?: string | null
@@ -311,6 +324,7 @@ export type SubjectUncheckedCreateInput = {
   code: string
   name: string
   shortName?: string | null
+  type?: $Enums.SubjectType
   departmentId?: string | null
   departmentCode?: string | null
   departmentName?: string | null
@@ -326,6 +340,7 @@ export type SubjectUpdateInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumSubjectTypeFieldUpdateOperationsInput | $Enums.SubjectType
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -341,6 +356,7 @@ export type SubjectUncheckedUpdateInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumSubjectTypeFieldUpdateOperationsInput | $Enums.SubjectType
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -356,6 +372,7 @@ export type SubjectCreateManyInput = {
   code: string
   name: string
   shortName?: string | null
+  type?: $Enums.SubjectType
   departmentId?: string | null
   departmentCode?: string | null
   departmentName?: string | null
@@ -369,6 +386,7 @@ export type SubjectUpdateManyMutationInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumSubjectTypeFieldUpdateOperationsInput | $Enums.SubjectType
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -382,6 +400,7 @@ export type SubjectUncheckedUpdateManyInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumSubjectTypeFieldUpdateOperationsInput | $Enums.SubjectType
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -395,6 +414,7 @@ export type SubjectCountOrderByAggregateInput = {
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
   shortName?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
   departmentCode?: Prisma.SortOrder
   departmentName?: Prisma.SortOrder
@@ -408,6 +428,7 @@ export type SubjectMaxOrderByAggregateInput = {
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
   shortName?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
   departmentCode?: Prisma.SortOrder
   departmentName?: Prisma.SortOrder
@@ -421,6 +442,7 @@ export type SubjectMinOrderByAggregateInput = {
   code?: Prisma.SortOrder
   name?: Prisma.SortOrder
   shortName?: Prisma.SortOrder
+  type?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
   departmentCode?: Prisma.SortOrder
   departmentName?: Prisma.SortOrder
@@ -436,6 +458,10 @@ export type SubjectScalarRelationFilter = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type EnumSubjectTypeFieldUpdateOperationsInput = {
+  set?: $Enums.SubjectType
 }
 
 export type BoolFieldUpdateOperationsInput = {
@@ -475,6 +501,7 @@ export type SubjectCreateWithoutGroupSubjectsInput = {
   code: string
   name: string
   shortName?: string | null
+  type?: $Enums.SubjectType
   departmentId?: string | null
   departmentCode?: string | null
   departmentName?: string | null
@@ -489,6 +516,7 @@ export type SubjectUncheckedCreateWithoutGroupSubjectsInput = {
   code: string
   name: string
   shortName?: string | null
+  type?: $Enums.SubjectType
   departmentId?: string | null
   departmentCode?: string | null
   departmentName?: string | null
@@ -519,6 +547,7 @@ export type SubjectUpdateWithoutGroupSubjectsInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumSubjectTypeFieldUpdateOperationsInput | $Enums.SubjectType
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -533,6 +562,7 @@ export type SubjectUncheckedUpdateWithoutGroupSubjectsInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumSubjectTypeFieldUpdateOperationsInput | $Enums.SubjectType
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -547,6 +577,7 @@ export type SubjectCreateWithoutSlotsInput = {
   code: string
   name: string
   shortName?: string | null
+  type?: $Enums.SubjectType
   departmentId?: string | null
   departmentCode?: string | null
   departmentName?: string | null
@@ -561,6 +592,7 @@ export type SubjectUncheckedCreateWithoutSlotsInput = {
   code: string
   name: string
   shortName?: string | null
+  type?: $Enums.SubjectType
   departmentId?: string | null
   departmentCode?: string | null
   departmentName?: string | null
@@ -591,6 +623,7 @@ export type SubjectUpdateWithoutSlotsInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumSubjectTypeFieldUpdateOperationsInput | $Enums.SubjectType
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -605,6 +638,7 @@ export type SubjectUncheckedUpdateWithoutSlotsInput = {
   code?: Prisma.StringFieldUpdateOperationsInput | string
   name?: Prisma.StringFieldUpdateOperationsInput | string
   shortName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  type?: Prisma.EnumSubjectTypeFieldUpdateOperationsInput | $Enums.SubjectType
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
@@ -659,6 +693,7 @@ export type SubjectSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   code?: boolean
   name?: boolean
   shortName?: boolean
+  type?: boolean
   departmentId?: boolean
   departmentCode?: boolean
   departmentName?: boolean
@@ -675,6 +710,7 @@ export type SubjectSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   code?: boolean
   name?: boolean
   shortName?: boolean
+  type?: boolean
   departmentId?: boolean
   departmentCode?: boolean
   departmentName?: boolean
@@ -688,6 +724,7 @@ export type SubjectSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   code?: boolean
   name?: boolean
   shortName?: boolean
+  type?: boolean
   departmentId?: boolean
   departmentCode?: boolean
   departmentName?: boolean
@@ -701,6 +738,7 @@ export type SubjectSelectScalar = {
   code?: boolean
   name?: boolean
   shortName?: boolean
+  type?: boolean
   departmentId?: boolean
   departmentCode?: boolean
   departmentName?: boolean
@@ -709,7 +747,7 @@ export type SubjectSelectScalar = {
   updatedAt?: boolean
 }
 
-export type SubjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "shortName" | "departmentId" | "departmentCode" | "departmentName" | "active" | "createdAt" | "updatedAt", ExtArgs["result"]["subject"]>
+export type SubjectOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "code" | "name" | "shortName" | "type" | "departmentId" | "departmentCode" | "departmentName" | "active" | "createdAt" | "updatedAt", ExtArgs["result"]["subject"]>
 export type SubjectInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   slots?: boolean | Prisma.Subject$slotsArgs<ExtArgs>
   groupSubjects?: boolean | Prisma.Subject$groupSubjectsArgs<ExtArgs>
@@ -729,6 +767,7 @@ export type $SubjectPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     code: string
     name: string
     shortName: string | null
+    type: $Enums.SubjectType
     departmentId: string | null
     departmentCode: string | null
     departmentName: string | null
@@ -1164,6 +1203,7 @@ export interface SubjectFieldRefs {
   readonly code: Prisma.FieldRef<"Subject", 'String'>
   readonly name: Prisma.FieldRef<"Subject", 'String'>
   readonly shortName: Prisma.FieldRef<"Subject", 'String'>
+  readonly type: Prisma.FieldRef<"Subject", 'SubjectType'>
   readonly departmentId: Prisma.FieldRef<"Subject", 'String'>
   readonly departmentCode: Prisma.FieldRef<"Subject", 'String'>
   readonly departmentName: Prisma.FieldRef<"Subject", 'String'>

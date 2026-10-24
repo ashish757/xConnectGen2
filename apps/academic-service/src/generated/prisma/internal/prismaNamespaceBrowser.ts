@@ -104,6 +104,7 @@ export const SubjectScalarFieldEnum = {
   code: 'code',
   name: 'name',
   shortName: 'shortName',
+  type: 'type',
   departmentId: 'departmentId',
   departmentCode: 'departmentCode',
   departmentName: 'departmentName',

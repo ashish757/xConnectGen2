@@ -9,6 +9,8 @@ import {
   Edit2,
   AlertCircle,
   Building2,
+  FlaskConical,
+  Boxes,
 } from 'lucide-react';
 import {
   useGetSubjectsQuery,
@@ -16,8 +18,12 @@ import {
   useCreateSubjectMutation,
   useUpdateSubjectMutation,
   useSetSubjectActiveMutation,
+  useGetBatchGroupsQuery,
+  useGetGroupSubjectsQuery,
+  useAddGroupSubjectMutation,
+  useSetGroupSubjectsMutation,
 } from '../api/apiSlice';
-import type { SubjectResponse } from '@xconnect/contracts';
+import { SubjectType, BatchGroupStatus, type SubjectResponse } from '@xconnect/contracts';
 import { getSubjectColor } from '../utils/timetableLayout';
 
 export const SubjectsPage: React.FC = () => {
@@ -33,7 +39,10 @@ export const SubjectsPage: React.FC = () => {
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [shortName, setShortName] = useState('');
+  const [type, setType] = useState<SubjectType>(SubjectType.THEORY);
   const [departmentId, setDepartmentId] = useState('');
+  const [assignmentMode, setAssignmentMode] = useState<'ALL' | 'EXCLUSIVE' | 'NONE'>('ALL');
+  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Status toggle confirmation
@@ -41,6 +50,13 @@ export const SubjectsPage: React.FC = () => {
   const [toggleError, setToggleError] = useState<string | null>(null);
 
   const { data: deptsData } = useGetDepartmentsQuery({ pageSize: 100 });
+  const { data: batchGroupsData } = useGetBatchGroupsQuery({
+    status: BatchGroupStatus.ACTIVE,
+    pageSize: 100,
+  });
+  const { data: groupSubjectsViews, refetch: refetchGroupSubjects } = useGetGroupSubjectsQuery();
+
+  const activeBatchGroups = batchGroupsData?.items || [];
 
   const { data, isLoading, refetch } = useGetSubjectsQuery({
     search: search || undefined,
@@ -52,13 +68,19 @@ export const SubjectsPage: React.FC = () => {
   const [createSubject, { isLoading: isCreating }] = useCreateSubjectMutation();
   const [updateSubject, { isLoading: isUpdating }] = useUpdateSubjectMutation();
   const [setActive, { isLoading: isToggling }] = useSetSubjectActiveMutation();
+  const [addGroupSubject] = useAddGroupSubjectMutation();
+  const [setGroupSubjects] = useSetGroupSubjectsMutation();
 
   const handleOpenCreate = () => {
     setEditingSubject(null);
     setCode('');
     setName('');
     setShortName('');
+    setType(SubjectType.THEORY);
     setDepartmentId(deptsData?.items?.[0]?.id || '');
+    // Default to 'ALL' (all batch groups have common subjects)
+    setAssignmentMode('ALL');
+    setSelectedGroupIds(activeBatchGroups.map((g) => g.id));
     setErrorMsg(null);
     setIsModalOpen(true);
   };
@@ -68,7 +90,25 @@ export const SubjectsPage: React.FC = () => {
     setCode(sub.code);
     setName(sub.name);
     setShortName(sub.shortName || '');
+    setType(sub.type || SubjectType.THEORY);
     setDepartmentId(sub.departmentId || '');
+
+    // Check which batch groups currently contain this subject
+    const containingGroupIds = (groupSubjectsViews || [])
+      .filter((g) => g.subjects.some((s) => s.subjectId === sub.id))
+      .map((g) => g.batchGroupId);
+
+    if (activeBatchGroups.length > 0 && containingGroupIds.length >= activeBatchGroups.length) {
+      setAssignmentMode('ALL');
+      setSelectedGroupIds(activeBatchGroups.map((g) => g.id));
+    } else if (containingGroupIds.length > 0) {
+      setAssignmentMode('EXCLUSIVE');
+      setSelectedGroupIds(containingGroupIds);
+    } else {
+      setAssignmentMode('NONE');
+      setSelectedGroupIds([]);
+    }
+
     setErrorMsg(null);
     setIsModalOpen(true);
   };
@@ -94,24 +134,68 @@ export const SubjectsPage: React.FC = () => {
       return;
     }
 
+    const targetGroupIds =
+      assignmentMode === 'ALL'
+        ? activeBatchGroups.map((g) => g.id)
+        : assignmentMode === 'EXCLUSIVE'
+        ? selectedGroupIds
+        : [];
+
     try {
       if (editingSubject) {
         await updateSubject({
           id: editingSubject.id,
           name: trimmedName,
           shortName: trimmedShortName,
+          type,
           departmentId,
         }).unwrap();
+
+        // Synchronize group subjects for this subject
+        for (const group of activeBatchGroups) {
+          const groupView = groupSubjectsViews?.find((g) => g.batchGroupId === group.id);
+          const hasSub = groupView?.subjects.some((s) => s.subjectId === editingSubject.id);
+          const shouldHave = targetGroupIds.includes(group.id);
+
+          if (shouldHave && !hasSub) {
+            try {
+              await addGroupSubject({ batchGroupId: group.id, subjectId: editingSubject.id }).unwrap();
+            } catch {
+              // ignore duplicate or handled error
+            }
+          } else if (!shouldHave && hasSub) {
+            const currentIds = (groupView?.subjects || [])
+              .filter((s) => s.subjectId !== editingSubject.id)
+              .map((s) => s.subjectId);
+            try {
+              await setGroupSubjects({ batchGroupId: group.id, subjectIds: currentIds }).unwrap();
+            } catch {
+              // ignore
+            }
+          }
+        }
       } else {
-        await createSubject({
+        const createdSub = await createSubject({
           code: trimmedCode,
           name: trimmedName,
           shortName: trimmedShortName,
+          type,
           departmentId,
         }).unwrap();
+
+        if (createdSub?.id && targetGroupIds.length > 0) {
+          for (const gid of targetGroupIds) {
+            try {
+              await addGroupSubject({ batchGroupId: gid, subjectId: createdSub.id }).unwrap();
+            } catch {
+              // ignore duplicate
+            }
+          }
+        }
       }
       setIsModalOpen(false);
       refetch();
+      refetchGroupSubjects();
     } catch (err: any) {
       setErrorMsg(err?.data?.message || err?.message || 'Failed to save subject.');
     }
@@ -244,6 +328,7 @@ export const SubjectsPage: React.FC = () => {
                   <th className="py-3.5 px-6">Course Code</th>
                   <th className="py-3.5 px-6">Subject Name</th>
                   <th className="py-3.5 px-6">Department</th>
+                  <th className="py-3.5 px-6">Batch Group(s)</th>
                   <th className="py-3.5 px-6">Status</th>
                   <th className="py-3.5 px-6 text-right">Actions</th>
                 </tr>
@@ -271,6 +356,12 @@ export const SubjectsPage: React.FC = () => {
                             {sub.shortName}
                           </span>
                         )}
+                        {sub.type === SubjectType.LAB && (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold tracking-wider uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30 flex items-center gap-1">
+                            <FlaskConical className="w-2.5 h-2.5" />
+                            <span>LAB</span>
+                          </span>
+                        )}
                       </td>
                       <td className="py-4 px-6">
                         {deptDisplayName ? (
@@ -284,6 +375,43 @@ export const SubjectsPage: React.FC = () => {
                             <span>Unassigned</span>
                           </span>
                         )}
+                      </td>
+                      <td className="py-4 px-6">
+                        {(() => {
+                          const containing = (groupSubjectsViews || []).filter((g) =>
+                            g.subjects.some((s) => s.subjectId === sub.id),
+                          );
+                          if (
+                            activeBatchGroups.length > 0 &&
+                            containing.length >= activeBatchGroups.length
+                          ) {
+                            return (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                <Boxes className="w-3 h-3 text-emerald-400" />
+                                <span>All Groups (Shared)</span>
+                              </span>
+                            );
+                          }
+                          if (containing.length === 1) {
+                            return (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                <Boxes className="w-3 h-3 text-amber-400" />
+                                <span>Exclusive: {containing[0].batchGroupName}</span>
+                              </span>
+                            );
+                          }
+                          if (containing.length > 1) {
+                            return (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                <Boxes className="w-3 h-3 text-indigo-400" />
+                                <span>{containing.length} Groups</span>
+                              </span>
+                            );
+                          }
+                          return (
+                            <span className="text-slate-500 text-xs italic">Unassigned</span>
+                          );
+                        })()}
                       </td>
                       <td className="py-4 px-6">
                         <button
@@ -456,6 +584,37 @@ export const SubjectsPage: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Subject Type
+                </label>
+                <div className="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                  <button
+                    type="button"
+                    onClick={() => setType(SubjectType.THEORY)}
+                    className={`py-2 text-xs font-semibold rounded-lg transition cursor-pointer flex items-center justify-center gap-2 ${
+                      type === SubjectType.THEORY
+                        ? 'bg-slate-800 text-white shadow-sm border border-slate-700/80'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <span>Theory</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setType(SubjectType.LAB)}
+                    className={`py-2 text-xs font-semibold rounded-lg transition cursor-pointer flex items-center justify-center gap-2 ${
+                      type === SubjectType.LAB
+                        ? 'bg-purple-600/30 text-purple-300 shadow-sm border border-purple-500/40 font-bold'
+                        : 'text-slate-400 hover:text-slate-200'
+                    }`}
+                  >
+                    <FlaskConical className="w-3.5 h-3.5" />
+                    <span>Lab</span>
+                  </button>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
                   Academic Department <span className="text-rose-400">*</span>
                 </label>
                 <select
@@ -471,6 +630,113 @@ export const SubjectsPage: React.FC = () => {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              {/* Batch Group Assignment Section */}
+              <div className="pt-2 border-t border-slate-800">
+                <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5">
+                    <Boxes className="w-4 h-4 text-indigo-400" />
+                    <span>Batch Group Assignment</span>
+                  </span>
+                  <span className="text-[10px] text-indigo-400 font-medium">
+                    (default: all groups)
+                  </span>
+                </label>
+                <p className="text-xs text-slate-400 mb-2.5">
+                  In college setups, core subjects belong to both/all batch groups by default. Only specialized electives are exclusive.
+                </p>
+
+                <div className="space-y-2 bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="assignmentMode"
+                      checked={assignmentMode === 'ALL'}
+                      onChange={() => {
+                        setAssignmentMode('ALL');
+                        setSelectedGroupIds(activeBatchGroups.map((g) => g.id));
+                      }}
+                      className="mt-0.5 text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700"
+                    />
+                    <div>
+                      <span className="text-xs font-semibold text-slate-200">
+                        All Batch Groups (Shared/Core)
+                      </span>
+                      <p className="text-[11px] text-slate-400">
+                        Standard curriculum: subject is automatically shared across both subgroups ({activeBatchGroups.length} active groups).
+                      </p>
+                    </div>
+                  </label>
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="assignmentMode"
+                      checked={assignmentMode === 'EXCLUSIVE'}
+                      onChange={() => setAssignmentMode('EXCLUSIVE')}
+                      className="mt-0.5 text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700"
+                    />
+                    <div>
+                      <span className="text-xs font-semibold text-slate-200">
+                        Exclusive to Specific Group(s)
+                      </span>
+                      <p className="text-[11px] text-slate-400">
+                        Only available to batches belonging to selected group(s) (e.g. DSTL or elective track).
+                      </p>
+                    </div>
+                  </label>
+
+                  {assignmentMode === 'EXCLUSIVE' && (
+                    <div className="mt-2.5 ml-6 pl-2.5 border-l-2 border-indigo-500/40 space-y-1.5">
+                      {activeBatchGroups.length === 0 ? (
+                        <p className="text-xs text-amber-400">No active batch groups found.</p>
+                      ) : (
+                        activeBatchGroups.map((g) => (
+                          <label key={g.id} className="flex items-center gap-2 cursor-pointer text-xs text-slate-300">
+                            <input
+                              type="checkbox"
+                              checked={selectedGroupIds.includes(g.id)}
+                              onChange={(e) => {
+                                if (e.target.checked) {
+                                  setSelectedGroupIds((prev) => [...prev, g.id]);
+                                } else {
+                                  setSelectedGroupIds((prev) => prev.filter((id) => id !== g.id));
+                                }
+                              }}
+                              className="rounded text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700"
+                            />
+                            <span className="font-medium text-white">{g.name}</span>
+                            {g.branch && (
+                              <span className="text-[10px] text-slate-400 font-mono">({g.branch.code})</span>
+                            )}
+                          </label>
+                        ))
+                      )}
+                    </div>
+                  )}
+
+                  <label className="flex items-start gap-2.5 cursor-pointer">
+                    <input
+                      type="radio"
+                      name="assignmentMode"
+                      checked={assignmentMode === 'NONE'}
+                      onChange={() => {
+                        setAssignmentMode('NONE');
+                        setSelectedGroupIds([]);
+                      }}
+                      className="mt-0.5 text-indigo-600 focus:ring-indigo-500 bg-slate-900 border-slate-700"
+                    />
+                    <div>
+                      <span className="text-xs font-semibold text-slate-200">
+                        None / Unassigned
+                      </span>
+                      <p className="text-[11px] text-slate-400">
+                        Do not associate with any batch group right now.
+                      </p>
+                    </div>
+                  </label>
+                </div>
               </div>
 
               <div className="flex justify-end gap-3 pt-3">

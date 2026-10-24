@@ -1,5 +1,6 @@
-import { IsBoolean, IsNotEmpty, IsOptional, IsString, IsUUID, ValidateIf } from 'class-validator';
+import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, ValidateIf } from 'class-validator';
 import { Transform } from 'class-transformer';
+import { SubjectType } from '@xconnect/contracts';
 
 export class UpdateSubjectDto {
   @IsUUID('4', { message: 'id must be a valid UUID' })
@@ -16,6 +17,10 @@ export class UpdateSubjectDto {
   @IsString()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   shortName?: string | null;
+
+  @IsOptional()
+  @IsEnum(SubjectType)
+  type?: SubjectType;
 
   @IsOptional()
   @IsUUID('4', { message: 'departmentId must be a valid UUID' })

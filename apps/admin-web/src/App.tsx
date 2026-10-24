@@ -20,7 +20,6 @@ import { AuditLogsPage } from './pages/AuditLogsPage';
 import { AdminQuizzesPage } from './pages/AdminQuizzesPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
 import { SubjectsPage } from './pages/SubjectsPage';
-import { GroupSubjectsPage } from './pages/GroupSubjectsPage';
 import { TimetablesPage } from './pages/TimetablesPage';
 import { TimetableEditorPage } from './pages/TimetableEditorPage';
 import { DayOverviewPage } from './pages/DayOverviewPage';
@@ -116,7 +115,7 @@ export const App: React.FC = () => {
           <Route path="/batches" element={<BatchesPage />} />
           <Route path="/batches/:batchId/sections" element={<BatchSectionsPage />} />
           <Route path="/subjects" element={<SubjectsPage />} />
-          <Route path="/group-subjects" element={<GroupSubjectsPage />} />
+          <Route path="/group-subjects" element={<Navigate to="/batch-groups?tab=curriculum" replace />} />
           <Route path="/timetables" element={<TimetablesPage />} />
           <Route path="/timetables/:id/edit" element={<TimetableEditorPage />} />
           <Route path="/day-overview" element={<DayOverviewPage />} />

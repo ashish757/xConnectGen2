@@ -922,7 +922,7 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
                       This batch&apos;s group ({timetable.batchGroupName || 'Group'}) currently has no subjects in its list.
                     </p>
                     <Link
-                      to="/group-subjects"
+                      to="/batch-groups?tab=curriculum"
                       className="inline-flex items-center gap-1 font-semibold text-indigo-400 hover:underline"
                     >
                       <span>Open Group Subjects page to assign subjects</span>

@@ -169,7 +169,7 @@ export const TimetablesPage: React.FC = () => {
               </div>
             </div>
             <Link
-              to="/group-subjects"
+              to="/batch-groups?tab=curriculum"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/30 transition shrink-0"
             >
               <span>Manage Group Subjects</span>

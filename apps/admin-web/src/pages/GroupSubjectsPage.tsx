@@ -377,9 +377,14 @@ export const GroupSubjectsPage: React.FC = () => {
                             onChange={() => handleToggleSubject(group.batchGroupId, sub.id)}
                             className="rounded border-slate-700 text-indigo-600 focus:ring-0 focus:ring-offset-0 bg-slate-950/60"
                           />
-                          <div className="flex-1 min-w-0">
-                            <span className="font-semibold text-slate-200 mr-1.5">{sub.code}</span>
+                          <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                            <span className="font-semibold text-slate-200 shrink-0">{sub.code}</span>
                             <span className="text-slate-400 truncate">{sub.name}</span>
+                            {sub.type === 'LAB' && (
+                              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold uppercase bg-purple-500/20 text-purple-300 border border-purple-500/30 shrink-0">
+                                LAB
+                              </span>
+                            )}
                           </div>
                         </label>
                       );
