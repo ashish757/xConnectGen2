@@ -67,6 +67,7 @@ model DaySettings {
   breakMinutes      Int      @default(10)
   lunchMinutes      Int      @default(50)
   lecturesPerDay    Int      @default(8)
+  shortBreaks       Json     @default("[{\"afterPeriod\": 2, \"durationMinutes\": 10, \"label\": \"Short Break\"}]")
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
 

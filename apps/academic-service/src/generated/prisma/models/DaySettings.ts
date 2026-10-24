@@ -74,6 +74,7 @@ export type DaySettingsCountAggregateOutputType = {
   breakMinutes: number
   lunchMinutes: number
   lecturesPerDay: number
+  shortBreaks: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -128,6 +129,7 @@ export type DaySettingsCountAggregateInputType = {
   breakMinutes?: true
   lunchMinutes?: true
   lecturesPerDay?: true
+  shortBreaks?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -227,6 +229,7 @@ export type DaySettingsGroupByOutputType = {
   breakMinutes: number
   lunchMinutes: number
   lecturesPerDay: number
+  shortBreaks: runtime.JsonValue
   createdAt: Date
   updatedAt: Date
   _count: DaySettingsCountAggregateOutputType | null
@@ -262,6 +265,7 @@ export type DaySettingsWhereInput = {
   breakMinutes?: Prisma.IntFilter<"DaySettings"> | number
   lunchMinutes?: Prisma.IntFilter<"DaySettings"> | number
   lecturesPerDay?: Prisma.IntFilter<"DaySettings"> | number
+  shortBreaks?: Prisma.JsonFilter<"DaySettings">
   createdAt?: Prisma.DateTimeFilter<"DaySettings"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DaySettings"> | Date | string
 }
@@ -274,6 +278,7 @@ export type DaySettingsOrderByWithRelationInput = {
   breakMinutes?: Prisma.SortOrder
   lunchMinutes?: Prisma.SortOrder
   lecturesPerDay?: Prisma.SortOrder
+  shortBreaks?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -289,6 +294,7 @@ export type DaySettingsWhereUniqueInput = Prisma.AtLeast<{
   breakMinutes?: Prisma.IntFilter<"DaySettings"> | number
   lunchMinutes?: Prisma.IntFilter<"DaySettings"> | number
   lecturesPerDay?: Prisma.IntFilter<"DaySettings"> | number
+  shortBreaks?: Prisma.JsonFilter<"DaySettings">
   createdAt?: Prisma.DateTimeFilter<"DaySettings"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"DaySettings"> | Date | string
 }, "id">
@@ -301,6 +307,7 @@ export type DaySettingsOrderByWithAggregationInput = {
   breakMinutes?: Prisma.SortOrder
   lunchMinutes?: Prisma.SortOrder
   lecturesPerDay?: Prisma.SortOrder
+  shortBreaks?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.DaySettingsCountOrderByAggregateInput
@@ -321,6 +328,7 @@ export type DaySettingsScalarWhereWithAggregatesInput = {
   breakMinutes?: Prisma.IntWithAggregatesFilter<"DaySettings"> | number
   lunchMinutes?: Prisma.IntWithAggregatesFilter<"DaySettings"> | number
   lecturesPerDay?: Prisma.IntWithAggregatesFilter<"DaySettings"> | number
+  shortBreaks?: Prisma.JsonWithAggregatesFilter<"DaySettings">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"DaySettings"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"DaySettings"> | Date | string
 }
@@ -333,6 +341,7 @@ export type DaySettingsCreateInput = {
   breakMinutes?: number
   lunchMinutes?: number
   lecturesPerDay?: number
+  shortBreaks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -345,6 +354,7 @@ export type DaySettingsUncheckedCreateInput = {
   breakMinutes?: number
   lunchMinutes?: number
   lecturesPerDay?: number
+  shortBreaks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -357,6 +367,7 @@ export type DaySettingsUpdateInput = {
   breakMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   lunchMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   lecturesPerDay?: Prisma.IntFieldUpdateOperationsInput | number
+  shortBreaks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -369,6 +380,7 @@ export type DaySettingsUncheckedUpdateInput = {
   breakMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   lunchMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   lecturesPerDay?: Prisma.IntFieldUpdateOperationsInput | number
+  shortBreaks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -381,6 +393,7 @@ export type DaySettingsCreateManyInput = {
   breakMinutes?: number
   lunchMinutes?: number
   lecturesPerDay?: number
+  shortBreaks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -393,6 +406,7 @@ export type DaySettingsUpdateManyMutationInput = {
   breakMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   lunchMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   lecturesPerDay?: Prisma.IntFieldUpdateOperationsInput | number
+  shortBreaks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -405,6 +419,7 @@ export type DaySettingsUncheckedUpdateManyInput = {
   breakMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   lunchMinutes?: Prisma.IntFieldUpdateOperationsInput | number
   lecturesPerDay?: Prisma.IntFieldUpdateOperationsInput | number
+  shortBreaks?: Prisma.JsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -417,6 +432,7 @@ export type DaySettingsCountOrderByAggregateInput = {
   breakMinutes?: Prisma.SortOrder
   lunchMinutes?: Prisma.SortOrder
   lecturesPerDay?: Prisma.SortOrder
+  shortBreaks?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -487,6 +503,7 @@ export type DaySettingsSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   breakMinutes?: boolean
   lunchMinutes?: boolean
   lecturesPerDay?: boolean
+  shortBreaks?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["daySettings"]>
@@ -499,6 +516,7 @@ export type DaySettingsSelectCreateManyAndReturn<ExtArgs extends runtime.Types.E
   breakMinutes?: boolean
   lunchMinutes?: boolean
   lecturesPerDay?: boolean
+  shortBreaks?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["daySettings"]>
@@ -511,6 +529,7 @@ export type DaySettingsSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.E
   breakMinutes?: boolean
   lunchMinutes?: boolean
   lecturesPerDay?: boolean
+  shortBreaks?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["daySettings"]>
@@ -523,11 +542,12 @@ export type DaySettingsSelectScalar = {
   breakMinutes?: boolean
   lunchMinutes?: boolean
   lecturesPerDay?: boolean
+  shortBreaks?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type DaySettingsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "firstLectureStart" | "lectureMinutes" | "breakAfterPeriod" | "breakMinutes" | "lunchMinutes" | "lecturesPerDay" | "createdAt" | "updatedAt", ExtArgs["result"]["daySettings"]>
+export type DaySettingsOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "firstLectureStart" | "lectureMinutes" | "breakAfterPeriod" | "breakMinutes" | "lunchMinutes" | "lecturesPerDay" | "shortBreaks" | "createdAt" | "updatedAt", ExtArgs["result"]["daySettings"]>
 
 export type $DaySettingsPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "DaySettings"
@@ -540,6 +560,7 @@ export type $DaySettingsPayload<ExtArgs extends runtime.Types.Extensions.Interna
     breakMinutes: number
     lunchMinutes: number
     lecturesPerDay: number
+    shortBreaks: runtime.JsonValue
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["daySettings"]>
@@ -972,6 +993,7 @@ export interface DaySettingsFieldRefs {
   readonly breakMinutes: Prisma.FieldRef<"DaySettings", 'Int'>
   readonly lunchMinutes: Prisma.FieldRef<"DaySettings", 'Int'>
   readonly lecturesPerDay: Prisma.FieldRef<"DaySettings", 'Int'>
+  readonly shortBreaks: Prisma.FieldRef<"DaySettings", 'Json'>
   readonly createdAt: Prisma.FieldRef<"DaySettings", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"DaySettings", 'DateTime'>
 }

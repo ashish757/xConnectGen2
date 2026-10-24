@@ -947,6 +947,7 @@ export const apiSlice = createApi({
         breakMinutes?: number;
         lunchMinutes?: number;
         lecturesPerDay?: number;
+        shortBreaks?: import('@xconnect/contracts').ShortBreakConfig[];
         applyFrom?: string;
       }
     >({

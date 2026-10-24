@@ -1,12 +1,32 @@
+import { Type } from 'class-transformer';
 import {
+  IsArray,
   IsDateString,
   IsInt,
   IsOptional,
+  IsString,
   Matches,
   Max,
   Min,
+  ValidateNested,
 } from 'class-validator';
-import { ActorContext } from '@xconnect/contracts';
+import { ActorContext, ShortBreakConfig } from '@xconnect/contracts';
+
+export class ShortBreakDto implements ShortBreakConfig {
+  @IsInt()
+  @Min(1)
+  @Max(12)
+  afterPeriod!: number;
+
+  @IsInt()
+  @Min(1)
+  @Max(120)
+  durationMinutes!: number;
+
+  @IsOptional()
+  @IsString()
+  label?: string;
+}
 
 export class UpdateDaySettingsDto {
   actor!: ActorContext;
@@ -46,6 +66,12 @@ export class UpdateDaySettingsDto {
   @Min(1)
   @Max(12)
   lecturesPerDay?: number;
+
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => ShortBreakDto)
+  shortBreaks?: ShortBreakDto[];
 
   @IsOptional()
   @IsDateString()

@@ -26,10 +26,13 @@ export const DayTimingsModal: React.FC<DayTimingsModalProps> = ({
 
   const [firstLectureStart, setFirstLectureStart] = useState('08:50');
   const [lectureMinutes, setLectureMinutes] = useState(50);
-  const [breakAfterPeriod, setBreakAfterPeriod] = useState(2);
-  const [breakMinutes, setBreakMinutes] = useState(10);
   const [lunchMinutes, setLunchMinutes] = useState(50);
   const [lecturesPerDay, setLecturesPerDay] = useState(8);
+  const [shortBreaks, setShortBreaks] = useState<
+    Array<{ afterPeriod: number; durationMinutes: number; label?: string }>
+  >([
+    { afterPeriod: 2, durationMinutes: 10, label: 'Short Break' },
+  ]);
 
   const tomorrowStr = new Date(Date.now() + 24 * 60 * 60 * 1000)
     .toISOString()
@@ -44,14 +47,47 @@ export const DayTimingsModal: React.FC<DayTimingsModalProps> = ({
     if (daySettings) {
       setFirstLectureStart(daySettings.firstLectureStart || '08:50');
       setLectureMinutes(daySettings.lectureMinutes || 50);
-      setBreakAfterPeriod(daySettings.breakAfterPeriod ?? 2);
-      setBreakMinutes(daySettings.breakMinutes ?? 10);
       setLunchMinutes(daySettings.lunchMinutes || 50);
       setLecturesPerDay(daySettings.lecturesPerDay || 8);
+      if (daySettings.shortBreaks && Array.isArray(daySettings.shortBreaks) && daySettings.shortBreaks.length > 0) {
+        setShortBreaks(daySettings.shortBreaks);
+      } else if (daySettings.breakAfterPeriod && daySettings.breakMinutes) {
+        setShortBreaks([
+          {
+            afterPeriod: daySettings.breakAfterPeriod,
+            durationMinutes: daySettings.breakMinutes,
+            label: 'Short Break',
+          },
+        ]);
+      }
     }
   }, [daySettings]);
 
   if (!isOpen) return null;
+
+  const handleAddBreak = () => {
+    const nextPeriod = shortBreaks.length > 0
+      ? Math.min(lecturesPerDay - 1, Math.max(...shortBreaks.map(b => b.afterPeriod)) + 2)
+      : 2;
+    setShortBreaks([
+      ...shortBreaks,
+      { afterPeriod: nextPeriod, durationMinutes: 10, label: 'Short Break' },
+    ]);
+  };
+
+  const handleRemoveBreak = (index: number) => {
+    setShortBreaks(shortBreaks.filter((_, i) => i !== index));
+  };
+
+  const handleBreakChange = (
+    index: number,
+    field: 'afterPeriod' | 'durationMinutes' | 'label',
+    val: any,
+  ) => {
+    const updated = [...shortBreaks];
+    updated[index] = { ...updated[index], [field]: val };
+    setShortBreaks(updated);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,10 +99,13 @@ export const DayTimingsModal: React.FC<DayTimingsModalProps> = ({
       await updateDaySettings({
         firstLectureStart,
         lectureMinutes: Number(lectureMinutes),
-        breakAfterPeriod: Number(breakAfterPeriod),
-        breakMinutes: Number(breakMinutes),
         lunchMinutes: Number(lunchMinutes),
         lecturesPerDay: Number(lecturesPerDay),
+        shortBreaks: shortBreaks.map((b) => ({
+          afterPeriod: Number(b.afterPeriod),
+          durationMinutes: Number(b.durationMinutes),
+          label: b.label || undefined,
+        })),
         applyFrom,
       }).unwrap();
 
@@ -165,31 +204,6 @@ export const DayTimingsModal: React.FC<DayTimingsModalProps> = ({
 
             <div>
               <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Morning Break (mins)
-              </label>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={0}
-                  max={60}
-                  value={breakMinutes}
-                  onChange={(e) => setBreakMinutes(Number(e.target.value))}
-                  className="w-24 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
-                />
-                <span className="text-xs text-slate-400">after period</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={6}
-                  value={breakAfterPeriod}
-                  onChange={(e) => setBreakAfterPeriod(Number(e.target.value))}
-                  className="w-16 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
                 Lunch Break Duration (mins)
               </label>
               <input
@@ -217,23 +231,103 @@ export const DayTimingsModal: React.FC<DayTimingsModalProps> = ({
                 className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
               />
             </div>
+          </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1">
-                Apply From Date
-              </label>
-              <input
-                type="date"
-                min={tomorrowStr}
-                value={applyFrom}
-                onChange={(e) => setApplyFrom(e.target.value)}
-                required
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
-              />
-              <p className="text-[11px] text-slate-500 mt-1">
-                Lectures on or after this date will be rescheduled.
-              </p>
+          {/* Short Breaks List Editor */}
+          <div className="pt-2 border-t border-slate-800/80">
+            <div className="flex items-center justify-between mb-2">
+              <div>
+                <label className="block text-xs font-semibold text-slate-200">
+                  Short Breaks
+                </label>
+                <p className="text-[11px] text-slate-400">
+                  Fixed breaks between lectures (e.g. 10m break after Period 2).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddBreak}
+                className="px-2.5 py-1 text-xs font-medium rounded-lg bg-indigo-600/30 text-indigo-300 hover:bg-indigo-600/50 border border-indigo-500/30 transition flex items-center gap-1 cursor-pointer"
+              >
+                + Add Break
+              </button>
             </div>
+
+            {shortBreaks.length === 0 ? (
+              <p className="text-xs text-slate-500 italic py-2">
+                No short breaks configured. Only lunch break will apply.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {shortBreaks.map((b, idx) => (
+                  <div
+                    key={idx}
+                    className="flex items-center gap-2 p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs"
+                  >
+                    <span className="text-slate-400 shrink-0">After Period</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={lecturesPerDay - 1}
+                      value={b.afterPeriod}
+                      onChange={(e) =>
+                        handleBreakChange(idx, 'afterPeriod', Number(e.target.value))
+                      }
+                      className="w-14 bg-slate-900 border border-slate-700/80 rounded-lg px-2 py-1 text-slate-200 text-center font-mono focus:outline-none focus:border-indigo-500"
+                    />
+
+                    <span className="text-slate-400 shrink-0">Duration:</span>
+                    <input
+                      type="number"
+                      min={1}
+                      max={60}
+                      value={b.durationMinutes}
+                      onChange={(e) =>
+                        handleBreakChange(idx, 'durationMinutes', Number(e.target.value))
+                      }
+                      className="w-16 bg-slate-900 border border-slate-700/80 rounded-lg px-2 py-1 text-slate-200 text-center font-mono focus:outline-none focus:border-indigo-500"
+                    />
+                    <span className="text-slate-400 shrink-0">mins</span>
+
+                    <input
+                      type="text"
+                      placeholder="Label (optional)"
+                      value={b.label || ''}
+                      onChange={(e) =>
+                        handleBreakChange(idx, 'label', e.target.value)
+                      }
+                      className="flex-1 bg-slate-900 border border-slate-700/80 rounded-lg px-2 py-1 text-slate-200 focus:outline-none focus:border-indigo-500"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveBreak(idx)}
+                      className="p-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-950/30 transition cursor-pointer"
+                      title="Remove break"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="pt-2 border-t border-slate-800/80">
+            <label className="block text-xs font-semibold text-slate-300 mb-1">
+              Apply From Date
+            </label>
+            <input
+              type="date"
+              min={tomorrowStr}
+              value={applyFrom}
+              onChange={(e) => setApplyFrom(e.target.value)}
+              required
+              className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
+            />
+            <p className="text-[11px] text-slate-500 mt-1">
+              Lectures on or after this date will be rescheduled with the new timings.
+            </p>
           </div>
 
           <div className="pt-4 border-t border-slate-800 flex items-center justify-end gap-3">

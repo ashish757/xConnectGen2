@@ -8,6 +8,8 @@ import {
   doIntervalsOverlap,
   ErrorCode,
   parseHHmmToMinutes,
+  ShortBreakConfig,
+  validateDaySettings,
 } from '@xconnect/contracts';
 import { PrismaService } from '../prisma/prisma.service';
 import { ClockService } from '../clock/clock.service';
@@ -23,6 +25,29 @@ export class DaySettingsService {
     private readonly clockService: ClockService,
     private readonly auditService: AuditService,
   ) {}
+
+  private parseShortBreaks(raw: any, fallbackPeriod?: number, fallbackMinutes?: number): ShortBreakConfig[] {
+    let breaks: ShortBreakConfig[] = [];
+    if (Array.isArray(raw)) {
+      breaks = raw as ShortBreakConfig[];
+    } else if (typeof raw === 'string') {
+      try {
+        breaks = JSON.parse(raw);
+      } catch {
+        breaks = [];
+      }
+    }
+    if (breaks.length === 0 && fallbackPeriod && fallbackMinutes) {
+      breaks = [
+        {
+          afterPeriod: fallbackPeriod,
+          durationMinutes: fallbackMinutes,
+          label: 'Short Break',
+        },
+      ];
+    }
+    return breaks;
+  }
 
   /**
    * Retrieves current day settings, creating default record if missing.
@@ -42,9 +67,16 @@ export class DaySettingsService {
           breakMinutes: DEFAULT_DAY_SETTINGS.breakMinutes ?? 10,
           lunchMinutes: DEFAULT_DAY_SETTINGS.lunchMinutes,
           lecturesPerDay: DEFAULT_DAY_SETTINGS.lecturesPerDay,
+          shortBreaks: DEFAULT_DAY_SETTINGS.shortBreaks as any,
         },
       });
     }
+
+    const shortBreaks = this.parseShortBreaks(
+      settings.shortBreaks,
+      settings.breakAfterPeriod,
+      settings.breakMinutes,
+    );
 
     return {
       id: settings.id,
@@ -54,6 +86,7 @@ export class DaySettingsService {
       breakMinutes: settings.breakMinutes,
       lunchMinutes: settings.lunchMinutes,
       lecturesPerDay: settings.lecturesPerDay,
+      shortBreaks,
       createdAt: settings.createdAt.toISOString(),
       updatedAt: settings.updatedAt.toISOString(),
     };
@@ -71,6 +104,7 @@ export class DaySettingsService {
       breakMinutes: s.breakMinutes,
       lunchMinutes: s.lunchMinutes,
       lecturesPerDay: s.lecturesPerDay,
+      shortBreaks: s.shortBreaks,
     };
   }
 
@@ -80,17 +114,37 @@ export class DaySettingsService {
   async updateSettings(dto: UpdateDaySettingsDto): Promise<DaySettingsResponse> {
     const current = await this.getSettings();
 
+    let shortBreaks: ShortBreakConfig[];
+    if (dto.shortBreaks && Array.isArray(dto.shortBreaks)) {
+      shortBreaks = dto.shortBreaks;
+    } else if (dto.breakAfterPeriod !== undefined || dto.breakMinutes !== undefined) {
+      shortBreaks = [
+        {
+          afterPeriod: dto.breakAfterPeriod ?? current.breakAfterPeriod ?? 2,
+          durationMinutes: dto.breakMinutes ?? current.breakMinutes ?? 10,
+          label: 'Short Break',
+        },
+      ];
+    } else {
+      shortBreaks = current.shortBreaks;
+    }
+
+    const primaryBreak = shortBreaks[0];
+
     const mergedConfig: DaySettingsConfig = {
       firstLectureStart: dto.firstLectureStart ?? current.firstLectureStart,
       lectureMinutes: dto.lectureMinutes ?? current.lectureMinutes,
-      breakAfterPeriod: dto.breakAfterPeriod ?? current.breakAfterPeriod,
-      breakMinutes: dto.breakMinutes ?? current.breakMinutes,
+      breakAfterPeriod: primaryBreak?.afterPeriod ?? current.breakAfterPeriod,
+      breakMinutes: primaryBreak?.durationMinutes ?? current.breakMinutes,
       lunchMinutes: dto.lunchMinutes ?? current.lunchMinutes,
       lecturesPerDay: dto.lecturesPerDay ?? current.lecturesPerDay,
+      shortBreaks,
     };
 
-    // Validate that day does not end after midnight
+    // Validate break rules and bounds
     try {
+      validateDaySettings(mergedConfig);
+      // Validate that day does not end after midnight
       calculatePeriodTimes(
         mergedConfig.lecturesPerDay,
         mergedConfig,
@@ -254,6 +308,7 @@ export class DaySettingsService {
           breakMinutes: mergedConfig.breakMinutes,
           lunchMinutes: mergedConfig.lunchMinutes,
           lecturesPerDay: mergedConfig.lecturesPerDay,
+          shortBreaks: mergedConfig.shortBreaks as any,
         },
       });
     });
@@ -286,6 +341,7 @@ export class DaySettingsService {
       breakMinutes: updated.breakMinutes,
       lunchMinutes: updated.lunchMinutes,
       lecturesPerDay: updated.lecturesPerDay,
+      shortBreaks: mergedConfig.shortBreaks,
       createdAt: updated.createdAt.toISOString(),
       updatedAt: updated.updatedAt.toISOString(),
     };

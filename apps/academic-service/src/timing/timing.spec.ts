@@ -4,16 +4,24 @@ import {
   DEFAULT_DAY_SETTINGS,
   doIntervalsOverlap,
   DaySettingsConfig,
+  validateDaySettings,
 } from '@xconnect/contracts';
 
 describe('calculatePeriodTimes Pure Timing Function', () => {
   const settings: DaySettingsConfig = {
     firstLectureStart: '08:50',
     lectureMinutes: 50,
-    breakAfterPeriod: 2,
-    breakMinutes: 10,
     lunchMinutes: 50,
     lecturesPerDay: 8,
+    shortBreaks: [
+      {
+        afterPeriod: 2,
+        durationMinutes: 10,
+        label: 'Short Break',
+      },
+    ],
+    breakAfterPeriod: 2,
+    breakMinutes: 10,
   };
 
   describe('Lunch after Period 4', () => {
@@ -194,9 +202,83 @@ describe('calculatePeriodTimes Pure Timing Function', () => {
         lectureMinutes: 60,
         lunchMinutes: 60,
         lecturesPerDay: 8,
+        shortBreaks: [],
       };
       expect(() => calculatePeriodTimes(8, lateSettings, 4)).toThrow(
         /Computed day ends after midnight/,
+      );
+    });
+  });
+
+  describe('Multiple Short Breaks Support', () => {
+    it('supports multiple short breaks (e.g. 10m after P2 and 15m after P6)', () => {
+      const multiBreakSettings: DaySettingsConfig = {
+        firstLectureStart: '08:50',
+        lectureMinutes: 50,
+        lunchMinutes: 50,
+        lecturesPerDay: 8,
+        shortBreaks: [
+          { afterPeriod: 2, durationMinutes: 10, label: 'Morning Tea' },
+          { afterPeriod: 6, durationMinutes: 15, label: 'Afternoon Tea' },
+        ],
+      };
+
+      const periods = calculateAllPeriodTimes(multiBreakSettings, 4);
+      // P1: 08:50 - 09:40
+      expect(periods[0].startTime).toBe('08:50');
+      // P2: 09:40 - 10:30
+      expect(periods[1].startTime).toBe('09:40');
+      // Break: 10:30 - 10:40
+      // P3: 10:40 - 11:30
+      expect(periods[2].startTime).toBe('10:40');
+      // P4: 11:30 - 12:20
+      expect(periods[3].startTime).toBe('11:30');
+      // Lunch: 12:20 - 13:10
+      // P5: 13:10 - 14:00
+      expect(periods[4].startTime).toBe('13:10');
+      // P6: 14:00 - 14:50
+      expect(periods[5].startTime).toBe('14:00');
+      // Break 2 (15m): 14:50 - 15:05
+      // P7: 15:05 - 15:55
+      expect(periods[6].startTime).toBe('15:05');
+      expect(periods[6].endTime).toBe('15:55');
+      // P8: 15:55 - 16:45
+      expect(periods[7].startTime).toBe('15:55');
+      expect(periods[7].endTime).toBe('16:45');
+    });
+  });
+
+  describe('validateDaySettings', () => {
+    it('passes for valid settings', () => {
+      expect(() => validateDaySettings(settings, 4)).not.toThrow();
+    });
+
+    it('rejects break position matching lunchAfterPeriod', () => {
+      expect(() => validateDaySettings(settings, 2)).toThrow(
+        /cannot equal short break position/,
+      );
+    });
+
+    it('rejects duplicate break positions', () => {
+      const duplicateBreakSettings: DaySettingsConfig = {
+        ...settings,
+        shortBreaks: [
+          { afterPeriod: 2, durationMinutes: 10 },
+          { afterPeriod: 2, durationMinutes: 15 },
+        ],
+      };
+      expect(() => validateDaySettings(duplicateBreakSettings, 4)).toThrow(
+        /Duplicate short break/,
+      );
+    });
+
+    it('rejects break afterPeriod out of range', () => {
+      const outOfRangeSettings: DaySettingsConfig = {
+        ...settings,
+        shortBreaks: [{ afterPeriod: 8, durationMinutes: 10 }],
+      };
+      expect(() => validateDaySettings(outOfRangeSettings, 4)).toThrow(
+        /is invalid; must be between 1 and 7/,
       );
     });
   });

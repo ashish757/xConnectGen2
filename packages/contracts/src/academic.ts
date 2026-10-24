@@ -1,5 +1,6 @@
 import { BatchGroup, SubGroup } from './admin';
 import { ActorContext } from './auth';
+import { ShortBreakConfig } from './timing';
 
 export enum TimetableStatus {
   DRAFT = 'DRAFT',
@@ -653,6 +654,7 @@ export interface DaySettingsResponse {
   breakMinutes: number;
   lunchMinutes: number;
   lecturesPerDay: number;
+  shortBreaks: ShortBreakConfig[];
   createdAt: string;
   updatedAt: string;
 }
@@ -669,6 +671,7 @@ export interface UpdateDaySettingsPayload {
   breakMinutes?: number;
   lunchMinutes?: number;
   lecturesPerDay?: number;
+  shortBreaks?: ShortBreakConfig[];
   applyFrom?: string; // YYYY-MM-DD
 }
 
