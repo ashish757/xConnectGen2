@@ -375,14 +375,33 @@ export class TimetableService {
       });
     }
 
+    const batchGroupEnum =
+      typeof batch.batchGroup === 'string'
+        ? (batch.batchGroup as PrismaBatchGroup)
+        : null;
+
+    const batchGroupId =
+      (batch as any).batchGroupId ||
+      (typeof batch.batchGroup === 'object' && batch.batchGroup
+        ? (batch.batchGroup as any).id
+        : null) ||
+      null;
+
+    const batchGroupName =
+      (batch as any).batchGroupName ||
+      (typeof batch.batchGroup === 'object' && batch.batchGroup
+        ? (batch.batchGroup as any).name
+        : null) ||
+      null;
+
     const created = await this.prisma.$transaction(async (tx) => {
       const timetable = await tx.timetable.create({
         data: {
           batchId: batch.id,
           batchCode: batch.code,
-          batchGroup: batch.batchGroup as PrismaBatchGroup,
-          batchGroupId: (batch as any).batchGroupId || null,
-          batchGroupName: (batch as any).batchGroupName || null,
+          batchGroup: batchGroupEnum,
+          batchGroupId,
+          batchGroupName,
           name: name.trim(),
           notes,
           effectiveFrom: new Date(`${effectiveFrom}T00:00:00.000Z`),

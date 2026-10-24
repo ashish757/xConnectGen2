@@ -97,7 +97,7 @@ export class OverrideService {
   private async fetchBatchInfo(
     batchId: string,
     actor: any,
-  ): Promise<{ code: string; batchGroup: BatchGroup }> {
+  ): Promise<{ code: string; batchGroup: BatchGroup | null }> {
     try {
       const batch = await firstValueFrom(
         this.userClient
@@ -115,9 +115,13 @@ export class OverrideService {
         });
       }
 
+      const batchGroupEnum =
+        typeof batch.batchGroup === 'string'
+          ? (batch.batchGroup as BatchGroup)
+          : null;
       return {
         code: batch.code,
-        batchGroup: batch.batchGroup as BatchGroup,
+        batchGroup: batchGroupEnum,
       };
     } catch (err: any) {
       if (err instanceof RpcException) throw err;

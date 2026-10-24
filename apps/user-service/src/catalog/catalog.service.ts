@@ -71,14 +71,14 @@ export class CatalogService {
           id: true,
           code: true,
           year: true,
-          batchGroup: true,
-          batchGroupId: true,
-          batchGroupRef: {
+          batchGroup: {
             select: {
               id: true,
               name: true,
             },
           },
+          batchGroupOld: true,
+          batchGroupId: true,
           branchId: true,
           cluster: {
             select: {
@@ -114,7 +114,7 @@ export class CatalogService {
         code: batch.code,
         year: batch.year,
         batchGroupId: batch.batchGroupId ?? undefined,
-        batchGroup: batch.batchGroupRef || (batch.batchGroup as any) || null,
+        batchGroup: batch.batchGroup || (batch.batchGroupOld as any) || null,
         branchId: batch.branchId ?? undefined,
         cluster: {
           id: batch.cluster.id,
@@ -148,14 +148,14 @@ export class CatalogService {
         id: true,
         code: true,
         year: true,
-        batchGroup: true,
-        batchGroupId: true,
-        batchGroupRef: {
+        batchGroup: {
           select: {
             id: true,
             name: true,
           },
         },
+        batchGroupOld: true,
+        batchGroupId: true,
         status: true,
         branchId: true,
         cluster: {
@@ -197,7 +197,7 @@ export class CatalogService {
       code: batch.code,
       year: batch.year,
       batchGroupId: batch.batchGroupId ?? undefined,
-      batchGroup: batch.batchGroupRef || (batch.batchGroup as any) || null,
+      batchGroup: batch.batchGroup || (batch.batchGroupOld as any) || null,
       status: batch.status as BatchStatus,
       branchId: batch.branchId ?? undefined,
       cluster: {

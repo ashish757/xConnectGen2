@@ -88,14 +88,14 @@ describe('CatalogService', () => {
           id: true,
           code: true,
           year: true,
-          batchGroup: true,
-          batchGroupId: true,
-          batchGroupRef: {
+          batchGroup: {
             select: {
               id: true,
               name: true,
             },
           },
+          batchGroupOld: true,
+          batchGroupId: true,
           branchId: true,
           cluster: {
             select: {
@@ -177,14 +177,14 @@ describe('CatalogService', () => {
           id: true,
           code: true,
           year: true,
-          batchGroup: true,
-          batchGroupId: true,
-          batchGroupRef: {
+          batchGroup: {
             select: {
               id: true,
               name: true,
             },
           },
+          batchGroupOld: true,
+          batchGroupId: true,
           status: true,
           branchId: true,
           cluster: {
