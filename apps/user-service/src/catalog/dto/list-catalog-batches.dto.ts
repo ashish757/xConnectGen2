@@ -17,6 +17,13 @@ export class ListCatalogBatchesDto implements Omit<ListCatalogBatchesQuery, 'act
   departmentId?: string;
 
   @IsOptional()
+  @IsUUID('4', { message: 'branchId must be a valid UUID' })
+  branchId?: string;
+
+  @IsOptional()
+  actor?: any;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)

@@ -10,6 +10,7 @@ import {
   GetSubjectPayload,
   ListSubjectsPayload,
   ListSubjectsResponse,
+  Role,
   SERVICES,
   SetSubjectActivePayload,
   SubjectResponse,
@@ -35,6 +36,7 @@ export class SubjectService {
 
   private async resolveDepartment(
     departmentId: string,
+    actor?: ActorContext,
   ): Promise<{ id: string; code: string; name: string }> {
     if (this.userClient) {
       try {
@@ -42,7 +44,10 @@ export class SubjectService {
           this.userClient
             .send<CatalogFilterDepartment[]>(
               USER_CATALOG_PATTERNS.DEPARTMENTS.BY_IDS,
-              { departmentIds: [departmentId] },
+              {
+                departmentIds: [departmentId],
+                actor: actor ?? { userId: '00000000-0000-0000-0000-000000000000', role: Role.SUPER_ADMIN },
+              },
             )
             .pipe(timeout(5000)),
         );
@@ -58,7 +63,7 @@ export class SubjectService {
 
     try {
       const deptRows: any[] = await this.prisma.$queryRawUnsafe(
-        `SELECT id, code, name FROM users.departments WHERE id = $1 LIMIT 1`,
+        `SELECT id, code, name FROM users."Department" WHERE id = $1 LIMIT 1`,
         departmentId,
       );
       if (deptRows && deptRows.length > 0) {
@@ -99,7 +104,7 @@ export class SubjectService {
       });
     }
 
-    const dept = await this.resolveDepartment(payload.departmentId);
+    const dept = await this.resolveDepartment(payload.departmentId, payload.actor);
 
     // Check for existing subject by code
     const existing = await this.prisma.subject.findUnique({
@@ -234,7 +239,7 @@ export class SubjectService {
     const data: Prisma.SubjectUpdateInput = {};
 
     if (payload.departmentId && payload.departmentId !== existing.departmentId) {
-      const dept = await this.resolveDepartment(payload.departmentId);
+      const dept = await this.resolveDepartment(payload.departmentId, payload.actor);
       data.departmentId = dept.id;
       data.departmentCode = dept.code;
       data.departmentName = dept.name;

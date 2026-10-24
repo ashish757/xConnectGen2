@@ -37,4 +37,7 @@ export class CreateBatchDto implements Omit<CreateBatchInput, 'actor'> {
   @IsOptional()
   @IsEnum(BatchStatus, { message: 'status must be ACTIVE or INACTIVE' })
   status?: BatchStatus;
+
+  @IsOptional()
+  actor?: any;
 }

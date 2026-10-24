@@ -68,9 +68,11 @@ export const BatchesPage: React.FC = () => {
   const handleOpenCreate = () => {
     setEditingBatch(null);
     setCode('');
-    setBranchId(branchesData?.items?.[0]?.id || '');
+    const defaultBranch = branchesData?.items?.[0]?.id || '';
+    setBranchId(defaultBranch);
     setClusterId(clustersData?.items?.[0]?.id || '');
-    setBatchGroupId(batchGroupsData?.items?.[0]?.id || '');
+    const defaultSubgroups = batchGroupsData?.items?.filter((g) => g.branchId === defaultBranch) || [];
+    setBatchGroupId(defaultSubgroups[0]?.id || '');
     setErrorMsg(null);
     setIsModalOpen(true);
   };
@@ -105,6 +107,13 @@ export const BatchesPage: React.FC = () => {
       setErrorMsg('Cluster is required');
       return;
     }
+    if (!branchId) {
+      setErrorMsg('Academic branch is required');
+      return;
+    }
+
+    const branchSubgroups = batchGroupsData?.items?.filter((g) => g.branchId === branchId) || [];
+    const resolvedBatchGroupId = branchSubgroups.length > 0 && batchGroupId ? batchGroupId : undefined;
 
     try {
       if (editingBatch) {
@@ -112,15 +121,15 @@ export const BatchesPage: React.FC = () => {
           id: editingBatch.id,
           code: code.trim(),
           clusterId,
-          branchId: branchId || undefined,
-          batchGroupId: batchGroupId || null,
+          branchId,
+          batchGroupId: resolvedBatchGroupId,
         }).unwrap();
       } else {
         await createBatch({
           code: code.trim(),
           clusterId,
-          branchId: branchId || undefined,
-          batchGroupId: batchGroupId || null,
+          branchId,
+          batchGroupId: resolvedBatchGroupId,
           status: BatchStatus.ACTIVE,
         }).unwrap();
       }
@@ -588,7 +597,14 @@ export const BatchesPage: React.FC = () => {
                 <select
                   required
                   value={branchId}
-                  onChange={(e) => setBranchId(e.target.value)}
+                  onChange={(e) => {
+                    const newBranch = e.target.value;
+                    setBranchId(newBranch);
+                    const branchSubgroups = batchGroupsData?.items?.filter((g) => g.branchId === newBranch) || [];
+                    if (!branchSubgroups.some((g) => g.id === batchGroupId)) {
+                      setBatchGroupId(branchSubgroups[0]?.id || '');
+                    }
+                  }}
                   className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
                 >
                   <option value="">Select Branch...</option>
