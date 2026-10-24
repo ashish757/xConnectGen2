@@ -29,12 +29,16 @@ export type AggregateLecture = {
 export type LectureAvgAggregateOutputType = {
   periodNumber: number | null
   durationPeriods: number | null
+  blockIndex: number | null
+  blockSize: number | null
   version: number | null
 }
 
 export type LectureSumAggregateOutputType = {
   periodNumber: number | null
   durationPeriods: number | null
+  blockIndex: number | null
+  blockSize: number | null
   version: number | null
 }
 
@@ -64,6 +68,9 @@ export type LectureMinAggregateOutputType = {
   source: $Enums.LectureSource | null
   timetableId: string | null
   slotId: string | null
+  blockId: string | null
+  blockIndex: number | null
+  blockSize: number | null
   version: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -95,6 +102,9 @@ export type LectureMaxAggregateOutputType = {
   source: $Enums.LectureSource | null
   timetableId: string | null
   slotId: string | null
+  blockId: string | null
+  blockIndex: number | null
+  blockSize: number | null
   version: number | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -126,6 +136,9 @@ export type LectureCountAggregateOutputType = {
   source: number
   timetableId: number
   slotId: number
+  blockId: number
+  blockIndex: number
+  blockSize: number
   version: number
   createdAt: number
   updatedAt: number
@@ -136,12 +149,16 @@ export type LectureCountAggregateOutputType = {
 export type LectureAvgAggregateInputType = {
   periodNumber?: true
   durationPeriods?: true
+  blockIndex?: true
+  blockSize?: true
   version?: true
 }
 
 export type LectureSumAggregateInputType = {
   periodNumber?: true
   durationPeriods?: true
+  blockIndex?: true
+  blockSize?: true
   version?: true
 }
 
@@ -171,6 +188,9 @@ export type LectureMinAggregateInputType = {
   source?: true
   timetableId?: true
   slotId?: true
+  blockId?: true
+  blockIndex?: true
+  blockSize?: true
   version?: true
   createdAt?: true
   updatedAt?: true
@@ -202,6 +222,9 @@ export type LectureMaxAggregateInputType = {
   source?: true
   timetableId?: true
   slotId?: true
+  blockId?: true
+  blockIndex?: true
+  blockSize?: true
   version?: true
   createdAt?: true
   updatedAt?: true
@@ -233,6 +256,9 @@ export type LectureCountAggregateInputType = {
   source?: true
   timetableId?: true
   slotId?: true
+  blockId?: true
+  blockIndex?: true
+  blockSize?: true
   version?: true
   createdAt?: true
   updatedAt?: true
@@ -351,6 +377,9 @@ export type LectureGroupByOutputType = {
   source: $Enums.LectureSource
   timetableId: string | null
   slotId: string | null
+  blockId: string | null
+  blockIndex: number | null
+  blockSize: number
   version: number
   createdAt: Date
   updatedAt: Date
@@ -405,6 +434,9 @@ export type LectureWhereInput = {
   source?: Prisma.EnumLectureSourceFilter<"Lecture"> | $Enums.LectureSource
   timetableId?: Prisma.StringNullableFilter<"Lecture"> | string | null
   slotId?: Prisma.StringNullableFilter<"Lecture"> | string | null
+  blockId?: Prisma.StringNullableFilter<"Lecture"> | string | null
+  blockIndex?: Prisma.IntNullableFilter<"Lecture"> | number | null
+  blockSize?: Prisma.IntFilter<"Lecture"> | number
   version?: Prisma.IntFilter<"Lecture"> | number
   createdAt?: Prisma.DateTimeFilter<"Lecture"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Lecture"> | Date | string
@@ -437,6 +469,9 @@ export type LectureOrderByWithRelationInput = {
   source?: Prisma.SortOrder
   timetableId?: Prisma.SortOrderInput | Prisma.SortOrder
   slotId?: Prisma.SortOrderInput | Prisma.SortOrder
+  blockId?: Prisma.SortOrderInput | Prisma.SortOrder
+  blockIndex?: Prisma.SortOrderInput | Prisma.SortOrder
+  blockSize?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -473,6 +508,9 @@ export type LectureWhereUniqueInput = Prisma.AtLeast<{
   source?: Prisma.EnumLectureSourceFilter<"Lecture"> | $Enums.LectureSource
   timetableId?: Prisma.StringNullableFilter<"Lecture"> | string | null
   slotId?: Prisma.StringNullableFilter<"Lecture"> | string | null
+  blockId?: Prisma.StringNullableFilter<"Lecture"> | string | null
+  blockIndex?: Prisma.IntNullableFilter<"Lecture"> | number | null
+  blockSize?: Prisma.IntFilter<"Lecture"> | number
   version?: Prisma.IntFilter<"Lecture"> | number
   createdAt?: Prisma.DateTimeFilter<"Lecture"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Lecture"> | Date | string
@@ -505,6 +543,9 @@ export type LectureOrderByWithAggregationInput = {
   source?: Prisma.SortOrder
   timetableId?: Prisma.SortOrderInput | Prisma.SortOrder
   slotId?: Prisma.SortOrderInput | Prisma.SortOrder
+  blockId?: Prisma.SortOrderInput | Prisma.SortOrder
+  blockIndex?: Prisma.SortOrderInput | Prisma.SortOrder
+  blockSize?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -544,6 +585,9 @@ export type LectureScalarWhereWithAggregatesInput = {
   source?: Prisma.EnumLectureSourceWithAggregatesFilter<"Lecture"> | $Enums.LectureSource
   timetableId?: Prisma.StringNullableWithAggregatesFilter<"Lecture"> | string | null
   slotId?: Prisma.StringNullableWithAggregatesFilter<"Lecture"> | string | null
+  blockId?: Prisma.StringNullableWithAggregatesFilter<"Lecture"> | string | null
+  blockIndex?: Prisma.IntNullableWithAggregatesFilter<"Lecture"> | number | null
+  blockSize?: Prisma.IntWithAggregatesFilter<"Lecture"> | number
   version?: Prisma.IntWithAggregatesFilter<"Lecture"> | number
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Lecture"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Lecture"> | Date | string
@@ -575,6 +619,9 @@ export type LectureCreateInput = {
   source?: $Enums.LectureSource
   timetableId?: string | null
   slotId?: string | null
+  blockId?: string | null
+  blockIndex?: number | null
+  blockSize?: number
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -607,6 +654,9 @@ export type LectureUncheckedCreateInput = {
   source?: $Enums.LectureSource
   timetableId?: string | null
   slotId?: string | null
+  blockId?: string | null
+  blockIndex?: number | null
+  blockSize?: number
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -639,6 +689,9 @@ export type LectureUpdateInput = {
   source?: Prisma.EnumLectureSourceFieldUpdateOperationsInput | $Enums.LectureSource
   timetableId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   slotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockIndex?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  blockSize?: Prisma.IntFieldUpdateOperationsInput | number
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -671,6 +724,9 @@ export type LectureUncheckedUpdateInput = {
   source?: Prisma.EnumLectureSourceFieldUpdateOperationsInput | $Enums.LectureSource
   timetableId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   slotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockIndex?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  blockSize?: Prisma.IntFieldUpdateOperationsInput | number
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -703,6 +759,9 @@ export type LectureCreateManyInput = {
   source?: $Enums.LectureSource
   timetableId?: string | null
   slotId?: string | null
+  blockId?: string | null
+  blockIndex?: number | null
+  blockSize?: number
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -734,6 +793,9 @@ export type LectureUpdateManyMutationInput = {
   source?: Prisma.EnumLectureSourceFieldUpdateOperationsInput | $Enums.LectureSource
   timetableId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   slotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockIndex?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  blockSize?: Prisma.IntFieldUpdateOperationsInput | number
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -765,6 +827,9 @@ export type LectureUncheckedUpdateManyInput = {
   source?: Prisma.EnumLectureSourceFieldUpdateOperationsInput | $Enums.LectureSource
   timetableId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   slotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockIndex?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  blockSize?: Prisma.IntFieldUpdateOperationsInput | number
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -803,6 +868,9 @@ export type LectureCountOrderByAggregateInput = {
   source?: Prisma.SortOrder
   timetableId?: Prisma.SortOrder
   slotId?: Prisma.SortOrder
+  blockId?: Prisma.SortOrder
+  blockIndex?: Prisma.SortOrder
+  blockSize?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -811,6 +879,8 @@ export type LectureCountOrderByAggregateInput = {
 export type LectureAvgOrderByAggregateInput = {
   periodNumber?: Prisma.SortOrder
   durationPeriods?: Prisma.SortOrder
+  blockIndex?: Prisma.SortOrder
+  blockSize?: Prisma.SortOrder
   version?: Prisma.SortOrder
 }
 
@@ -840,6 +910,9 @@ export type LectureMaxOrderByAggregateInput = {
   source?: Prisma.SortOrder
   timetableId?: Prisma.SortOrder
   slotId?: Prisma.SortOrder
+  blockId?: Prisma.SortOrder
+  blockIndex?: Prisma.SortOrder
+  blockSize?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -871,6 +944,9 @@ export type LectureMinOrderByAggregateInput = {
   source?: Prisma.SortOrder
   timetableId?: Prisma.SortOrder
   slotId?: Prisma.SortOrder
+  blockId?: Prisma.SortOrder
+  blockIndex?: Prisma.SortOrder
+  blockSize?: Prisma.SortOrder
   version?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -879,6 +955,8 @@ export type LectureMinOrderByAggregateInput = {
 export type LectureSumOrderByAggregateInput = {
   periodNumber?: Prisma.SortOrder
   durationPeriods?: Prisma.SortOrder
+  blockIndex?: Prisma.SortOrder
+  blockSize?: Prisma.SortOrder
   version?: Prisma.SortOrder
 }
 
@@ -897,6 +975,14 @@ export type NullableEnumCancelReasonFieldUpdateOperationsInput = {
 
 export type EnumLectureSourceFieldUpdateOperationsInput = {
   set?: $Enums.LectureSource
+}
+
+export type NullableIntFieldUpdateOperationsInput = {
+  set?: number | null
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
 }
 
 export type LectureCreateNestedOneWithoutAttendanceSessionInput = {
@@ -939,6 +1025,9 @@ export type LectureCreateWithoutAttendanceSessionInput = {
   source?: $Enums.LectureSource
   timetableId?: string | null
   slotId?: string | null
+  blockId?: string | null
+  blockIndex?: number | null
+  blockSize?: number
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -970,6 +1059,9 @@ export type LectureUncheckedCreateWithoutAttendanceSessionInput = {
   source?: $Enums.LectureSource
   timetableId?: string | null
   slotId?: string | null
+  blockId?: string | null
+  blockIndex?: number | null
+  blockSize?: number
   version?: number
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1017,6 +1109,9 @@ export type LectureUpdateWithoutAttendanceSessionInput = {
   source?: Prisma.EnumLectureSourceFieldUpdateOperationsInput | $Enums.LectureSource
   timetableId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   slotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockIndex?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  blockSize?: Prisma.IntFieldUpdateOperationsInput | number
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1048,6 +1143,9 @@ export type LectureUncheckedUpdateWithoutAttendanceSessionInput = {
   source?: Prisma.EnumLectureSourceFieldUpdateOperationsInput | $Enums.LectureSource
   timetableId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   slotId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  blockIndex?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  blockSize?: Prisma.IntFieldUpdateOperationsInput | number
   version?: Prisma.IntFieldUpdateOperationsInput | number
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1081,6 +1179,9 @@ export type LectureSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   source?: boolean
   timetableId?: boolean
   slotId?: boolean
+  blockId?: boolean
+  blockIndex?: boolean
+  blockSize?: boolean
   version?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1113,6 +1214,9 @@ export type LectureSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   source?: boolean
   timetableId?: boolean
   slotId?: boolean
+  blockId?: boolean
+  blockIndex?: boolean
+  blockSize?: boolean
   version?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1144,6 +1248,9 @@ export type LectureSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   source?: boolean
   timetableId?: boolean
   slotId?: boolean
+  blockId?: boolean
+  blockIndex?: boolean
+  blockSize?: boolean
   version?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1175,12 +1282,15 @@ export type LectureSelectScalar = {
   source?: boolean
   timetableId?: boolean
   slotId?: boolean
+  blockId?: boolean
+  blockIndex?: boolean
+  blockSize?: boolean
   version?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type LectureOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "batchGroupId" | "batchGroupName" | "subGroupKey" | "subGroup" | "lectureDate" | "periodNumber" | "durationPeriods" | "startsAt" | "endsAt" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "kind" | "status" | "cancelReason" | "source" | "timetableId" | "slotId" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["lecture"]>
+export type LectureOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "batchGroupId" | "batchGroupName" | "subGroupKey" | "subGroup" | "lectureDate" | "periodNumber" | "durationPeriods" | "startsAt" | "endsAt" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "kind" | "status" | "cancelReason" | "source" | "timetableId" | "slotId" | "blockId" | "blockIndex" | "blockSize" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["lecture"]>
 export type LectureInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attendanceSession?: boolean | Prisma.Lecture$attendanceSessionArgs<ExtArgs>
 }
@@ -1218,6 +1328,9 @@ export type $LecturePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     source: $Enums.LectureSource
     timetableId: string | null
     slotId: string | null
+    blockId: string | null
+    blockIndex: number | null
+    blockSize: number
     version: number
     createdAt: Date
     updatedAt: Date
@@ -1670,6 +1783,9 @@ export interface LectureFieldRefs {
   readonly source: Prisma.FieldRef<"Lecture", 'LectureSource'>
   readonly timetableId: Prisma.FieldRef<"Lecture", 'String'>
   readonly slotId: Prisma.FieldRef<"Lecture", 'String'>
+  readonly blockId: Prisma.FieldRef<"Lecture", 'String'>
+  readonly blockIndex: Prisma.FieldRef<"Lecture", 'Int'>
+  readonly blockSize: Prisma.FieldRef<"Lecture", 'Int'>
   readonly version: Prisma.FieldRef<"Lecture", 'Int'>
   readonly createdAt: Prisma.FieldRef<"Lecture", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Lecture", 'DateTime'>

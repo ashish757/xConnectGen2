@@ -39,6 +39,9 @@ export class LectureService {
       lectureDate: lecture.lectureDate.toISOString().slice(0, 10),
       periodNumber: lecture.periodNumber,
       durationPeriods: lecture.durationPeriods,
+      blockId: lecture.blockId || null,
+      blockIndex: lecture.blockIndex ?? null,
+      blockSize: lecture.blockSize ?? 1,
       startsAt: lecture.startsAt.toISOString(),
       endsAt: lecture.endsAt.toISOString(),
       subjectId: lecture.subjectId,
@@ -215,37 +218,47 @@ export class LectureService {
       });
     }
 
-    if (actor.role === Role.TEACHER && lecture.teacherId !== actor.userId) {
+    let targetLecture = lecture;
+    if (lecture.blockId && lecture.blockIndex && lecture.blockIndex > 1) {
+      const firstInBlock = await this.prisma.lecture.findFirst({
+        where: { blockId: lecture.blockId, blockIndex: 1 },
+      });
+      if (firstInBlock) {
+        targetLecture = firstInBlock;
+      }
+    }
+
+    if (actor.role === Role.TEACHER && targetLecture.teacherId !== actor.userId) {
       throw new RpcException({
         code: ErrorCode.FORBIDDEN,
         message: 'You do not own this lecture',
       });
     }
 
-    if (lecture.status === PrismaLectureStatus.CANCELLED) {
+    if (targetLecture.status === PrismaLectureStatus.CANCELLED) {
       throw new RpcException({
         code: ErrorCode.LECTURE_CANCELLED,
-        message: `Lecture on ${lecture.lectureDate.toISOString().slice(0, 10)} (period ${lecture.periodNumber}) is cancelled`,
+        message: `Lecture on ${targetLecture.lectureDate.toISOString().slice(0, 10)} (period ${targetLecture.periodNumber}) is cancelled`,
       });
     }
 
     return {
-      lectureId: lecture.id,
-      batchId: lecture.batchId,
-      batchCode: lecture.batchCode,
-      subGroupKey: lecture.subGroupKey,
-      subGroup: (lecture.subGroup as SubGroup) || null,
-      lectureDate: lecture.lectureDate.toISOString().slice(0, 10),
-      subjectId: lecture.subjectId,
-      subjectCode: lecture.subjectCode,
-      subjectName: lecture.subjectName,
-      periodNumber: lecture.periodNumber,
-      startsAt: lecture.startsAt.toISOString(),
-      endsAt: lecture.endsAt.toISOString(),
-      teacherId: lecture.teacherId,
-      teacherName: lecture.teacherName,
-      room: lecture.room,
-      status: lecture.status,
+      lectureId: targetLecture.id,
+      batchId: targetLecture.batchId,
+      batchCode: targetLecture.batchCode,
+      subGroupKey: targetLecture.subGroupKey,
+      subGroup: (targetLecture.subGroup as SubGroup) || null,
+      lectureDate: targetLecture.lectureDate.toISOString().slice(0, 10),
+      subjectId: targetLecture.subjectId,
+      subjectCode: targetLecture.subjectCode,
+      subjectName: targetLecture.subjectName,
+      periodNumber: targetLecture.periodNumber,
+      startsAt: targetLecture.startsAt.toISOString(),
+      endsAt: targetLecture.endsAt.toISOString(),
+      teacherId: targetLecture.teacherId,
+      teacherName: targetLecture.teacherName,
+      room: targetLecture.room,
+      status: targetLecture.status,
     };
   }
 }

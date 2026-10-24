@@ -453,6 +453,9 @@ export interface LectureResponse {
   source: LectureSource;
   timetableId?: string | null;
   slotId?: string | null;
+  blockId?: string | null;
+  blockIndex?: number | null;
+  blockSize?: number;
   version: number;
   createdAt: string;
   updatedAt: string;

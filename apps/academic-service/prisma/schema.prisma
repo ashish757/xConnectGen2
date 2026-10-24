@@ -197,6 +197,9 @@ model Lecture {
   source            LectureSource      @default(TEMPLATE)
   timetableId       String?
   slotId            String?
+  blockId           String?
+  blockIndex        Int?
+  blockSize         Int                @default(1)
   version           Int                @default(1)
   attendanceSession AttendanceSession?
   createdAt         DateTime           @default(now())
@@ -208,6 +211,7 @@ model Lecture {
   @@index([status])
   @@index([timetableId])
   @@index([batchGroupId])
+  @@index([blockId])
   @@map("lectures")
 }
 

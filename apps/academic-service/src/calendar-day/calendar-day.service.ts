@@ -165,10 +165,28 @@ export class CalendarDayService implements ICalendarDayChecker {
       lectureWhere.periodNumber = { gt: shortenedAfterPeriod };
     }
 
-    const matchingLectures = await this.prisma.lecture.findMany({
+    let matchingLectures = await this.prisma.lecture.findMany({
       where: lectureWhere,
-      select: { id: true },
+      select: { id: true, blockId: true },
     });
+
+    // If any lecture belongs to a block, expand to include the entire block
+    const matchingBlockIds = matchingLectures
+      .map((l) => l.blockId)
+      .filter(Boolean) as string[];
+
+    if (matchingBlockIds.length > 0) {
+      matchingLectures = await this.prisma.lecture.findMany({
+        where: {
+          OR: [
+            { id: { in: matchingLectures.map((l) => l.id) } },
+            { blockId: { in: matchingBlockIds } },
+          ],
+          status: PrismaLectureStatus.SCHEDULED,
+        },
+        select: { id: true, blockId: true },
+      });
+    }
 
     if (matchingLectures.length > 0) {
       const lectureIds = matchingLectures.map((l) => l.id);
@@ -272,10 +290,29 @@ export class CalendarDayService implements ICalendarDayChecker {
       lectureWhere.periodNumber = { gt: day.shortenedAfterPeriod };
     }
 
-    const lecturesToRestore = await this.prisma.lecture.findMany({
+    let lecturesToRestore = await this.prisma.lecture.findMany({
       where: lectureWhere,
-      select: { id: true },
+      select: { id: true, blockId: true },
     });
+
+    // If any lecture belongs to a block, expand to include the entire block
+    const restoreBlockIds = lecturesToRestore
+      .map((l) => l.blockId)
+      .filter(Boolean) as string[];
+
+    if (restoreBlockIds.length > 0) {
+      lecturesToRestore = await this.prisma.lecture.findMany({
+        where: {
+          OR: [
+            { id: { in: lecturesToRestore.map((l) => l.id) } },
+            { blockId: { in: restoreBlockIds } },
+          ],
+          status: PrismaLectureStatus.CANCELLED,
+          source: PrismaLectureSource.TEMPLATE,
+        },
+        select: { id: true, blockId: true },
+      });
+    }
 
     await this.prisma.$transaction(async (tx) => {
       if (lecturesToRestore.length > 0) {

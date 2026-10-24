@@ -1,3 +1,4 @@
+import { randomUUID } from 'crypto';
 import { Inject, Injectable, Logger, forwardRef } from '@nestjs/common';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -155,45 +156,71 @@ export class OverrideService {
 
     const teacherName = await this.fetchTeacherName(teacherId, actor);
 
-    // Conflict check: Does the new teacher have an overlapping SCHEDULED lecture on this date?
-    const conflict = await this.prisma.lecture.findFirst({
-      where: {
-        id: { not: lecture.id },
-        teacherId,
-        status: PrismaLectureStatus.SCHEDULED,
-        lectureDate: lecture.lectureDate,
-        startsAt: { lt: lecture.endsAt },
-        endsAt: { gt: lecture.startsAt },
-      },
-    });
+    const blockLectures = lecture.blockId
+      ? await this.prisma.lecture.findMany({
+          where: { blockId: lecture.blockId },
+          orderBy: { periodNumber: 'asc' },
+        })
+      : [lecture];
 
-    if (conflict) {
-      throw new RpcException({
-        code: ErrorCode.CONFLICT,
-        message: `Teacher '${teacherName}' has a conflicting lecture on this date from ${conflict.startsAt.toISOString()} to ${conflict.endsAt.toISOString()}`,
+    // Conflict check: Does the new teacher have an overlapping SCHEDULED lecture on this date?
+    for (const sibling of blockLectures) {
+      const conflict = await this.prisma.lecture.findFirst({
+        where: {
+          id: { notIn: blockLectures.map((l) => l.id) },
+          teacherId,
+          status: PrismaLectureStatus.SCHEDULED,
+          lectureDate: sibling.lectureDate,
+          startsAt: { lt: sibling.endsAt },
+          endsAt: { gt: sibling.startsAt },
+        },
       });
+
+      if (conflict) {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Teacher '${teacherName}' has a conflicting lecture on this date from ${conflict.startsAt.toISOString()} to ${conflict.endsAt.toISOString()}`,
+        });
+      }
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const res = await tx.lecture.update({
-        where: { id: lecture.id },
-        data: {
-          teacherId,
-          teacherName,
-          source:
-            lecture.source === PrismaLectureSource.EXTRA
-              ? PrismaLectureSource.EXTRA
-              : PrismaLectureSource.OVERRIDE,
-          version: lecture.version + 1,
-        },
-      });
+      let res: any;
+      if (blockLectures.length > 1) {
+        await tx.lecture.updateMany({
+          where: { id: { in: blockLectures.map((l) => l.id) } },
+          data: {
+            teacherId,
+            teacherName,
+            source:
+              lecture.source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: { increment: 1 },
+          },
+        });
+        res = await tx.lecture.findUnique({ where: { id: lecture.id } });
+      } else {
+        res = await tx.lecture.update({
+          where: { id: lecture.id },
+          data: {
+            teacherId,
+            teacherName,
+            source:
+              lecture.source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: lecture.version + 1,
+          },
+        });
+      }
 
       await this.auditService.record({
         actor,
         action: 'LECTURE_TEACHER_CHANGED',
         entityType: 'LECTURE',
         entityId: lecture.id,
-        summary: `Changed teacher of lecture ${lecture.id} from ${lecture.teacherName} to ${teacherName}`,
+        summary: `Changed teacher of lecture ${lecture.id} (and ${blockLectures.length - 1} block sibling(s)) from ${lecture.teacherName} to ${teacherName}`,
         changes: [
           { field: 'teacherId', from: lecture.teacherId, to: teacherId },
           { field: 'teacherName', from: lecture.teacherName, to: teacherName },
@@ -241,27 +268,52 @@ export class OverrideService {
       });
     }
 
+    const blockLectures = lecture.blockId
+      ? await this.prisma.lecture.findMany({
+          where: { blockId: lecture.blockId },
+          orderBy: { periodNumber: 'asc' },
+        })
+      : [lecture];
+
     const updated = await this.prisma.$transaction(async (tx) => {
-      const res = await tx.lecture.update({
-        where: { id: lecture.id },
-        data: {
-          subjectId,
-          subjectCode: subject.code,
-          subjectName: subject.name,
-          source:
-            lecture.source === PrismaLectureSource.EXTRA
-              ? PrismaLectureSource.EXTRA
-              : PrismaLectureSource.OVERRIDE,
-          version: lecture.version + 1,
-        },
-      });
+      let res: any;
+      if (blockLectures.length > 1) {
+        await tx.lecture.updateMany({
+          where: { id: { in: blockLectures.map((l) => l.id) } },
+          data: {
+            subjectId,
+            subjectCode: subject.code,
+            subjectName: subject.name,
+            source:
+              lecture.source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: { increment: 1 },
+          },
+        });
+        res = await tx.lecture.findUnique({ where: { id: lecture.id } });
+      } else {
+        res = await tx.lecture.update({
+          where: { id: lecture.id },
+          data: {
+            subjectId,
+            subjectCode: subject.code,
+            subjectName: subject.name,
+            source:
+              lecture.source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: lecture.version + 1,
+          },
+        });
+      }
 
       await this.auditService.record({
         actor,
         action: 'LECTURE_SUBJECT_CHANGED',
         entityType: 'LECTURE',
         entityId: lecture.id,
-        summary: `Changed subject of lecture ${lecture.id} from ${lecture.subjectCode} to ${subject.code}`,
+        summary: `Changed subject of lecture ${lecture.id} (and ${blockLectures.length - 1} block sibling(s)) from ${lecture.subjectCode} to ${subject.code}`,
         changes: [
           { field: 'subjectId', from: lecture.subjectId, to: subjectId },
           { field: 'subjectCode', from: lecture.subjectCode, to: subject.code },
@@ -332,22 +384,53 @@ export class OverrideService {
       });
     }
 
+    const size1 = lec1.blockId ? lec1.blockSize : lec1.durationPeriods;
+    const size2 = lec2.blockId ? lec2.blockSize : lec2.durationPeriods;
+
+    if (size1 !== size2) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Swapping lectures with different duration periods is not supported',
+      });
+    }
+
+    if (lec1.blockId && lec1.blockIndex && lec1.blockIndex !== 1) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message:
+          'Cannot swap individual periods of a multi-period block; select the first period of each block',
+      });
+    }
+    if (lec2.blockId && lec2.blockIndex && lec2.blockIndex !== 1) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message:
+          'Cannot swap individual periods of a multi-period block; select the first period of each block',
+      });
+    }
+
+    const b1Lectures = lec1.blockId
+      ? await this.prisma.lecture.findMany({
+          where: { blockId: lec1.blockId },
+          orderBy: { blockIndex: 'asc' },
+        })
+      : [lec1];
+
+    const b2Lectures = lec2.blockId
+      ? await this.prisma.lecture.findMany({
+          where: { blockId: lec2.blockId },
+          orderBy: { blockIndex: 'asc' },
+        })
+      : [lec2];
+
+    const allSwapIds = [...b1Lectures.map((l) => l.id), ...b2Lectures.map((l) => l.id)];
+
     // Attendance check
-    const sessions = await this.attendanceSessionChecker.hasAnyAttendanceSession([
-      lec1.id,
-      lec2.id,
-    ]);
+    const sessions = await this.attendanceSessionChecker.hasAnyAttendanceSession(allSwapIds);
     if (sessions.size > 0) {
       throw new RpcException({
         code: ErrorCode.CONFLICT,
         message: 'Cannot swap lectures that already have attendance sessions',
-      });
-    }
-
-    if (lec1.durationPeriods !== lec2.durationPeriods) {
-      throw new RpcException({
-        code: ErrorCode.VALIDATION_FAILED,
-        message: 'Swapping lectures with different duration periods is not supported',
       });
     }
 
@@ -359,84 +442,99 @@ export class OverrideService {
     }
 
     // Teacher conflicts:
-    // lec1 moves to lec2 time; check if lec1.teacherId is busy at lec2 time
-    const conflict1 = await this.prisma.lecture.findFirst({
-      where: {
-        id: { notIn: [lec1.id, lec2.id] },
-        teacherId: lec1.teacherId,
-        status: PrismaLectureStatus.SCHEDULED,
-        lectureDate: lec1.lectureDate,
-        startsAt: { lt: lec2.endsAt },
-        endsAt: { gt: lec2.startsAt },
-      },
-    });
-
-    if (conflict1) {
-      throw new RpcException({
-        code: ErrorCode.CONFLICT,
-        message: `Teacher '${lec1.teacherName}' has a conflicting lecture at period ${lec2.periodNumber}`,
+    // b1 moves to b2 times; check if lec1.teacherId is busy at b2 times
+    for (let i = 0; i < b1Lectures.length; i++) {
+      const targetTimeSlot = b2Lectures[i];
+      const conflict1 = await this.prisma.lecture.findFirst({
+        where: {
+          id: { notIn: allSwapIds },
+          teacherId: lec1.teacherId,
+          status: PrismaLectureStatus.SCHEDULED,
+          lectureDate: lec1.lectureDate,
+          startsAt: { lt: targetTimeSlot.endsAt },
+          endsAt: { gt: targetTimeSlot.startsAt },
+        },
       });
+
+      if (conflict1) {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Teacher '${lec1.teacherName}' has a conflicting lecture at period ${targetTimeSlot.periodNumber}`,
+        });
+      }
     }
 
-    // lec2 moves to lec1 time; check if lec2.teacherId is busy at lec1 time
-    const conflict2 = await this.prisma.lecture.findFirst({
-      where: {
-        id: { notIn: [lec1.id, lec2.id] },
-        teacherId: lec2.teacherId,
-        status: PrismaLectureStatus.SCHEDULED,
-        lectureDate: lec2.lectureDate,
-        startsAt: { lt: lec1.endsAt },
-        endsAt: { gt: lec1.startsAt },
-      },
-    });
-
-    if (conflict2) {
-      throw new RpcException({
-        code: ErrorCode.CONFLICT,
-        message: `Teacher '${lec2.teacherName}' has a conflicting lecture at period ${lec1.periodNumber}`,
+    // b2 moves to b1 times; check if lec2.teacherId is busy at b1 times
+    for (let i = 0; i < b2Lectures.length; i++) {
+      const targetTimeSlot = b1Lectures[i];
+      const conflict2 = await this.prisma.lecture.findFirst({
+        where: {
+          id: { notIn: allSwapIds },
+          teacherId: lec2.teacherId,
+          status: PrismaLectureStatus.SCHEDULED,
+          lectureDate: lec2.lectureDate,
+          startsAt: { lt: targetTimeSlot.endsAt },
+          endsAt: { gt: targetTimeSlot.startsAt },
+        },
       });
+
+      if (conflict2) {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Teacher '${lec2.teacherName}' has a conflicting lecture at period ${targetTimeSlot.periodNumber}`,
+        });
+      }
     }
 
     const { updated1, updated2 } = await this.prisma.$transaction(async (tx) => {
-      // Due to unique constraint on [batchId, lectureDate, periodNumber, subGroupKey],
-      // and exclusion constraint on [teacherId, startsAt, endsAt] WHERE status = 'SCHEDULED',
-      // we temporarily move lec1 to period -1 and status CANCELLED
-      await tx.lecture.update({
-        where: { id: lec1.id },
-        data: {
-          periodNumber: -1,
-          status: PrismaLectureStatus.CANCELLED,
-        },
-      });
+      // Temporarily park b1 to negative periods
+      for (let i = 0; i < b1Lectures.length; i++) {
+        await tx.lecture.update({
+          where: { id: b1Lectures[i].id },
+          data: {
+            periodNumber: -(100 + i),
+            status: PrismaLectureStatus.CANCELLED,
+          },
+        });
+      }
 
-      const res2 = await tx.lecture.update({
-        where: { id: lec2.id },
-        data: {
-          periodNumber: lec1.periodNumber,
-          startsAt: lec1.startsAt,
-          endsAt: lec1.endsAt,
-          source:
-            lec2.source === PrismaLectureSource.EXTRA
-              ? PrismaLectureSource.EXTRA
-              : PrismaLectureSource.OVERRIDE,
-          version: lec2.version + 1,
-        },
-      });
+      // Move b2 to b1 times
+      for (let i = 0; i < b2Lectures.length; i++) {
+        await tx.lecture.update({
+          where: { id: b2Lectures[i].id },
+          data: {
+            periodNumber: b1Lectures[i].periodNumber,
+            startsAt: b1Lectures[i].startsAt,
+            endsAt: b1Lectures[i].endsAt,
+            source:
+              b2Lectures[i].source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: b2Lectures[i].version + 1,
+          },
+        });
+      }
 
-      const res1 = await tx.lecture.update({
-        where: { id: lec1.id },
-        data: {
-          periodNumber: lec2.periodNumber,
-          startsAt: lec2.startsAt,
-          endsAt: lec2.endsAt,
-          status: PrismaLectureStatus.SCHEDULED,
-          source:
-            lec1.source === PrismaLectureSource.EXTRA
-              ? PrismaLectureSource.EXTRA
-              : PrismaLectureSource.OVERRIDE,
-          version: lec1.version + 1,
-        },
-      });
+      // Move b1 to b2 times
+      for (let i = 0; i < b1Lectures.length; i++) {
+        await tx.lecture.update({
+          where: { id: b1Lectures[i].id },
+          data: {
+            periodNumber: b2Lectures[i].periodNumber,
+            startsAt: b2Lectures[i].startsAt,
+            endsAt: b2Lectures[i].endsAt,
+            status: PrismaLectureStatus.SCHEDULED,
+            source:
+              b1Lectures[i].source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: b1Lectures[i].version + 1,
+          },
+        });
+      }
+
+      const res1 = await tx.lecture.findUnique({ where: { id: lec1.id } });
+      const res2 = await tx.lecture.findUnique({ where: { id: lec2.id } });
 
       await this.auditService.record({
         actor,
@@ -486,16 +584,16 @@ export class OverrideService {
       return this.lectureService.mapLectureResponse(lecture);
     }
 
-    // Attendance check
-    const hasAtt = await this.attendanceSessionChecker.hasAttendanceSession(lecture.id);
-    if (hasAtt) {
+    // If part of a block, enforce moving only from blockIndex 1, moving the entire block together
+    if (lecture.blockId && lecture.blockIndex && lecture.blockIndex !== 1) {
       throw new RpcException({
-        code: ErrorCode.CONFLICT,
-        message: 'Cannot move lecture that already has an attendance session',
+        code: ErrorCode.VALIDATION_FAILED,
+        message:
+          'Cannot move individual lecture of a multi-period block; blocks must be moved together starting from the first period',
       });
     }
 
-    const duration = lecture.durationPeriods;
+    const duration = lecture.blockId ? lecture.blockSize : lecture.durationPeriods;
     const settings = await this.daySettingsService.getSettingsConfig();
     if (targetPeriodNumber < 1 || targetPeriodNumber + duration - 1 > settings.lecturesPerDay) {
       throw new RpcException({
@@ -513,8 +611,9 @@ export class OverrideService {
     });
     const lunchAfterPeriod = activeTt?.lunchAfterPeriod || 4;
 
-    // Check lunch boundary
+    // Check lunch boundary and short breaks
     if (duration > 1) {
+      const shortBreaks = settings.shortBreaks || [];
       for (let p = targetPeriodNumber; p < targetPeriodNumber + duration - 1; p++) {
         if (p === lunchAfterPeriod) {
           throw new RpcException({
@@ -522,19 +621,42 @@ export class OverrideService {
             message: `Slot cannot span across lunch break (lunch is after period ${p})`,
           });
         }
+        for (const b of shortBreaks) {
+          if (p === b.afterPeriod) {
+            throw new RpcException({
+              code: ErrorCode.VALIDATION_FAILED,
+              message: `Slot cannot span across short break (short break is after period ${p})`,
+            });
+          }
+        }
+        if (settings.breakAfterPeriod && p === settings.breakAfterPeriod) {
+          throw new RpcException({
+            code: ErrorCode.VALIDATION_FAILED,
+            message: `Slot cannot span across short break (short break is after period ${p})`,
+          });
+        }
       }
     }
 
-    const dateStr = lecture.lectureDate.toISOString().slice(0, 10);
-    const startTimes = calculatePeriodTimes(targetPeriodNumber, settings, lunchAfterPeriod);
-    const endTimes =
-      duration > 1
-        ? calculatePeriodTimes(targetPeriodNumber + duration - 1, settings, lunchAfterPeriod)
-        : startTimes;
-    const newStartsAt = this.clockService.istTimeToUtcInstant(dateStr, startTimes.startTime);
-    const newEndsAt = this.clockService.istTimeToUtcInstant(dateStr, endTimes.endTime);
+    const blockLectures = lecture.blockId
+      ? await this.prisma.lecture.findMany({
+          where: { blockId: lecture.blockId },
+          orderBy: { blockIndex: 'asc' },
+        })
+      : [lecture];
 
-    // Intra-batch collision check at target period(s)
+    // Attendance check on all block lectures
+    const hasAtt = lecture.blockId
+      ? (await this.attendanceSessionChecker.hasAnyAttendanceSession(blockLectures.map((l) => l.id))).size > 0
+      : await this.attendanceSessionChecker.hasAttendanceSession(lecture.id);
+    if (hasAtt) {
+      throw new RpcException({
+        code: ErrorCode.CONFLICT,
+        message: 'Cannot move lecture that already has an attendance session',
+      });
+    }
+
+    const dateStr = lecture.lectureDate.toISOString().slice(0, 10);
     const targetPeriods: number[] = [];
     for (let p = targetPeriodNumber; p < targetPeriodNumber + duration; p++) {
       targetPeriods.push(p);
@@ -542,7 +664,7 @@ export class OverrideService {
 
     const existingAtTarget = await this.prisma.lecture.findMany({
       where: {
-        id: { not: lecture.id },
+        id: { notIn: blockLectures.map((l) => l.id) },
         batchId: lecture.batchId,
         lectureDate: lecture.lectureDate,
         status: PrismaLectureStatus.SCHEDULED,
@@ -564,50 +686,93 @@ export class OverrideService {
       }
     }
 
-    // Teacher collision check
-    const teacherConflict = await this.prisma.lecture.findFirst({
-      where: {
-        id: { not: lecture.id },
-        teacherId: lecture.teacherId,
-        status: PrismaLectureStatus.SCHEDULED,
-        lectureDate: lecture.lectureDate,
-        startsAt: { lt: newEndsAt },
-        endsAt: { gt: newStartsAt },
-      },
-    });
+    // Teacher collision check across all target periods
+    for (let i = 0; i < duration; i++) {
+      const targetP = targetPeriodNumber + i;
+      const times = calculatePeriodTimes(targetP, settings, lunchAfterPeriod);
+      const targetStartsAt = this.clockService.istTimeToUtcInstant(dateStr, times.startTime);
+      const targetEndsAt = this.clockService.istTimeToUtcInstant(dateStr, times.endTime);
 
-    if (teacherConflict) {
-      throw new RpcException({
-        code: ErrorCode.CONFLICT,
-        message: `Teacher '${lecture.teacherName}' has a conflicting lecture from ${teacherConflict.startsAt.toISOString()} to ${teacherConflict.endsAt.toISOString()}`,
+      const teacherConflict = await this.prisma.lecture.findFirst({
+        where: {
+          id: { notIn: blockLectures.map((l) => l.id) },
+          teacherId: lecture.teacherId,
+          status: PrismaLectureStatus.SCHEDULED,
+          lectureDate: lecture.lectureDate,
+          startsAt: { lt: targetEndsAt },
+          endsAt: { gt: targetStartsAt },
+        },
       });
+
+      if (teacherConflict) {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Teacher '${lecture.teacherName}' has a conflicting lecture from ${teacherConflict.startsAt.toISOString()} to ${teacherConflict.endsAt.toISOString()}`,
+        });
+      }
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const res = await tx.lecture.update({
-        where: { id: lecture.id },
-        data: {
-          periodNumber: targetPeriodNumber,
-          startsAt: newStartsAt,
-          endsAt: newEndsAt,
-          source:
-            lecture.source === PrismaLectureSource.EXTRA
-              ? PrismaLectureSource.EXTRA
-              : PrismaLectureSource.OVERRIDE,
-          version: lecture.version + 1,
-        },
-      });
+      let res: any;
+
+      if (blockLectures.length > 1) {
+        // Temporarily park all block lectures to negative period numbers to avoid unique collision
+        for (let i = 0; i < blockLectures.length; i++) {
+          await tx.lecture.update({
+            where: { id: blockLectures[i].id },
+            data: { periodNumber: -(100 + i) },
+          });
+        }
+
+        for (let i = 0; i < blockLectures.length; i++) {
+          const targetP = targetPeriodNumber + i;
+          const times = calculatePeriodTimes(targetP, settings, lunchAfterPeriod);
+          const pStartsAt = this.clockService.istTimeToUtcInstant(dateStr, times.startTime);
+          const pEndsAt = this.clockService.istTimeToUtcInstant(dateStr, times.endTime);
+
+          const r = await tx.lecture.update({
+            where: { id: blockLectures[i].id },
+            data: {
+              periodNumber: targetP,
+              startsAt: pStartsAt,
+              endsAt: pEndsAt,
+              source:
+                blockLectures[i].source === PrismaLectureSource.EXTRA
+                  ? PrismaLectureSource.EXTRA
+                  : PrismaLectureSource.OVERRIDE,
+              version: blockLectures[i].version + 1,
+            },
+          });
+          if (blockLectures[i].id === lecture.id) res = r;
+        }
+      } else {
+        const times = calculatePeriodTimes(targetPeriodNumber, settings, lunchAfterPeriod);
+        const pStartsAt = this.clockService.istTimeToUtcInstant(dateStr, times.startTime);
+        const pEndsAt = this.clockService.istTimeToUtcInstant(dateStr, times.endTime);
+
+        res = await tx.lecture.update({
+          where: { id: lecture.id },
+          data: {
+            periodNumber: targetPeriodNumber,
+            startsAt: pStartsAt,
+            endsAt: pEndsAt,
+            source:
+              lecture.source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: lecture.version + 1,
+          },
+        });
+      }
 
       await this.auditService.record({
         actor,
         action: 'LECTURE_MOVED',
         entityType: 'LECTURE',
         entityId: lecture.id,
-        summary: `Moved lecture ${lecture.id} from P${lecture.periodNumber} to P${targetPeriodNumber} on ${dateStr}`,
+        summary: `Moved lecture ${lecture.id} (and ${blockLectures.length - 1} block sibling(s)) to P${targetPeriodNumber} on ${dateStr}`,
         changes: [
           { field: 'periodNumber', from: lecture.periodNumber, to: targetPeriodNumber },
-          { field: 'startsAt', from: lecture.startsAt.toISOString(), to: newStartsAt.toISOString() },
-          { field: 'endsAt', from: lecture.endsAt.toISOString(), to: newEndsAt.toISOString() },
           { field: 'reason', to: reason || null },
         ],
       });
@@ -639,8 +804,16 @@ export class OverrideService {
       });
     }
 
-    // Attendance check
-    const hasAtt = await this.attendanceSessionChecker.hasAttendanceSession(lecture.id);
+    const blockLectures = lecture.blockId
+      ? await this.prisma.lecture.findMany({
+          where: { blockId: lecture.blockId },
+        })
+      : [lecture];
+
+    // Attendance check on all block lectures
+    const hasAtt = lecture.blockId
+      ? (await this.attendanceSessionChecker.hasAnyAttendanceSession(blockLectures.map((l) => l.id))).size > 0
+      : await this.attendanceSessionChecker.hasAttendanceSession(lecture.id);
     if (hasAtt) {
       throw new RpcException({
         code: ErrorCode.CONFLICT,
@@ -649,25 +822,42 @@ export class OverrideService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
-      const res = await tx.lecture.update({
-        where: { id: lecture.id },
-        data: {
-          status: PrismaLectureStatus.CANCELLED,
-          cancelReason: PrismaCancelReason.ADMIN,
-          source:
-            lecture.source === PrismaLectureSource.EXTRA
-              ? PrismaLectureSource.EXTRA
-              : PrismaLectureSource.OVERRIDE,
-          version: lecture.version + 1,
-        },
-      });
+      let res: any;
+      if (blockLectures.length > 1) {
+        await tx.lecture.updateMany({
+          where: { id: { in: blockLectures.map((l) => l.id) } },
+          data: {
+            status: PrismaLectureStatus.CANCELLED,
+            cancelReason: PrismaCancelReason.ADMIN,
+            source:
+              lecture.source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: { increment: 1 },
+          },
+        });
+        res = await tx.lecture.findUnique({ where: { id: lecture.id } });
+      } else {
+        res = await tx.lecture.update({
+          where: { id: lecture.id },
+          data: {
+            status: PrismaLectureStatus.CANCELLED,
+            cancelReason: PrismaCancelReason.ADMIN,
+            source:
+              lecture.source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: lecture.version + 1,
+          },
+        });
+      }
 
       await this.auditService.record({
         actor,
         action: 'LECTURE_CANCELLED',
         entityType: 'LECTURE',
         entityId: lecture.id,
-        summary: `Cancelled lecture ${lecture.id} (P${lecture.periodNumber}, ${lecture.subjectCode})`,
+        summary: `Cancelled lecture ${lecture.id} (P${lecture.periodNumber}, ${lecture.subjectCode}) along with ${blockLectures.length - 1} block sibling(s)`,
         changes: [
           { field: 'status', from: lecture.status, to: PrismaLectureStatus.CANCELLED },
           { field: 'cancelReason', to: PrismaCancelReason.ADMIN },
@@ -744,6 +934,7 @@ export class OverrideService {
     const lunchAfterPeriod = activeTt?.lunchAfterPeriod || 4;
 
     if (duration > 1) {
+      const shortBreaks = settings.shortBreaks || [];
       for (let p = periodNumber; p < periodNumber + duration - 1; p++) {
         if (p === lunchAfterPeriod) {
           throw new RpcException({
@@ -751,16 +942,22 @@ export class OverrideService {
             message: `Slot cannot span across lunch break (lunch is after period ${p})`,
           });
         }
+        for (const b of shortBreaks) {
+          if (p === b.afterPeriod) {
+            throw new RpcException({
+              code: ErrorCode.VALIDATION_FAILED,
+              message: `Slot cannot span across short break (short break is after period ${p})`,
+            });
+          }
+        }
+        if (settings.breakAfterPeriod && p === settings.breakAfterPeriod) {
+          throw new RpcException({
+            code: ErrorCode.VALIDATION_FAILED,
+            message: `Slot cannot span across short break (short break is after period ${p})`,
+          });
+        }
       }
     }
-
-    const startTimes = calculatePeriodTimes(periodNumber, settings, lunchAfterPeriod);
-    const endTimes =
-      duration > 1
-        ? calculatePeriodTimes(periodNumber + duration - 1, settings, lunchAfterPeriod)
-        : startTimes;
-    const startsAt = this.clockService.istTimeToUtcInstant(lectureDate, startTimes.startTime);
-    const endsAt = this.clockService.istTimeToUtcInstant(lectureDate, endTimes.endTime);
 
     const subGroupKey = subGroup ? subGroup.toString() : 'ALL';
 
@@ -792,66 +989,90 @@ export class OverrideService {
     }
 
     // Teacher collision check
-    const teacherConflict = await this.prisma.lecture.findFirst({
-      where: {
-        teacherId,
-        status: PrismaLectureStatus.SCHEDULED,
-        lectureDate: new Date(`${lectureDate}T00:00:00.000Z`),
-        startsAt: { lt: endsAt },
-        endsAt: { gt: startsAt },
-      },
-    });
+    for (let i = 0; i < duration; i++) {
+      const pNum = periodNumber + i;
+      const pTimes = calculatePeriodTimes(pNum, settings, lunchAfterPeriod);
+      const pStartsAt = this.clockService.istTimeToUtcInstant(lectureDate, pTimes.startTime);
+      const pEndsAt = this.clockService.istTimeToUtcInstant(lectureDate, pTimes.endTime);
 
-    if (teacherConflict) {
-      throw new RpcException({
-        code: ErrorCode.CONFLICT,
-        message: `Teacher '${teacherName}' has a conflicting lecture from ${teacherConflict.startsAt.toISOString()} to ${teacherConflict.endsAt.toISOString()}`,
-      });
-    }
-
-    const created = await this.prisma.$transaction(async (tx) => {
-      const res = await tx.lecture.create({
-        data: {
-          batchId,
-          batchCode: batch.code,
-          batchGroup: batch.batchGroup,
-          subGroupKey,
-          subGroup: subGroup ? (subGroup as PrismaSubGroup) : null,
-          lectureDate: new Date(`${lectureDate}T00:00:00.000Z`),
-          periodNumber,
-          durationPeriods: duration,
-          startsAt,
-          endsAt,
-          subjectId,
-          subjectCode: subject.code,
-          subjectName: subject.name,
+      const teacherConflict = await this.prisma.lecture.findFirst({
+        where: {
           teacherId,
-          teacherName,
-          room: room || null,
-          kind: kind as PrismaSlotKind,
           status: PrismaLectureStatus.SCHEDULED,
-          source: PrismaLectureSource.EXTRA,
+          lectureDate: new Date(`${lectureDate}T00:00:00.000Z`),
+          startsAt: { lt: pEndsAt },
+          endsAt: { gt: pStartsAt },
         },
       });
+
+      if (teacherConflict) {
+        throw new RpcException({
+          code: ErrorCode.CONFLICT,
+          message: `Teacher '${teacherName}' has a conflicting lecture from ${teacherConflict.startsAt.toISOString()} to ${teacherConflict.endsAt.toISOString()}`,
+        });
+      }
+    }
+
+    const blockId = duration > 1 ? randomUUID() : null;
+
+    const createdFirst = await this.prisma.$transaction(async (tx) => {
+      let firstCreated: any = null;
+
+      for (let i = 0; i < duration; i++) {
+        const pNum = periodNumber + i;
+        const pTimes = calculatePeriodTimes(pNum, settings, lunchAfterPeriod);
+        const pStartsAt = this.clockService.istTimeToUtcInstant(lectureDate, pTimes.startTime);
+        const pEndsAt = this.clockService.istTimeToUtcInstant(lectureDate, pTimes.endTime);
+
+        const res = await tx.lecture.create({
+          data: {
+            batchId,
+            batchCode: batch.code,
+            batchGroup: batch.batchGroup,
+            subGroupKey,
+            subGroup: subGroup ? (subGroup as PrismaSubGroup) : null,
+            lectureDate: new Date(`${lectureDate}T00:00:00.000Z`),
+            periodNumber: pNum,
+            durationPeriods: 1,
+            blockId,
+            blockIndex: duration > 1 ? i + 1 : null,
+            blockSize: duration,
+            startsAt: pStartsAt,
+            endsAt: pEndsAt,
+            subjectId,
+            subjectCode: subject.code,
+            subjectName: subject.name,
+            teacherId,
+            teacherName,
+            room: room || null,
+            kind: kind as PrismaSlotKind,
+            status: PrismaLectureStatus.SCHEDULED,
+            source: PrismaLectureSource.EXTRA,
+          },
+        });
+
+        if (i === 0) firstCreated = res;
+      }
 
       await this.auditService.record({
         actor,
         action: 'EXTRA_LECTURE_ADDED',
         entityType: 'LECTURE',
-        entityId: res.id,
-        summary: `Added extra ${kind} lecture for batch ${batch.code} at P${periodNumber} on ${lectureDate}`,
+        entityId: firstCreated.id,
+        summary: `Added extra ${kind} lecture (${duration} period(s)) for batch ${batch.code} starting at P${periodNumber} on ${lectureDate}`,
         changes: [
           { field: 'batchCode', to: batch.code },
           { field: 'subjectCode', to: subject.code },
           { field: 'periodNumber', to: periodNumber },
+          { field: 'durationPeriods', to: duration },
           { field: 'reason', to: reason || null },
         ],
       });
 
-      return res;
+      return firstCreated;
     });
 
-    return this.lectureService.mapLectureResponse(created);
+    return this.lectureService.mapLectureResponse(createdFirst);
   }
 
   async revertDay(payload: OverrideRevertDayPayload): Promise<OverrideRevertDayResponse> {

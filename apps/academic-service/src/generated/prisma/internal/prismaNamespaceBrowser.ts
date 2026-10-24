@@ -209,6 +209,9 @@ export const LectureScalarFieldEnum = {
   source: 'source',
   timetableId: 'timetableId',
   slotId: 'slotId',
+  blockId: 'blockId',
+  blockIndex: 'blockIndex',
+  blockSize: 'blockSize',
   version: 'version',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'

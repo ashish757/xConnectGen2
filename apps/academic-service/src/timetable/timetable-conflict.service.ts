@@ -133,6 +133,13 @@ export class TimetableConflictService {
     settings: import('@xconnect/contracts').DaySettingsConfig,
     lunchAfterPeriod: number,
   ): SlotTimeInfo {
+    if (durationPeriods < 1 || durationPeriods > 4) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: `Slot durationPeriods must be between 1 and 4 (received ${durationPeriods})`,
+      });
+    }
+
     const endPeriodNumber = periodNumber + durationPeriods - 1;
 
     // Check bounds
@@ -143,12 +150,27 @@ export class TimetableConflictService {
       });
     }
 
-    // Check lunch boundary: no multi-period slot may span across lunch
+    // Check lunch boundary and short break boundaries: no multi-period slot may span across lunch or short breaks
+    const shortBreaks = settings.shortBreaks || [];
     for (let p = periodNumber; p < endPeriodNumber; p++) {
       if (p === lunchAfterPeriod) {
         throw new RpcException({
           code: ErrorCode.VALIDATION_FAILED,
           message: `Slot cannot span across lunch break (lunch is after period ${p})`,
+        });
+      }
+      for (const b of shortBreaks) {
+        if (p === b.afterPeriod) {
+          throw new RpcException({
+            code: ErrorCode.VALIDATION_FAILED,
+            message: `Slot cannot span across short break (short break is after period ${p})`,
+          });
+        }
+      }
+      if (settings.breakAfterPeriod && p === settings.breakAfterPeriod) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Slot cannot span across short break (short break is after period ${p})`,
         });
       }
     }

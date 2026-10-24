@@ -433,6 +433,24 @@ export class ImportValidatorService {
             }
           }
         }
+
+        // Short breaks boundary check
+        if (p.durationPeriods > 1 && p.periodNumber <= maxPeriods) {
+          const shortBreaks = settings.shortBreaks || [];
+          for (let per = p.periodNumber; per < p.periodNumber + p.durationPeriods - 1; per++) {
+            const hitBreak =
+              shortBreaks.some((b) => b.afterPeriod === per) ||
+              (settings.breakAfterPeriod && settings.breakAfterPeriod === per);
+            if (hitBreak) {
+              r.errors.push({
+                field: 'period',
+                code: 'BREAK_CONFLICT',
+                message: `Slot cannot span across short break (short break is after period ${per})`,
+              });
+              break;
+            }
+          }
+        }
       }
     }
 

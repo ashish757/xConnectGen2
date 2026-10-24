@@ -149,6 +149,7 @@ describe('OverrideService', () => {
           ...data,
           version: (sampleLecture.version || 1) + 1,
         })),
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
       },
       subject: {
