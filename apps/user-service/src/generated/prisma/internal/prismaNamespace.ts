@@ -1368,6 +1368,7 @@ export const TeacherScalarFieldEnum = {
   name: 'name',
   email: 'email',
   employeeId: 'employeeId',
+  shortCode: 'shortCode',
   phone: 'phone',
   departmentId: 'departmentId',
   status: 'status',

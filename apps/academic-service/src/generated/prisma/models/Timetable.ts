@@ -47,6 +47,7 @@ export type TimetableMinAggregateOutputType = {
   status: $Enums.TimetableStatus | null
   needsReview: boolean | null
   lunchAfterPeriod: number | null
+  notes: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -64,6 +65,7 @@ export type TimetableMaxAggregateOutputType = {
   status: $Enums.TimetableStatus | null
   needsReview: boolean | null
   lunchAfterPeriod: number | null
+  notes: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -81,6 +83,7 @@ export type TimetableCountAggregateOutputType = {
   status: number
   needsReview: number
   lunchAfterPeriod: number
+  notes: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -108,6 +111,7 @@ export type TimetableMinAggregateInputType = {
   status?: true
   needsReview?: true
   lunchAfterPeriod?: true
+  notes?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -125,6 +129,7 @@ export type TimetableMaxAggregateInputType = {
   status?: true
   needsReview?: true
   lunchAfterPeriod?: true
+  notes?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -142,6 +147,7 @@ export type TimetableCountAggregateInputType = {
   status?: true
   needsReview?: true
   lunchAfterPeriod?: true
+  notes?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -246,6 +252,7 @@ export type TimetableGroupByOutputType = {
   status: $Enums.TimetableStatus
   needsReview: boolean
   lunchAfterPeriod: number
+  notes: string | null
   createdAt: Date
   updatedAt: Date
   _count: TimetableCountAggregateOutputType | null
@@ -286,6 +293,7 @@ export type TimetableWhereInput = {
   status?: Prisma.EnumTimetableStatusFilter<"Timetable"> | $Enums.TimetableStatus
   needsReview?: Prisma.BoolFilter<"Timetable"> | boolean
   lunchAfterPeriod?: Prisma.IntFilter<"Timetable"> | number
+  notes?: Prisma.StringNullableFilter<"Timetable"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Timetable"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Timetable"> | Date | string
   slots?: Prisma.TimetableSlotListRelationFilter
@@ -304,6 +312,7 @@ export type TimetableOrderByWithRelationInput = {
   status?: Prisma.SortOrder
   needsReview?: Prisma.SortOrder
   lunchAfterPeriod?: Prisma.SortOrder
+  notes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   slots?: Prisma.TimetableSlotOrderByRelationAggregateInput
@@ -325,6 +334,7 @@ export type TimetableWhereUniqueInput = Prisma.AtLeast<{
   status?: Prisma.EnumTimetableStatusFilter<"Timetable"> | $Enums.TimetableStatus
   needsReview?: Prisma.BoolFilter<"Timetable"> | boolean
   lunchAfterPeriod?: Prisma.IntFilter<"Timetable"> | number
+  notes?: Prisma.StringNullableFilter<"Timetable"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Timetable"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Timetable"> | Date | string
   slots?: Prisma.TimetableSlotListRelationFilter
@@ -343,6 +353,7 @@ export type TimetableOrderByWithAggregationInput = {
   status?: Prisma.SortOrder
   needsReview?: Prisma.SortOrder
   lunchAfterPeriod?: Prisma.SortOrder
+  notes?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.TimetableCountOrderByAggregateInput
@@ -368,6 +379,7 @@ export type TimetableScalarWhereWithAggregatesInput = {
   status?: Prisma.EnumTimetableStatusWithAggregatesFilter<"Timetable"> | $Enums.TimetableStatus
   needsReview?: Prisma.BoolWithAggregatesFilter<"Timetable"> | boolean
   lunchAfterPeriod?: Prisma.IntWithAggregatesFilter<"Timetable"> | number
+  notes?: Prisma.StringNullableWithAggregatesFilter<"Timetable"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Timetable"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Timetable"> | Date | string
 }
@@ -385,6 +397,7 @@ export type TimetableCreateInput = {
   status?: $Enums.TimetableStatus
   needsReview?: boolean
   lunchAfterPeriod?: number
+  notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   slots?: Prisma.TimetableSlotCreateNestedManyWithoutTimetableInput
@@ -403,6 +416,7 @@ export type TimetableUncheckedCreateInput = {
   status?: $Enums.TimetableStatus
   needsReview?: boolean
   lunchAfterPeriod?: number
+  notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   slots?: Prisma.TimetableSlotUncheckedCreateNestedManyWithoutTimetableInput
@@ -421,6 +435,7 @@ export type TimetableUpdateInput = {
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
   needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lunchAfterPeriod?: Prisma.IntFieldUpdateOperationsInput | number
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slots?: Prisma.TimetableSlotUpdateManyWithoutTimetableNestedInput
@@ -439,6 +454,7 @@ export type TimetableUncheckedUpdateInput = {
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
   needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lunchAfterPeriod?: Prisma.IntFieldUpdateOperationsInput | number
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   slots?: Prisma.TimetableSlotUncheckedUpdateManyWithoutTimetableNestedInput
@@ -457,6 +473,7 @@ export type TimetableCreateManyInput = {
   status?: $Enums.TimetableStatus
   needsReview?: boolean
   lunchAfterPeriod?: number
+  notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -474,6 +491,7 @@ export type TimetableUpdateManyMutationInput = {
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
   needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lunchAfterPeriod?: Prisma.IntFieldUpdateOperationsInput | number
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -491,6 +509,7 @@ export type TimetableUncheckedUpdateManyInput = {
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
   needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lunchAfterPeriod?: Prisma.IntFieldUpdateOperationsInput | number
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -508,6 +527,7 @@ export type TimetableCountOrderByAggregateInput = {
   status?: Prisma.SortOrder
   needsReview?: Prisma.SortOrder
   lunchAfterPeriod?: Prisma.SortOrder
+  notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -529,6 +549,7 @@ export type TimetableMaxOrderByAggregateInput = {
   status?: Prisma.SortOrder
   needsReview?: Prisma.SortOrder
   lunchAfterPeriod?: Prisma.SortOrder
+  notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -546,6 +567,7 @@ export type TimetableMinOrderByAggregateInput = {
   status?: Prisma.SortOrder
   needsReview?: Prisma.SortOrder
   lunchAfterPeriod?: Prisma.SortOrder
+  notes?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -598,6 +620,7 @@ export type TimetableCreateWithoutSlotsInput = {
   status?: $Enums.TimetableStatus
   needsReview?: boolean
   lunchAfterPeriod?: number
+  notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -615,6 +638,7 @@ export type TimetableUncheckedCreateWithoutSlotsInput = {
   status?: $Enums.TimetableStatus
   needsReview?: boolean
   lunchAfterPeriod?: number
+  notes?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -648,6 +672,7 @@ export type TimetableUpdateWithoutSlotsInput = {
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
   needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lunchAfterPeriod?: Prisma.IntFieldUpdateOperationsInput | number
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -665,6 +690,7 @@ export type TimetableUncheckedUpdateWithoutSlotsInput = {
   status?: Prisma.EnumTimetableStatusFieldUpdateOperationsInput | $Enums.TimetableStatus
   needsReview?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lunchAfterPeriod?: Prisma.IntFieldUpdateOperationsInput | number
+  notes?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -713,6 +739,7 @@ export type TimetableSelect<ExtArgs extends runtime.Types.Extensions.InternalArg
   status?: boolean
   needsReview?: boolean
   lunchAfterPeriod?: boolean
+  notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   slots?: boolean | Prisma.Timetable$slotsArgs<ExtArgs>
@@ -732,6 +759,7 @@ export type TimetableSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ext
   status?: boolean
   needsReview?: boolean
   lunchAfterPeriod?: boolean
+  notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["timetable"]>
@@ -749,6 +777,7 @@ export type TimetableSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
   status?: boolean
   needsReview?: boolean
   lunchAfterPeriod?: boolean
+  notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["timetable"]>
@@ -766,11 +795,12 @@ export type TimetableSelectScalar = {
   status?: boolean
   needsReview?: boolean
   lunchAfterPeriod?: boolean
+  notes?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type TimetableOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "batchGroupId" | "batchGroupName" | "name" | "effectiveFrom" | "effectiveTo" | "status" | "needsReview" | "lunchAfterPeriod" | "createdAt" | "updatedAt", ExtArgs["result"]["timetable"]>
+export type TimetableOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "batchGroupId" | "batchGroupName" | "name" | "effectiveFrom" | "effectiveTo" | "status" | "needsReview" | "lunchAfterPeriod" | "notes" | "createdAt" | "updatedAt", ExtArgs["result"]["timetable"]>
 export type TimetableInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   slots?: boolean | Prisma.Timetable$slotsArgs<ExtArgs>
   _count?: boolean | Prisma.TimetableCountOutputTypeDefaultArgs<ExtArgs>
@@ -796,6 +826,7 @@ export type $TimetablePayload<ExtArgs extends runtime.Types.Extensions.InternalA
     status: $Enums.TimetableStatus
     needsReview: boolean
     lunchAfterPeriod: number
+    notes: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["timetable"]>
@@ -1234,6 +1265,7 @@ export interface TimetableFieldRefs {
   readonly status: Prisma.FieldRef<"Timetable", 'TimetableStatus'>
   readonly needsReview: Prisma.FieldRef<"Timetable", 'Boolean'>
   readonly lunchAfterPeriod: Prisma.FieldRef<"Timetable", 'Int'>
+  readonly notes: Prisma.FieldRef<"Timetable", 'String'>
   readonly createdAt: Prisma.FieldRef<"Timetable", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Timetable", 'DateTime'>
 }

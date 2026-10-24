@@ -455,6 +455,7 @@ describe('ImportValidatorService', () => {
       expect(result.normalized).toEqual({
         name: 'Prof. Charles Xavier',
         email: 'xavier@example.org',
+        shortCode: null,
         employeeId: 'EMP001',
         phone: '9000000011',
         departmentCode: 'CSE',

@@ -27,6 +27,7 @@ export const USER_CATALOG_PATTERNS = {
   },
   TEACHERS: {
     BY_IDS: 'user.catalog.teachers.by-ids',
+    BY_SHORT_CODES: 'user.catalog.teachers.by-short-codes',
   },
   FILTERS: {
     GET: 'user.catalog.filters.get',
@@ -250,10 +251,26 @@ export interface GetTeachersByIdsQuery {
 export interface CatalogTeacherItem {
   id: string;
   name: string;
+  shortCode?: string | null;
+  email?: string;
 }
 
 export interface CatalogTeachersByIdsResponse {
   teachers: CatalogTeacherItem[];
+}
+
+export interface CatalogTeachersByShortCodesQuery {
+  actor: ActorContext;
+  shortCodes: string[];
+}
+
+export interface CatalogTeachersByShortCodesResponse {
+  teachers: Array<{
+    id: string;
+    name: string;
+    shortCode: string;
+    email: string;
+  }>;
 }
 
 export interface CatalogBatchGroupsByIdsQuery {

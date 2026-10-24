@@ -8,6 +8,7 @@ import {
   CatalogFiltersResponse,
   CatalogRosterResponse,
   CatalogTeachersByIdsResponse,
+  CatalogTeachersByShortCodesResponse,
   PaginatedResult,
   Role,
   StudentMeResponse,
@@ -116,6 +117,14 @@ export class CatalogController {
     @Payload() dto: GetTeachersByIdsDto,
   ): Promise<CatalogTeachersByIdsResponse> {
     return this.catalogService.getTeachersByIds(dto.teacherIds);
+  }
+
+  @AllowedRoles(Role.TEACHER, Role.STUDENT, Role.SUPER_ADMIN)
+  @MessagePattern(USER_CATALOG_PATTERNS.TEACHERS.BY_SHORT_CODES)
+  async getTeachersByShortCodes(
+    @Payload() dto: { shortCodes: string[] },
+  ): Promise<CatalogTeachersByShortCodesResponse> {
+    return this.catalogService.getTeachersByShortCodes(dto.shortCodes);
   }
 }
 

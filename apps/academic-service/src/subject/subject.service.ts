@@ -84,6 +84,7 @@ export class SubjectService {
       id: subject.id,
       code: subject.code,
       name: subject.name,
+      shortName: subject.shortName ?? null,
       departmentId: subject.departmentId,
       departmentCode: subject.departmentCode,
       departmentName: subject.departmentName,
@@ -96,6 +97,14 @@ export class SubjectService {
   async create(payload: CreateSubjectPayload): Promise<SubjectResponse> {
     const code = payload.code.trim().toUpperCase();
     const name = payload.name.trim();
+    const shortName = payload.shortName ? payload.shortName.trim() : null;
+
+    if (shortName && shortName.length > 12) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Subject shortName cannot exceed 12 characters',
+      });
+    }
 
     if (!payload.departmentId) {
       throw new RpcException({
@@ -122,6 +131,7 @@ export class SubjectService {
         data: {
           code,
           name,
+          shortName: shortName ?? null,
           departmentId: dept.id,
           departmentCode: dept.code,
           departmentName: dept.name,
@@ -139,6 +149,7 @@ export class SubjectService {
           changes: [
             { field: 'code', to: subject.code },
             { field: 'name', to: subject.name },
+            { field: 'shortName', to: subject.shortName },
             { field: 'departmentId', to: dept.id },
             { field: 'departmentCode', to: dept.code },
             { field: 'departmentName', to: dept.name },
@@ -183,6 +194,7 @@ export class SubjectService {
       where.OR = [
         { code: { contains: search, mode: 'insensitive' } },
         { name: { contains: search, mode: 'insensitive' } },
+        { shortName: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -256,6 +268,20 @@ export class SubjectService {
       data.name = trimmedName;
     }
 
+    if (payload.shortName !== undefined) {
+      const trimmedShortName = payload.shortName ? payload.shortName.trim() : null;
+      if (trimmedShortName && trimmedShortName.length > 12) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'Subject shortName cannot exceed 12 characters',
+        });
+      }
+      if (trimmedShortName !== existing.shortName) {
+        changes.push({ field: 'shortName', from: existing.shortName, to: trimmedShortName });
+        data.shortName = trimmedShortName;
+      }
+    }
+
     if (payload.active !== undefined && payload.active !== existing.active) {
       changes.push({ field: 'active', from: existing.active, to: payload.active });
       data.active = payload.active;
@@ -305,10 +331,11 @@ export class SubjectService {
         id: true,
         code: true,
         name: true,
+        shortName: true,
       },
       orderBy: { code: 'asc' },
     });
 
-    return { items };
+    return { items: items.map(s => ({ id: s.id, code: s.code, name: s.name, shortName: s.shortName ?? null })) };
   }
 }

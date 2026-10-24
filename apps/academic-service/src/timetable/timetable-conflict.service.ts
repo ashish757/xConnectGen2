@@ -29,6 +29,7 @@ export interface CandidateSlot {
   teacherId: string;
   teacherName: string;
   room?: string | null;
+  roomLabel?: string | null;
   kind: SlotKind;
   subGroup?: SubGroup | null;
   subGroupKey: string;

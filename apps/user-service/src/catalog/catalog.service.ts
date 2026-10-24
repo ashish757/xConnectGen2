@@ -13,6 +13,7 @@ import {
   CatalogFiltersResponse,
   CatalogRosterResponse,
   CatalogTeachersByIdsResponse,
+  CatalogTeachersByShortCodesResponse,
   ErrorCode,
   ListCatalogBatchesQuery,
   PaginatedResult,
@@ -507,6 +508,8 @@ export class CatalogService {
       select: {
         id: true,
         name: true,
+        shortCode: true,
+        email: true,
       },
     });
 
@@ -518,6 +521,50 @@ export class CatalogService {
       teachers: teachers.map((t) => ({
         id: t.id,
         name: t.name,
+        shortCode: t.shortCode,
+        email: t.email,
+      })),
+    };
+  }
+
+  async getTeachersByShortCodes(
+    shortCodes: string[],
+  ): Promise<CatalogTeachersByShortCodesResponse> {
+    if (!shortCodes || shortCodes.length === 0) {
+      return { teachers: [] };
+    }
+    const cleanCodes = shortCodes
+      .map((c) => (c ? c.trim().toUpperCase() : ''))
+      .filter(Boolean);
+    if (cleanCodes.length === 0) {
+      return { teachers: [] };
+    }
+
+    const teachers = await this.prisma.teacher.findMany({
+      where: {
+        shortCode: {
+          in: cleanCodes,
+          mode: 'insensitive',
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+        shortCode: true,
+        email: true,
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${USER_CATALOG_PATTERNS.TEACHERS.BY_SHORT_CODES}, requested: ${shortCodes.length}, found: ${teachers.length}`,
+    );
+
+    return {
+      teachers: teachers.map((t) => ({
+        id: t.id,
+        name: t.name,
+        shortCode: t.shortCode || '',
+        email: t.email,
       })),
     };
   }

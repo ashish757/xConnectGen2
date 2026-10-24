@@ -29,6 +29,20 @@ export class ChangeSubjectDto {
   reason?: string;
 }
 
+export class ChangeRoomDto {
+  @IsOptional()
+  @IsString()
+  room?: string;
+
+  @IsOptional()
+  @IsString()
+  roomLabel?: string;
+
+  @IsOptional()
+  @IsString()
+  reason?: string;
+}
+
 export class SwapLecturesDto {
   @IsOptional()
   @IsUUID('4', { message: 'targetLectureId must be a valid UUID' })
@@ -97,7 +111,19 @@ export class AddExtraLectureDto {
 
   @IsOptional()
   @IsString()
+  sectionPartition?: string | null;
+
+  @IsOptional()
+  @IsString()
+  sectionCode?: string | null;
+
+  @IsOptional()
+  @IsString()
   room?: string | null;
+
+  @IsOptional()
+  @IsString()
+  roomLabel?: string | null;
 
   @IsOptional()
   @IsString()

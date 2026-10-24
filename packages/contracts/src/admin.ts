@@ -455,6 +455,7 @@ export interface CreateTeacherInput {
   actor: ActorContext;
   name: string;
   email: string;
+  shortCode?: string | null;
   employeeId?: string | null;
   phone?: string | null;
   departmentId: string;
@@ -487,6 +488,7 @@ export interface UpdateTeacherInput {
   id: string;
   name?: string;
   email?: string;
+  shortCode?: string | null;
   employeeId?: string | null;
   phone?: string | null;
   departmentId?: string;
@@ -503,6 +505,7 @@ export interface TeacherResponse {
   id: string;
   name: string;
   email: string;
+  shortCode?: string | null;
   employeeId?: string | null;
   phone?: string | null;
   departmentId?: string | null;
@@ -530,6 +533,7 @@ export interface ListTeachersQuery extends PaginationQuery {
 export interface TeacherOption {
   id: string;
   name: string;
+  shortCode?: string | null;
   departmentId?: string | null;
   department?: {
     id: string;
@@ -601,6 +605,7 @@ export interface StudentImportRowFields {
 export interface TeacherImportRowFields {
   name: string;
   email: string;
+  shortCode?: string | null;
   employeeId?: string | null;
   phone?: string | null;
   departmentCode?: string;
@@ -615,18 +620,26 @@ export interface TimetableImportRowFields {
   dayOfWeek: number;
   periodNumber: number;
   durationPeriods?: number;
+  periods?: number;
   subjectCode: string;
   subjectDepartmentCode?: string;
   subjectName?: string;
   subjectId?: string;
-  teacherEmail: string;
+  teacherEmail?: string;
   teacherId?: string;
   teacherName?: string;
+  teacherShortCode?: string;
+  teacher?: string;
   kind: 'LECTURE' | 'LAB';
   subGroup?: SubGroup | null;
   subGroupKey?: string;
+  partition?: string | null;
+  section?: string | null;
+  sectionPartition?: string | null;
+  sectionCode?: string | null;
   room?: string | null;
-  effectiveFrom: string;
+  roomLabel?: string | null;
+  effectiveFrom?: string;
   effectiveTo?: string | null;
   lunchAfterPeriod?: number;
 }
@@ -644,6 +657,7 @@ export interface ImportJobResponse {
   insertedRows: number;
   updatedRows: number;
   failedRows: number;
+  metadata?: Record<string, unknown> | null;
   lockedAt?: string | null;
   credentialsRetrievedAt?: string | null;
   createdAt: string;
@@ -675,6 +689,15 @@ export interface StageImportInput {
   type: ImportJobType;
   fileName: string;
   fileContentBase64: string;
+  metadata?: {
+    name?: string;
+    notes?: string;
+    effectiveFrom?: string;
+    effectiveTo?: string | null;
+    lunchAfterPeriod?: number;
+    activateOnCommit?: boolean;
+    [key: string]: unknown;
+  };
 }
 
 export interface ListImportJobsQuery extends PaginationQuery {

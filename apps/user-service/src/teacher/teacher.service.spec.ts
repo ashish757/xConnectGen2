@@ -472,6 +472,7 @@ describe('TeacherService', () => {
         select: {
           id: true,
           name: true,
+          shortCode: true,
           departmentId: true,
           status: true,
           department: {
@@ -519,7 +520,10 @@ describe('TeacherService', () => {
       expect(prisma.teacher.findMany).toHaveBeenCalledWith({
         where: {
           departmentId: 'd-2',
-          name: { contains: 'bob', mode: 'insensitive' },
+          OR: [
+            { name: { contains: 'bob', mode: 'insensitive' } },
+            { shortCode: { contains: 'bob', mode: 'insensitive' } },
+          ],
         },
         take: 100,
         orderBy: { name: 'asc' },

@@ -78,6 +78,7 @@ model Subject {
   id             String          @id @default(uuid())
   code           String          @unique
   name           String
+  shortName      String?         @db.VarChar(12)
   departmentId   String?
   departmentCode String?
   departmentName String?
@@ -118,6 +119,7 @@ model Timetable {
   status           TimetableStatus @default(DRAFT)
   needsReview      Boolean         @default(false)
   lunchAfterPeriod Int             @default(4)
+  notes            String?         @db.VarChar(500)
   createdAt        DateTime        @default(now())
   updatedAt        DateTime        @updatedAt
   slots            TimetableSlot[]
@@ -142,6 +144,7 @@ model TimetableSlot {
   teacherId       String
   teacherName     String
   room            String?
+  roomLabel       String?       @db.VarChar(20)
   kind            SlotKind      @default(LECTURE)
   subGroup        SubGroup?
   subGroupKey     String        @default("ALL") // "ALL", "LAB:G1", "LAB:G2", etc.
@@ -195,6 +198,7 @@ model Lecture {
   teacherId         String
   teacherName       String
   room              String?
+  roomLabel         String?            @db.VarChar(20)
   kind              SlotKind           @default(LECTURE)
   status            LectureStatus      @default(SCHEDULED)
   cancelReason      CancelReason?
@@ -284,6 +288,7 @@ model ImportJob {
   insertedRows Int             @default(0)
   updatedRows  Int             @default(0)
   failedRows   Int             @default(0)
+  metadata     Json?           @default("{}")
   lockedAt     DateTime?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt

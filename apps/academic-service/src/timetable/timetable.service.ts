@@ -101,7 +101,8 @@ export class TimetableService {
           subjectName: slot.subjectName,
           teacherId: slot.teacherId,
           teacherName: slot.teacherName,
-          room: slot.room,
+          room: slot.roomLabel || slot.room || null,
+          roomLabel: slot.roomLabel || slot.room || null,
           kind: slot.kind as SlotKind,
           subGroup: (slot.subGroup as SubGroup) || null,
           subGroupKey: slot.subGroupKey,
@@ -127,6 +128,7 @@ export class TimetableService {
       batchGroupId: timetable.batchGroupId || undefined,
       batchGroupName: timetable.batchGroupName || undefined,
       name: timetable.name,
+      notes: timetable.notes ?? null,
       effectiveFrom: timetable.effectiveFrom.toISOString().slice(0, 10),
       effectiveTo: timetable.effectiveTo
         ? timetable.effectiveTo.toISOString().slice(0, 10)
@@ -365,6 +367,14 @@ export class TimetableService {
     // Validate batch
     const batch = await this.validateBatch(actor, batchId);
 
+    const notes = payload.notes ? payload.notes.trim() : null;
+    if (notes && notes.length > 500) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'notes cannot exceed 500 characters',
+      });
+    }
+
     const created = await this.prisma.$transaction(async (tx) => {
       const timetable = await tx.timetable.create({
         data: {
@@ -374,6 +384,7 @@ export class TimetableService {
           batchGroupId: (batch as any).batchGroupId || null,
           batchGroupName: (batch as any).batchGroupName || null,
           name: name.trim(),
+          notes,
           effectiveFrom: new Date(`${effectiveFrom}T00:00:00.000Z`),
           effectiveTo: effectiveTo
             ? new Date(`${effectiveTo}T00:00:00.000Z`)
@@ -396,6 +407,7 @@ export class TimetableService {
             { field: 'batchCode', to: timetable.batchCode },
             { field: 'batchGroup', to: timetable.batchGroup },
             { field: 'name', to: timetable.name },
+            { field: 'notes', to: notes },
             { field: 'effectiveFrom', to: effectiveFrom },
             { field: 'effectiveTo', to: effectiveTo || null },
             { field: 'status', to: timetable.status },
@@ -412,7 +424,7 @@ export class TimetableService {
   }
 
   async update(payload: UpdateTimetablePayload): Promise<TimetableResponse> {
-    const { actor, id, name, effectiveFrom, effectiveTo, lunchAfterPeriod, applyFrom } = payload;
+    const { actor, id, name, effectiveFrom, effectiveTo, lunchAfterPeriod, applyFrom, notes } = payload;
     const settings = await this.daySettingsService.getSettingsConfig();
 
     const existing = await this.prisma.timetable.findUnique({
@@ -424,6 +436,15 @@ export class TimetableService {
       throw new RpcException({
         code: ErrorCode.NOT_FOUND,
         message: `Timetable with id '${id}' not found`,
+      });
+    }
+
+    const newNotes =
+      notes !== undefined ? (notes ? notes.trim() : null) : existing.notes;
+    if (newNotes && newNotes.length > 500) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'notes cannot exceed 500 characters',
       });
     }
 
@@ -583,12 +604,14 @@ export class TimetableService {
                 : null
               : undefined,
           lunchAfterPeriod: lunchAfterPeriod !== undefined ? lunchAfterPeriod : undefined,
+          notes: notes !== undefined ? newNotes : undefined,
         },
         include: { slots: true },
       });
 
       const changes: any[] = [];
       if (name !== undefined) changes.push({ field: 'name', from: existing.name, to: timetable.name });
+      if (notes !== undefined) changes.push({ field: 'notes', from: existing.notes, to: newNotes });
       if (effectiveFrom !== undefined)
         changes.push({
           field: 'effectiveFrom',
@@ -881,9 +904,18 @@ export class TimetableService {
       subjectId,
       teacherId,
       room,
+      roomLabel,
       kind,
       subGroup,
     } = payload;
+
+    const rawRoom = (roomLabel !== undefined ? roomLabel : room)?.trim() || null;
+    if (rawRoom && rawRoom.length > 20) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'roomLabel cannot exceed 20 characters',
+      });
+    }
 
     const timetable = await this.prisma.timetable.findUnique({
       where: { id: timetableId },
@@ -948,7 +980,8 @@ export class TimetableService {
       subjectName: subject.name,
       teacherId,
       teacherName,
-      room,
+      room: rawRoom,
+      roomLabel: rawRoom,
       kind,
       subGroup: cleanSubGroup,
       subGroupKey,
@@ -1064,7 +1097,8 @@ export class TimetableService {
           subjectName: subject.name,
           teacherId,
           teacherName,
-          room: room || null,
+          room: rawRoom,
+          roomLabel: rawRoom,
           kind: kind as PrismaSlotKind,
           subGroup: cleanSubGroup ? (cleanSubGroup as PrismaSubGroup) : null,
           subGroupKey,
@@ -1152,8 +1186,18 @@ export class TimetableService {
       payload.durationPeriods || existingSlot.durationPeriods;
     const subjectId = payload.subjectId || existingSlot.subjectId;
     const teacherId = payload.teacherId || existingSlot.teacherId;
-    const room =
-      payload.room !== undefined ? payload.room || null : existingSlot.room;
+    const rawRoom =
+      payload.roomLabel !== undefined
+        ? payload.roomLabel ? payload.roomLabel.trim() : null
+        : payload.room !== undefined
+        ? payload.room ? payload.room.trim() : null
+        : existingSlot.roomLabel || existingSlot.room;
+    if (rawRoom && rawRoom.length > 20) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'roomLabel cannot exceed 20 characters',
+      });
+    }
     const sectionPartition =
       payload.sectionPartition !== undefined
         ? payload.sectionPartition
@@ -1222,7 +1266,8 @@ export class TimetableService {
       subjectName,
       teacherId,
       teacherName,
-      room,
+      room: rawRoom,
+      roomLabel: rawRoom,
       kind,
       subGroup: cleanSubGroup,
       subGroupKey,
@@ -1349,7 +1394,8 @@ export class TimetableService {
           subjectName,
           teacherId,
           teacherName,
-          room,
+          room: rawRoom,
+          roomLabel: rawRoom,
           kind: kind as PrismaSlotKind,
           subGroup: cleanSubGroup ? (cleanSubGroup as PrismaSubGroup) : null,
           subGroupKey,
@@ -1512,6 +1558,14 @@ export class TimetableService {
       const subject = subjectMap.get(input.subjectId)!;
       const teacherName = teacherMap.get(input.teacherId)!;
 
+      const rawRoom = (input.roomLabel !== undefined ? input.roomLabel : input.room)?.trim() || null;
+      if (rawRoom && rawRoom.length > 20) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'roomLabel cannot exceed 20 characters',
+        });
+      }
+
       const cSlot: CandidateSlot = {
         dayOfWeek: input.dayOfWeek,
         periodNumber: input.periodNumber,
@@ -1521,7 +1575,8 @@ export class TimetableService {
         subjectName: subject.name,
         teacherId: input.teacherId,
         teacherName,
-        room: input.room || null,
+        room: rawRoom,
+        roomLabel: rawRoom,
         kind: input.kind,
         subGroup: cleanSubGroup,
         subGroupKey,
@@ -1620,6 +1675,7 @@ export class TimetableService {
             teacherId: s.teacherId,
             teacherName: s.teacherName,
             room: s.room,
+            roomLabel: s.roomLabel || s.room || null,
             kind: s.kind as PrismaSlotKind,
             subGroup: s.subGroup ? (s.subGroup as PrismaSubGroup) : null,
             subGroupKey: s.subGroupKey,

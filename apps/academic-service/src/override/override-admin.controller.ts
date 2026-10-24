@@ -9,6 +9,7 @@ import {
 import { OverrideService } from './override.service';
 import { ChangeTeacherDto } from './dto/change-teacher.dto';
 import { ChangeSubjectDto } from './dto/change-subject.dto';
+import { ChangeRoomDto } from './dto/change-room.dto';
 import { SwapLecturesDto } from './dto/swap-lectures.dto';
 import { MoveLectureDto } from './dto/move-lecture.dto';
 import { CancelLectureDto } from './dto/cancel-lecture.dto';
@@ -35,6 +36,14 @@ export class OverrideAdminController {
     @Actor() actor: ActorContext,
   ): Promise<LectureResponse> {
     return this.overrideService.changeSubject({ ...dto, actor });
+  }
+
+  @MessagePattern(ACADEMIC_ADMIN_PATTERNS.OVERRIDE.CHANGE_ROOM)
+  async changeRoom(
+    @Payload() dto: ChangeRoomDto,
+    @Actor() actor: ActorContext,
+  ): Promise<LectureResponse> {
+    return this.overrideService.changeRoom({ ...dto, actor });
   }
 
   @MessagePattern(ACADEMIC_ADMIN_PATTERNS.OVERRIDE.SWAP_LECTURES)

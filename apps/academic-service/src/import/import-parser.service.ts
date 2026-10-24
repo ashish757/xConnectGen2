@@ -70,9 +70,12 @@ export class ImportParserService {
       }
     });
 
-    const missingHeaders = REQUIRED_TIMETABLE_HEADERS.filter(
+    const missingHeaders: string[] = REQUIRED_TIMETABLE_HEADERS.filter(
       (rh) => !headerIndexMap.has(rh),
     );
+    if (!headerIndexMap.has('teacher') && !headerIndexMap.has('teacher_email')) {
+      missingHeaders.push('teacher');
+    }
     if (missingHeaders.length > 0) {
       throw new RpcException({
         code: ErrorCode.VALIDATION_FAILED,

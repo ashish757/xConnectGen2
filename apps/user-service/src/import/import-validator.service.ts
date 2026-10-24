@@ -298,6 +298,7 @@ export class ImportValidatorService {
     // 1. Identify in-file duplicate emails and employee_ids
     const emailCounts = new Map<string, number>();
     const employeeIdCounts = new Map<string, number>();
+    const shortCodeCounts = new Map<string, number>();
 
     rawRows.forEach((r) => {
       const email = (r.raw['email'] || '').trim().toLowerCase();
@@ -308,18 +309,23 @@ export class ImportValidatorService {
       if (empId) {
         employeeIdCounts.set(empId, (employeeIdCounts.get(empId) || 0) + 1);
       }
+      const sc = (r.raw['short_code'] || r.raw['shortCode'] || '').trim().toUpperCase();
+      if (sc) {
+        shortCodeCounts.set(sc, (shortCodeCounts.get(sc) || 0) + 1);
+      }
     });
 
     // 2. Bulk query existing teachers from DB
     const fileEmails = Array.from(emailCounts.keys());
     const fileEmployeeIds = Array.from(employeeIdCounts.keys());
+    const fileShortCodes = Array.from(shortCodeCounts.keys());
     const fileDeptCodes = new Set<string>();
     for (const r of rawRows) {
       const code = (r.raw['department_code'] || '').trim().toUpperCase();
       if (code) fileDeptCodes.add(code);
     }
 
-    const [existingTeachersByEmail, existingTeachersByEmpId, existingDepartments] = await Promise.all([
+    const [existingTeachersByEmail, existingTeachersByEmpId, existingTeachersByShortCode, existingDepartments] = await Promise.all([
       fileEmails.length > 0
         ? this.prisma.teacher.findMany({
             where: { email: { in: fileEmails } },
@@ -330,6 +336,12 @@ export class ImportValidatorService {
         ? this.prisma.teacher.findMany({
             where: { employeeId: { in: fileEmployeeIds } },
             select: { id: true, email: true, employeeId: true },
+          })
+        : [],
+      fileShortCodes.length > 0
+        ? this.prisma.teacher.findMany({
+            where: { shortCode: { in: fileShortCodes, mode: 'insensitive' } },
+            select: { id: true, email: true, shortCode: true },
           })
         : [],
       fileDeptCodes.size > 0
@@ -363,6 +375,16 @@ export class ImportValidatorService {
     existingTeachersByEmpId.forEach((t) => {
       if (t.employeeId) {
         teacherByEmpIdMap.set(t.employeeId, t);
+      }
+    });
+
+    const teacherByShortCodeMap = new Map<
+      string,
+      { id: string; email: string; shortCode: string | null }
+    >();
+    existingTeachersByShortCode.forEach((t) => {
+      if (t.shortCode) {
+        teacherByShortCodeMap.set(t.shortCode.toUpperCase(), t);
       }
     });
 
@@ -501,11 +523,39 @@ export class ImportValidatorService {
         }
       }
 
+      // Short code: optional, 1 to 6 letters, uppercase, unique in file and DB
+      const rawShortCode = (r.raw['short_code'] || r.raw['shortCode'] || '').trim().toUpperCase();
+      if (rawShortCode) {
+        if (!/^[A-Za-z]{1,6}$/.test(rawShortCode)) {
+          errors.push({
+            field: 'shortCode',
+            code: 'BAD_FORMAT',
+            message: 'Short code must be 1 to 6 letters',
+          });
+        } else if ((shortCodeCounts.get(rawShortCode) || 0) > 1) {
+          errors.push({
+            field: 'shortCode',
+            code: 'DUPLICATE_IN_FILE',
+            message: `Duplicate short code '${rawShortCode}' in file`,
+          });
+        } else {
+          const existingWithShortCode = teacherByShortCodeMap.get(rawShortCode);
+          if (existingWithShortCode && existingWithShortCode.email.toLowerCase() !== rawEmail) {
+            errors.push({
+              field: 'shortCode',
+              code: 'SHORT_CODE_EXISTS',
+              message: `Short code '${rawShortCode}' is already used by another teacher`,
+            });
+          }
+        }
+      }
+
       const status = errors.length > 0 ? ImportRowStatus.ERROR : ImportRowStatus.VALID;
 
       const normalized: TeacherImportRowFields = {
         name: cleanedName,
         email: rawEmail,
+        shortCode: rawShortCode || null,
         employeeId: rawEmpId || null,
         phone: cleanedPhone,
         departmentCode: rawDeptCode || undefined,
@@ -801,6 +851,10 @@ export class ImportValidatorService {
       email: (updatedFields.email !== undefined ? updatedFields.email : currentNorm.email || '')
         .trim()
         .toLowerCase(),
+      shortCode:
+        updatedFields.shortCode !== undefined
+          ? (updatedFields.shortCode ? updatedFields.shortCode.trim().toUpperCase() : null)
+          : currentNorm.shortCode || null,
       employeeId:
         updatedFields.employeeId !== undefined
           ? (updatedFields.employeeId ? updatedFields.employeeId.trim() : null)
@@ -898,6 +952,39 @@ export class ImportValidatorService {
           code: 'DUPLICATE_IN_FILE',
           message: `Duplicate employee ID '${merged.employeeId}' in job`,
         });
+      }
+      if (
+        merged.shortCode &&
+        norm.shortCode &&
+        norm.shortCode.toUpperCase() === merged.shortCode.toUpperCase()
+      ) {
+        errors.push({
+          field: 'shortCode',
+          code: 'DUPLICATE_IN_FILE',
+          message: `Duplicate short code '${merged.shortCode}' in job`,
+        });
+      }
+    }
+
+    if (merged.shortCode) {
+      if (!/^[A-Za-z]{1,6}$/.test(merged.shortCode)) {
+        errors.push({
+          field: 'shortCode',
+          code: 'BAD_FORMAT',
+          message: 'Short code must be 1 to 6 letters',
+        });
+      } else {
+        const existingShortCodeTeacher = await this.prisma.teacher.findFirst({
+          where: { shortCode: { equals: merged.shortCode, mode: 'insensitive' } },
+          select: { id: true, email: true },
+        });
+        if (existingShortCodeTeacher && existingShortCodeTeacher.email.toLowerCase() !== merged.email) {
+          errors.push({
+            field: 'shortCode',
+            code: 'SHORT_CODE_EXISTS',
+            message: `Short code '${merged.shortCode}' is already used by another teacher`,
+          });
+        }
       }
     }
 

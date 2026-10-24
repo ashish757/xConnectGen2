@@ -44,8 +44,20 @@ export class AddExtraLectureDto {
   subGroup?: SubGroup;
 
   @IsOptional()
+  @IsString({ message: 'sectionPartition must be a string' })
+  sectionPartition?: string;
+
+  @IsOptional()
+  @IsString({ message: 'sectionCode must be a string' })
+  sectionCode?: string;
+
+  @IsOptional()
   @IsString({ message: 'room must be a string' })
   room?: string;
+
+  @IsOptional()
+  @IsString({ message: 'roomLabel must be a string' })
+  roomLabel?: string;
 
   @IsOptional()
   @IsString({ message: 'reason must be a string' })

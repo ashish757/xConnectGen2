@@ -5,24 +5,42 @@ import {
   TimetableImportRowFields,
 } from '@xconnect/contracts';
 
+export const TIMETABLE_IMPORT_COLUMNS = [
+  'batch_code',
+  'day',
+  'period',
+  'periods',
+  'partition',
+  'section',
+  'subject_code',
+  'teacher',
+  'room',
+  'kind',
+] as const;
+
 export const REQUIRED_TIMETABLE_HEADERS = [
   'batch_code',
   'day',
   'period',
   'subject_code',
-  'teacher_email',
   'kind',
-  'effective_from',
 ] as const;
 
 export const OPTIONAL_TIMETABLE_HEADERS = [
+  'periods',
+  'duration',
+  'duration_periods',
+  'partition',
+  'section',
+  'teacher',
+  'teacher_email',
+  'room',
+  'room_label',
   'subject_department_code',
   'subject_name',
   'sub_group',
+  'effective_from',
   'effective_to',
-  'duration',
-  'duration_periods',
-  'room',
   'lunch_after_period',
 ] as const;
 

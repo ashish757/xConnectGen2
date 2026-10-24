@@ -66,6 +66,7 @@ describe('SubjectService', () => {
           departmentId: 'dept-1',
           departmentCode: 'CSE',
           departmentName: 'Computer Science and Engineering',
+          shortName: null,
           active: true,
         },
       });
@@ -240,6 +241,7 @@ describe('SubjectService', () => {
             OR: [
               { code: { contains: 'net', mode: 'insensitive' } },
               { name: { contains: 'net', mode: 'insensitive' } },
+              { shortName: { contains: 'net', mode: 'insensitive' } },
             ],
           },
         }),
@@ -248,14 +250,14 @@ describe('SubjectService', () => {
 
     it('lists catalog active subjects without extra metadata', async () => {
       mockPrisma.subject.findMany.mockResolvedValue([
-        { id: 'sub-1', code: 'CS101', name: 'Intro' },
+        { id: 'sub-1', code: 'CS101', name: 'Intro', shortName: null },
       ]);
 
       const res = await service.listCatalog();
-      expect(res.items).toEqual([{ id: 'sub-1', code: 'CS101', name: 'Intro' }]);
+      expect(res.items).toEqual([{ id: 'sub-1', code: 'CS101', name: 'Intro', shortName: null }]);
       expect(mockPrisma.subject.findMany).toHaveBeenCalledWith({
         where: { active: true },
-        select: { id: true, code: true, name: true },
+        select: { id: true, code: true, name: true, shortName: true },
         orderBy: { code: 'asc' },
       });
     });

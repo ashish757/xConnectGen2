@@ -64,6 +64,7 @@ export type LectureMinAggregateOutputType = {
   teacherId: string | null
   teacherName: string | null
   room: string | null
+  roomLabel: string | null
   kind: $Enums.SlotKind | null
   status: $Enums.LectureStatus | null
   cancelReason: $Enums.CancelReason | null
@@ -100,6 +101,7 @@ export type LectureMaxAggregateOutputType = {
   teacherId: string | null
   teacherName: string | null
   room: string | null
+  roomLabel: string | null
   kind: $Enums.SlotKind | null
   status: $Enums.LectureStatus | null
   cancelReason: $Enums.CancelReason | null
@@ -136,6 +138,7 @@ export type LectureCountAggregateOutputType = {
   teacherId: number
   teacherName: number
   room: number
+  roomLabel: number
   kind: number
   status: number
   cancelReason: number
@@ -190,6 +193,7 @@ export type LectureMinAggregateInputType = {
   teacherId?: true
   teacherName?: true
   room?: true
+  roomLabel?: true
   kind?: true
   status?: true
   cancelReason?: true
@@ -226,6 +230,7 @@ export type LectureMaxAggregateInputType = {
   teacherId?: true
   teacherName?: true
   room?: true
+  roomLabel?: true
   kind?: true
   status?: true
   cancelReason?: true
@@ -262,6 +267,7 @@ export type LectureCountAggregateInputType = {
   teacherId?: true
   teacherName?: true
   room?: true
+  roomLabel?: true
   kind?: true
   status?: true
   cancelReason?: true
@@ -385,6 +391,7 @@ export type LectureGroupByOutputType = {
   teacherId: string
   teacherName: string
   room: string | null
+  roomLabel: string | null
   kind: $Enums.SlotKind
   status: $Enums.LectureStatus
   cancelReason: $Enums.CancelReason | null
@@ -444,6 +451,7 @@ export type LectureWhereInput = {
   teacherId?: Prisma.StringFilter<"Lecture"> | string
   teacherName?: Prisma.StringFilter<"Lecture"> | string
   room?: Prisma.StringNullableFilter<"Lecture"> | string | null
+  roomLabel?: Prisma.StringNullableFilter<"Lecture"> | string | null
   kind?: Prisma.EnumSlotKindFilter<"Lecture"> | $Enums.SlotKind
   status?: Prisma.EnumLectureStatusFilter<"Lecture"> | $Enums.LectureStatus
   cancelReason?: Prisma.EnumCancelReasonNullableFilter<"Lecture"> | $Enums.CancelReason | null
@@ -481,6 +489,7 @@ export type LectureOrderByWithRelationInput = {
   teacherId?: Prisma.SortOrder
   teacherName?: Prisma.SortOrder
   room?: Prisma.SortOrderInput | Prisma.SortOrder
+  roomLabel?: Prisma.SortOrderInput | Prisma.SortOrder
   kind?: Prisma.SortOrder
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -522,6 +531,7 @@ export type LectureWhereUniqueInput = Prisma.AtLeast<{
   teacherId?: Prisma.StringFilter<"Lecture"> | string
   teacherName?: Prisma.StringFilter<"Lecture"> | string
   room?: Prisma.StringNullableFilter<"Lecture"> | string | null
+  roomLabel?: Prisma.StringNullableFilter<"Lecture"> | string | null
   kind?: Prisma.EnumSlotKindFilter<"Lecture"> | $Enums.SlotKind
   status?: Prisma.EnumLectureStatusFilter<"Lecture"> | $Enums.LectureStatus
   cancelReason?: Prisma.EnumCancelReasonNullableFilter<"Lecture"> | $Enums.CancelReason | null
@@ -559,6 +569,7 @@ export type LectureOrderByWithAggregationInput = {
   teacherId?: Prisma.SortOrder
   teacherName?: Prisma.SortOrder
   room?: Prisma.SortOrderInput | Prisma.SortOrder
+  roomLabel?: Prisma.SortOrderInput | Prisma.SortOrder
   kind?: Prisma.SortOrder
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -603,6 +614,7 @@ export type LectureScalarWhereWithAggregatesInput = {
   teacherId?: Prisma.StringWithAggregatesFilter<"Lecture"> | string
   teacherName?: Prisma.StringWithAggregatesFilter<"Lecture"> | string
   room?: Prisma.StringNullableWithAggregatesFilter<"Lecture"> | string | null
+  roomLabel?: Prisma.StringNullableWithAggregatesFilter<"Lecture"> | string | null
   kind?: Prisma.EnumSlotKindWithAggregatesFilter<"Lecture"> | $Enums.SlotKind
   status?: Prisma.EnumLectureStatusWithAggregatesFilter<"Lecture"> | $Enums.LectureStatus
   cancelReason?: Prisma.EnumCancelReasonNullableWithAggregatesFilter<"Lecture"> | $Enums.CancelReason | null
@@ -639,6 +651,7 @@ export type LectureCreateInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   status?: $Enums.LectureStatus
   cancelReason?: $Enums.CancelReason | null
@@ -676,6 +689,7 @@ export type LectureUncheckedCreateInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   status?: $Enums.LectureStatus
   cancelReason?: $Enums.CancelReason | null
@@ -713,6 +727,7 @@ export type LectureUpdateInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   status?: Prisma.EnumLectureStatusFieldUpdateOperationsInput | $Enums.LectureStatus
   cancelReason?: Prisma.NullableEnumCancelReasonFieldUpdateOperationsInput | $Enums.CancelReason | null
@@ -750,6 +765,7 @@ export type LectureUncheckedUpdateInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   status?: Prisma.EnumLectureStatusFieldUpdateOperationsInput | $Enums.LectureStatus
   cancelReason?: Prisma.NullableEnumCancelReasonFieldUpdateOperationsInput | $Enums.CancelReason | null
@@ -787,6 +803,7 @@ export type LectureCreateManyInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   status?: $Enums.LectureStatus
   cancelReason?: $Enums.CancelReason | null
@@ -823,6 +840,7 @@ export type LectureUpdateManyMutationInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   status?: Prisma.EnumLectureStatusFieldUpdateOperationsInput | $Enums.LectureStatus
   cancelReason?: Prisma.NullableEnumCancelReasonFieldUpdateOperationsInput | $Enums.CancelReason | null
@@ -859,6 +877,7 @@ export type LectureUncheckedUpdateManyInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   status?: Prisma.EnumLectureStatusFieldUpdateOperationsInput | $Enums.LectureStatus
   cancelReason?: Prisma.NullableEnumCancelReasonFieldUpdateOperationsInput | $Enums.CancelReason | null
@@ -902,6 +921,7 @@ export type LectureCountOrderByAggregateInput = {
   teacherId?: Prisma.SortOrder
   teacherName?: Prisma.SortOrder
   room?: Prisma.SortOrder
+  roomLabel?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
@@ -946,6 +966,7 @@ export type LectureMaxOrderByAggregateInput = {
   teacherId?: Prisma.SortOrder
   teacherName?: Prisma.SortOrder
   room?: Prisma.SortOrder
+  roomLabel?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
@@ -982,6 +1003,7 @@ export type LectureMinOrderByAggregateInput = {
   teacherId?: Prisma.SortOrder
   teacherName?: Prisma.SortOrder
   room?: Prisma.SortOrder
+  roomLabel?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   status?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
@@ -1065,6 +1087,7 @@ export type LectureCreateWithoutAttendanceSessionInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   status?: $Enums.LectureStatus
   cancelReason?: $Enums.CancelReason | null
@@ -1101,6 +1124,7 @@ export type LectureUncheckedCreateWithoutAttendanceSessionInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   status?: $Enums.LectureStatus
   cancelReason?: $Enums.CancelReason | null
@@ -1153,6 +1177,7 @@ export type LectureUpdateWithoutAttendanceSessionInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   status?: Prisma.EnumLectureStatusFieldUpdateOperationsInput | $Enums.LectureStatus
   cancelReason?: Prisma.NullableEnumCancelReasonFieldUpdateOperationsInput | $Enums.CancelReason | null
@@ -1189,6 +1214,7 @@ export type LectureUncheckedUpdateWithoutAttendanceSessionInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   status?: Prisma.EnumLectureStatusFieldUpdateOperationsInput | $Enums.LectureStatus
   cancelReason?: Prisma.NullableEnumCancelReasonFieldUpdateOperationsInput | $Enums.CancelReason | null
@@ -1227,6 +1253,7 @@ export type LectureSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   teacherId?: boolean
   teacherName?: boolean
   room?: boolean
+  roomLabel?: boolean
   kind?: boolean
   status?: boolean
   cancelReason?: boolean
@@ -1264,6 +1291,7 @@ export type LectureSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   teacherId?: boolean
   teacherName?: boolean
   room?: boolean
+  roomLabel?: boolean
   kind?: boolean
   status?: boolean
   cancelReason?: boolean
@@ -1300,6 +1328,7 @@ export type LectureSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   teacherId?: boolean
   teacherName?: boolean
   room?: boolean
+  roomLabel?: boolean
   kind?: boolean
   status?: boolean
   cancelReason?: boolean
@@ -1336,6 +1365,7 @@ export type LectureSelectScalar = {
   teacherId?: boolean
   teacherName?: boolean
   room?: boolean
+  roomLabel?: boolean
   kind?: boolean
   status?: boolean
   cancelReason?: boolean
@@ -1350,7 +1380,7 @@ export type LectureSelectScalar = {
   updatedAt?: boolean
 }
 
-export type LectureOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "batchGroupId" | "batchGroupName" | "subGroupKey" | "subGroup" | "sectionPartition" | "sectionCode" | "lectureDate" | "periodNumber" | "durationPeriods" | "startsAt" | "endsAt" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "kind" | "status" | "cancelReason" | "source" | "timetableId" | "slotId" | "blockId" | "blockIndex" | "blockSize" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["lecture"]>
+export type LectureOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "batchGroupId" | "batchGroupName" | "subGroupKey" | "subGroup" | "sectionPartition" | "sectionCode" | "lectureDate" | "periodNumber" | "durationPeriods" | "startsAt" | "endsAt" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "roomLabel" | "kind" | "status" | "cancelReason" | "source" | "timetableId" | "slotId" | "blockId" | "blockIndex" | "blockSize" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["lecture"]>
 export type LectureInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attendanceSession?: boolean | Prisma.Lecture$attendanceSessionArgs<ExtArgs>
 }
@@ -1384,6 +1414,7 @@ export type $LecturePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     teacherId: string
     teacherName: string
     room: string | null
+    roomLabel: string | null
     kind: $Enums.SlotKind
     status: $Enums.LectureStatus
     cancelReason: $Enums.CancelReason | null
@@ -1841,6 +1872,7 @@ export interface LectureFieldRefs {
   readonly teacherId: Prisma.FieldRef<"Lecture", 'String'>
   readonly teacherName: Prisma.FieldRef<"Lecture", 'String'>
   readonly room: Prisma.FieldRef<"Lecture", 'String'>
+  readonly roomLabel: Prisma.FieldRef<"Lecture", 'String'>
   readonly kind: Prisma.FieldRef<"Lecture", 'SlotKind'>
   readonly status: Prisma.FieldRef<"Lecture", 'LectureStatus'>
   readonly cancelReason: Prisma.FieldRef<"Lecture", 'CancelReason'>

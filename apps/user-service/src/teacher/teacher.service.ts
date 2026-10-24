@@ -53,6 +53,7 @@ export class TeacherService {
     id: string;
     name: string;
     email: string;
+    shortCode?: string | null;
     employeeId: string | null;
     phone: string | null;
     departmentId?: string | null;
@@ -70,6 +71,7 @@ export class TeacherService {
       id: teacher.id,
       name: teacher.name,
       email: teacher.email,
+      shortCode: teacher.shortCode ?? null,
       employeeId: teacher.employeeId,
       phone: teacher.phone,
       departmentId: teacher.departmentId,
@@ -115,11 +117,24 @@ export class TeacherService {
       });
     }
 
+    const normalizedShortCode = data.shortCode ? data.shortCode.trim().toUpperCase() : null;
+    if (normalizedShortCode) {
+      if (!/^[A-Za-z]{1,6}$/.test(normalizedShortCode)) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'Teacher shortCode must be 1 to 6 letters',
+        });
+      }
+    }
+
     const duplicate = await this.prisma.teacher.findFirst({
       where: {
         OR: [
           { email: data.email },
           ...(data.employeeId ? [{ employeeId: data.employeeId }] : []),
+          ...(normalizedShortCode
+            ? [{ shortCode: { equals: normalizedShortCode, mode: 'insensitive' as const } }]
+            : []),
         ],
       },
     });
@@ -128,9 +143,11 @@ export class TeacherService {
       throw new RpcException({
         code: ErrorCode.CONFLICT,
         message:
-          duplicate.email === data.email
+          duplicate.email.toLowerCase() === data.email.toLowerCase()
             ? `Teacher with email '${data.email}' already exists`
-            : `Teacher with employee ID '${data.employeeId}' already exists`,
+            : duplicate.employeeId === data.employeeId
+            ? `Teacher with employee ID '${data.employeeId}' already exists`
+            : `Teacher with shortCode '${normalizedShortCode}' already exists`,
       });
     }
 
@@ -139,6 +156,7 @@ export class TeacherService {
       data: {
         name: data.name,
         email: data.email,
+        shortCode: normalizedShortCode,
         employeeId: data.employeeId ?? null,
         phone: data.phone ?? null,
         departmentId: data.departmentId,
@@ -341,13 +359,32 @@ export class TeacherService {
       });
     }
 
-    if (data.email || data.employeeId) {
+    const normalizedShortCode =
+      data.shortCode !== undefined
+        ? data.shortCode
+          ? data.shortCode.trim().toUpperCase()
+          : null
+        : undefined;
+
+    if (normalizedShortCode) {
+      if (!/^[A-Za-z]{1,6}$/.test(normalizedShortCode)) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'Teacher shortCode must be 1 to 6 letters',
+        });
+      }
+    }
+
+    if (data.email || data.employeeId || normalizedShortCode) {
       const duplicate = await this.prisma.teacher.findFirst({
         where: {
           id: { not: data.id },
           OR: [
             ...(data.email ? [{ email: data.email }] : []),
             ...(data.employeeId ? [{ employeeId: data.employeeId }] : []),
+            ...(normalizedShortCode
+              ? [{ shortCode: { equals: normalizedShortCode, mode: 'insensitive' as const } }]
+              : []),
           ],
         },
       });
@@ -356,9 +393,11 @@ export class TeacherService {
         throw new RpcException({
           code: ErrorCode.CONFLICT,
           message:
-            duplicate.email === data.email
+            data.email && duplicate.email.toLowerCase() === data.email.toLowerCase()
               ? `Teacher with email '${data.email}' already exists`
-              : `Teacher with employee ID '${data.employeeId}' already exists`,
+              : data.employeeId && duplicate.employeeId === data.employeeId
+              ? `Teacher with employee ID '${data.employeeId}' already exists`
+              : `Teacher with shortCode '${normalizedShortCode}' already exists`,
         });
       }
     }
@@ -432,6 +471,9 @@ export class TeacherService {
     if (data.email && data.email !== existing.email) {
       changes.push({ field: 'email', from: existing.email, to: data.email });
     }
+    if (normalizedShortCode !== undefined && normalizedShortCode !== existing.shortCode) {
+      changes.push({ field: 'shortCode', from: existing.shortCode, to: normalizedShortCode });
+    }
     if (data.employeeId !== undefined && data.employeeId !== existing.employeeId) {
       changes.push({ field: 'employeeId', from: existing.employeeId, to: data.employeeId });
     }
@@ -451,6 +493,7 @@ export class TeacherService {
         data: {
           ...(data.name ? { name: data.name } : {}),
           ...(data.email ? { email: data.email } : {}),
+          ...(normalizedShortCode !== undefined ? { shortCode: normalizedShortCode } : {}),
           ...(data.employeeId !== undefined
             ? { employeeId: data.employeeId }
             : {}),
@@ -651,6 +694,7 @@ export class TeacherService {
       where.OR = [
         { name: { contains: query.search, mode: 'insensitive' } },
         { email: { contains: query.search, mode: 'insensitive' } },
+        { shortCode: { contains: query.search, mode: 'insensitive' } },
       ];
     }
 
@@ -694,7 +738,10 @@ export class TeacherService {
       where.departmentId = query.departmentId;
     }
     if (query.search) {
-      where.name = { contains: query.search, mode: 'insensitive' };
+      where.OR = [
+        { name: { contains: query.search, mode: 'insensitive' } },
+        { shortCode: { contains: query.search, mode: 'insensitive' } },
+      ];
     }
 
     const items = await this.prisma.teacher.findMany({
@@ -704,6 +751,7 @@ export class TeacherService {
       select: {
         id: true,
         name: true,
+        shortCode: true,
         departmentId: true,
         status: true,
         department: {
@@ -723,6 +771,7 @@ export class TeacherService {
     return items.map((t) => ({
       id: t.id,
       name: t.name,
+      shortCode: t.shortCode,
       departmentId: t.departmentId,
       department: t.department
         ? {
@@ -733,5 +782,43 @@ export class TeacherService {
         : null,
       status: t.status as UserStatus,
     }));
+  }
+
+  async findByShortCodes(
+    shortCodes: string[],
+  ): Promise<{ teachers: Array<{ id: string; name: string; shortCode: string; email: string }> }> {
+    if (!shortCodes || shortCodes.length === 0) {
+      return { teachers: [] };
+    }
+    const cleanCodes = shortCodes
+      .map((c) => (c ? c.trim().toUpperCase() : ''))
+      .filter(Boolean);
+    if (cleanCodes.length === 0) {
+      return { teachers: [] };
+    }
+
+    const teachers = await this.prisma.teacher.findMany({
+      where: {
+        shortCode: {
+          in: cleanCodes,
+          mode: 'insensitive',
+        },
+      },
+      select: {
+        id: true,
+        name: true,
+        shortCode: true,
+        email: true,
+      },
+    });
+
+    return {
+      teachers: teachers.map((t) => ({
+        id: t.id,
+        name: t.name,
+        shortCode: t.shortCode || '',
+        email: t.email,
+      })),
+    };
   }
 }

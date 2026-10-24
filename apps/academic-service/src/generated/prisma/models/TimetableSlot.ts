@@ -50,6 +50,7 @@ export type TimetableSlotMinAggregateOutputType = {
   teacherId: string | null
   teacherName: string | null
   room: string | null
+  roomLabel: string | null
   kind: $Enums.SlotKind | null
   subGroup: $Enums.SubGroup | null
   subGroupKey: string | null
@@ -71,6 +72,7 @@ export type TimetableSlotMaxAggregateOutputType = {
   teacherId: string | null
   teacherName: string | null
   room: string | null
+  roomLabel: string | null
   kind: $Enums.SlotKind | null
   subGroup: $Enums.SubGroup | null
   subGroupKey: string | null
@@ -92,6 +94,7 @@ export type TimetableSlotCountAggregateOutputType = {
   teacherId: number
   teacherName: number
   room: number
+  roomLabel: number
   kind: number
   subGroup: number
   subGroupKey: number
@@ -127,6 +130,7 @@ export type TimetableSlotMinAggregateInputType = {
   teacherId?: true
   teacherName?: true
   room?: true
+  roomLabel?: true
   kind?: true
   subGroup?: true
   subGroupKey?: true
@@ -148,6 +152,7 @@ export type TimetableSlotMaxAggregateInputType = {
   teacherId?: true
   teacherName?: true
   room?: true
+  roomLabel?: true
   kind?: true
   subGroup?: true
   subGroupKey?: true
@@ -169,6 +174,7 @@ export type TimetableSlotCountAggregateInputType = {
   teacherId?: true
   teacherName?: true
   room?: true
+  roomLabel?: true
   kind?: true
   subGroup?: true
   subGroupKey?: true
@@ -277,6 +283,7 @@ export type TimetableSlotGroupByOutputType = {
   teacherId: string
   teacherName: string
   room: string | null
+  roomLabel: string | null
   kind: $Enums.SlotKind
   subGroup: $Enums.SubGroup | null
   subGroupKey: string
@@ -321,6 +328,7 @@ export type TimetableSlotWhereInput = {
   teacherId?: Prisma.StringFilter<"TimetableSlot"> | string
   teacherName?: Prisma.StringFilter<"TimetableSlot"> | string
   room?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
+  roomLabel?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
   kind?: Prisma.EnumSlotKindFilter<"TimetableSlot"> | $Enums.SlotKind
   subGroup?: Prisma.EnumSubGroupNullableFilter<"TimetableSlot"> | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFilter<"TimetableSlot"> | string
@@ -344,6 +352,7 @@ export type TimetableSlotOrderByWithRelationInput = {
   teacherId?: Prisma.SortOrder
   teacherName?: Prisma.SortOrder
   room?: Prisma.SortOrderInput | Prisma.SortOrder
+  roomLabel?: Prisma.SortOrderInput | Prisma.SortOrder
   kind?: Prisma.SortOrder
   subGroup?: Prisma.SortOrderInput | Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
@@ -371,6 +380,7 @@ export type TimetableSlotWhereUniqueInput = Prisma.AtLeast<{
   teacherId?: Prisma.StringFilter<"TimetableSlot"> | string
   teacherName?: Prisma.StringFilter<"TimetableSlot"> | string
   room?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
+  roomLabel?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
   kind?: Prisma.EnumSlotKindFilter<"TimetableSlot"> | $Enums.SlotKind
   subGroup?: Prisma.EnumSubGroupNullableFilter<"TimetableSlot"> | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFilter<"TimetableSlot"> | string
@@ -394,6 +404,7 @@ export type TimetableSlotOrderByWithAggregationInput = {
   teacherId?: Prisma.SortOrder
   teacherName?: Prisma.SortOrder
   room?: Prisma.SortOrderInput | Prisma.SortOrder
+  roomLabel?: Prisma.SortOrderInput | Prisma.SortOrder
   kind?: Prisma.SortOrder
   subGroup?: Prisma.SortOrderInput | Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
@@ -423,6 +434,7 @@ export type TimetableSlotScalarWhereWithAggregatesInput = {
   teacherId?: Prisma.StringWithAggregatesFilter<"TimetableSlot"> | string
   teacherName?: Prisma.StringWithAggregatesFilter<"TimetableSlot"> | string
   room?: Prisma.StringNullableWithAggregatesFilter<"TimetableSlot"> | string | null
+  roomLabel?: Prisma.StringNullableWithAggregatesFilter<"TimetableSlot"> | string | null
   kind?: Prisma.EnumSlotKindWithAggregatesFilter<"TimetableSlot"> | $Enums.SlotKind
   subGroup?: Prisma.EnumSubGroupNullableWithAggregatesFilter<"TimetableSlot"> | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringWithAggregatesFilter<"TimetableSlot"> | string
@@ -442,6 +454,7 @@ export type TimetableSlotCreateInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
@@ -465,6 +478,7 @@ export type TimetableSlotUncheckedCreateInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
@@ -484,6 +498,7 @@ export type TimetableSlotUpdateInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
@@ -507,6 +522,7 @@ export type TimetableSlotUncheckedUpdateInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
@@ -528,6 +544,7 @@ export type TimetableSlotCreateManyInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
@@ -547,6 +564,7 @@ export type TimetableSlotUpdateManyMutationInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
@@ -568,6 +586,7 @@ export type TimetableSlotUncheckedUpdateManyInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
@@ -606,6 +625,7 @@ export type TimetableSlotCountOrderByAggregateInput = {
   teacherId?: Prisma.SortOrder
   teacherName?: Prisma.SortOrder
   room?: Prisma.SortOrder
+  roomLabel?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
@@ -633,6 +653,7 @@ export type TimetableSlotMaxOrderByAggregateInput = {
   teacherId?: Prisma.SortOrder
   teacherName?: Prisma.SortOrder
   room?: Prisma.SortOrder
+  roomLabel?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
@@ -654,6 +675,7 @@ export type TimetableSlotMinOrderByAggregateInput = {
   teacherId?: Prisma.SortOrder
   teacherName?: Prisma.SortOrder
   room?: Prisma.SortOrder
+  roomLabel?: Prisma.SortOrder
   kind?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
@@ -771,6 +793,7 @@ export type TimetableSlotCreateWithoutSubjectInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
@@ -792,6 +815,7 @@ export type TimetableSlotUncheckedCreateWithoutSubjectInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
@@ -842,6 +866,7 @@ export type TimetableSlotScalarWhereInput = {
   teacherId?: Prisma.StringFilter<"TimetableSlot"> | string
   teacherName?: Prisma.StringFilter<"TimetableSlot"> | string
   room?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
+  roomLabel?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
   kind?: Prisma.EnumSlotKindFilter<"TimetableSlot"> | $Enums.SlotKind
   subGroup?: Prisma.EnumSubGroupNullableFilter<"TimetableSlot"> | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFilter<"TimetableSlot"> | string
@@ -861,6 +886,7 @@ export type TimetableSlotCreateWithoutTimetableInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
@@ -882,6 +908,7 @@ export type TimetableSlotUncheckedCreateWithoutTimetableInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
@@ -928,6 +955,7 @@ export type TimetableSlotCreateManySubjectInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
@@ -947,6 +975,7 @@ export type TimetableSlotUpdateWithoutSubjectInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
@@ -968,6 +997,7 @@ export type TimetableSlotUncheckedUpdateWithoutSubjectInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
@@ -988,6 +1018,7 @@ export type TimetableSlotUncheckedUpdateManyWithoutSubjectInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1008,6 +1039,7 @@ export type TimetableSlotCreateManyTimetableInput = {
   teacherId: string
   teacherName: string
   room?: string | null
+  roomLabel?: string | null
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
@@ -1027,6 +1059,7 @@ export type TimetableSlotUpdateWithoutTimetableInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1048,6 +1081,7 @@ export type TimetableSlotUncheckedUpdateWithoutTimetableInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1068,6 +1102,7 @@ export type TimetableSlotUncheckedUpdateManyWithoutTimetableInput = {
   teacherId?: Prisma.StringFieldUpdateOperationsInput | string
   teacherName?: Prisma.StringFieldUpdateOperationsInput | string
   room?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  roomLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1091,6 +1126,7 @@ export type TimetableSlotSelect<ExtArgs extends runtime.Types.Extensions.Interna
   teacherId?: boolean
   teacherName?: boolean
   room?: boolean
+  roomLabel?: boolean
   kind?: boolean
   subGroup?: boolean
   subGroupKey?: boolean
@@ -1114,6 +1150,7 @@ export type TimetableSlotSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   teacherId?: boolean
   teacherName?: boolean
   room?: boolean
+  roomLabel?: boolean
   kind?: boolean
   subGroup?: boolean
   subGroupKey?: boolean
@@ -1137,6 +1174,7 @@ export type TimetableSlotSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   teacherId?: boolean
   teacherName?: boolean
   room?: boolean
+  roomLabel?: boolean
   kind?: boolean
   subGroup?: boolean
   subGroupKey?: boolean
@@ -1160,6 +1198,7 @@ export type TimetableSlotSelectScalar = {
   teacherId?: boolean
   teacherName?: boolean
   room?: boolean
+  roomLabel?: boolean
   kind?: boolean
   subGroup?: boolean
   subGroupKey?: boolean
@@ -1169,7 +1208,7 @@ export type TimetableSlotSelectScalar = {
   updatedAt?: boolean
 }
 
-export type TimetableSlotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "timetableId" | "dayOfWeek" | "periodNumber" | "durationPeriods" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "kind" | "subGroup" | "subGroupKey" | "sectionPartition" | "sectionCode" | "createdAt" | "updatedAt", ExtArgs["result"]["timetableSlot"]>
+export type TimetableSlotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "timetableId" | "dayOfWeek" | "periodNumber" | "durationPeriods" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "roomLabel" | "kind" | "subGroup" | "subGroupKey" | "sectionPartition" | "sectionCode" | "createdAt" | "updatedAt", ExtArgs["result"]["timetableSlot"]>
 export type TimetableSlotInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   timetable?: boolean | Prisma.TimetableDefaultArgs<ExtArgs>
   subject?: boolean | Prisma.SubjectDefaultArgs<ExtArgs>
@@ -1201,6 +1240,7 @@ export type $TimetableSlotPayload<ExtArgs extends runtime.Types.Extensions.Inter
     teacherId: string
     teacherName: string
     room: string | null
+    roomLabel: string | null
     kind: $Enums.SlotKind
     subGroup: $Enums.SubGroup | null
     subGroupKey: string
@@ -1644,6 +1684,7 @@ export interface TimetableSlotFieldRefs {
   readonly teacherId: Prisma.FieldRef<"TimetableSlot", 'String'>
   readonly teacherName: Prisma.FieldRef<"TimetableSlot", 'String'>
   readonly room: Prisma.FieldRef<"TimetableSlot", 'String'>
+  readonly roomLabel: Prisma.FieldRef<"TimetableSlot", 'String'>
   readonly kind: Prisma.FieldRef<"TimetableSlot", 'SlotKind'>
   readonly subGroup: Prisma.FieldRef<"TimetableSlot", 'SubGroup'>
   readonly subGroupKey: Prisma.FieldRef<"TimetableSlot", 'String'>

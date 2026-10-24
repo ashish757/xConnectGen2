@@ -97,6 +97,7 @@ describe('LectureService', () => {
         teacherId: 'teacher-1',
         teacherName: 'Prof. Davis',
         room: 'Room 301',
+        roomLabel: 'Room 301',
         kind: SlotKind.LECTURE,
         status: LectureStatus.SCHEDULED,
         cancelReason: null,

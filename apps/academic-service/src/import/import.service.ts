@@ -62,6 +62,7 @@ export class ImportService {
       insertedRows: job.insertedRows,
       updatedRows: job.updatedRows,
       failedRows: job.failedRows,
+      metadata: (job.metadata as any) || undefined,
       lockedAt: job.lockedAt ? job.lockedAt.toISOString() : null,
       createdAt: job.createdAt.toISOString(),
       updatedAt: job.updatedAt.toISOString(),
@@ -98,7 +99,7 @@ export class ImportService {
     }
 
     const parsed = await this.parser.parseFile(fileName, buffer);
-    const validated = await this.validator.validateRows(actor, parsed.rawRows);
+    const validated = await this.validator.validateRows(actor, parsed.rawRows, dto.metadata as any);
 
     const validRowsCount = validated.filter((r) => r.status === ImportRowStatus.VALID).length;
     const errorRowsCount = validated.filter((r) => r.status === ImportRowStatus.ERROR).length;
@@ -114,6 +115,7 @@ export class ImportService {
           validRows: validRowsCount,
           errorRows: errorRowsCount,
           removedRows: 0,
+          metadata: (dto.metadata as unknown as Prisma.InputJsonValue) || Prisma.DbNull,
         },
       });
 
@@ -297,7 +299,11 @@ export class ImportService {
       })),
     ];
 
-    const validatedAll = await this.validator.validateRows(actor, allRawRows);
+    const validatedAll = await this.validator.validateRows(
+      actor,
+      allRawRows,
+      (job.metadata as any) || undefined,
+    );
     const targetValidated = validatedAll.find((r) => r.rowNumber === row.rowNumber)!;
 
     const updatedRow = await this.prisma.$transaction(async (tx) => {
@@ -456,6 +462,9 @@ export class ImportService {
     let insertedCount = 0;
     let failedCount = 0;
 
+    const jobMetadata = (job.metadata as any) || {};
+    const activateOnCommit = jobMetadata.activateOnCommit !== false;
+
     for (const [batchKey, rows] of batchRowsMap.entries()) {
       const hasError = rows.some((r) => r.status === ImportRowStatus.ERROR);
 
@@ -475,7 +484,12 @@ export class ImportService {
 
       // All rows valid for this batch: commit timetable
       const firstRowNorm = rows[0].normalized as unknown as TimetableImportRowFields;
-      const { batchId, batchCode, batchGroup, effectiveFrom: effFromStr, effectiveTo: effToStr } = firstRowNorm;
+      const { batchId, batchCode, batchGroup } = firstRowNorm;
+      const effFromStr =
+        firstRowNorm.effectiveFrom ||
+        jobMetadata.effectiveFrom ||
+        new Date().toISOString().slice(0, 10);
+      const effToStr = firstRowNorm.effectiveTo || jobMetadata.effectiveTo || null;
 
       if (!batchId || !batchCode) {
         continue;
@@ -485,49 +499,52 @@ export class ImportService {
       const effToDate = effToStr ? new Date(`${effToStr}T00:00:00.000Z`) : null;
 
       const createdTimetable = await this.prisma.$transaction(async (tx) => {
-        // 1. End any existing ACTIVE timetable for this batch
-        const existingActive = await tx.timetable.findMany({
-          where: {
-            batchId,
-            status: PrismaTimetableStatus.ACTIVE,
-          },
-        });
+        if (activateOnCommit) {
+          // 1. End any existing ACTIVE timetable for this batch
+          const existingActive = await tx.timetable.findMany({
+            where: {
+              batchId,
+              status: PrismaTimetableStatus.ACTIVE,
+            },
+          });
 
-        for (const ex of existingActive) {
-          if (ex.effectiveFrom < effFromDate) {
-            const dayBefore = new Date(effFromDate.getTime() - 24 * 60 * 60 * 1000);
-            await tx.timetable.update({
-              where: { id: ex.id },
-              data: { effectiveTo: dayBefore },
-            });
-          } else {
-            await tx.timetable.update({
-              where: { id: ex.id },
-              data: { status: PrismaTimetableStatus.ARCHIVED },
-            });
+          for (const ex of existingActive) {
+            if (ex.effectiveFrom < effFromDate) {
+              const dayBefore = new Date(effFromDate.getTime() - 24 * 60 * 60 * 1000);
+              await tx.timetable.update({
+                where: { id: ex.id },
+                data: { effectiveTo: dayBefore },
+              });
+            } else {
+              await tx.timetable.update({
+                where: { id: ex.id },
+                data: { status: PrismaTimetableStatus.ARCHIVED },
+              });
+            }
           }
+
+          // Clean up previous template lectures for this batch in the new effective range
+          await tx.lecture.deleteMany({
+            where: {
+              batchId,
+              lectureDate: { gte: effFromDate },
+              source: PrismaLectureSource.TEMPLATE,
+            },
+          });
         }
 
-        // Clean up previous template lectures for this batch in the new effective range
-        await tx.lecture.deleteMany({
-          where: {
-            batchId,
-            lectureDate: { gte: effFromDate },
-            source: PrismaLectureSource.TEMPLATE,
-          },
-        });
-
-        // 2. Create new active Timetable
+        // 2. Create new Timetable
         const tt = await tx.timetable.create({
           data: {
             batchId,
             batchCode,
             batchGroup: (batchGroup || BatchGroup.GROUP_1) as BatchGroup,
-            name: `${batchCode} (Imported ${new Date().toISOString().slice(0, 10)})`,
-            lunchAfterPeriod: firstRowNorm.lunchAfterPeriod || 4,
+            name: jobMetadata.name || `${batchCode} (Imported ${new Date().toISOString().slice(0, 10)})`,
+            notes: jobMetadata.notes || null,
+            lunchAfterPeriod: firstRowNorm.lunchAfterPeriod || jobMetadata.lunchAfterPeriod || 4,
             effectiveFrom: effFromDate,
             effectiveTo: effToDate,
-            status: PrismaTimetableStatus.ACTIVE,
+            status: activateOnCommit ? PrismaTimetableStatus.ACTIVE : PrismaTimetableStatus.DRAFT,
           },
         });
 
@@ -539,16 +556,19 @@ export class ImportService {
               timetableId: tt.id,
               dayOfWeek: norm.dayOfWeek,
               periodNumber: norm.periodNumber,
-              durationPeriods: norm.durationPeriods || 1,
+              durationPeriods: norm.durationPeriods || norm.periods || 1,
               subjectId: norm.subjectId!,
               subjectCode: norm.subjectCode,
               subjectName: norm.subjectName || norm.subjectCode,
               teacherId: norm.teacherId!,
-              teacherName: norm.teacherName || norm.teacherEmail,
-              room: norm.room || null,
+              teacherName: norm.teacherName || norm.teacherEmail || norm.teacherShortCode || norm.teacher || 'Unknown',
+              room: norm.room || norm.roomLabel || null,
+              roomLabel: norm.roomLabel || norm.room || null,
               kind: norm.kind as PrismaSlotKind,
               subGroup: norm.subGroup ? (norm.subGroup as PrismaSubGroup) : null,
               subGroupKey: norm.subGroupKey || 'ALL',
+              sectionPartition: norm.sectionPartition || null,
+              sectionCode: norm.sectionCode || null,
             },
           });
         }
@@ -559,37 +579,39 @@ export class ImportService {
           where: { id: { in: rowIds } },
           data: {
             outcome: ImportRowOutcome.INSERTED,
-            outcomeMessage: `Imported as part of active timetable ${tt.id}`,
+            outcomeMessage: `Imported as part of timetable ${tt.id} (${activateOnCommit ? 'ACTIVE' : 'DRAFT'})`,
           },
         });
 
         return tt;
       });
 
-      // 5. Trigger lecture generation outside the transaction
-      try {
-        const fullTimetable = await this.prisma.timetable.findUnique({
-          where: { id: createdTimetable.id },
-          include: { slots: true },
-        });
+      // 5. Trigger lecture generation outside the transaction only if active
+      if (activateOnCommit) {
+        try {
+          const fullTimetable = await this.prisma.timetable.findUnique({
+            where: { id: createdTimetable.id },
+            include: { slots: true },
+          });
 
-        if (fullTimetable && fullTimetable.slots.length > 0) {
-          const maxRangeStr = new Date(new Date().getTime() + 60 * 24 * 60 * 60 * 1000)
-            .toISOString()
-            .slice(0, 10);
-          const toGenDate = effToStr || maxRangeStr;
+          if (fullTimetable && fullTimetable.slots.length > 0) {
+            const maxRangeStr = new Date(new Date().getTime() + 60 * 24 * 60 * 60 * 1000)
+              .toISOString()
+              .slice(0, 10);
+            const toGenDate = effToStr || maxRangeStr;
 
-          await this.lectureGenService.generateForTimetable(
-            fullTimetable,
-            effFromStr,
-            toGenDate,
+            await this.lectureGenService.generateForTimetable(
+              fullTimetable,
+              effFromStr,
+              toGenDate,
+            );
+          }
+        } catch (err: any) {
+          this.logger.error(
+            `Error generating lectures for imported timetable ${createdTimetable.id}: ${err.message}`,
+            err.stack,
           );
         }
-      } catch (err: any) {
-        this.logger.error(
-          `Error generating lectures for imported timetable ${createdTimetable.id}: ${err.message}`,
-          err.stack,
-        );
       }
 
       insertedCount += rows.length;

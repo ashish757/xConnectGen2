@@ -93,6 +93,7 @@ export const ACADEMIC_ADMIN_PATTERNS = {
   OVERRIDE: {
     CHANGE_TEACHER: 'academic.admin.override.change-teacher',
     CHANGE_SUBJECT: 'academic.admin.override.change-subject',
+    CHANGE_ROOM: 'academic.admin.override.change-room',
     SWAP_LECTURES: 'academic.admin.override.swap-lectures',
     MOVE_LECTURE: 'academic.admin.override.move-lecture',
     CANCEL_LECTURE: 'academic.admin.override.cancel-lecture',
@@ -193,6 +194,7 @@ export interface SubjectResponse {
   id: string;
   code: string;
   name: string;
+  shortName?: string | null;
   departmentId?: string;
   departmentCode?: string;
   departmentName?: string;
@@ -205,6 +207,7 @@ export interface CreateSubjectPayload {
   actor: ActorContext;
   code: string;
   name: string;
+  shortName?: string;
   departmentId?: string;
 }
 
@@ -236,6 +239,7 @@ export interface UpdateSubjectPayload {
   actor: ActorContext;
   id: string;
   name?: string;
+  shortName?: string | null;
   departmentId?: string;
   active?: boolean;
 }
@@ -251,6 +255,7 @@ export interface CatalogSubjectItem {
   id: string;
   code: string;
   name: string;
+  shortName?: string | null;
 }
 
 export interface CatalogListSubjectsPayload {
@@ -279,6 +284,7 @@ export interface TimetableSlotResponse {
   teacherId: string;
   teacherName: string;
   room?: string | null;
+  roomLabel?: string | null;
   kind: SlotKind;
   subGroup?: SubGroup | null;
   subGroupKey: string; // 'ALL' | 'G1' | 'G2' or '<PARTITION>:<CODE>'
@@ -298,6 +304,7 @@ export interface TimetableResponse {
   batchGroupId?: string;
   batchGroupName?: string;
   name: string;
+  notes?: string | null;
   effectiveFrom: string; // YYYY-MM-DD
   effectiveTo?: string | null; // YYYY-MM-DD
   status: TimetableStatus;
@@ -312,6 +319,7 @@ export interface CreateTimetablePayload {
   actor: ActorContext;
   batchId: string;
   name: string;
+  notes?: string | null;
   effectiveFrom: string; // YYYY-MM-DD
   effectiveTo?: string | null; // YYYY-MM-DD
   lunchAfterPeriod?: number;
@@ -321,6 +329,7 @@ export interface UpdateTimetablePayload {
   actor: ActorContext;
   id: string;
   name?: string;
+  notes?: string | null;
   effectiveFrom?: string;
   effectiveTo?: string | null;
   lunchAfterPeriod?: number;
@@ -362,6 +371,7 @@ export interface SlotInputDto {
   subjectId: string;
   teacherId: string;
   room?: string;
+  roomLabel?: string | null;
   kind: SlotKind;
   subGroup?: SubGroup | null;
   sectionPartition?: string | null;
@@ -377,6 +387,7 @@ export interface AddSlotPayload {
   subjectId: string;
   teacherId: string;
   room?: string;
+  roomLabel?: string | null;
   kind: SlotKind;
   subGroup?: SubGroup | null;
   sectionPartition?: string | null;
@@ -392,6 +403,7 @@ export interface UpdateSlotPayload {
   subjectId?: string;
   teacherId?: string;
   room?: string;
+  roomLabel?: string | null;
   kind?: SlotKind;
   subGroup?: SubGroup | null;
   sectionPartition?: string | null;
@@ -457,6 +469,7 @@ export interface LectureResponse {
   teacherId: string;
   teacherName: string;
   room?: string | null;
+  roomLabel?: string | null;
   kind: SlotKind;
   status: LectureStatus;
   cancelReason?: CancelReason | null;
@@ -609,6 +622,14 @@ export interface OverrideChangeSubjectPayload {
   reason?: string;
 }
 
+export interface OverrideChangeRoomPayload {
+  actor: ActorContext;
+  lectureId: string;
+  room?: string;
+  roomLabel?: string;
+  reason?: string;
+}
+
 export interface OverrideSwapLecturesPayload {
   actor: ActorContext;
   lecture1Id: string;
@@ -642,6 +663,7 @@ export interface OverrideAddExtraLecturePayload {
   sectionPartition?: string | null;
   sectionCode?: string | null;
   room?: string;
+  roomLabel?: string | null;
   reason?: string;
 }
 

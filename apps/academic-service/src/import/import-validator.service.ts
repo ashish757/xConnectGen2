@@ -5,6 +5,7 @@ import {
   ActorContext,
   BatchGroup,
   BatchStatus,
+  CatalogTeachersByShortCodesResponse,
   ImportPlannedAction,
   ImportRowError,
   ImportRowStatus,
@@ -15,6 +16,7 @@ import {
   SubGroup,
   TimetableImportRowFields,
   USER_ADMIN_PATTERNS,
+  USER_CATALOG_PATTERNS,
   UserStatus,
   calculatePeriodTimes,
   parseHHmmToMinutes,
@@ -56,6 +58,15 @@ function timeToMinutes(timeStr: string): number {
   return parseHHmmToMinutes(timeStr);
 }
 
+export interface TimetableImportMetadata {
+  name?: string;
+  notes?: string;
+  effectiveFrom?: string;
+  effectiveTo?: string | null;
+  lunchAfterPeriod?: number;
+  activateOnCommit?: boolean;
+}
+
 @Injectable()
 export class ImportValidatorService {
   private readonly logger = new Logger(ImportValidatorService.name);
@@ -70,8 +81,8 @@ export class ImportValidatorService {
   async validateRows(
     actor: ActorContext,
     rawRows: RawRowData[],
+    metadata?: TimetableImportMetadata,
   ): Promise<ValidatedRowResult[]> {
-    // Preliminary parsing per row
     const rowResults: {
       rowNumber: number;
       raw: Record<string, string | undefined>;
@@ -84,10 +95,14 @@ export class ImportValidatorService {
         subjectCode: string;
         subjectDepartmentCode?: string;
         subjectName?: string;
-        teacherEmail: string;
+        teacherRaw: string;
+        teacherKey: string;
+        isEmailTeacher: boolean;
         kind: SlotKind | null;
         subGroup: SubGroup | null;
         subGroupKey: string;
+        sectionPartition: string | null;
+        sectionCode: string | null;
         room?: string | null;
         effectiveFrom: string | null;
         effectiveTo?: string | null;
@@ -97,6 +112,7 @@ export class ImportValidatorService {
 
     const batchCodesSet = new Set<string>();
     const teacherEmailsSet = new Set<string>();
+    const teacherShortCodesSet = new Set<string>();
     const subjectCodesSet = new Set<string>();
 
     for (const r of rawRows) {
@@ -137,54 +153,23 @@ export class ImportValidatorService {
         });
       }
 
-      // Duration
-      const durRaw = (raw['duration'] || raw['duration_periods'] || '').trim();
+      // 4. Periods (Duration)
+      const durRaw = (raw['periods'] || raw['duration'] || raw['duration_periods'] || '').trim();
       let durationPeriods = 1;
       if (durRaw) {
         const d = parseInt(durRaw, 10);
-        if (isNaN(d) || d < 1) {
+        if (isNaN(d) || d < 1 || d > 4) {
           errors.push({
-            field: 'duration',
+            field: 'periods',
             code: 'INVALID_DURATION',
-            message: 'duration must be a positive integer',
+            message: 'periods must be a positive integer between 1 and 4',
           });
         } else {
           durationPeriods = d;
         }
       }
 
-      // 4. Subject Code
-      const subjectCode = (raw['subject_code'] || '').trim();
-      if (!subjectCode) {
-        errors.push({
-          field: 'subject_code',
-          code: 'REQUIRED',
-          message: 'subject_code is required',
-        });
-      } else {
-        subjectCodesSet.add(subjectCode);
-      }
-      const subjectName = (raw['subject_name'] || '').trim() || undefined;
-
-      // 5. Teacher Email
-      const teacherEmail = (raw['teacher_email'] || '').trim().toLowerCase();
-      if (!teacherEmail) {
-        errors.push({
-          field: 'teacher_email',
-          code: 'REQUIRED',
-          message: 'teacher_email is required',
-        });
-      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(teacherEmail)) {
-        errors.push({
-          field: 'teacher_email',
-          code: 'INVALID_EMAIL',
-          message: 'teacher_email must be a valid email address',
-        });
-      } else {
-        teacherEmailsSet.add(teacherEmail);
-      }
-
-      // 6. Kind
+      // 5. Kind
       const kindRaw = (raw['kind'] || '').trim().toUpperCase();
       let kind: SlotKind | null = null;
       if (kindRaw === 'LECTURE') {
@@ -199,40 +184,141 @@ export class ImportValidatorService {
         });
       }
 
-      // 7. Sub-Group
-      const subGroupRaw = (raw['sub_group'] || '').trim().toUpperCase();
+      // 6. Partition and Section
+      const rawPartition = (raw['partition'] || '').trim().toUpperCase();
+      const rawSection = (raw['section'] || '').trim().toUpperCase();
+      const rawSubGroup = (raw['sub_group'] || '').trim().toUpperCase();
+
+      let sectionPartition: string | null = null;
+      let sectionCode: string | null = null;
       let subGroup: SubGroup | null = null;
       let subGroupKey = 'ALL';
 
-      if (kind === SlotKind.LECTURE) {
-        if (subGroupRaw !== '') {
+      if (rawPartition || rawSection) {
+        if (!rawPartition || !rawSection) {
+          errors.push({
+            field: 'partition',
+            code: 'INVALID_SECTION',
+            message: 'Both partition and section must be provided if one is present',
+          });
+        } else {
+          const validRegex = /^[A-Z0-9-]{1,20}$/;
+          if (!validRegex.test(rawPartition)) {
+            errors.push({
+              field: 'partition',
+              code: 'INVALID_PARTITION',
+              message: `partition '${rawPartition}' must be 1-20 alphanumeric characters or hyphens`,
+            });
+          }
+          if (!validRegex.test(rawSection)) {
+            errors.push({
+              field: 'section',
+              code: 'INVALID_SECTION',
+              message: `section '${rawSection}' must be 1-20 alphanumeric characters or hyphens`,
+            });
+          }
+          sectionPartition = rawPartition;
+          sectionCode = rawSection;
+          subGroupKey = `${rawPartition}:${rawSection}`;
+          if (rawPartition === 'LAB' && (rawSection === 'G1' || rawSection === 'G2')) {
+            subGroup = rawSection as SubGroup;
+          }
+        }
+      } else if (rawSubGroup) {
+        if (kind === SlotKind.LECTURE) {
           errors.push({
             field: 'sub_group',
             code: 'INVALID_SUBGROUP',
             message: 'Lecture slots cannot have a sub-group',
           });
-        }
-      } else if (kind === SlotKind.LAB) {
-        if (subGroupRaw === 'G1') {
+        } else if (rawSubGroup === 'G1') {
           subGroup = SubGroup.G1;
           subGroupKey = 'G1';
-        } else if (subGroupRaw === 'G2') {
+          sectionPartition = 'LAB';
+          sectionCode = 'G1';
+        } else if (rawSubGroup === 'G2') {
           subGroup = SubGroup.G2;
           subGroupKey = 'G2';
-        } else if (subGroupRaw === '') {
-          subGroup = null;
-          subGroupKey = 'ALL';
+          sectionPartition = 'LAB';
+          sectionCode = 'G2';
         } else {
           errors.push({
             field: 'sub_group',
             code: 'INVALID_SUBGROUP',
-            message: `sub_group '${subGroupRaw}' must be G1 or G2 for a lab`,
+            message: `sub_group '${rawSubGroup}' must be G1 or G2 for a lab`,
           });
         }
       }
 
-      // 8. Effective From
-      const effFromRaw = (raw['effective_from'] || '').trim();
+      // 7. Subject Code (code or shortName)
+      const subjectCode = (raw['subject_code'] || '').trim();
+      if (!subjectCode) {
+        errors.push({
+          field: 'subject_code',
+          code: 'REQUIRED',
+          message: 'subject_code is required',
+        });
+      } else {
+        subjectCodesSet.add(subjectCode);
+      }
+      const subjectName = (raw['subject_name'] || '').trim() || undefined;
+
+      // 8. Teacher (email or initials/shortCode)
+      const teacherRaw = (raw['teacher'] || raw['teacher_email'] || '').trim();
+      let teacherKey = '';
+      let isEmailTeacher = false;
+
+      if (!teacherRaw) {
+        errors.push({
+          field: 'teacher',
+          code: 'REQUIRED',
+          message: 'teacher is required',
+        });
+      } else if (teacherRaw.includes('@')) {
+        isEmailTeacher = true;
+        const emailLower = teacherRaw.toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLower)) {
+          errors.push({
+            field: 'teacher',
+            code: 'INVALID_EMAIL',
+            message: 'teacher must be a valid email address',
+          });
+        } else {
+          teacherEmailsSet.add(emailLower);
+          teacherKey = emailLower;
+        }
+      } else {
+        isEmailTeacher = false;
+        const codeUpper = teacherRaw.toUpperCase();
+        if (!/^[A-Z0-9]{1,10}$/i.test(codeUpper)) {
+          errors.push({
+            field: 'teacher',
+            code: 'INVALID_TEACHER',
+            message: `teacher initials '${teacherRaw}' must be 1-10 alphanumeric characters`,
+          });
+        } else {
+          teacherShortCodesSet.add(codeUpper);
+          teacherKey = codeUpper;
+        }
+      }
+
+      // 9. Room
+      const roomRaw = (raw['room'] || raw['room_label'] || '').trim();
+      let room: string | null = null;
+      if (roomRaw) {
+        if (roomRaw.length > 20) {
+          errors.push({
+            field: 'room',
+            code: 'INVALID_ROOM',
+            message: 'Room label must not exceed 20 characters',
+          });
+        } else {
+          room = roomRaw;
+        }
+      }
+
+      // 10. Effective From (row-level or job metadata)
+      const effFromRaw = (raw['effective_from'] || metadata?.effectiveFrom || '').trim();
       const effectiveFrom = parseDate(effFromRaw);
       if (!effectiveFrom) {
         errors.push({
@@ -242,8 +328,8 @@ export class ImportValidatorService {
         });
       }
 
-      // 9. Effective To (Optional)
-      const effToRaw = (raw['effective_to'] || '').trim();
+      // 11. Effective To (Optional, row-level or job metadata)
+      const effToRaw = (raw['effective_to'] || metadata?.effectiveTo || '').trim();
       let effectiveTo: string | null = null;
       if (effToRaw) {
         effectiveTo = parseDate(effToRaw);
@@ -262,8 +348,12 @@ export class ImportValidatorService {
         }
       }
 
-      // 10. Lunch After Period (Optional, default 4)
-      const lunchAfterRaw = (raw['lunch_after_period'] || '').trim();
+      // 12. Lunch After Period (Optional, default 4, row-level or job metadata)
+      const lunchAfterRaw = (
+        raw['lunch_after_period'] ||
+        (metadata?.lunchAfterPeriod ? String(metadata.lunchAfterPeriod) : '') ||
+        '4'
+      ).trim();
       let lunchAfterPeriod = 4;
       if (lunchAfterRaw) {
         const lap = parseInt(lunchAfterRaw, 10);
@@ -278,8 +368,6 @@ export class ImportValidatorService {
         }
       }
 
-      const room = (raw['room'] || '').trim() || null;
-
       rowResults.push({
         rowNumber: r.rowNumber,
         raw,
@@ -292,10 +380,14 @@ export class ImportValidatorService {
           subjectCode,
           subjectDepartmentCode: (raw['subject_department_code'] || '').trim() || undefined,
           subjectName,
-          teacherEmail,
+          teacherRaw,
+          teacherKey,
+          isEmailTeacher,
           kind,
           subGroup,
           subGroupKey,
+          sectionPartition,
+          sectionCode,
           room,
           effectiveFrom,
           effectiveTo,
@@ -307,7 +399,7 @@ export class ImportValidatorService {
     // Bulk resolve external lookups
     const [batchMap, teacherMap, subjectMap, settings] = await Promise.all([
       this.resolveBatches(actor, Array.from(batchCodesSet)),
-      this.resolveTeachers(actor, Array.from(teacherEmailsSet)),
+      this.resolveTeachers(actor, Array.from(teacherEmailsSet), Array.from(teacherShortCodesSet)),
       this.resolveSubjects(Array.from(subjectCodesSet)),
       this.daySettingsService.getSettingsConfig(),
     ]);
@@ -320,12 +412,13 @@ export class ImportValidatorService {
       ),
     );
 
-    const groupSubjects = groupIdsToFetch.length > 0
-      ? await this.prisma.groupSubject.findMany({
-          where: { batchGroupId: { in: groupIdsToFetch } },
-          select: { batchGroupId: true, subjectId: true },
-        })
-      : [];
+    const groupSubjects =
+      groupIdsToFetch.length > 0
+        ? await this.prisma.groupSubject.findMany({
+            where: { batchGroupId: { in: groupIdsToFetch } },
+            select: { batchGroupId: true, subjectId: true },
+          })
+        : [];
 
     const allowedGroupSubjectsMap = new Map<string, Set<string>>();
     for (const gs of groupSubjects) {
@@ -352,41 +445,47 @@ export class ImportValidatorService {
       }
 
       // Check Teacher
-      const teacher = teacherMap.get(p.teacherEmail);
-      if (p.teacherEmail) {
+      const teacher = teacherMap.get(p.teacherKey);
+      if (p.teacherRaw) {
         if (!teacher) {
           r.errors.push({
-            field: 'teacher_email',
+            field: 'teacher',
             code: 'NOT_FOUND',
-            message: `Teacher with email '${p.teacherEmail}' not found or inactive`,
+            message: `Teacher '${p.teacherRaw}' not found or inactive`,
           });
         }
       }
 
       // Check Subject
-      const subject = subjectMap.get(p.subjectCode.toLowerCase());
+      const resolvedSub = subjectMap.get(p.subjectCode.toLowerCase());
       if (p.subjectCode) {
-        if (!subject) {
+        if (!resolvedSub) {
           r.errors.push({
             field: 'subject_code',
             code: 'NOT_FOUND',
-            message: `Subject with code '${p.subjectCode}' not found or inactive`,
+            message: `Subject with code or short name '${p.subjectCode}' not found or inactive`,
           });
-        } else if (p.subjectDepartmentCode && (subject as any).departmentCode) {
-          if ((subject as any).departmentCode.toUpperCase() !== p.subjectDepartmentCode.toUpperCase()) {
+        } else if (resolvedSub.ambiguous) {
+          r.errors.push({
+            field: 'subject_code',
+            code: 'AMBIGUOUS',
+            message: `Ambiguous subject short name '${p.subjectCode}' matches multiple subjects`,
+          });
+        } else if (p.subjectDepartmentCode && resolvedSub.departmentCode) {
+          if (resolvedSub.departmentCode.toUpperCase() !== p.subjectDepartmentCode.toUpperCase()) {
             r.errors.push({
               field: 'subject_department_code',
               code: 'MISMATCH',
-              message: `subject_department_code '${p.subjectDepartmentCode}' does not match subject's department '${(subject as any).departmentCode}'`,
+              message: `subject_department_code '${p.subjectDepartmentCode}' does not match subject's department '${resolvedSub.departmentCode}'`,
             });
           }
         }
       }
 
       // Check GroupSubject restriction if batch has a batchGroupId
-      if (batch && batch.batchGroupId && subject) {
+      if (batch && batch.batchGroupId && resolvedSub && !resolvedSub.ambiguous) {
         const allowed = allowedGroupSubjectsMap.get(batch.batchGroupId);
-        if (!allowed || !allowed.has(subject.id)) {
+        if (!allowed || !allowed.has(resolvedSub.id)) {
           r.errors.push({
             field: 'subject_code',
             code: 'SUBJECT_NOT_IN_GROUP',
@@ -414,7 +513,7 @@ export class ImportValidatorService {
           });
         } else if (p.periodNumber + p.durationPeriods - 1 > maxPeriods) {
           r.errors.push({
-            field: 'duration',
+            field: 'periods',
             code: 'EXCEEDS_SCHEDULE',
             message: `period P${p.periodNumber} with duration ${p.durationPeriods} exceeds schedule max (${maxPeriods})`,
           });
@@ -454,8 +553,7 @@ export class ImportValidatorService {
       }
     }
 
-    // In-file Intra-Batch Collision Check
-    // Group rows by batchCode + dayOfWeek
+    // In-file Intra-Batch Collision Check (E1 to E3 rules)
     const batchDayMap = new Map<string, typeof rowResults>();
     for (const r of rowResults) {
       if (r.parsed.batchCode && r.parsed.dayOfWeek !== null && r.parsed.periodNumber !== null) {
@@ -478,40 +576,76 @@ export class ImportValidatorService {
           // Check period overlap
           const overlap = p1 < p2 + d2 && p2 < p1 + d1;
           if (overlap) {
-            const subgroupCollides =
-              r1.parsed.subGroupKey === 'ALL' ||
-              r2.parsed.subGroupKey === 'ALL' ||
-              r1.parsed.subGroupKey === r2.parsed.subGroupKey;
+            const isR1Whole = !r1.parsed.sectionPartition && r1.parsed.subGroupKey === 'ALL';
+            const isR2Whole = !r2.parsed.sectionPartition && r2.parsed.subGroupKey === 'ALL';
 
-            if (subgroupCollides) {
+            if (isR1Whole || isR2Whole) {
               r1.errors.push({
                 field: 'period',
                 code: 'BATCH_CONFLICT',
-                message: `Intra-batch collision: Period P${p1} (${r1.parsed.subGroupKey}) conflicts with row ${r2.rowNumber} at P${p2} (${r2.parsed.subGroupKey})`,
+                message: `Intra-batch collision: Period P${p1} (${r1.parsed.subGroupKey}) conflicts with whole-batch slot in row ${r2.rowNumber} at P${p2}`,
               });
               r2.errors.push({
                 field: 'period',
                 code: 'BATCH_CONFLICT',
-                message: `Intra-batch collision: Period P${p2} (${r2.parsed.subGroupKey}) conflicts with row ${r1.rowNumber} at P${p1} (${r1.parsed.subGroupKey})`,
+                message: `Intra-batch collision: Period P${p2} (${r2.parsed.subGroupKey}) conflicts with row ${r1.rowNumber} at P${p1}`,
               });
+            } else {
+              const part1 =
+                r1.parsed.sectionPartition ||
+                (r1.parsed.subGroupKey.includes(':') ? r1.parsed.subGroupKey.split(':')[0] : 'LAB');
+              const code1 =
+                r1.parsed.sectionCode ||
+                (r1.parsed.subGroupKey.includes(':') ? r1.parsed.subGroupKey.split(':')[1] : r1.parsed.subGroupKey);
+
+              const part2 =
+                r2.parsed.sectionPartition ||
+                (r2.parsed.subGroupKey.includes(':') ? r2.parsed.subGroupKey.split(':')[0] : 'LAB');
+              const code2 =
+                r2.parsed.sectionCode ||
+                (r2.parsed.subGroupKey.includes(':') ? r2.parsed.subGroupKey.split(':')[1] : r2.parsed.subGroupKey);
+
+              if (part1 !== part2) {
+                r1.errors.push({
+                  field: 'partition',
+                  code: 'PARTITION_MISMATCH',
+                  message: `Partition mismatch: Period P${p1} has partition '${part1}' but row ${r2.rowNumber} at P${p2} has partition '${part2}'. A period may be split by only one partition`,
+                });
+                r2.errors.push({
+                  field: 'partition',
+                  code: 'PARTITION_MISMATCH',
+                  message: `Partition mismatch: Period P${p2} has partition '${part2}' but row ${r1.rowNumber} at P${p1} has partition '${part1}'. A period may be split by only one partition`,
+                });
+              } else if (code1 === code2) {
+                r1.errors.push({
+                  field: 'section',
+                  code: 'DUPLICATE_SECTION',
+                  message: `Duplicate section assignment: Period P${p1} already assigned to section '${part1}:${code1}' in row ${r2.rowNumber}`,
+                });
+                r2.errors.push({
+                  field: 'section',
+                  code: 'DUPLICATE_SECTION',
+                  message: `Duplicate section assignment: Period P${p2} already assigned to section '${part2}:${code2}' in row ${r1.rowNumber}`,
+                });
+              }
+              // Else: part1 === part2 && code1 !== code2 -> Allowed!
             }
           }
         }
       }
     }
 
-    // In-file Teacher Collision Check
-    // For rows with resolved teacher, bell schedule, and dayOfWeek
+    // In-file Teacher Collision Check (grouped by teacherId + dayOfWeek)
     const teacherDayMap = new Map<string, typeof rowResults>();
     for (const r of rowResults) {
+      const teacher = teacherMap.get(r.parsed.teacherKey);
       if (
-        r.parsed.teacherEmail &&
+        teacher &&
         r.parsed.dayOfWeek !== null &&
         r.parsed.periodNumber !== null &&
-        batchMap.has(r.parsed.batchCode.toLowerCase()) &&
-        teacherMap.has(r.parsed.teacherEmail)
+        batchMap.has(r.parsed.batchCode.toLowerCase())
       ) {
-        const key = `${r.parsed.teacherEmail}#${r.parsed.dayOfWeek}`;
+        const key = `${teacher.id}#${r.parsed.dayOfWeek}`;
         if (!teacherDayMap.has(key)) teacherDayMap.set(key, []);
         teacherDayMap.get(key)!.push(r);
       }
@@ -542,14 +676,15 @@ export class ImportValidatorService {
           const end2 = timeToMinutes(t2End.endTime);
 
           if (start1 < end2 && start2 < end1) {
-            const teacherName = teacherMap.get(r1.parsed.teacherEmail)?.name || r1.parsed.teacherEmail;
+            const teacher = teacherMap.get(r1.parsed.teacherKey);
+            const teacherName = teacher?.name || r1.parsed.teacherRaw;
             r1.errors.push({
-              field: 'teacher_email',
+              field: 'teacher',
               code: 'TEACHER_CONFLICT',
               message: `Teacher collision: ${teacherName} is assigned to row ${r2.rowNumber} (batch ${r2.parsed.batchCode}) at overlapping time (${t2Start.startTime}-${t2End.endTime})`,
             });
             r2.errors.push({
-              field: 'teacher_email',
+              field: 'teacher',
               code: 'TEACHER_CONFLICT',
               message: `Teacher collision: ${teacherName} is assigned to row ${r1.rowNumber} (batch ${r1.parsed.batchCode}) at overlapping time (${t1Start.startTime}-${t1End.endTime})`,
             });
@@ -559,8 +694,10 @@ export class ImportValidatorService {
     }
 
     // External Teacher Collision Check (against active timetable slots of OTHER batches)
-    const validTeacherIds = Array.from(teacherMap.values()).map((t) => t.id);
-    const validDays = Array.from(new Set(rowResults.map((r) => r.parsed.dayOfWeek).filter((d): d is number => d !== null)));
+    const validTeacherIds = Array.from(new Set(Array.from(teacherMap.values()).map((t) => t.id)));
+    const validDays = Array.from(
+      new Set(rowResults.map((r) => r.parsed.dayOfWeek).filter((d): d is number => d !== null)),
+    );
     const fileBatchIds = Array.from(batchMap.values()).map((b) => b.id);
 
     if (validTeacherIds.length > 0 && validDays.length > 0) {
@@ -580,7 +717,7 @@ export class ImportValidatorService {
 
       for (const r of rowResults) {
         if (
-          !r.parsed.teacherEmail ||
+          !r.parsed.teacherKey ||
           r.parsed.dayOfWeek === null ||
           r.parsed.periodNumber === null ||
           !r.parsed.effectiveFrom
@@ -588,7 +725,7 @@ export class ImportValidatorService {
           continue;
         }
 
-        const teacher = teacherMap.get(r.parsed.teacherEmail);
+        const teacher = teacherMap.get(r.parsed.teacherKey);
         const batch = batchMap.get(r.parsed.batchCode.toLowerCase());
         if (!teacher || !batch) continue;
 
@@ -610,8 +747,7 @@ export class ImportValidatorService {
           // Check date overlap
           const exFrom = ex.timetable.effectiveFrom;
           const exTo = ex.timetable.effectiveTo;
-          const datesOverlap =
-            exFrom <= rEffFrom && (exTo === null || exTo >= rEffFrom);
+          const datesOverlap = exFrom <= rEffFrom && (exTo === null || exTo >= rEffFrom);
 
           if (!datesOverlap) continue;
 
@@ -625,7 +761,7 @@ export class ImportValidatorService {
 
           if (startMin < exEndMin && exStartMin < endMin) {
             r.errors.push({
-              field: 'teacher_email',
+              field: 'teacher',
               code: 'TEACHER_CONFLICT',
               message: `Teacher collision: ${teacher.name} already has an active slot at P${ex.periodNumber} (${exBpStart.startTime}-${exBpEnd.endTime}) for batch ${ex.timetable.batchCode}`,
             });
@@ -639,7 +775,7 @@ export class ImportValidatorService {
     return rowResults.map((r) => {
       const p = r.parsed;
       const batch = batchMap.get(p.batchCode.toLowerCase());
-      const teacher = teacherMap.get(p.teacherEmail);
+      const teacher = teacherMap.get(p.teacherKey);
       const subject = subjectMap.get(p.subjectCode.toLowerCase());
 
       const isValid = r.errors.length === 0;
@@ -649,6 +785,7 @@ export class ImportValidatorService {
         batch &&
         teacher &&
         subject &&
+        !subject.ambiguous &&
         p.dayOfWeek !== null &&
         p.periodNumber !== null &&
         p.kind !== null &&
@@ -662,17 +799,25 @@ export class ImportValidatorService {
           dayOfWeek: p.dayOfWeek,
           periodNumber: p.periodNumber,
           durationPeriods: p.durationPeriods,
+          periods: p.durationPeriods,
           subjectCode: subject.code,
           subjectName: subject.name,
           subjectDepartmentCode: (p as any).subjectDepartmentCode,
           subjectId: subject.id,
           teacherEmail: teacher.email,
+          teacherShortCode: teacher.shortCode || undefined,
+          teacher: teacher.shortCode || teacher.email,
           teacherId: teacher.id,
           teacherName: teacher.name,
           kind: p.kind,
           subGroup: p.subGroup,
           subGroupKey: p.subGroupKey,
+          partition: p.sectionPartition,
+          section: p.sectionCode,
+          sectionPartition: p.sectionPartition,
+          sectionCode: p.sectionCode,
           room: p.room || null,
+          roomLabel: p.room || null,
           effectiveFrom: p.effectiveFrom,
           effectiveTo: p.effectiveTo || null,
           lunchAfterPeriod: p.lunchAfterPeriod,
@@ -693,8 +838,28 @@ export class ImportValidatorService {
   private async resolveBatches(
     actor: ActorContext,
     codes: string[],
-  ): Promise<Map<string, { id: string; code: string; batchGroup: BatchGroup | null; batchGroupId?: string | null; batchGroupName?: string | null }>> {
-    const map = new Map<string, { id: string; code: string; batchGroup: BatchGroup | null; batchGroupId?: string | null; batchGroupName?: string | null }>();
+  ): Promise<
+    Map<
+      string,
+      {
+        id: string;
+        code: string;
+        batchGroup: BatchGroup | null;
+        batchGroupId?: string | null;
+        batchGroupName?: string | null;
+      }
+    >
+  > {
+    const map = new Map<
+      string,
+      {
+        id: string;
+        code: string;
+        batchGroup: BatchGroup | null;
+        batchGroupId?: string | null;
+        batchGroupName?: string | null;
+      }
+    >();
     if (codes.length === 0) return map;
 
     try {
@@ -727,55 +892,147 @@ export class ImportValidatorService {
   private async resolveTeachers(
     actor: ActorContext,
     emails: string[],
-  ): Promise<Map<string, { id: string; name: string; email: string }>> {
-    const map = new Map<string, { id: string; name: string; email: string }>();
-    if (emails.length === 0) return map;
+    shortCodes: string[],
+  ): Promise<Map<string, { id: string; name: string; email: string; shortCode?: string | null }>> {
+    const map = new Map<string, { id: string; name: string; email: string; shortCode?: string | null }>();
 
-    try {
-      const res: LookupTeachersByEmailsResponse = await firstValueFrom(
-        this.userClient
-          .send(USER_ADMIN_PATTERNS.LOOKUP.TEACHERS_BY_EMAILS, { actor, emails })
-          .pipe(timeout(6000)),
-      );
+    // 1. Resolve by emails
+    if (emails.length > 0) {
+      try {
+        const res: LookupTeachersByEmailsResponse = await firstValueFrom(
+          this.userClient
+            .send(USER_ADMIN_PATTERNS.LOOKUP.TEACHERS_BY_EMAILS, { actor, emails })
+            .pipe(timeout(6000)),
+        );
 
-      if (res?.teachers) {
-        for (const t of res.teachers) {
-          if (t.status === UserStatus.ACTIVE) {
-            map.set(t.email.toLowerCase(), {
-              id: t.id,
-              name: t.name,
-              email: t.email,
-            });
+        if (res?.teachers) {
+          for (const t of res.teachers) {
+            if (t.status === UserStatus.ACTIVE) {
+              const item = {
+                id: t.id,
+                name: t.name,
+                email: t.email,
+                shortCode: (t as any).shortCode || null,
+              };
+              map.set(t.email.toLowerCase(), item);
+              if (item.shortCode) {
+                map.set(item.shortCode.toUpperCase(), item);
+              }
+            }
           }
         }
+      } catch (err: any) {
+        this.logger.error(`Failed to lookup teachers by emails: ${err.message}`, err.stack);
       }
-    } catch (err: any) {
-      this.logger.error(`Failed to lookup teachers by emails: ${err.message}`, err.stack);
+    }
+
+    // 2. Resolve by shortCodes
+    if (shortCodes.length > 0) {
+      try {
+        const res: CatalogTeachersByShortCodesResponse = await firstValueFrom(
+          this.userClient
+            .send(USER_CATALOG_PATTERNS.TEACHERS.BY_SHORT_CODES, { actor, shortCodes })
+            .pipe(timeout(6000)),
+        );
+
+        if (res?.teachers) {
+          for (const t of res.teachers) {
+            if (t.shortCode) {
+              const item = {
+                id: t.id,
+                name: t.name,
+                email: t.email || '',
+                shortCode: t.shortCode,
+              };
+              map.set(t.shortCode.toUpperCase(), item);
+              if (item.email) {
+                map.set(item.email.toLowerCase(), item);
+              }
+            }
+          }
+        }
+      } catch (err: any) {
+        this.logger.error(`Failed to lookup teachers by short codes: ${err.message}`, err.stack);
+      }
     }
 
     return map;
   }
 
   private async resolveSubjects(
-    codes: string[],
-  ): Promise<Map<string, { id: string; code: string; name: string; departmentCode?: string }>> {
-    const map = new Map<string, { id: string; code: string; name: string; departmentCode?: string }>();
-    if (codes.length === 0) return map;
+    codesOrShortNames: string[],
+  ): Promise<
+    Map<
+      string,
+      {
+        id: string;
+        code: string;
+        name: string;
+        shortName?: string | null;
+        departmentCode?: string;
+        ambiguous?: boolean;
+      }
+    >
+  > {
+    const map = new Map<
+      string,
+      {
+        id: string;
+        code: string;
+        name: string;
+        shortName?: string | null;
+        departmentCode?: string;
+        ambiguous?: boolean;
+      }
+    >();
+    if (codesOrShortNames.length === 0) return map;
 
     const subjects = await this.prisma.subject.findMany({
       where: {
-        code: { in: codes, mode: 'insensitive' },
+        OR: [
+          { code: { in: codesOrShortNames, mode: 'insensitive' } },
+          { shortName: { in: codesOrShortNames, mode: 'insensitive' } },
+        ],
         active: true,
       },
     });
 
-    for (const s of subjects) {
-      map.set(s.code.toLowerCase(), {
-        id: s.id,
-        code: s.code,
-        name: s.name,
-        departmentCode: s.departmentCode || undefined,
-      });
+    for (const rawInput of codesOrShortNames) {
+      const inputLower = rawInput.toLowerCase();
+      // 1. Exact match on code
+      const exactCode = subjects.find((s) => s.code.toLowerCase() === inputLower);
+      if (exactCode) {
+        map.set(inputLower, {
+          id: exactCode.id,
+          code: exactCode.code,
+          name: exactCode.name,
+          shortName: exactCode.shortName,
+          departmentCode: exactCode.departmentCode || undefined,
+        });
+        continue;
+      }
+
+      // 2. Fallback to shortName
+      const shortMatches = subjects.filter(
+        (s) => s.shortName && s.shortName.toLowerCase() === inputLower,
+      );
+      if (shortMatches.length === 1) {
+        const single = shortMatches[0];
+        map.set(inputLower, {
+          id: single.id,
+          code: single.code,
+          name: single.name,
+          shortName: single.shortName,
+          departmentCode: single.departmentCode || undefined,
+        });
+      } else if (shortMatches.length > 1) {
+        map.set(inputLower, {
+          id: '',
+          code: rawInput,
+          name: '',
+          ambiguous: true,
+        });
+      }
     }
 
     return map;

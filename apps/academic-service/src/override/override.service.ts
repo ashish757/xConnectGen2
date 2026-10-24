@@ -11,6 +11,7 @@ import {
   LectureStatus,
   OverrideAddExtraLecturePayload,
   OverrideCancelLecturePayload,
+  OverrideChangeRoomPayload,
   OverrideChangeSubjectPayload,
   OverrideChangeTeacherPayload,
   OverrideMoveLecturePayload,
@@ -317,6 +318,98 @@ export class OverrideService {
         changes: [
           { field: 'subjectId', from: lecture.subjectId, to: subjectId },
           { field: 'subjectCode', from: lecture.subjectCode, to: subject.code },
+          { field: 'reason', to: reason || null },
+        ],
+      });
+
+      return res;
+    });
+
+    return this.lectureService.mapLectureResponse(updated);
+  }
+
+  async changeRoom(
+    payload: OverrideChangeRoomPayload,
+  ): Promise<LectureResponse> {
+    const { actor, lectureId, reason } = payload;
+    const rawRoom = (payload.roomLabel ?? payload.room ?? '').trim();
+    if (rawRoom && rawRoom.length > 20) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Room label must not exceed 20 characters',
+      });
+    }
+    const newRoom = rawRoom || null;
+
+    const lecture = await this.prisma.lecture.findUnique({
+      where: { id: lectureId },
+    });
+
+    if (!lecture) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Lecture with id '${lectureId}' not found`,
+      });
+    }
+
+    if (lecture.status === PrismaLectureStatus.CANCELLED) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Cannot change room on a cancelled lecture',
+      });
+    }
+
+    if ((lecture.roomLabel || lecture.room || null) === newRoom) {
+      return this.lectureService.mapLectureResponse(lecture);
+    }
+
+    const blockLectures = lecture.blockId
+      ? await this.prisma.lecture.findMany({
+          where: { blockId: lecture.blockId },
+          orderBy: { periodNumber: 'asc' },
+        })
+      : [lecture];
+
+    const updated = await this.prisma.$transaction(async (tx) => {
+      let res: any;
+      if (blockLectures.length > 1) {
+        await tx.lecture.updateMany({
+          where: { id: { in: blockLectures.map((l) => l.id) } },
+          data: {
+            room: newRoom,
+            roomLabel: newRoom,
+            source:
+              lecture.source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: { increment: 1 },
+          },
+        });
+        res = await tx.lecture.findUnique({ where: { id: lecture.id } });
+      } else {
+        res = await tx.lecture.update({
+          where: { id: lecture.id },
+          data: {
+            room: newRoom,
+            roomLabel: newRoom,
+            source:
+              lecture.source === PrismaLectureSource.EXTRA
+                ? PrismaLectureSource.EXTRA
+                : PrismaLectureSource.OVERRIDE,
+            version: lecture.version + 1,
+          },
+        });
+      }
+
+      await this.auditService.record({
+        actor,
+        action: 'LECTURE_ROOM_CHANGED',
+        entityType: 'LECTURE',
+        entityId: lecture.id,
+        summary: `Changed room of lecture ${lecture.id} (and ${blockLectures.length - 1} block sibling(s)) from ${lecture.roomLabel || lecture.room || 'none'} to ${newRoom || 'none'}`,
+        changes: [
+          { field: 'room', from: lecture.room, to: newRoom },
+          { field: 'roomLabel', from: lecture.roomLabel, to: newRoom },
           { field: 'reason', to: reason || null },
         ],
       });
@@ -905,8 +998,18 @@ export class OverrideService {
       kind,
       subGroup,
       room,
+      roomLabel,
       reason,
     } = payload;
+
+    const rawRoom = (roomLabel ?? room ?? '').trim();
+    if (rawRoom && rawRoom.length > 20) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Room label must not exceed 20 characters',
+      });
+    }
+    const roomVal = rawRoom || null;
 
     if (kind === SlotKind.LECTURE && subGroup) {
       throw new RpcException({
@@ -1133,7 +1236,8 @@ export class OverrideService {
             subjectName: subject.name,
             teacherId,
             teacherName,
-            room: room || null,
+            room: roomVal,
+            roomLabel: roomVal,
             kind: kind as PrismaSlotKind,
             status: PrismaLectureStatus.SCHEDULED,
             source: PrismaLectureSource.EXTRA,

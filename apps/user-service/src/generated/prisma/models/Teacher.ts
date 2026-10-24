@@ -29,6 +29,7 @@ export type TeacherMinAggregateOutputType = {
   name: string | null
   email: string | null
   employeeId: string | null
+  shortCode: string | null
   phone: string | null
   departmentId: string | null
   status: $Enums.UserStatus | null
@@ -42,6 +43,7 @@ export type TeacherMaxAggregateOutputType = {
   name: string | null
   email: string | null
   employeeId: string | null
+  shortCode: string | null
   phone: string | null
   departmentId: string | null
   status: $Enums.UserStatus | null
@@ -55,6 +57,7 @@ export type TeacherCountAggregateOutputType = {
   name: number
   email: number
   employeeId: number
+  shortCode: number
   phone: number
   departmentId: number
   status: number
@@ -70,6 +73,7 @@ export type TeacherMinAggregateInputType = {
   name?: true
   email?: true
   employeeId?: true
+  shortCode?: true
   phone?: true
   departmentId?: true
   status?: true
@@ -83,6 +87,7 @@ export type TeacherMaxAggregateInputType = {
   name?: true
   email?: true
   employeeId?: true
+  shortCode?: true
   phone?: true
   departmentId?: true
   status?: true
@@ -96,6 +101,7 @@ export type TeacherCountAggregateInputType = {
   name?: true
   email?: true
   employeeId?: true
+  shortCode?: true
   phone?: true
   departmentId?: true
   status?: true
@@ -182,6 +188,7 @@ export type TeacherGroupByOutputType = {
   name: string
   email: string
   employeeId: string | null
+  shortCode: string | null
   phone: string | null
   departmentId: string | null
   status: $Enums.UserStatus
@@ -216,6 +223,7 @@ export type TeacherWhereInput = {
   name?: Prisma.StringFilter<"Teacher"> | string
   email?: Prisma.StringFilter<"Teacher"> | string
   employeeId?: Prisma.StringNullableFilter<"Teacher"> | string | null
+  shortCode?: Prisma.StringNullableFilter<"Teacher"> | string | null
   phone?: Prisma.StringNullableFilter<"Teacher"> | string | null
   departmentId?: Prisma.StringNullableFilter<"Teacher"> | string | null
   status?: Prisma.EnumUserStatusFilter<"Teacher"> | $Enums.UserStatus
@@ -230,6 +238,7 @@ export type TeacherOrderByWithRelationInput = {
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   employeeId?: Prisma.SortOrderInput | Prisma.SortOrder
+  shortCode?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -243,6 +252,7 @@ export type TeacherWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   email?: string
   employeeId?: string
+  shortCode?: string
   AND?: Prisma.TeacherWhereInput | Prisma.TeacherWhereInput[]
   OR?: Prisma.TeacherWhereInput[]
   NOT?: Prisma.TeacherWhereInput | Prisma.TeacherWhereInput[]
@@ -254,13 +264,14 @@ export type TeacherWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Teacher"> | Date | string
   department?: Prisma.XOR<Prisma.DepartmentNullableScalarRelationFilter, Prisma.DepartmentWhereInput> | null
-}, "id" | "email" | "employeeId">
+}, "id" | "email" | "employeeId" | "shortCode">
 
 export type TeacherOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   employeeId?: Prisma.SortOrderInput | Prisma.SortOrder
+  shortCode?: Prisma.SortOrderInput | Prisma.SortOrder
   phone?: Prisma.SortOrderInput | Prisma.SortOrder
   departmentId?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -280,6 +291,7 @@ export type TeacherScalarWhereWithAggregatesInput = {
   name?: Prisma.StringWithAggregatesFilter<"Teacher"> | string
   email?: Prisma.StringWithAggregatesFilter<"Teacher"> | string
   employeeId?: Prisma.StringNullableWithAggregatesFilter<"Teacher"> | string | null
+  shortCode?: Prisma.StringNullableWithAggregatesFilter<"Teacher"> | string | null
   phone?: Prisma.StringNullableWithAggregatesFilter<"Teacher"> | string | null
   departmentId?: Prisma.StringNullableWithAggregatesFilter<"Teacher"> | string | null
   status?: Prisma.EnumUserStatusWithAggregatesFilter<"Teacher"> | $Enums.UserStatus
@@ -293,6 +305,7 @@ export type TeacherCreateInput = {
   name: string
   email: string
   employeeId?: string | null
+  shortCode?: string | null
   phone?: string | null
   status?: $Enums.UserStatus
   provisioningStatus?: $Enums.ProvisioningStatus
@@ -306,6 +319,7 @@ export type TeacherUncheckedCreateInput = {
   name: string
   email: string
   employeeId?: string | null
+  shortCode?: string | null
   phone?: string | null
   departmentId?: string | null
   status?: $Enums.UserStatus
@@ -319,6 +333,7 @@ export type TeacherUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shortCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
@@ -332,6 +347,7 @@ export type TeacherUncheckedUpdateInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shortCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
@@ -345,6 +361,7 @@ export type TeacherCreateManyInput = {
   name: string
   email: string
   employeeId?: string | null
+  shortCode?: string | null
   phone?: string | null
   departmentId?: string | null
   status?: $Enums.UserStatus
@@ -358,6 +375,7 @@ export type TeacherUpdateManyMutationInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shortCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
@@ -370,6 +388,7 @@ export type TeacherUncheckedUpdateManyInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shortCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   departmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
@@ -393,6 +412,7 @@ export type TeacherCountOrderByAggregateInput = {
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   employeeId?: Prisma.SortOrder
+  shortCode?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -406,6 +426,7 @@ export type TeacherMaxOrderByAggregateInput = {
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   employeeId?: Prisma.SortOrder
+  shortCode?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -419,6 +440,7 @@ export type TeacherMinOrderByAggregateInput = {
   name?: Prisma.SortOrder
   email?: Prisma.SortOrder
   employeeId?: Prisma.SortOrder
+  shortCode?: Prisma.SortOrder
   phone?: Prisma.SortOrder
   departmentId?: Prisma.SortOrder
   status?: Prisma.SortOrder
@@ -474,6 +496,7 @@ export type TeacherCreateWithoutDepartmentInput = {
   name: string
   email: string
   employeeId?: string | null
+  shortCode?: string | null
   phone?: string | null
   status?: $Enums.UserStatus
   provisioningStatus?: $Enums.ProvisioningStatus
@@ -486,6 +509,7 @@ export type TeacherUncheckedCreateWithoutDepartmentInput = {
   name: string
   email: string
   employeeId?: string | null
+  shortCode?: string | null
   phone?: string | null
   status?: $Enums.UserStatus
   provisioningStatus?: $Enums.ProvisioningStatus
@@ -527,6 +551,7 @@ export type TeacherScalarWhereInput = {
   name?: Prisma.StringFilter<"Teacher"> | string
   email?: Prisma.StringFilter<"Teacher"> | string
   employeeId?: Prisma.StringNullableFilter<"Teacher"> | string | null
+  shortCode?: Prisma.StringNullableFilter<"Teacher"> | string | null
   phone?: Prisma.StringNullableFilter<"Teacher"> | string | null
   departmentId?: Prisma.StringNullableFilter<"Teacher"> | string | null
   status?: Prisma.EnumUserStatusFilter<"Teacher"> | $Enums.UserStatus
@@ -540,6 +565,7 @@ export type TeacherCreateManyDepartmentInput = {
   name: string
   email: string
   employeeId?: string | null
+  shortCode?: string | null
   phone?: string | null
   status?: $Enums.UserStatus
   provisioningStatus?: $Enums.ProvisioningStatus
@@ -552,6 +578,7 @@ export type TeacherUpdateWithoutDepartmentInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shortCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
@@ -564,6 +591,7 @@ export type TeacherUncheckedUpdateWithoutDepartmentInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shortCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
@@ -576,6 +604,7 @@ export type TeacherUncheckedUpdateManyWithoutDepartmentInput = {
   name?: Prisma.StringFieldUpdateOperationsInput | string
   email?: Prisma.StringFieldUpdateOperationsInput | string
   employeeId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shortCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   phone?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
@@ -590,6 +619,7 @@ export type TeacherSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   name?: boolean
   email?: boolean
   employeeId?: boolean
+  shortCode?: boolean
   phone?: boolean
   departmentId?: boolean
   status?: boolean
@@ -604,6 +634,7 @@ export type TeacherSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   name?: boolean
   email?: boolean
   employeeId?: boolean
+  shortCode?: boolean
   phone?: boolean
   departmentId?: boolean
   status?: boolean
@@ -618,6 +649,7 @@ export type TeacherSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   name?: boolean
   email?: boolean
   employeeId?: boolean
+  shortCode?: boolean
   phone?: boolean
   departmentId?: boolean
   status?: boolean
@@ -632,6 +664,7 @@ export type TeacherSelectScalar = {
   name?: boolean
   email?: boolean
   employeeId?: boolean
+  shortCode?: boolean
   phone?: boolean
   departmentId?: boolean
   status?: boolean
@@ -640,7 +673,7 @@ export type TeacherSelectScalar = {
   updatedAt?: boolean
 }
 
-export type TeacherOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "employeeId" | "phone" | "departmentId" | "status" | "provisioningStatus" | "createdAt" | "updatedAt", ExtArgs["result"]["teacher"]>
+export type TeacherOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "name" | "email" | "employeeId" | "shortCode" | "phone" | "departmentId" | "status" | "provisioningStatus" | "createdAt" | "updatedAt", ExtArgs["result"]["teacher"]>
 export type TeacherInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   department?: boolean | Prisma.Teacher$departmentArgs<ExtArgs>
 }
@@ -661,6 +694,7 @@ export type $TeacherPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     name: string
     email: string
     employeeId: string | null
+    shortCode: string | null
     phone: string | null
     departmentId: string | null
     status: $Enums.UserStatus
@@ -1095,6 +1129,7 @@ export interface TeacherFieldRefs {
   readonly name: Prisma.FieldRef<"Teacher", 'String'>
   readonly email: Prisma.FieldRef<"Teacher", 'String'>
   readonly employeeId: Prisma.FieldRef<"Teacher", 'String'>
+  readonly shortCode: Prisma.FieldRef<"Teacher", 'String'>
   readonly phone: Prisma.FieldRef<"Teacher", 'String'>
   readonly departmentId: Prisma.FieldRef<"Teacher", 'String'>
   readonly status: Prisma.FieldRef<"Teacher", 'UserStatus'>

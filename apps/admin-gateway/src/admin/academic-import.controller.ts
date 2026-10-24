@@ -119,11 +119,34 @@ export class AcademicImportController {
   async stage(
     @CurrentUser() user: AuthenticatedUser,
     @UploadedFile() file: Express.Multer.File,
+    @Body() body?: any,
   ): Promise<ImportJobResponse> {
     validateImportFile(file);
 
     const actor: ActorContext = { userId: user.userId, role: user.role };
     const fileContentBase64 = file.buffer.toString('base64');
+
+    let metadata: any = undefined;
+    if (body) {
+      metadata = {
+        name: body.name || undefined,
+        notes: body.notes || undefined,
+        effectiveFrom: body.effectiveFrom || body.effective_from || undefined,
+        effectiveTo: body.effectiveTo || body.effective_to || undefined,
+        lunchAfterPeriod: body.lunchAfterPeriod ? parseInt(body.lunchAfterPeriod, 10) : undefined,
+        activateOnCommit:
+          body.activateOnCommit !== undefined
+            ? body.activateOnCommit === 'true' || body.activateOnCommit === true
+            : undefined,
+      };
+      if (body.metadata) {
+        try {
+          const parsedMeta =
+            typeof body.metadata === 'string' ? JSON.parse(body.metadata) : body.metadata;
+          metadata = { ...metadata, ...parsedMeta };
+        } catch {}
+      }
+    }
 
     return firstValueFrom(
       this.academicClient
@@ -132,6 +155,7 @@ export class AcademicImportController {
           type: ImportJobType.TIMETABLES,
           fileName: file.originalname,
           fileContentBase64,
+          metadata,
         })
         .pipe(timeout(this.stageTimeoutMs)),
     );

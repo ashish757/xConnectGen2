@@ -153,6 +153,7 @@ model Teacher {
   name               String
   email              String             @unique
   employeeId         String?            @unique
+  shortCode          String?            @unique @db.VarChar(6)
   phone              String?
   departmentId       String?
   department         Department?        @relation(fields: [departmentId], references: [id])

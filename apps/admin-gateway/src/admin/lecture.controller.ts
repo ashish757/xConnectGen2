@@ -27,6 +27,7 @@ import {
 import {
   AddExtraLectureDto,
   CancelLectureDto,
+  ChangeRoomDto,
   ChangeSubjectDto,
   ChangeTeacherDto,
   MoveLectureDto,
@@ -137,6 +138,29 @@ export class LectureController {
           {
             lectureId: id,
             subjectId: dto.subjectId,
+            reason: dto.reason,
+            actor,
+          },
+        )
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  @Post('lectures/:id/override/change-room')
+  async changeRoom(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: ChangeRoomDto,
+  ): Promise<LectureResponse> {
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    return firstValueFrom(
+      this.academicClient
+        .send<LectureResponse>(
+          ACADEMIC_ADMIN_PATTERNS.OVERRIDE.CHANGE_ROOM,
+          {
+            lectureId: id,
+            room: dto.room,
+            roomLabel: dto.roomLabel,
             reason: dto.reason,
             actor,
           },
