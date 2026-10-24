@@ -8,3 +8,4 @@ backups/
 *.dump
 
 !.env.example
+evidence/

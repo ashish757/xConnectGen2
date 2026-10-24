@@ -8,6 +8,7 @@ import {
   IsUUID,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 
 export class CreateSubjectDto {
@@ -19,6 +20,11 @@ export class CreateSubjectDto {
   @IsNotEmpty()
   name!: string;
 
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @IsString()
+  shortName?: string | null;
+
   @IsUUID()
   @IsNotEmpty({ message: 'departmentId is required' })
   departmentId!: string;
@@ -29,6 +35,11 @@ export class UpdateSubjectDto {
   @IsString()
   @IsNotEmpty()
   name?: string;
+
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @IsString()
+  shortName?: string | null;
 
   @IsOptional()
   @IsUUID()
@@ -95,6 +106,6 @@ export class ListSubjectsQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(500)
   pageSize?: number = 20;
 }

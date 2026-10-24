@@ -44,6 +44,7 @@ export const TeachersPage: React.FC = () => {
   // Form states
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [shortCode, setShortCode] = useState('');
   const [employeeId, setEmployeeId] = useState('');
   const [phone, setPhone] = useState('');
   const [departmentId, setDepartmentId] = useState('');
@@ -89,6 +90,7 @@ export const TeachersPage: React.FC = () => {
     setEditingTeacher(null);
     setName('');
     setEmail('');
+    setShortCode('');
     setEmployeeId('');
     setPhone('');
     setDepartmentId(deptsData?.items?.[0]?.id || '');
@@ -101,6 +103,7 @@ export const TeachersPage: React.FC = () => {
     setEditingTeacher(t);
     setName(t.name);
     setEmail(t.email);
+    setShortCode(t.shortCode || '');
     setEmployeeId(t.employeeId || '');
     setPhone(t.phone || '');
     setDepartmentId(t.departmentId || '');
@@ -129,8 +132,9 @@ export const TeachersPage: React.FC = () => {
           id: editingTeacher.id,
           name: name.trim(),
           email: email.trim().toLowerCase(),
-          employeeId: employeeId.trim() || null,
-          phone: phone.trim() || null,
+          shortCode: shortCode.trim().toUpperCase() || undefined,
+          employeeId: employeeId.trim() || undefined,
+          phone: phone.trim() || undefined,
           departmentId: departmentId || undefined,
         }).unwrap();
         if (detailTeacher && detailTeacher.id === editingTeacher.id) {
@@ -138,8 +142,9 @@ export const TeachersPage: React.FC = () => {
             ...detailTeacher,
             name: name.trim(),
             email: email.trim().toLowerCase(),
-            employeeId: employeeId.trim() || null,
-            phone: phone.trim() || null,
+            shortCode: shortCode.trim().toUpperCase() || undefined,
+            employeeId: employeeId.trim() || undefined,
+            phone: phone.trim() || undefined,
             departmentId: departmentId || undefined,
           });
         }
@@ -148,8 +153,9 @@ export const TeachersPage: React.FC = () => {
         const res = await createTeacher({
           name: name.trim(),
           email: email.trim().toLowerCase(),
-          employeeId: employeeId.trim() || null,
-          phone: phone.trim() || null,
+          shortCode: shortCode.trim().toUpperCase() || undefined,
+          employeeId: employeeId.trim() || undefined,
+          phone: phone.trim() || undefined,
           departmentId: departmentId,
           status: UserStatus.ACTIVE,
           temporaryPassword: tempPassword.trim() || undefined,
@@ -359,6 +365,11 @@ export const TeachersPage: React.FC = () => {
                       <td className="px-6 py-4 font-semibold text-slate-100 flex items-center gap-2">
                         <UserCheck className="w-4 h-4 text-indigo-400 shrink-0" />
                         <span>{t.name}</span>
+                        {t.shortCode && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                            {t.shortCode}
+                          </span>
+                        )}
                       </td>
                       <td className="px-6 py-4">
                         {deptDisplay ? (
@@ -680,7 +691,20 @@ export const TeachersPage: React.FC = () => {
                 </select>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
+                    Initials / Short Code
+                  </label>
+                  <input
+                    type="text"
+                    maxLength={6}
+                    value={shortCode}
+                    onChange={(e) => setShortCode(e.target.value.toUpperCase())}
+                    placeholder="e.g. SR"
+                    className="w-full px-3.5 py-2 bg-slate-950 border border-slate-700/80 rounded-xl text-slate-100 font-mono text-sm uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
+                  />
+                </div>
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1.5">
                     Employee ID

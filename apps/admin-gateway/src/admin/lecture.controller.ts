@@ -55,10 +55,14 @@ export class LectureController {
     @Query() query: ListLecturesQueryDto,
   ): Promise<ListLecturesResponse> {
     const actor: ActorContext = { userId: user.userId, role: user.role };
+    const fromDate = query.fromDate || query.date;
+    const toDate = query.toDate || query.date;
     return firstValueFrom(
       this.academicClient
         .send<ListLecturesResponse>(ACADEMIC_ADMIN_PATTERNS.LECTURE.LIST, {
           ...query,
+          ...(fromDate ? { fromDate } : {}),
+          ...(toDate ? { toDate } : {}),
           actor,
         })
         .pipe(timeout(this.defaultTimeoutMs)),

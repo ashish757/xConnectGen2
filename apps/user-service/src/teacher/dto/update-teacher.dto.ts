@@ -43,6 +43,11 @@ export class UpdateTeacherDto implements Omit<UpdateTeacherInput, 'actor'> {
   departmentId?: string;
 
   @IsOptional()
+  @Trim()
+  @IsString()
+  shortCode?: string | null;
+
+  @IsOptional()
   @IsEnum(UserStatus, { message: 'status must be ACTIVE or INACTIVE' })
   status?: UserStatus;
 }

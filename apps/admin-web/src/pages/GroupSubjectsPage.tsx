@@ -64,10 +64,25 @@ export const GroupSubjectsPage: React.FC = () => {
     return map;
   }, [batchGroupsData?.items]);
 
-  // Initialise local selections when groupSubjectsViews loads
+  // Initialise local selections when groupSubjectsViews loads, merging all known batch groups
   const groupsList = useMemo(() => {
-    return groupSubjectsViews || [];
-  }, [groupSubjectsViews]);
+    const views = groupSubjectsViews ? [...groupSubjectsViews] : [];
+    const existingGroupIds = new Set(views.map((v) => v.batchGroupId));
+
+    if (batchGroupsData?.items) {
+      for (const bg of batchGroupsData.items) {
+        if (!existingGroupIds.has(bg.id)) {
+          views.push({
+            batchGroupId: bg.id,
+            batchGroupName: bg.name,
+            subjects: [],
+          });
+        }
+      }
+    }
+
+    return views;
+  }, [groupSubjectsViews, batchGroupsData?.items]);
 
   const activeSubjects = useMemo(() => {
     return subjectsData?.items || [];

@@ -32,6 +32,7 @@ export const SubjectsPage: React.FC = () => {
   // Form states
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
+  const [shortName, setShortName] = useState('');
   const [departmentId, setDepartmentId] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -56,6 +57,7 @@ export const SubjectsPage: React.FC = () => {
     setEditingSubject(null);
     setCode('');
     setName('');
+    setShortName('');
     setDepartmentId(deptsData?.items?.[0]?.id || '');
     setErrorMsg(null);
     setIsModalOpen(true);
@@ -65,6 +67,7 @@ export const SubjectsPage: React.FC = () => {
     setEditingSubject(sub);
     setCode(sub.code);
     setName(sub.name);
+    setShortName(sub.shortName || '');
     setDepartmentId(sub.departmentId || '');
     setErrorMsg(null);
     setIsModalOpen(true);
@@ -76,9 +79,14 @@ export const SubjectsPage: React.FC = () => {
 
     const trimmedCode = code.trim().toUpperCase();
     const trimmedName = name.trim();
+    const trimmedShortName = shortName.trim() || null;
 
     if (!trimmedCode || !trimmedName) {
       setErrorMsg('Subject code and name are required.');
+      return;
+    }
+    if (trimmedShortName && trimmedShortName.length > 12) {
+      setErrorMsg('Short name cannot exceed 12 characters.');
       return;
     }
     if (!departmentId) {
@@ -91,12 +99,14 @@ export const SubjectsPage: React.FC = () => {
         await updateSubject({
           id: editingSubject.id,
           name: trimmedName,
+          shortName: trimmedShortName,
           departmentId,
         }).unwrap();
       } else {
         await createSubject({
           code: trimmedCode,
           name: trimmedName,
+          shortName: trimmedShortName,
           departmentId,
         }).unwrap();
       }
@@ -254,8 +264,13 @@ export const SubjectsPage: React.FC = () => {
                           {sub.code}
                         </span>
                       </td>
-                      <td className="py-4 px-6 font-medium text-slate-100">
-                        {sub.name}
+                      <td className="py-4 px-6 font-medium text-slate-100 flex items-center gap-2">
+                        <span>{sub.name}</span>
+                        {sub.shortName && (
+                          <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                            {sub.shortName}
+                          </span>
+                        )}
                       </td>
                       <td className="py-4 px-6">
                         {deptDisplayName ? (
@@ -422,6 +437,20 @@ export const SubjectsPage: React.FC = () => {
                   onChange={(e) => setName(e.target.value)}
                   className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500"
                   required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Short Name (Optional, max 12 chars)
+                </label>
+                <input
+                  type="text"
+                  maxLength={12}
+                  placeholder="e.g. OOPS Lab, ADS, OS"
+                  value={shortName}
+                  onChange={(e) => setShortName(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono"
                 />
               </div>
 

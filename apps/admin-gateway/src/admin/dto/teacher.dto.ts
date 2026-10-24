@@ -10,6 +10,7 @@ import {
   IsUUID,
   Max,
   Min,
+  ValidateIf,
 } from 'class-validator';
 import { ProvisioningStatus, UserStatus } from '@xconnect/contracts';
 
@@ -26,16 +27,23 @@ export class CreateTeacherDto {
   departmentId!: string;
 
   @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
   @IsString()
   employeeId?: string | null;
 
   @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
   @IsString()
   phone?: string | null;
 
   @IsOptional()
   @IsEnum(UserStatus)
   status?: UserStatus;
+
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @IsString()
+  shortCode?: string | null;
 
   @IsOptional()
   @IsString()
@@ -53,16 +61,24 @@ export class UpdateTeacherDto {
   email?: string;
 
   @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined && v !== '')
   @IsUUID()
   departmentId?: string;
 
   @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
   @IsString()
   employeeId?: string | null;
 
   @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
   @IsString()
   phone?: string | null;
+
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null && v !== undefined)
+  @IsString()
+  shortCode?: string | null;
 
   @IsOptional()
   @IsEnum(UserStatus)

@@ -44,6 +44,7 @@ export class BatchGroupService {
           }
         : undefined,
       status: group.status as BatchGroupStatus,
+      activeBatchesCount: group._count?.batches ?? 0,
       createdAt: group.createdAt.toISOString(),
       updatedAt: group.updatedAt.toISOString(),
     };
@@ -219,7 +220,12 @@ export class BatchGroupService {
   async get(id: string): Promise<BatchGroupResponse> {
     const group = await this.prisma.batchGroup.findUnique({
       where: { id },
-      include: { branch: true },
+      include: {
+        branch: true,
+        _count: {
+          select: { batches: { where: { status: 'ACTIVE' } } },
+        },
+      },
     });
 
     if (!group) {
@@ -259,7 +265,12 @@ export class BatchGroupService {
         where,
         skip,
         take: pageSize,
-        include: { branch: true },
+        include: {
+          branch: true,
+          _count: {
+            select: { batches: { where: { status: 'ACTIVE' } } },
+          },
+        },
         orderBy: [{ name: 'asc' }],
       }),
     ]);

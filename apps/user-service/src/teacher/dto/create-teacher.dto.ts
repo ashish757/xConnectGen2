@@ -42,6 +42,11 @@ export class CreateTeacherDto implements Omit<CreateTeacherInput, 'actor'> {
   status?: UserStatus;
 
   @IsOptional()
+  @Trim()
+  @IsString()
+  shortCode?: string | null;
+
+  @IsOptional()
   @IsString()
   temporaryPassword?: string;
 }

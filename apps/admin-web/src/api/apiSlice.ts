@@ -560,6 +560,7 @@ export const apiSlice = createApi({
         departmentId: string;
         employeeId?: string | null;
         phone?: string | null;
+        shortCode?: string | null;
         status?: UserStatus;
         temporaryPassword?: string;
       }
@@ -580,6 +581,7 @@ export const apiSlice = createApi({
         departmentId?: string;
         employeeId?: string | null;
         phone?: string | null;
+        shortCode?: string | null;
         status?: UserStatus;
       }
     >({
@@ -932,7 +934,7 @@ export const apiSlice = createApi({
       query: (id) => `/admin/subjects/${id}`,
       providesTags: (_res, _err, id) => [{ type: 'Subjects', id }],
     }),
-    createSubject: builder.mutation<SubjectResponse, { code: string; name: string; departmentId: string }>({
+    createSubject: builder.mutation<SubjectResponse, { code: string; name: string; shortName?: string | null; departmentId: string }>({
       query: (body) => ({
         url: '/admin/subjects',
         method: 'POST',
@@ -940,7 +942,7 @@ export const apiSlice = createApi({
       }),
       invalidatesTags: ['Subjects'],
     }),
-    updateSubject: builder.mutation<SubjectResponse, { id: string; name?: string; departmentId?: string; active?: boolean }>({
+    updateSubject: builder.mutation<SubjectResponse, { id: string; name?: string; shortName?: string | null; departmentId?: string; active?: boolean }>({
       query: ({ id, ...body }) => ({
         url: `/admin/subjects/${id}`,
         method: 'PATCH',
