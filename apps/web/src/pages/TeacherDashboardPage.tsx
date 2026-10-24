@@ -330,34 +330,55 @@ export function TeacherDashboardPage() {
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
-              {pendingLectures.slice(0, 3).map((lec) => (
-                <div
-                  key={lec.id}
-                  className="p-3 bg-white/80 dark:bg-card border border-amber-200/80 dark:border-amber-900/60 rounded-xl flex items-center justify-between gap-2 shadow-2xs"
-                >
-                  <div className="space-y-0.5 min-w-0">
-                    <div className="flex items-center gap-1.5 text-xs font-bold text-foreground truncate">
-                      <span>{lec.subjectCode}</span>
-                      <span className="text-muted-foreground font-normal">({lec.batchCode})</span>
-                    </div>
-                    <div className="text-[11px] text-muted-foreground flex items-center gap-1">
-                      <span>{lec.lectureDate}</span>
-                      <span>•</span>
-                      <span>Period {lec.periodNumber}</span>
-                      {lec.subGroupKey && (
-                        <span className="uppercase font-semibold text-primary">[{lec.subGroupKey}]</span>
-                      )}
-                    </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    onClick={() => navigate(`/teacher/attendance/${lec.id}`)}
-                    className="h-7 text-[11px] px-2.5 bg-amber-600 hover:bg-amber-700 text-white shrink-0"
+              {pendingLectures.slice(0, 3).map((lec) => {
+                const blockSize = (lec as any).blockSize || 1;
+                const blockIndex = (lec as any).blockIndex || 0;
+                const startPeriod = lec.periodNumber - blockIndex;
+                const endPeriod = startPeriod + blockSize - 1;
+                const periodLabel = blockSize > 1 ? `P${startPeriod}-P${endPeriod}` : `Period ${lec.periodNumber}`;
+                const section = (lec as any).sectionCode
+                  ? (lec as any).sectionPartition
+                    ? `${(lec as any).sectionPartition}:${(lec as any).sectionCode}`
+                    : (lec as any).sectionCode
+                  : lec.subGroupKey;
+                const room = (lec as any).roomLabel || lec.room;
+
+                return (
+                  <div
+                    key={lec.id}
+                    className="p-3 bg-white/80 dark:bg-card border border-amber-200/80 dark:border-amber-900/60 rounded-xl flex items-center justify-between gap-2 shadow-2xs"
                   >
-                    Mark Now
-                  </Button>
-                </div>
-              ))}
+                    <div className="space-y-0.5 min-w-0">
+                      <div className="flex items-center gap-1.5 text-xs font-bold text-foreground truncate">
+                        <span>{lec.subjectCode}</span>
+                        <span className="text-muted-foreground font-normal">({lec.batchCode})</span>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground flex flex-wrap items-center gap-1">
+                        <span>{lec.lectureDate}</span>
+                        <span>•</span>
+                        <span className="font-mono font-semibold">{periodLabel}</span>
+                        {section && (
+                          <span className="font-mono px-1 py-0.2 rounded bg-muted text-primary text-[10px] font-bold">
+                            [{section}]
+                          </span>
+                        )}
+                        {room && (
+                          <span className="text-[10px] text-muted-foreground">
+                            • {room}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <Button
+                      size="sm"
+                      onClick={() => navigate(`/teacher/attendance/${lec.id}`)}
+                      className="h-7 text-[11px] px-2.5 bg-amber-600 hover:bg-amber-700 text-white shrink-0"
+                    >
+                      Mark Now
+                    </Button>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
@@ -434,6 +455,18 @@ export function TeacherDashboardPage() {
                 const isLocked = lec.attendanceState === AttendanceState.LOCKED;
                 const isUnmarked = !isMarked && !isLocked;
 
+                const blockSize = (lec as any).blockSize || 1;
+                const blockIndex = (lec as any).blockIndex || 0;
+                const startPeriod = lec.periodNumber - blockIndex;
+                const endPeriod = startPeriod + blockSize - 1;
+                const periodLabel = blockSize > 1 ? `Periods ${startPeriod}-${endPeriod} (${blockSize} periods)` : `Period ${lec.periodNumber}`;
+                const section = (lec as any).sectionCode
+                  ? (lec as any).sectionPartition
+                    ? `${(lec as any).sectionPartition}:${(lec as any).sectionCode}`
+                    : (lec as any).sectionCode
+                  : lec.subGroupKey;
+                const room = (lec as any).roomLabel || lec.room;
+
                 return (
                   <div
                     key={lec.id}
@@ -444,7 +477,7 @@ export function TeacherDashboardPage() {
                     <div className="space-y-3">
                       <div className="flex items-center justify-between gap-2">
                         <Badge variant="outline" className="font-mono text-xs font-bold">
-                          Period {lec.periodNumber}
+                          {periodLabel}
                         </Badge>
 
                         {isLocked ? (
@@ -475,15 +508,15 @@ export function TeacherDashboardPage() {
                         <span className="flex items-center gap-1 font-semibold text-foreground">
                           <Users className="w-3.5 h-3.5 text-muted-foreground" />
                           <span>{lec.batchCode}</span>
-                          {lec.subGroupKey && (
-                            <Badge variant="outline" className="ml-1 text-[10px] uppercase font-bold text-primary">
-                              {lec.subGroupKey}
+                          {section && (
+                            <Badge variant="outline" className="ml-1 text-[10px] uppercase font-bold text-primary font-mono">
+                              {section}
                             </Badge>
                           )}
                         </span>
                         <span className="flex items-center gap-1">
                           <MapPin className="w-3.5 h-3.5" />
-                          <span>{lec.room || 'Room TBA'}</span>
+                          <span>{room || 'Room TBA'}</span>
                         </span>
                       </div>
                     </div>

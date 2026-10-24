@@ -96,7 +96,11 @@ describe('TeacherWeekPage Component', () => {
   });
 
   it('renders lecture grid when teacher is chosen with scheduled lectures', () => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const now = new Date();
+    const day = now.getDay();
+    const diff = now.getDate() - day + (day === 0 ? -6 : 1);
+    const monday = new Date(now.setDate(diff));
+    const mondayStr = monday.toISOString().split('T')[0];
 
     vi.mocked(apiSlice.useGetTeacherOptionsQuery).mockReturnValue({
       data: [
@@ -117,7 +121,7 @@ describe('TeacherWeekPage Component', () => {
         items: [
           {
             id: 'lec-1',
-            lectureDate: todayStr,
+            lectureDate: mondayStr,
             periodNumber: 1,
             subjectCode: 'CS101',
             subjectName: 'Computer Programming',

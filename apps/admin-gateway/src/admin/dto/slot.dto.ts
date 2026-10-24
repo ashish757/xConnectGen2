@@ -49,6 +49,18 @@ export class AddSlotDto {
   @IsOptional()
   @IsEnum(SubGroup)
   subGroup?: SubGroup | null;
+
+  @IsOptional()
+  @IsString()
+  sectionPartition?: string | null;
+
+  @IsOptional()
+  @IsString()
+  sectionCode?: string | null;
+
+  @IsOptional()
+  @IsString()
+  roomLabel?: string | null;
 }
 
 export class UpdateSlotDto {
@@ -89,6 +101,18 @@ export class UpdateSlotDto {
   @IsOptional()
   @IsEnum(SubGroup)
   subGroup?: SubGroup | null;
+
+  @IsOptional()
+  @IsString()
+  sectionPartition?: string | null;
+
+  @IsOptional()
+  @IsString()
+  sectionCode?: string | null;
+
+  @IsOptional()
+  @IsString()
+  roomLabel?: string | null;
 }
 
 export class ReplaceAllSlotsDto {

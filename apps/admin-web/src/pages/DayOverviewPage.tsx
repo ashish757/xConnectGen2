@@ -338,13 +338,20 @@ export const DayOverviewPage: React.FC = () => {
                     {[1, 2, 3, 4, 5, 6, 7, 8].map((periodNum) => {
                       const lectures = batchPeriods[periodNum] || [];
                       const isLunchBreak = periodNum === batchLunchAfter;
+                      const hasShortBreak = (daySettings?.shortBreaks || []).some(
+                        (b: any) => b.afterPeriod === periodNum,
+                      );
                       const periodInfo = batchTimes.find((p) => p.periodNumber === periodNum);
 
                       return (
                         <td
                           key={periodNum}
-                          className={`p-1.5 border-r border-slate-800/60 min-w-[130px] h-20 align-top relative group ${
-                            isLunchBreak ? 'border-r-4 border-r-amber-500/80 bg-amber-500/5' : ''
+                          className={`p-1.5 border-r border-slate-800/60 min-w-[140px] h-20 align-top relative group ${
+                            isLunchBreak
+                              ? 'border-r-4 border-r-amber-500/80 bg-amber-500/5'
+                              : hasShortBreak
+                              ? 'border-r-2 border-r-indigo-500/60 bg-indigo-500/5'
+                              : ''
                           }`}
                         >
                           <div className="flex items-center justify-between text-[10px] text-slate-400 mb-1 px-1">
@@ -403,6 +410,25 @@ export const DayOverviewPage: React.FC = () => {
                                       {!isCancelled && isOverridden && (
                                         <span className="px-1 py-0.2 rounded text-[9px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                                           MODIFIED
+                                        </span>
+                                      )}
+                                    </div>
+
+                                    {/* Section, Room, and Block badges */}
+                                    <div className="flex flex-wrap items-center gap-1 mb-1 text-[9px]">
+                                      {lec.sectionCode && (
+                                        <span className="px-1 py-0.2 rounded font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                          {lec.sectionPartition ? `${lec.sectionPartition}:${lec.sectionCode}` : lec.sectionCode}
+                                        </span>
+                                      )}
+                                      {lec.roomLabel && (
+                                        <span className="px-1 py-0.2 rounded font-mono bg-slate-800 text-slate-300 border border-slate-700">
+                                          {lec.roomLabel}
+                                        </span>
+                                      )}
+                                      {lec.blockSize && lec.blockSize > 1 && (
+                                        <span className="px-1 py-0.2 rounded font-mono bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                                          {(lec.blockIndex ?? 0) + 1}/{lec.blockSize}
                                         </span>
                                       )}
                                     </div>

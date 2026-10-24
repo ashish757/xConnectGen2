@@ -184,4 +184,123 @@ describe('timetableLayout pure functions', () => {
     expect(conflicts.some((c) => c.message.includes('crosses lunch break'))).toBe(true);
     expect(conflicts.some((c) => c.message.includes('Overlapping slot conflict'))).toBe(true);
   });
+
+  it('detects short break crossing conflicts', () => {
+    const slots: TimetableSlotResponse[] = [
+      {
+        id: 'slot-cross-break',
+        timetableId: 'tt-1',
+        dayOfWeek: 1,
+        periodNumber: 2,
+        durationPeriods: 2, // Covers P2 and P3, but short break is after P2!
+        kind: SlotKind.LECTURE,
+        subGroup: null,
+        subGroupKey: 'ALL',
+        subjectId: 'sub-1',
+        subjectCode: 'CS101',
+        subjectName: 'CS',
+        teacherId: 'tch-1',
+        teacherName: 'Smith',
+        createdAt: '2026-08-01',
+        updatedAt: '2026-08-01',
+      },
+    ];
+
+    const conflicts = findIntraTimetableConflicts(slots, BatchGroup.GROUP_1, 4, [
+      { afterPeriod: 2, durationMinutes: 10, label: 'Tea Break' },
+    ]);
+
+    expect(conflicts.length).toBe(1);
+    expect(conflicts[0].message).toContain('crosses short break after Period 2');
+  });
+
+  it('allows parallel sections of the same partition but rejects different partitions in same period', () => {
+    const parallelValidSlots: TimetableSlotResponse[] = [
+      {
+        id: 'slot-dv1',
+        timetableId: 'tt-1',
+        dayOfWeek: 1,
+        periodNumber: 5,
+        durationPeriods: 1,
+        kind: SlotKind.LECTURE,
+        sectionPartition: 'VA301',
+        sectionCode: 'DV1',
+        subGroupKey: 'VA301:DV1',
+        subjectId: 'sub-1',
+        subjectCode: '25VA301-DV',
+        subjectName: 'DV',
+        teacherId: 'tch-1',
+        teacherName: 'DMP',
+        createdAt: '2026-08-01',
+        updatedAt: '2026-08-01',
+      },
+      {
+        id: 'slot-dv2',
+        timetableId: 'tt-1',
+        dayOfWeek: 1,
+        periodNumber: 5,
+        durationPeriods: 1,
+        kind: SlotKind.LECTURE,
+        sectionPartition: 'VA301',
+        sectionCode: 'DV2',
+        subGroupKey: 'VA301:DV2',
+        subjectId: 'sub-1',
+        subjectCode: '25VA301-DV',
+        subjectName: 'DV',
+        teacherId: 'tch-2',
+        teacherName: 'SOS',
+        createdAt: '2026-08-01',
+        updatedAt: '2026-08-01',
+      },
+      {
+        id: 'slot-fcc',
+        timetableId: 'tt-1',
+        dayOfWeek: 1,
+        periodNumber: 5,
+        durationPeriods: 1,
+        kind: SlotKind.LECTURE,
+        sectionPartition: 'VA301',
+        sectionCode: 'FCC',
+        subGroupKey: 'VA301:FCC',
+        subjectId: 'sub-2',
+        subjectCode: '25VA301-FCC',
+        subjectName: 'FCC',
+        teacherId: 'tch-3',
+        teacherName: 'SW',
+        createdAt: '2026-08-01',
+        updatedAt: '2026-08-01',
+      },
+    ];
+
+    // Same partition VA301: DV1, DV2, FCC coexist without conflicts
+    const conflicts = findIntraTimetableConflicts(parallelValidSlots, BatchGroup.GROUP_1);
+    expect(conflicts.length).toBe(0);
+
+    // Now introduce partition mismatch: a LAB section in the same Period 5
+    const withPartitionMismatch: TimetableSlotResponse[] = [
+      ...parallelValidSlots,
+      {
+        id: 'slot-g1',
+        timetableId: 'tt-1',
+        dayOfWeek: 1,
+        periodNumber: 5,
+        durationPeriods: 1,
+        kind: SlotKind.LAB,
+        sectionPartition: 'LAB',
+        sectionCode: 'G1',
+        subGroupKey: 'LAB:G1',
+        subjectId: 'sub-3',
+        subjectCode: '25CS305',
+        subjectName: 'Lab',
+        teacherId: 'tch-4',
+        teacherName: 'VK',
+        createdAt: '2026-08-01',
+        updatedAt: '2026-08-01',
+      },
+    ];
+
+    const mismatchConflicts = findIntraTimetableConflicts(withPartitionMismatch, BatchGroup.GROUP_1);
+    expect(mismatchConflicts.length).toBeGreaterThan(0);
+    expect(mismatchConflicts.some((c) => c.message.includes('Partition mismatch'))).toBe(true);
+  });
 });

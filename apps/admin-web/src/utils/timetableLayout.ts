@@ -1,7 +1,5 @@
 import {
   BatchGroup,
-  SlotKind,
-  SubGroup,
   type TimetableSlotResponse,
 } from '@xconnect/contracts';
 
@@ -143,6 +141,7 @@ export interface GridCell {
   period: number;
   slots: GridCellSlotInfo[];
   isLunchBreakAfter?: boolean;
+  shortBreakAfter?: { afterPeriod: number; durationMinutes: number; label?: string };
 }
 
 /**
@@ -153,6 +152,7 @@ export function buildWeeklyGridMatrix(
   batchGroup: string | BatchGroup = BatchGroup.GROUP_1,
   periodsCount: number = 8,
   customLunchAfter?: number,
+  shortBreaks?: Array<{ afterPeriod: number; durationMinutes: number; label?: string }>,
 ): Record<number, Record<number, GridCell>> {
   const lunchAfter = getLunchBreakAfterPeriod(batchGroup, customLunchAfter);
 
@@ -161,11 +161,13 @@ export function buildWeeklyGridMatrix(
   for (const day of DAYS_OF_WEEK) {
     grid[day] = {};
     for (let p = 1; p <= periodsCount; p++) {
+      const matchingBreak = shortBreaks?.find((b) => b.afterPeriod === p);
       grid[day][p] = {
         day,
         period: p,
         slots: [],
         isLunchBreakAfter: p === lunchAfter,
+        shortBreakAfter: matchingBreak,
       };
     }
   }
@@ -202,17 +204,18 @@ export interface ClientSlotConflict {
 
 /**
  * Finds intra-timetable conflicts such as overlapping subgroups on the same period,
- * or slots crossing the lunch boundary.
+ * short break boundary crossing, or slots crossing the lunch boundary.
  */
 export function findIntraTimetableConflicts(
   slots: TimetableSlotResponse[] = [],
   batchGroup: string | BatchGroup = BatchGroup.GROUP_1,
   customLunchAfter?: number,
+  shortBreaks?: Array<{ afterPeriod: number; durationMinutes?: number; label?: string }>,
 ): ClientSlotConflict[] {
   const conflicts: ClientSlotConflict[] = [];
   const lunchAfter = getLunchBreakAfterPeriod(batchGroup, customLunchAfter);
 
-  // Check lunch break boundary crossing
+  // Check lunch break & short break boundary crossing
   for (const slot of slots) {
     const startP = slot.periodNumber;
     const duration = slot.durationPeriods || 1;
@@ -226,6 +229,20 @@ export function findIntraTimetableConflicts(
         period: slot.periodNumber,
         message: `Slot crosses lunch break after Period ${lunchAfter}`,
       });
+    }
+
+    if (shortBreaks && shortBreaks.length > 0) {
+      for (const b of shortBreaks) {
+        if (startP <= b.afterPeriod && endP > b.afterPeriod) {
+          conflicts.push({
+            slotId1: slot.id,
+            slotId2: slot.id,
+            day: slot.dayOfWeek,
+            period: slot.periodNumber,
+            message: `Slot crosses short break after Period ${b.afterPeriod}`,
+          });
+        }
+      }
     }
   }
 
@@ -256,20 +273,54 @@ export function findIntraTimetableConflicts(
         const s1 = periodSlots[i];
         const s2 = periodSlots[j];
 
-        // Valid coexistence: LAB with G1 and LAB with G2
-        const isSplitLab =
-          (s1.kind === SlotKind.LAB || s2.kind === SlotKind.LAB) &&
-          ((s1.subGroup === SubGroup.G1 && s2.subGroup === SubGroup.G2) ||
-            (s1.subGroup === SubGroup.G2 && s2.subGroup === SubGroup.G1));
+        const p1 = s1.sectionPartition || (s1.subGroup && (s1.subGroup as any) !== 'ALL' ? 'LAB' : null);
+        const c1 = s1.sectionCode || (s1.subGroup && (s1.subGroup as any) !== 'ALL' ? String(s1.subGroup) : null);
+        const p2 = s2.sectionPartition || (s2.subGroup && (s2.subGroup as any) !== 'ALL' ? 'LAB' : null);
+        const c2 = s2.sectionCode || (s2.subGroup && (s2.subGroup as any) !== 'ALL' ? String(s2.subGroup) : null);
 
-        if (!isSplitLab) {
+        const hasSec1 = Boolean(p1 && c1);
+        const hasSec2 = Boolean(p2 && c2);
+
+        if (!hasSec1 && !hasSec2) {
+          // Rule b: Two whole-batch slots collision
           conflicts.push({
             slotId1: s1.id,
             slotId2: s2.id,
             day,
             period,
-            message: `Overlapping slot conflict between ${s1.subjectCode || 'Subject'} and ${s2.subjectCode || 'Subject'}`,
+            message: `Overlapping slot conflict (whole-batch) between ${s1.subjectCode || 'Subject'} and ${s2.subjectCode || 'Subject'}`,
           });
+        } else if (hasSec1 !== hasSec2) {
+          // Rule b: Whole batch collides with section-specific slot
+          conflicts.push({
+            slotId1: s1.id,
+            slotId2: s2.id,
+            day,
+            period,
+            message: `Whole-batch slot (${(!hasSec1 ? s1.subjectCode : s2.subjectCode) || 'Subject'}) collides with section slot in the same period`,
+          });
+        } else {
+          // Both have section
+          if (p1 !== p2) {
+            // Rule a: Only 1 partition may be active in the same period
+            conflicts.push({
+              slotId1: s1.id,
+              slotId2: s2.id,
+              day,
+              period,
+              message: `Partition mismatch conflict: partition ${p1} and ${p2} cannot coexist in Period ${period}`,
+            });
+          } else if (c1 === c2) {
+            // Rule c: Same section cannot appear twice in the same period
+            conflicts.push({
+              slotId1: s1.id,
+              slotId2: s2.id,
+              day,
+              period,
+              message: `Duplicate section conflict: section ${c1} in partition ${p1} appears multiple times in Period ${period}`,
+            });
+          }
+          // Rule d: Different sections of same partition can coexist! (No conflict)
         }
       }
     }

@@ -169,6 +169,11 @@ export const TeacherSelect: React.FC<TeacherSelectProps> = ({
           {selectedTeacher ? (
             <>
               <span className="font-medium text-white">{selectedTeacher.name}</span>
+              {selectedTeacher.shortCode && (
+                <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono font-bold">
+                  {selectedTeacher.shortCode}
+                </span>
+              )}
               {selectedTeacher.department && (
                 <span className="text-[11px] px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-mono">
                   {selectedTeacher.department.code}
@@ -319,6 +324,11 @@ export const TeacherSelect: React.FC<TeacherSelectProps> = ({
                   >
                     <div className="flex items-center gap-2 truncate">
                       <span className="font-medium text-white truncate">{t.name}</span>
+                      {t.shortCode && (
+                        <span className="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-mono font-bold">
+                          {t.shortCode}
+                        </span>
+                      )}
                       {t.department && (
                         <span className="text-[10px] px-1.5 py-0.2 rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20 font-mono">
                           {t.department.code}

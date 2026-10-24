@@ -12,6 +12,7 @@ import { BranchesPage } from './pages/BranchesPage';
 import { ClustersPage } from './pages/ClustersPage';
 import { BatchGroupsPage } from './pages/BatchGroupsPage';
 import { BatchesPage } from './pages/BatchesPage';
+import { BatchSectionsPage } from './pages/BatchSectionsPage';
 import { TeachersPage } from './pages/TeachersPage';
 import { StudentsPage } from './pages/StudentsPage';
 import { ImportWizardPage } from './pages/ImportWizardPage';
@@ -113,6 +114,7 @@ export const App: React.FC = () => {
           <Route path="/clusters" element={<ClustersPage />} />
           <Route path="/batch-groups" element={<BatchGroupsPage />} />
           <Route path="/batches" element={<BatchesPage />} />
+          <Route path="/batches/:batchId/sections" element={<BatchSectionsPage />} />
           <Route path="/subjects" element={<SubjectsPage />} />
           <Route path="/group-subjects" element={<GroupSubjectsPage />} />
           <Route path="/timetables" element={<TimetablesPage />} />

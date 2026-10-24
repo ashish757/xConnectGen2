@@ -313,6 +313,78 @@ export const DayTimingsModal: React.FC<DayTimingsModalProps> = ({
             )}
           </div>
 
+          {/* Calculated Schedule Preview */}
+          <div className="pt-2 border-t border-slate-800/80">
+            <label className="block text-xs font-semibold text-slate-300 mb-1.5 flex items-center justify-between">
+              <span>Calculated Period Timings (Preview)</span>
+              <span className="text-[11px] font-normal text-slate-500">Includes short breaks</span>
+            </label>
+            <div className="max-h-40 overflow-y-auto rounded-xl bg-slate-950 border border-slate-800 p-2 space-y-1">
+              {(() => {
+                const [startHour, startMin] = (firstLectureStart || '08:50').split(':').map(Number);
+                if (isNaN(startHour) || isNaN(startMin)) return null;
+
+                let currentMinutes = startHour * 60 + startMin;
+                const schedule: Array<{
+                  period: number;
+                  start: string;
+                  end: string;
+                  breakAfter?: { duration: number; label: string };
+                }> = [];
+
+                const fmt = (mins: number) => {
+                  const h = Math.floor(mins / 60) % 24;
+                  const m = mins % 60;
+                  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+                };
+
+                const breaksMap = new Map<number, { duration: number; label: string }>();
+                for (const b of shortBreaks) {
+                  breaksMap.set(Number(b.afterPeriod), {
+                    duration: Number(b.durationMinutes),
+                    label: b.label || 'Short Break',
+                  });
+                }
+
+                for (let p = 1; p <= lecturesPerDay; p++) {
+                  const pStart = currentMinutes;
+                  const pEnd = currentMinutes + Number(lectureMinutes);
+                  currentMinutes = pEnd;
+
+                  const breakInfo = breaksMap.get(p);
+                  schedule.push({
+                    period: p,
+                    start: fmt(pStart),
+                    end: fmt(pEnd),
+                    breakAfter: breakInfo,
+                  });
+
+                  if (breakInfo) {
+                    currentMinutes += breakInfo.duration;
+                  }
+                }
+
+                return schedule.map((s) => (
+                  <React.Fragment key={s.period}>
+                    <div className="flex items-center justify-between text-xs py-1 px-2 rounded-lg bg-slate-900/50">
+                      <span className="font-bold text-slate-300">Period {s.period}</span>
+                      <span className="font-mono text-slate-400">{s.start} – {s.end}</span>
+                    </div>
+                    {s.breakAfter && (
+                      <div className="flex items-center justify-between text-[11px] py-0.5 px-3 rounded-lg bg-indigo-950/40 text-indigo-300 border border-indigo-500/20">
+                        <span className="flex items-center gap-1">
+                          <Clock className="w-3 h-3 text-indigo-400" />
+                          <span>{s.breakAfter.label} ({s.breakAfter.duration} mins)</span>
+                        </span>
+                        <span className="font-mono text-indigo-400/80">after P{s.period}</span>
+                      </div>
+                    )}
+                  </React.Fragment>
+                ));
+              })()}
+            </div>
+          </div>
+
           <div className="pt-2 border-t border-slate-800/80">
             <label className="block text-xs font-semibold text-slate-300 mb-1">
               Apply From Date

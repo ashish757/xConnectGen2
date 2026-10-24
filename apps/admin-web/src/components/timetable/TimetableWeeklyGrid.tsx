@@ -23,6 +23,8 @@ import {
   useUpdateTimetableMutation,
   useApplyTimetableFromMutation,
   useAddGroupSubjectMutation,
+  useGetBatchPartitionsQuery,
+  useGetTeacherOptionsQuery,
 } from '../../api/apiSlice';
 import { TeacherSelect } from '../common/TeacherSelect';
 import { DayTimingsModal } from './DayTimingsModal';
@@ -56,6 +58,20 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
 }) => {
   const { data: daySettings, refetch: refetchDaySettings } = useGetDaySettingsQuery();
   const { data: allActiveSubjects } = useGetSubjectsQuery({ active: true, pageSize: 200 });
+  const { data: batchPartitions } = useGetBatchPartitionsQuery(timetable.batchId, {
+    skip: !timetable.batchId,
+  });
+  const { data: teacherOptions = [] } = useGetTeacherOptionsQuery({ limit: 500 });
+
+  const teacherShortCodes = useMemo(
+    () => new Map(teacherOptions.map((t) => [t.id, t.shortCode])),
+    [teacherOptions],
+  );
+
+  const subjectShortNames = useMemo(
+    () => new Map((allActiveSubjects?.items || []).map((s) => [s.code, s.shortName])),
+    [allActiveSubjects?.items],
+  );
 
   // If batch has a group, fetch that group's subjects
   const {
@@ -99,7 +115,9 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
     periodNumber: number;
     durationPeriods: number;
     kind: SlotKind;
-    subGroup: SubGroup | 'ALL';
+    sectionType: 'ALL' | 'EXISTING' | 'CUSTOM';
+    sectionPartition: string;
+    sectionCode: string;
     subjectId: string;
     teacherId: string;
     room: string;
@@ -109,7 +127,9 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
     periodNumber: 1,
     durationPeriods: 1,
     kind: SlotKind.LECTURE,
-    subGroup: 'ALL',
+    sectionType: 'ALL',
+    sectionPartition: '',
+    sectionCode: '',
     subjectId: '',
     teacherId: '',
     room: '',
@@ -148,6 +168,9 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
         id: s.subjectId,
         code: s.subjectCode,
         name: s.subjectName,
+        shortName:
+          (allActiveSubjects?.items || []).find((sub) => sub.id === s.subjectId)?.shortName ||
+          null,
         departmentId: s.departmentId,
         active: s.active,
       }));
@@ -157,6 +180,7 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
       id: s.id,
       code: s.code,
       name: s.name,
+      shortName: s.shortName || null,
       departmentId: s.departmentId,
       active: s.active,
     }));
@@ -179,15 +203,43 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
       timetable.batchGroup,
       settings.lecturesPerDay || 8,
       currentLunchAfter,
+      settings.shortBreaks,
     );
-  }, [timetable.slots, timetable.batchGroup, settings.lecturesPerDay, currentLunchAfter]);
+  }, [timetable.slots, timetable.batchGroup, settings.lecturesPerDay, currentLunchAfter, settings.shortBreaks]);
 
   const conflicts = useMemo(() => {
     return findIntraTimetableConflicts(
       timetable.slots || [],
       timetable.batchGroup,
+      currentLunchAfter,
+      settings.shortBreaks,
     );
-  }, [timetable.slots, timetable.batchGroup]);
+  }, [timetable.slots, timetable.batchGroup, currentLunchAfter, settings.shortBreaks]);
+
+  const renderedGrid = useMemo(() => {
+    const result: Record<number, Record<number, { rendered: boolean; rowSpan?: number }>> = {};
+    for (const day of DAYS_OF_WEEK) {
+      result[day] = {};
+      let skipUntilPeriod = 0;
+      for (const p of calculatedPeriods) {
+        const pNum = p.periodNumber;
+        if (pNum <= skipUntilPeriod) {
+          result[day][pNum] = { rendered: false };
+          continue;
+        }
+        const cell = gridMatrix[day]?.[pNum];
+        const startingSlots = (cell?.slots || []).filter((s) => !s.isMultiPeriodContinuation);
+        const maxDuration = Math.max(1, ...startingSlots.map((s) => s.slot.durationPeriods || 1));
+        if (maxDuration > 1) {
+          result[day][pNum] = { rendered: true, rowSpan: maxDuration };
+          skipUntilPeriod = pNum + maxDuration - 1;
+        } else {
+          result[day][pNum] = { rendered: true, rowSpan: 1 };
+        }
+      }
+    }
+    return result;
+  }, [calculatedPeriods, gridMatrix]);
 
   // Handle lunch dropdown change
   const handleLunchDropdownChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
@@ -230,6 +282,8 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
     setIsAddGroupSubjectOpen(false);
 
     if (existingSlot) {
+      const hasSec = Boolean(existingSlot.sectionPartition && existingSlot.sectionCode);
+      const hasSub = Boolean(existingSlot.subGroup);
       setSlotModal({
         isOpen: true,
         slotId: existingSlot.id,
@@ -237,10 +291,12 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
         periodNumber: existingSlot.periodNumber,
         durationPeriods: existingSlot.durationPeriods || 1,
         kind: existingSlot.kind,
-        subGroup: existingSlot.subGroup || 'ALL',
+        sectionType: hasSec || hasSub ? 'EXISTING' : 'ALL',
+        sectionPartition: existingSlot.sectionPartition || (hasSub ? 'LAB' : ''),
+        sectionCode: existingSlot.sectionCode || (hasSub ? String(existingSlot.subGroup) : ''),
         subjectId: existingSlot.subjectId,
         teacherId: existingSlot.teacherId,
-        room: existingSlot.room || '',
+        room: existingSlot.roomLabel || existingSlot.room || '',
       });
     } else {
       const defaultSubId = availableSubjects[0]?.id || '';
@@ -250,7 +306,9 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
         periodNumber: period,
         durationPeriods: 1,
         kind: SlotKind.LECTURE,
-        subGroup: 'ALL',
+        sectionType: 'ALL',
+        sectionPartition: '',
+        sectionCode: '',
         subjectId: defaultSubId,
         teacherId: '',
         room: '',
@@ -271,31 +329,47 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
       return;
     }
 
+    let sectionPartition: string | null = null;
+    let sectionCode: string | null = null;
+    let subGroup: SubGroup | null = null;
+
+    if (slotModal.sectionType !== 'ALL') {
+      if (slotModal.sectionPartition && slotModal.sectionCode) {
+        sectionPartition = slotModal.sectionPartition.trim().toUpperCase();
+        sectionCode = slotModal.sectionCode.trim().toUpperCase();
+        if (sectionPartition === 'LAB' && (sectionCode === 'G1' || sectionCode === '1')) {
+          subGroup = SubGroup.G1;
+        } else if (sectionPartition === 'LAB' && (sectionCode === 'G2' || sectionCode === '2')) {
+          subGroup = SubGroup.G2;
+        }
+      }
+    }
+
+    const payload = {
+      dayOfWeek: slotModal.dayOfWeek,
+      periodNumber: slotModal.periodNumber,
+      durationPeriods: Number(slotModal.durationPeriods),
+      kind: slotModal.kind,
+      subGroup,
+      sectionPartition,
+      sectionCode,
+      subjectId: targetSubjectId,
+      teacherId: targetTeacherId,
+      room: slotModal.room ? slotModal.room.trim().slice(0, 20) : null,
+      roomLabel: slotModal.room ? slotModal.room.trim().slice(0, 20) : null,
+    };
+
     try {
       if (slotModal.slotId) {
         await updateSlotMutation({
           timetableId: timetable.id,
           slotId: slotModal.slotId,
-          dayOfWeek: slotModal.dayOfWeek,
-          periodNumber: slotModal.periodNumber,
-          durationPeriods: Number(slotModal.durationPeriods),
-          kind: slotModal.kind,
-          subGroup: slotModal.subGroup === 'ALL' ? null : slotModal.subGroup,
-          subjectId: targetSubjectId,
-          teacherId: targetTeacherId,
-          room: slotModal.room ? slotModal.room.trim() : null,
+          ...payload,
         }).unwrap();
       } else {
         await addSlotMutation({
           timetableId: timetable.id,
-          dayOfWeek: slotModal.dayOfWeek,
-          periodNumber: slotModal.periodNumber,
-          durationPeriods: Number(slotModal.durationPeriods),
-          kind: slotModal.kind,
-          subGroup: slotModal.subGroup === 'ALL' ? null : slotModal.subGroup,
-          subjectId: targetSubjectId,
-          teacherId: targetTeacherId,
-          room: slotModal.room ? slotModal.room.trim() : null,
+          ...payload,
         }).unwrap();
       }
 
@@ -503,6 +577,7 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
             {calculatedPeriods.map((periodInfo) => {
               const pNum = periodInfo.periodNumber;
               const isLunchBreak = pNum === currentLunchAfter;
+              const shortBreakAfterThisPeriod = (settings.shortBreaks || []).find((b) => b.afterPeriod === pNum);
 
               return (
                 <React.Fragment key={pNum}>
@@ -517,15 +592,31 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
 
                     {/* Monday - Friday Cells */}
                     {DAYS_OF_WEEK.map((day) => {
+                      const cellMeta = renderedGrid[day]?.[pNum];
+                      if (!cellMeta || !cellMeta.rendered) {
+                        return null; // Merged with previous period via rowSpan
+                      }
+
                       const cell = gridMatrix[day]?.[pNum];
-                      const slots = cell?.slots || [];
+                      const startingSlots = (cell?.slots || []).filter((s) => !s.isMultiPeriodContinuation);
+                      // Sort in stable order by section code/subgroup
+                      const sortedSlots = [...startingSlots].sort((a, b) =>
+                        (a.slot.sectionCode || a.slot.subGroup || '').localeCompare(
+                          b.slot.sectionCode || b.slot.subGroup || '',
+                        ),
+                      );
+
+                      const rowSpan = cellMeta.rowSpan && cellMeta.rowSpan > 1 ? cellMeta.rowSpan : undefined;
 
                       return (
                         <td
                           key={day}
-                          className="p-1.5 border border-slate-800/80 bg-slate-950/40 hover:bg-slate-900/60 transition min-w-[190px] h-24 align-top relative group"
+                          rowSpan={rowSpan}
+                          className={`p-1.5 border border-slate-800/80 bg-slate-950/40 hover:bg-slate-900/60 transition min-w-[190px] ${
+                            rowSpan ? `h-${24 * rowSpan}` : 'h-24'
+                          } align-top relative group`}
                         >
-                          {slots.length === 0 ? (
+                          {sortedSlots.length === 0 ? (
                             <button
                               type="button"
                               onClick={() => handleCellClick(day, pNum)}
@@ -536,32 +627,78 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
                             </button>
                           ) : (
                             <div className="flex flex-col gap-1.5 h-full">
-                              {slots.map(({ slot }) => {
+                              {sortedSlots.map(({ slot }) => {
                                 const palette = getSubjectColor(slot.subjectCode);
+                                const teacherInitial = teacherShortCodes.get(slot.teacherId);
+                                const subjectShortName = subjectShortNames.get(slot.subjectCode);
+                                const slotConflicts = conflicts.filter(
+                                  (c) => c.slotId1 === slot.id || c.slotId2 === slot.id,
+                                );
+                                const hasConflict = slotConflicts.length > 0;
+                                const duration = slot.durationPeriods || 1;
+                                const endPeriod = slot.periodNumber + duration - 1;
+                                const sectionLabel =
+                                  slot.sectionCode || (slot.subGroup ? `G${slot.subGroup}` : null);
+                                const roomText = slot.roomLabel || slot.room;
+
                                 return (
                                   <div
                                     key={slot.id}
                                     onClick={() => handleCellClick(day, pNum, slot)}
-                                    className={`p-2 rounded-xl border transition cursor-pointer flex flex-col justify-between ${palette.bg} ${palette.border} ${palette.pattern} hover:shadow-lg`}
+                                    title={`${slot.subjectCode} - ${slot.subjectName}\nFaculty: ${slot.teacherName}${teacherInitial ? ` (${teacherInitial})` : ''}\n${sectionLabel ? `Section: ${sectionLabel}\n` : ''}${roomText ? `Room: ${roomText}\n` : ''}${duration > 1 ? `Periods: P${slot.periodNumber}-P${endPeriod} (${duration} periods)` : `Period P${slot.periodNumber}`}${hasConflict ? `\n\nCONFLICTS:\n${slotConflicts.map((c) => c.message).join('\n')}` : ''}`}
+                                    className={`p-2 rounded-xl border transition cursor-pointer flex flex-col justify-between ${
+                                      hasConflict
+                                        ? 'bg-rose-950/50 border-rose-500/70 ring-1 ring-rose-500'
+                                        : `${palette.bg} ${palette.border} ${palette.pattern}`
+                                    } hover:shadow-lg relative`}
                                   >
                                     <div className="flex items-start justify-between gap-1">
-                                      <span className="font-bold text-xs text-white">
-                                        {slot.subjectCode}
-                                      </span>
-                                      {slot.subGroup && (
-                                        <span className="text-[10px] font-semibold px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-300">
-                                          G{slot.subGroup}
+                                      <div className="flex items-center gap-1 flex-wrap">
+                                        <span className="font-bold text-xs text-white">
+                                          {slot.subjectCode}
                                         </span>
-                                      )}
+                                        {subjectShortName && (
+                                          <span className="text-[10px] font-semibold text-slate-300">
+                                            ({subjectShortName})
+                                          </span>
+                                        )}
+                                      </div>
+                                      <div className="flex items-center gap-1">
+                                        {hasConflict && (
+                                          <AlertTriangle className="w-3.5 h-3.5 text-rose-400" />
+                                        )}
+                                        {sectionLabel && (
+                                          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                                            {sectionLabel}
+                                          </span>
+                                        )}
+                                      </div>
                                     </div>
+
                                     <div className="text-xs text-slate-200 font-medium truncate mt-0.5">
                                       {slot.subjectName}
                                     </div>
+
+                                    {duration > 1 && (
+                                      <div className="mt-1">
+                                        <span className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-500/30">
+                                          P{slot.periodNumber}-P{endPeriod} ({duration} periods)
+                                        </span>
+                                      </div>
+                                    )}
+
                                     <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
-                                      <span className="truncate">{slot.teacherName}</span>
-                                      {slot.room && (
-                                        <span className="text-[10px] text-slate-500 ml-1">
-                                          {slot.room}
+                                      <span className="truncate flex items-center gap-1">
+                                        {teacherInitial ? (
+                                          <span className="font-mono font-bold text-amber-300 px-1 py-0.2 rounded bg-amber-500/10 border border-amber-500/20 text-[10px]">
+                                            {teacherInitial}
+                                          </span>
+                                        ) : null}
+                                        <span className="truncate">{slot.teacherName}</span>
+                                      </span>
+                                      {roomText && (
+                                        <span className="text-[10px] text-slate-300 font-mono bg-slate-900/80 px-1.5 py-0.2 rounded border border-slate-700 ml-1">
+                                          {roomText}
                                         </span>
                                       )}
                                     </div>
@@ -574,6 +711,20 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
                       );
                     })}
                   </tr>
+
+                  {/* Short Break Divider Row */}
+                  {shortBreakAfterThisPeriod && (
+                    <tr className="bg-gradient-to-r from-indigo-500/10 via-indigo-500/20 to-indigo-500/10 border-y border-indigo-500/30">
+                      <td colSpan={6} className="py-2 px-4 text-center">
+                        <div className="flex items-center justify-center gap-2 text-xs font-bold text-indigo-300 uppercase tracking-wider">
+                          <Clock className="w-3.5 h-3.5 text-indigo-400" />
+                          <span>
+                            {shortBreakAfterThisPeriod.label || 'Short Break'} ({shortBreakAfterThisPeriod.durationMinutes} mins)
+                          </span>
+                        </div>
+                      </td>
+                    </tr>
+                  )}
 
                   {/* Lunch Divider Row */}
                   {isLunchBreak && (
@@ -788,7 +939,7 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
                     >
                       {availableSubjects.map((s) => (
                         <option key={s.id} value={s.id}>
-                          {s.code} - {s.name}
+                          {s.code}{s.shortName ? ` (${s.shortName})` : ''} • {s.name}
                         </option>
                       ))}
                     </select>
@@ -907,35 +1058,170 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Sub-Group (Partition)
-                  </label>
-                  <select
-                    value={slotModal.subGroup}
-                    onChange={(e) =>
-                      setSlotModal((prev) => ({
-                        ...prev,
-                        subGroup: e.target.value as SubGroup | 'ALL',
-                      }))
-                    }
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
-                  >
-                    <option value="ALL">Entire Batch (ALL)</option>
-                    <option value="1">Sub-Group 1</option>
-                    <option value="2">Sub-Group 2</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1">
-                    Room / Lab Code
+                    Room / Lab Code (Max 20 chars)
                   </label>
                   <input
                     type="text"
-                    placeholder="e.g. LAB-201"
+                    maxLength={20}
+                    placeholder="e.g. KC-204, Lab-4"
                     value={slotModal.room}
                     onChange={(e) => setSlotModal((prev) => ({ ...prev, room: e.target.value }))}
                     className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-sm text-slate-200 focus:outline-none focus:border-indigo-500"
                   />
+                </div>
+
+                {/* Section Assignment */}
+                <div className="col-span-2 space-y-2 p-3 bg-slate-950/60 border border-slate-800/80 rounded-xl">
+                  <label className="block text-xs font-semibold text-slate-300">
+                    Section / Subgroup Assignment
+                  </label>
+                  <div className="flex flex-wrap items-center gap-4 text-xs">
+                    <label className="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                      <input
+                        type="radio"
+                        name="sectionType"
+                        checked={slotModal.sectionType === 'ALL'}
+                        onChange={() =>
+                          setSlotModal((prev) => ({
+                            ...prev,
+                            sectionType: 'ALL',
+                            sectionPartition: '',
+                            sectionCode: '',
+                          }))
+                        }
+                        className="text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <span>Entire Batch (Whole Batch)</span>
+                    </label>
+
+                    {batchPartitions?.partitions && batchPartitions.partitions.length > 0 && (
+                      <label className="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                        <input
+                          type="radio"
+                          name="sectionType"
+                          checked={slotModal.sectionType === 'EXISTING'}
+                          onChange={() => {
+                            const first = batchPartitions.partitions[0];
+                            setSlotModal((prev) => ({
+                              ...prev,
+                              sectionType: 'EXISTING',
+                              sectionPartition: first.partition,
+                              sectionCode: first.sections[0]?.code || '',
+                            }));
+                          }}
+                          className="text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <span>Existing Section</span>
+                      </label>
+                    )}
+
+                    <label className="flex items-center gap-1.5 cursor-pointer text-slate-300">
+                      <input
+                        type="radio"
+                        name="sectionType"
+                        checked={slotModal.sectionType === 'CUSTOM'}
+                        onChange={() =>
+                          setSlotModal((prev) => ({ ...prev, sectionType: 'CUSTOM' }))
+                        }
+                        className="text-indigo-600 focus:ring-indigo-500"
+                      />
+                      <span>Custom Partition / Section</span>
+                    </label>
+                  </div>
+
+                  {slotModal.sectionType === 'EXISTING' && (
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Partition
+                        </label>
+                        <select
+                          value={slotModal.sectionPartition}
+                          onChange={(e) => {
+                            const part = batchPartitions?.partitions.find(
+                              (p) => p.partition === e.target.value,
+                            );
+                            setSlotModal((prev) => ({
+                              ...prev,
+                              sectionPartition: e.target.value,
+                              sectionCode: part?.sections[0]?.code || '',
+                            }));
+                          }}
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                        >
+                          {batchPartitions?.partitions.map((p) => (
+                            <option key={p.partition} value={p.partition}>
+                              {p.partition}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Section Code
+                        </label>
+                        <select
+                          value={slotModal.sectionCode}
+                          onChange={(e) =>
+                            setSlotModal((prev) => ({
+                              ...prev,
+                              sectionCode: e.target.value,
+                            }))
+                          }
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
+                        >
+                          {batchPartitions?.partitions
+                            .find((p) => p.partition === slotModal.sectionPartition)
+                            ?.sections.map((sec) => (
+                              <option key={sec.code} value={sec.code}>
+                                {sec.code}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  {slotModal.sectionType === 'CUSTOM' && (
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Partition Name (e.g. LAB, VA301)
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={20}
+                          value={slotModal.sectionPartition}
+                          onChange={(e) =>
+                            setSlotModal((prev) => ({
+                              ...prev,
+                              sectionPartition: e.target.value.toUpperCase(),
+                            }))
+                          }
+                          placeholder="e.g. VA301"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 uppercase font-mono focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] text-slate-400 mb-1">
+                          Section Code (e.g. DV1, FCC)
+                        </label>
+                        <input
+                          type="text"
+                          maxLength={20}
+                          value={slotModal.sectionCode}
+                          onChange={(e) =>
+                            setSlotModal((prev) => ({
+                              ...prev,
+                              sectionCode: e.target.value.toUpperCase(),
+                            }))
+                          }
+                          placeholder="e.g. DV1"
+                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 uppercase font-mono focus:outline-none focus:border-indigo-500"
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
 

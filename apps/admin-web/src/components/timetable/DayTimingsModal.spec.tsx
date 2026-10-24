@@ -35,7 +35,7 @@ describe('DayTimingsModal', () => {
     expect(screen.getByText('College Day Timings')).toBeInTheDocument();
     expect(screen.getByText('First Lecture Start')).toBeInTheDocument();
     expect(screen.getByText('Lecture Duration (mins)')).toBeInTheDocument();
-    expect(screen.getByText('Morning Break (mins)')).toBeInTheDocument();
+    expect(screen.getByText('Short Breaks')).toBeInTheDocument();
     expect(screen.getByText('Lunch Break Duration (mins)')).toBeInTheDocument();
     expect(screen.getByText('Lectures per Day')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Save Day Timings/i })).toBeInTheDocument();

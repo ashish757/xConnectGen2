@@ -290,6 +290,21 @@ export function AttendanceMarkingPage() {
     );
   }
 
+  const blockSize = (lecture as any).blockSize || 1;
+  const blockIndex = (lecture as any).blockIndex || 0;
+  const startPeriod = lecture.periodNumber - blockIndex;
+  const endPeriod = startPeriod + blockSize - 1;
+  const blockPeriodLabel =
+    blockSize > 1
+      ? `Periods ${startPeriod} to ${endPeriod} (${blockSize} periods)`
+      : `Period ${lecture.periodNumber}`;
+  const sectionLabel = (lecture as any).sectionCode
+    ? (lecture as any).sectionPartition
+      ? `${(lecture as any).sectionPartition}:${(lecture as any).sectionCode}`
+      : (lecture as any).sectionCode
+    : lecture.subGroup;
+  const room = (lecture as any).roomLabel || lecture.room;
+
   return (
     <div
       tabIndex={0}
@@ -387,60 +402,70 @@ export function AttendanceMarkingPage() {
               <Badge className="font-mono bg-primary/20 text-primary border-primary/30 text-xs font-bold">
                 {lecture.subjectCode}
               </Badge>
-              {lecture.subGroup && (
-                <Badge variant="outline" className="border-cyan-500/40 text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 text-xs font-semibold">
-                  Lab Subgroup: {lecture.subGroup}
+              {sectionLabel && (
+                <Badge variant="outline" className="border-cyan-500/40 text-cyan-600 dark:text-cyan-400 bg-cyan-500/10 text-xs font-semibold font-mono">
+                  Section: {sectionLabel}
                 </Badge>
               )}
-              <Badge variant="secondary" className="text-xs">
-                Period {lecture.periodNumber} ({lecture.startsAt.slice(11, 16)} - {lecture.endsAt.slice(11, 16)} UTC)
+              <Badge variant="secondary" className="text-xs font-mono font-semibold">
+                {blockPeriodLabel}
               </Badge>
             </div>
-            <h1 className="text-xl font-bold tracking-tight text-foreground">
-              {lecture.subjectName}
-            </h1>
-            <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground mt-2">
-              <span className="flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4" />
-                <span>Batch: <strong className="text-foreground">{lecture.batchCode}</strong></span>
-              </span>
-              <span className="flex items-center gap-1.5">
-                <Calendar className="w-4 h-4" />
-                <span>Date: <strong className="text-foreground">{lecture.lectureDate}</strong></span>
-              </span>
-              {lecture.room && (
-                <span className="flex items-center gap-1.5">
-                  <MapPin className="w-4 h-4" />
-                  <span>Room: <strong className="text-foreground">{lecture.room}</strong></span>
-                </span>
-              )}
-            </div>
-          </div>
+                <h1 className="text-xl font-bold tracking-tight text-foreground">
+                  {lecture.subjectName}
+                </h1>
+                <div className="flex flex-wrap items-center gap-4 text-xs text-muted-foreground mt-2">
+                  <span className="flex items-center gap-1.5">
+                    <GraduationCap className="w-4 h-4" />
+                    <span>Batch: <strong className="text-foreground">{lecture.batchCode}</strong></span>
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Calendar className="w-4 h-4" />
+                    <span>Date: <strong className="text-foreground">{lecture.lectureDate}</strong></span>
+                  </span>
+                  {room && (
+                    <span className="flex items-center gap-1.5">
+                      <MapPin className="w-4 h-4" />
+                      <span>Room: <strong className="text-foreground">{room}</strong></span>
+                    </span>
+                  )}
+                </div>
+              </div>
 
-          {/* Save & Reset Actions Bar */}
-          <div className="flex flex-wrap items-center gap-2 self-start md:self-center">
-            {hasUnsavedChanges && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleResetToSaved}
-                className="gap-1.5 text-xs text-muted-foreground"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>Reset</span>
-              </Button>
+              {/* Save & Reset Actions Bar */}
+              <div className="flex flex-wrap items-center gap-2 self-start md:self-center">
+                {hasUnsavedChanges && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={handleResetToSaved}
+                    className="gap-1.5 text-xs text-muted-foreground"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    <span>Reset</span>
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  disabled={isLocked || unmarkedCount > 0 || isSaving || !hasUnsavedChanges}
+                  onClick={() => setShowConfirmModal(true)}
+                  className="gap-2 text-xs font-semibold shadow-md"
+                >
+                  {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  <span>{isAlreadyMarked ? 'Update Attendance' : 'Save Attendance'}</span>
+                </Button>
+              </div>
+            </div>
+
+            {/* Block Attendance Notice */}
+            {blockSize > 1 && (
+              <div className="p-3 bg-indigo-500/10 border border-indigo-500/20 rounded-xl text-indigo-700 dark:text-indigo-300 text-xs flex items-center gap-2">
+                <Sparkles className="w-4 h-4 shrink-0 text-indigo-500" />
+                <span>
+                  This session is for a <strong>{blockSize}-period block</strong> ({blockPeriodLabel}) and counts for <strong>{blockSize} periods</strong> of attendance. Marking attendance here applies to the entire block.
+                </span>
+              </div>
             )}
-            <Button
-              size="sm"
-              disabled={isLocked || unmarkedCount > 0 || isSaving || !hasUnsavedChanges}
-              onClick={() => setShowConfirmModal(true)}
-              className="gap-2 text-xs font-semibold shadow-md"
-            >
-              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{isAlreadyMarked ? 'Update Attendance' : 'Save Attendance'}</span>
-            </Button>
-          </div>
-        </div>
 
         {/* Warning if unassigned students detected for lab roster */}
         {rosterData.unassignedStudentsWarningCount && rosterData.unassignedStudentsWarningCount > 0 ? (

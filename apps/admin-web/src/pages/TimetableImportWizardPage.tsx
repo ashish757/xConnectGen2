@@ -39,7 +39,12 @@ export const TimetableImportWizardPage: React.FC = () => {
   const [editFields, setEditFields] = useState<Record<string, string>>({});
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [timetableName, setTimetableName] = useState<string>('CSE 14');
+  const [timetableNotes, setTimetableNotes] = useState<string>('Odd semester 2026-27, branch CSE year 2, group 1');
+  const [effectiveFrom, setEffectiveFrom] = useState<string>('2026-07-27');
+  const [effectiveTo, setEffectiveTo] = useState<string>('');
   const [defaultLunchAfterPeriod, setDefaultLunchAfterPeriod] = useState<number>(4);
+  const [activateOnCommit, setActivateOnCommit] = useState<boolean>(true);
 
   const [uploadImport, { isLoading: isUploading }] = useUploadAcademicImportMutation();
   const [updateRow, { isLoading: isUpdatingRow }] = useUpdateAcademicImportRowMutation();
@@ -111,7 +116,13 @@ export const TimetableImportWizardPage: React.FC = () => {
     try {
       const formData = new FormData();
       formData.append('file', file);
-      formData.append('defaultLunchAfterPeriod', String(defaultLunchAfterPeriod));
+      if (timetableName.trim()) formData.append('name', timetableName.trim());
+      if (timetableNotes.trim()) formData.append('notes', timetableNotes.trim());
+      if (effectiveFrom) formData.append('effectiveFrom', effectiveFrom);
+      if (effectiveTo) formData.append('effectiveTo', effectiveTo);
+      formData.append('lunchAfterPeriod', String(defaultLunchAfterPeriod));
+      formData.append('activateOnCommit', String(activateOnCommit));
+
       const res = await uploadImport(formData).unwrap();
       setActiveJobId(res.id);
       setSuccessMsg(
@@ -336,23 +347,86 @@ export const TimetableImportWizardPage: React.FC = () => {
               )}
 
               <form onSubmit={handleUpload} className="space-y-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Timetable Name
+                    </label>
+                    <input
+                      type="text"
+                      value={timetableName}
+                      onChange={(e) => setTimetableName(e.target.value)}
+                      placeholder="e.g. CSE 14"
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Default Lunch After Period
+                    </label>
+                    <select
+                      value={defaultLunchAfterPeriod}
+                      onChange={(e) => setDefaultLunchAfterPeriod(Number(e.target.value))}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500"
+                    >
+                      <option value={4}>Period 4 (Standard 1st lunch)</option>
+                      <option value={5}>Period 5 (Standard 2nd lunch)</option>
+                      <option value={3}>Period 3</option>
+                      <option value={6}>Period 6</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Effective From
+                    </label>
+                    <input
+                      type="date"
+                      value={effectiveFrom}
+                      onChange={(e) => setEffectiveFrom(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono cursor-pointer"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-300 mb-1">
+                      Effective To (Optional)
+                    </label>
+                    <input
+                      type="date"
+                      value={effectiveTo}
+                      onChange={(e) => setEffectiveTo(e.target.value)}
+                      className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono cursor-pointer"
+                    />
+                  </div>
+                </div>
+
                 <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                    Default Lunch After Period (for new timetables)
+                  <label className="block text-xs font-semibold text-slate-300 mb-1">
+                    Timetable Notes (Optional, max 500 chars)
                   </label>
-                  <select
-                    value={defaultLunchAfterPeriod}
-                    onChange={(e) => setDefaultLunchAfterPeriod(Number(e.target.value))}
+                  <textarea
+                    rows={2}
+                    value={timetableNotes}
+                    onChange={(e) => setTimetableNotes(e.target.value)}
+                    maxLength={500}
+                    placeholder="e.g. Odd semester 2026-27, branch CSE year 2, group 1"
                     className="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500"
-                  >
-                    <option value={4}>Period 4 (Standard 1st lunch)</option>
-                    <option value={5}>Period 5 (Standard 2nd lunch)</option>
-                    <option value={3}>Period 3</option>
-                    <option value={6}>Period 6</option>
-                  </select>
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Used if a batch does not specify <code className="text-slate-400 font-mono">lunch_after_period</code> in the spreadsheet and has no existing timetable.
-                  </p>
+                  />
+                </div>
+
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="checkbox"
+                    id="activateOnCommit"
+                    checked={activateOnCommit}
+                    onChange={(e) => setActivateOnCommit(e.target.checked)}
+                    className="rounded border-slate-800 text-indigo-600 focus:ring-0 cursor-pointer"
+                  />
+                  <label htmlFor="activateOnCommit" className="text-xs text-slate-300 cursor-pointer">
+                    Activate timetable on commit (schedules recurring lectures)
+                  </label>
                 </div>
 
                 <div className="border-2 border-dashed border-slate-700/80 rounded-2xl p-8 text-center hover:border-indigo-500/60 transition bg-slate-950/40">
@@ -370,25 +444,26 @@ export const TimetableImportWizardPage: React.FC = () => {
 
                 {/* CSV Columns Format Guide */}
                 <div className="p-4 bg-slate-950/60 border border-slate-800/80 rounded-xl space-y-2 text-xs">
-                  <span className="font-semibold text-slate-300">Spreadsheet Columns:</span>
+                  <span className="font-semibold text-slate-300">Spreadsheet Columns (Section 3.7):</span>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[11px]">
                     <div>
-                      <span className="text-emerald-400 font-semibold">Required Columns:</span>
+                      <span className="text-emerald-400 font-semibold">Standard Columns:</span>
                       <ul className="list-disc pl-4 text-slate-400 space-y-0.5 mt-1 font-mono">
-                        <li>day_of_week <span className="text-slate-500">(1-7 or MON-SUN)</span></li>
-                        <li>period_number <span className="text-slate-500">(1-8)</span></li>
-                        <li>batch_code <span className="text-slate-500">(e.g. CSE-A-2024)</span></li>
-                        <li>subject_code <span className="text-slate-500">(e.g. CS101)</span></li>
-                        <li>teacher_email</li>
+                        <li>batch_code <span className="text-slate-500">(e.g. CSE14)</span></li>
+                        <li>day <span className="text-slate-500">(1-7 or MON-SUN)</span></li>
+                        <li>period <span className="text-slate-500">(1-8)</span></li>
+                        <li>periods <span className="text-slate-500">(duration: 1-4, default 1)</span></li>
+                        <li>subject_code <span className="text-slate-500">(or short_name)</span></li>
                       </ul>
                     </div>
                     <div>
-                      <span className="text-indigo-400 font-semibold">Optional Columns:</span>
+                      <span className="text-indigo-400 font-semibold">Teacher, Room & Section:</span>
                       <ul className="list-disc pl-4 text-slate-400 space-y-0.5 mt-1 font-mono">
-                        <li>lunch_after_period <span className="text-slate-500">(e.g. 4 or 5)</span></li>
-                        <li>room <span className="text-slate-500">(e.g. Lab 3, Hall B)</span></li>
-                        <li>slot_kind <span className="text-slate-500">(THEORY, LAB, TUTORIAL)</span></li>
-                        <li>sub_group <span className="text-slate-500">(ALL, 1, 2)</span></li>
+                        <li>teacher <span className="text-slate-500">(initials e.g. SR, NS or email)</span></li>
+                        <li>partition <span className="text-slate-500">(e.g. LAB, VA301; blank for batch)</span></li>
+                        <li>section <span className="text-slate-500">(e.g. G1, DV1; blank for batch)</span></li>
+                        <li>room <span className="text-slate-500">(e.g. KC-204, LAB-3)</span></li>
+                        <li>kind <span className="text-slate-500">(THEORY, LAB, TUTORIAL)</span></li>
                       </ul>
                     </div>
                   </div>
@@ -535,21 +610,37 @@ export const TimetableImportWizardPage: React.FC = () => {
                     <table className="w-full text-left text-xs text-slate-300">
                       <thead className="bg-slate-950/80 text-[11px] font-semibold text-slate-400 uppercase tracking-wider border-b border-slate-800">
                         <tr>
-                          <th className="py-3 px-4">Row #</th>
-                          <th className="py-3 px-4">Status</th>
-                          <th className="py-3 px-4">Day</th>
-                          <th className="py-3 px-4">Period</th>
-                          <th className="py-3 px-4">Batch</th>
-                          <th className="py-3 px-4">Subject</th>
-                          <th className="py-3 px-4">Teacher Email</th>
-                          <th className="py-3 px-4">Errors / Warnings</th>
-                          <th className="py-3 px-4 text-right">Actions</th>
+                          <th className="py-3 px-3">#</th>
+                          <th className="py-3 px-3">Status</th>
+                          <th className="py-3 px-3">Batch</th>
+                          <th className="py-3 px-3">Day</th>
+                          <th className="py-3 px-3">Period</th>
+                          <th className="py-3 px-3">Periods</th>
+                          <th className="py-3 px-3">Partition</th>
+                          <th className="py-3 px-3">Section</th>
+                          <th className="py-3 px-3">Subject</th>
+                          <th className="py-3 px-3">Teacher</th>
+                          <th className="py-3 px-3">Room</th>
+                          <th className="py-3 px-3">Kind</th>
+                          <th className="py-3 px-3">Errors / Warnings</th>
+                          <th className="py-3 px-3 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-slate-800/60 font-mono">
+                      <tbody className="divide-y divide-slate-800/60 font-mono text-[11px]">
                         {(rowsData?.items || []).map((row) => {
                           const isError = row.status === ImportRowStatus.ERROR;
                           const raw = row.raw || {};
+
+                          const batchVal = String(raw.batch_code ?? raw.batchCode ?? raw.batch ?? '-');
+                          const dayVal = String(raw.day ?? raw.day_of_week ?? raw.dayOfWeek ?? '-');
+                          const periodVal = String(raw.period ?? raw.period_number ?? raw.periodNumber ?? '-');
+                          const periodsVal = String(raw.periods ?? raw.durationPeriods ?? '1');
+                          const partitionVal = String(raw.partition ?? '-');
+                          const sectionVal = String(raw.section ?? raw.sub_group ?? raw.subGroup ?? '-');
+                          const subjectVal = String(raw.subject_code ?? raw.subjectCode ?? raw.subject ?? '-');
+                          const teacherVal = String(raw.teacher ?? raw.teacher_email ?? raw.teacherEmail ?? raw.short_code ?? '-');
+                          const roomVal = String(raw.room ?? raw.roomLabel ?? raw.room_label ?? '-');
+                          const kindVal = String(raw.kind ?? raw.slot_kind ?? raw.slotKind ?? 'THEORY');
 
                           return (
                             <tr
@@ -558,38 +649,71 @@ export const TimetableImportWizardPage: React.FC = () => {
                                 isError ? 'bg-rose-950/10' : ''
                               }`}
                             >
-                              <td className="py-3 px-4 font-bold text-white">
+                              <td className="py-2.5 px-3 font-bold text-white">
                                 {row.rowNumber}
                               </td>
-                              <td className="py-3 px-4">
+                              <td className="py-2.5 px-3">
                                 {isError ? (
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 font-sans">
                                     <XCircle className="w-3 h-3" />
                                     <span>ERROR</span>
                                   </span>
                                 ) : (
-                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-sans">
                                     <CheckCircle2 className="w-3 h-3" />
                                     <span>VALID</span>
                                   </span>
                                 )}
                               </td>
-                              <td className="py-3 px-4 text-slate-200">
-                                {String(raw.day ?? raw.dayOfWeek ?? '-')}
+                              <td className="py-2.5 px-3 text-white font-bold">
+                                {batchVal}
                               </td>
-                              <td className="py-3 px-4 text-slate-200">
-                                {String(raw.period ?? raw.periodNumber ?? '-')}
+                              <td className="py-2.5 px-3 text-slate-200">
+                                {dayVal}
                               </td>
-                              <td className="py-3 px-4 text-slate-200 font-bold">
-                                {String(raw.batchCode ?? raw.batch ?? '-')}
+                              <td className="py-2.5 px-3 text-slate-200 font-bold">
+                                P{periodVal}
                               </td>
-                              <td className="py-3 px-4 text-slate-200 font-bold">
-                                {String(raw.subjectCode ?? raw.subject ?? '-')}
+                              <td className="py-2.5 px-3 text-indigo-300">
+                                {periodsVal}
                               </td>
-                              <td className="py-3 px-4 text-slate-400">
-                                {String(raw.teacherEmail ?? raw.email ?? '-')}
+                              <td className="py-2.5 px-3 text-slate-300">
+                                {partitionVal !== '-' ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                                    {partitionVal}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-500">-</span>
+                                )}
                               </td>
-                              <td className="py-3 px-4 text-rose-400 font-sans max-w-xs">
+                              <td className="py-2.5 px-3 text-slate-300">
+                                {sectionVal !== '-' ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-bold">
+                                    {sectionVal}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-500">-</span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-3 text-amber-300 font-bold">
+                                {subjectVal}
+                              </td>
+                              <td className="py-2.5 px-3 text-slate-300">
+                                {teacherVal}
+                              </td>
+                              <td className="py-2.5 px-3 text-slate-300">
+                                {roomVal !== '-' ? (
+                                  <span className="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
+                                    {roomVal}
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-500">-</span>
+                                )}
+                              </td>
+                              <td className="py-2.5 px-3 text-slate-400 text-[10px]">
+                                {kindVal}
+                              </td>
+                              <td className="py-2.5 px-3 text-rose-400 font-sans max-w-xs">
                                 {row.errors && row.errors.length > 0 ? (
                                   <ul className="list-disc pl-4 space-y-1">
                                     {row.errors.map((err, i) => {

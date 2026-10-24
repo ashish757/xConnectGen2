@@ -19,6 +19,7 @@ import {
   XCircle,
   LayoutGrid,
   List,
+  MapPin,
 } from 'lucide-react';
 import { AttendanceRecordStatus, LectureStatus, SlotKind } from '@xconnect/contracts';
 
@@ -186,6 +187,21 @@ export function StudentTimetablePage() {
   const renderLectureCard = (lec: StudentTimetableWeekLectureItem) => {
     const isCancelled = lec.status === LectureStatus.CANCELLED;
 
+    const blockSize = (lec as any).blockSize || 1;
+    const blockIndex = (lec as any).blockIndex || 0;
+    const startPeriod = lec.periodNumber - blockIndex;
+    const endPeriod = startPeriod + blockSize - 1;
+    const periodLabel =
+      blockSize > 1
+        ? `Periods ${startPeriod}-${endPeriod} (${blockSize}P)`
+        : `Period ${lec.periodNumber}`;
+    const section = (lec as any).sectionCode
+      ? (lec as any).sectionPartition
+        ? `${(lec as any).sectionPartition}:${(lec as any).sectionCode}`
+        : (lec as any).sectionCode
+      : lec.subGroup;
+    const room = (lec as any).roomLabel || (lec as any).room;
+
     return (
       <div
         key={lec.lectureId}
@@ -199,14 +215,19 @@ export function StudentTimetablePage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="font-mono text-xs font-bold text-primary">
-                Period {lec.periodNumber}
+                {periodLabel}
               </span>
               <span className="text-xs text-muted-foreground">•</span>
               <span className="text-xs text-muted-foreground flex items-center gap-1">
                 <Clock className="w-3 h-3" />
                 {formatTimeRange(lec.startsAt, lec.endsAt)}
               </span>
-              {getSlotKindBadge(lec.kind, lec.subGroup)}
+              {getSlotKindBadge(lec.kind, section)}
+              {blockSize > 1 && (
+                <Badge variant="outline" className="text-[10px] font-mono bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20">
+                  {blockSize}-Period Block
+                </Badge>
+              )}
             </div>
 
             <h3 className="text-sm font-bold text-foreground">
@@ -229,13 +250,21 @@ export function StudentTimetablePage() {
           </div>
         </div>
 
-        {/* Teacher Assignment (User explicitly chose: yes, show teacher name) */}
-        {lec.teacherName && (
-          <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/30 px-2.5 py-1.5 rounded-xl">
-            <GraduationCap className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span>Faculty: <strong className="text-foreground">{lec.teacherName}</strong></span>
-          </div>
-        )}
+        {/* Faculty and Room details */}
+        <div className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground bg-muted/30 px-3 py-2 rounded-xl">
+          {lec.teacherName && (
+            <div className="flex items-center gap-1.5">
+              <GraduationCap className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span>Faculty: <strong className="text-foreground">{lec.teacherName}</strong></span>
+            </div>
+          )}
+          {room && (
+            <div className="flex items-center gap-1.5 ml-auto">
+              <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span>Room: <strong className="text-foreground">{room}</strong></span>
+            </div>
+          )}
+        </div>
 
         {/* Cancelled Lecture / Holiday Reason Display */}
         {isCancelled && (

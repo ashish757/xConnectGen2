@@ -10,10 +10,12 @@ import {
   PlusCircle,
   Loader2,
   X,
+  MapPin,
 } from 'lucide-react';
 import {
   useOverrideChangeTeacherMutation,
   useOverrideChangeSubjectMutation,
+  useOverrideChangeRoomMutation,
   useOverrideSwapLecturesMutation,
   useOverrideMoveLectureMutation,
   useOverrideCancelLectureMutation,
@@ -30,6 +32,7 @@ import {
 
 export type OverrideTab =
   | 'TEACHER'
+  | 'ROOM'
   | 'SUBJECT'
   | 'SWAP'
   | 'MOVE'
@@ -67,6 +70,7 @@ export const OverrideModal: React.FC<Props> = ({
   // Field states
   const [teacherId, setTeacherId] = useState('');
   const [subjectId, setSubjectId] = useState('');
+  const [roomLabel, setRoomLabel] = useState(lecture?.roomLabel || '');
   const [targetLectureId, setTargetLectureId] = useState('');
   const [targetPeriod, setTargetPeriod] = useState<number>(1);
   const [extraKind, setExtraKind] = useState<SlotKind>(SlotKind.LECTURE);
@@ -81,6 +85,8 @@ export const OverrideModal: React.FC<Props> = ({
     useOverrideChangeTeacherMutation();
   const [changeSubject, { isLoading: isChangingSubject }] =
     useOverrideChangeSubjectMutation();
+  const [changeRoom, { isLoading: isChangingRoom }] =
+    useOverrideChangeRoomMutation();
   const [swapLectures, { isLoading: isSwapping }] =
     useOverrideSwapLecturesMutation();
   const [moveLecture, { isLoading: isMoving }] =
@@ -95,6 +101,7 @@ export const OverrideModal: React.FC<Props> = ({
   const isSubmitting =
     isChangingTeacher ||
     isChangingSubject ||
+    isChangingRoom ||
     isSwapping ||
     isMoving ||
     isCancelling ||
@@ -119,6 +126,12 @@ export const OverrideModal: React.FC<Props> = ({
         await changeTeacher({
           lectureId: lecture.id,
           teacherId,
+          reason: trimmedReason,
+        }).unwrap();
+      } else if (activeTab === 'ROOM' && lecture) {
+        await changeRoom({
+          lectureId: lecture.id,
+          roomLabel: roomLabel.trim() || undefined,
           reason: trimmedReason,
         }).unwrap();
       } else if (activeTab === 'SUBJECT' && lecture) {
@@ -228,6 +241,19 @@ export const OverrideModal: React.FC<Props> = ({
 
               <button
                 type="button"
+                onClick={() => setActiveTab('ROOM')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
+                  activeTab === 'ROOM'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                <span>Change Room</span>
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setActiveTab('SUBJECT')}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 ${
                   activeTab === 'SUBJECT'
@@ -325,6 +351,22 @@ export const OverrideModal: React.FC<Props> = ({
                 value={teacherId}
                 onChange={(id) => setTeacherId(id)}
                 placeholder="Select substitute teacher..."
+              />
+            </div>
+          )}
+
+          {activeTab === 'ROOM' && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+                Room Label (Leave blank to remove room)
+              </label>
+              <input
+                type="text"
+                maxLength={20}
+                value={roomLabel}
+                onChange={(e) => setRoomLabel(e.target.value)}
+                placeholder="e.g. KC-204, LAB-3, Seminar Hall"
+                className="w-full px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-indigo-500 font-mono"
               />
             </div>
           )}

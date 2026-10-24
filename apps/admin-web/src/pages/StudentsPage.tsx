@@ -486,10 +486,23 @@ export const StudentsPage: React.FC = () => {
                   </span>
                 </div>
                 <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
-                  <span className="text-slate-400 block mb-1">Subgroup</span>
-                  <span className="font-semibold text-slate-200">
-                    {detailStudent.subGroup || 'None'}
-                  </span>
+                  <span className="text-slate-400 block mb-1">Sections / Subgroups</span>
+                  <div className="flex flex-wrap gap-1 mt-0.5">
+                    {detailStudent.sections && detailStudent.sections.length > 0 ? (
+                      detailStudent.sections.map((s, idx) => (
+                        <span
+                          key={idx}
+                          className="text-[11px] px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-mono font-semibold"
+                        >
+                          {s.partition}:{s.code}
+                        </span>
+                      ))
+                    ) : detailStudent.subGroup ? (
+                      <span className="font-semibold text-slate-200">G{detailStudent.subGroup}</span>
+                    ) : (
+                      <span className="text-slate-500 text-xs">None</span>
+                    )}
+                  </div>
                 </div>
                 <div className="p-3 bg-slate-950/60 rounded-xl border border-slate-800/80">
                   <span className="text-slate-400 block mb-1">College Email</span>

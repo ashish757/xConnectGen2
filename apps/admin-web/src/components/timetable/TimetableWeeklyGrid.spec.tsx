@@ -68,4 +68,47 @@ describe('TimetableWeeklyGrid', () => {
     expect(screen.getByText('P4')).toBeInTheDocument();
     expect(screen.getByText('P5')).toBeInTheDocument();
   });
+
+  it('renders multi-period duration badge and section badges for slots', () => {
+    const timetableWithSlots: TimetableResponse = {
+      ...mockTimetable,
+      slots: [
+        {
+          id: 'slot-lab-1',
+          timetableId: 'tt-123',
+          dayOfWeek: 1,
+          periodNumber: 1,
+          durationPeriods: 2,
+          kind: 'LAB' as any,
+          subGroupKey: 'LAB:G1',
+          sectionPartition: 'LAB',
+          sectionCode: 'G1',
+          subjectId: 'sub-lab-1',
+          subjectCode: '25CS305',
+          subjectName: 'DBMS Lab',
+          teacherId: 'tch-1',
+          teacherName: 'Prof. Smith',
+          room: 'KC-204',
+          roomLabel: 'KC-204',
+          createdAt: '2026-10-24T00:00:00Z',
+          updatedAt: '2026-10-24T00:00:00Z',
+        },
+      ],
+    };
+
+    renderWithProviders(<TimetableWeeklyGrid timetable={timetableWithSlots} />);
+
+    // Subject code and name
+    expect(screen.getByText('25CS305')).toBeInTheDocument();
+    expect(screen.getByText('DBMS Lab')).toBeInTheDocument();
+
+    // Section badge
+    expect(screen.getByText('G1')).toBeInTheDocument();
+
+    // Duration badge for 2-period block
+    expect(screen.getByText('P1-P2 (2 periods)')).toBeInTheDocument();
+
+    // Room
+    expect(screen.getByText('KC-204')).toBeInTheDocument();
+  });
 });

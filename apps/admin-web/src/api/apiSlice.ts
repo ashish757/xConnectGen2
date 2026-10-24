@@ -60,6 +60,8 @@ import {
   BatchGroup,
   SlotKind,
   type TeacherOption,
+  type GetBatchPartitionsResponse,
+  type ListBatchSectionsResponse,
 } from '@xconnect/contracts';
 
 export interface LoginRequest {
@@ -157,6 +159,7 @@ export const apiSlice = createApi({
     'AcademicImports',
     'AcademicImportRows',
     'AcademicAudit',
+    'Sections',
   ],
   endpoints: (builder) => ({
     // Auth
@@ -471,6 +474,35 @@ export const apiSlice = createApi({
         body: { status },
       }),
       invalidatesTags: ['Batches'],
+    }),
+
+    // Sections
+    getBatchPartitions: builder.query<GetBatchPartitionsResponse, string>({
+      query: (batchId) => `/admin/batches/${batchId}/partitions`,
+      providesTags: ['Sections'],
+    }),
+    getBatchSections: builder.query<
+      ListBatchSectionsResponse,
+      { batchId: string; partition: string }
+    >({
+      query: ({ batchId, partition }) =>
+        `/admin/batches/${batchId}/sections?partition=${encodeURIComponent(partition)}`,
+      providesTags: ['Sections'],
+    }),
+    setBatchSections: builder.mutation<
+      { success: boolean; assignedCount: number; unassignedCount: number },
+      {
+        batchId: string;
+        partition: string;
+        assignments: Array<{ studentId: string; code: string | null }>;
+      }
+    >({
+      query: ({ batchId, ...body }) => ({
+        url: `/admin/batches/${batchId}/sections`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Sections', 'Students'],
     }),
 
     // Teachers
@@ -1083,9 +1115,12 @@ export const apiSlice = createApi({
         durationPeriods?: number;
         kind: SlotKind;
         subGroup?: SubGroup | null;
+        sectionPartition?: string | null;
+        sectionCode?: string | null;
         subjectId: string;
         teacherId: string;
         room?: string | null;
+        roomLabel?: string | null;
       }
     >({
       query: ({ timetableId, ...body }) => ({
@@ -1105,9 +1140,12 @@ export const apiSlice = createApi({
         durationPeriods?: number;
         kind?: SlotKind;
         subGroup?: SubGroup | null;
+        sectionPartition?: string | null;
+        sectionCode?: string | null;
         subjectId?: string;
         teacherId?: string;
         room?: string | null;
+        roomLabel?: string | null;
       }
     >({
       query: ({ timetableId, slotId, ...body }) => ({
@@ -1233,6 +1271,17 @@ export const apiSlice = createApi({
     >({
       query: ({ lectureId, ...body }) => ({
         url: `/admin/lectures/${lectureId}/override/cancel`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Lectures', 'AcademicAudit'],
+    }),
+    overrideChangeRoom: builder.mutation<
+      LectureResponse,
+      { lectureId: string; roomLabel?: string; reason?: string }
+    >({
+      query: ({ lectureId, ...body }) => ({
+        url: `/admin/lectures/${lectureId}/override/change-room`,
         method: 'POST',
         body,
       }),
@@ -1502,8 +1551,13 @@ export const {
   useOverrideSwapLecturesMutation,
   useOverrideMoveLectureMutation,
   useOverrideCancelLectureMutation,
+  useOverrideChangeRoomMutation,
   useOverrideAddExtraLectureMutation,
   useOverrideRevertDayMutation,
+  // Sections
+  useGetBatchPartitionsQuery,
+  useGetBatchSectionsQuery,
+  useSetBatchSectionsMutation,
   // Calendar Days
   useGetCalendarDaysQuery,
   useGetCalendarDayQuery,

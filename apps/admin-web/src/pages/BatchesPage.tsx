@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   GraduationCap,
   Plus,
@@ -10,6 +11,7 @@ import {
   CheckCircle2,
   XCircle,
   Users,
+  Layers,
 } from 'lucide-react';
 import {
   useGetBatchesQuery,
@@ -353,6 +355,13 @@ export const BatchesPage: React.FC = () => {
                       </td>
                       <td className="px-6 py-4 text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1.5">
+                          <Link
+                            to={`/batches/${batch.id}/sections`}
+                            className="p-1.5 text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition"
+                            title="Manage Sections & Partitions"
+                          >
+                            <Layers className="w-4 h-4" />
+                          </Link>
                           <button
                             onClick={() => setDetailBatch(batch)}
                             className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition"
@@ -533,7 +542,14 @@ export const BatchesPage: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex items-center justify-end pt-4 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-800">
+                <Link
+                  to={`/batches/${detailBatch.id}/sections`}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-xl transition cursor-pointer border border-slate-700"
+                >
+                  <Layers className="w-3.5 h-3.5 text-emerald-400" />
+                  <span>Manage Sections</span>
+                </Link>
                 <button
                   type="button"
                   onClick={() => {
