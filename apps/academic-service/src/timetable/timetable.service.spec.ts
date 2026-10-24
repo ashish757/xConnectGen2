@@ -57,6 +57,8 @@ describe('TimetableService', () => {
         findFirst: jest.fn(),
         findMany: jest.fn(),
         update: jest.fn(),
+        updateMany: jest.fn(),
+        delete: jest.fn(),
         count: jest.fn(),
       },
       timetableSlot: {
@@ -180,17 +182,17 @@ describe('TimetableService', () => {
       ).rejects.toThrow(RpcException);
     });
 
-    it('rejects activation if another ACTIVE timetable for same batch overlaps in dates', async () => {
+    it('automatically demotes existing ACTIVE timetable for same batch to DRAFT upon activation', async () => {
       prisma.timetable.findUnique.mockResolvedValue({
         id: 'tt-draft',
         batchId: 'batch-1',
         batchCode: 'CSE-A',
         batchGroup: BatchGroup.GROUP_1,
-        name: 'New Timetable',
+        name: 'New Active Timetable',
         effectiveFrom: new Date('2026-09-01T00:00:00.000Z'),
         effectiveTo: null,
         status: TimetableStatus.DRAFT,
-        slots: [{ id: 'slot-1' }],
+        slots: [{ id: 'slot-1', periodNumber: 1, dayOfWeek: 1, durationPeriods: 1, subjectId: 'sub-1', teacherId: 't-1' }],
       });
 
       prisma.timetable.findMany.mockResolvedValue([
@@ -202,16 +204,65 @@ describe('TimetableService', () => {
           effectiveFrom: new Date('2026-08-01T00:00:00.000Z'),
           effectiveTo: new Date('2026-12-31T00:00:00.000Z'),
           status: TimetableStatus.ACTIVE,
+          slots: [],
         },
       ]);
 
-      await expect(
-        service.setStatus({
-          actor: mockActor,
-          id: 'tt-draft',
+      prisma.timetable.update.mockResolvedValue({
+        id: 'tt-draft',
+        batchId: 'batch-1',
+        batchCode: 'CSE-A',
+        name: 'New Active Timetable',
+        effectiveFrom: new Date('2026-09-01T00:00:00.000Z'),
+        effectiveTo: null,
+        status: TimetableStatus.ACTIVE,
+        slots: [],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const res = await service.setStatus({
+        actor: mockActor,
+        id: 'tt-draft',
+        status: TimetableStatus.ACTIVE,
+      });
+
+      expect(res.status).toBe(TimetableStatus.ACTIVE);
+      expect(prisma.timetable.updateMany).toHaveBeenCalledWith({
+        where: {
+          batchId: 'batch-1',
           status: TimetableStatus.ACTIVE,
-        }),
+          id: { not: 'tt-draft' },
+        },
+        data: { status: TimetableStatus.DRAFT },
+      });
+    });
+
+    it('rejects deletion of ACTIVE timetable', async () => {
+      prisma.timetable.findUnique.mockResolvedValue({
+        id: 'tt-active',
+        name: 'Active Schedule',
+        status: TimetableStatus.ACTIVE,
+        slots: [],
+      });
+
+      await expect(
+        service.deleteTimetable({ actor: mockActor, id: 'tt-active' }),
       ).rejects.toThrow(RpcException);
+    });
+
+    it('deletes DRAFT timetable successfully', async () => {
+      prisma.timetable.findUnique.mockResolvedValue({
+        id: 'tt-draft',
+        name: 'Draft Schedule',
+        status: TimetableStatus.DRAFT,
+        batchCode: 'CSE-A',
+        slots: [],
+      });
+
+      const res = await service.deleteTimetable({ actor: mockActor, id: 'tt-draft' });
+      expect(res.success).toBe(true);
+      expect(prisma.timetable.delete).toHaveBeenCalledWith({ where: { id: 'tt-draft' } });
     });
   });
 

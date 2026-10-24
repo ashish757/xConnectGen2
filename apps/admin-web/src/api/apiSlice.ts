@@ -1109,6 +1109,16 @@ export const apiSlice = createApi({
       }),
       invalidatesTags: ['Timetables', 'Lectures'],
     }),
+    deleteTimetable: builder.mutation<
+      { success: boolean; message: string },
+      string
+    >({
+      query: (id) => ({
+        url: `/admin/timetables/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: ['Timetables', 'Lectures'],
+    }),
     addSlot: builder.mutation<
       TimetableSlotResponse,
       {
@@ -1541,6 +1551,7 @@ export const {
   useUpdateTimetableMutation,
   useSetTimetableStatusMutation,
   useApplyTimetableFromMutation,
+  useDeleteTimetableMutation,
   useAddSlotMutation,
   useUpdateSlotMutation,
   useRemoveSlotMutation,

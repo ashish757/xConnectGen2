@@ -397,7 +397,10 @@ export const TimetablesPage: React.FC = () => {
               ) : activeOrLatestTimetable ? (
                 <TimetableWeeklyGrid
                   timetable={activeOrLatestTimetable}
-                  onRefresh={refetchBatchTimetables}
+                  onRefresh={() => {
+                    refetchBatchTimetables();
+                    setSelectedTimetableId('');
+                  }}
                   branchHasSubgroups={selectedBatchBranchSubgroups.length > 0}
                 />
               ) : (

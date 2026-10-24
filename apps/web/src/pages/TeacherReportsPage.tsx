@@ -397,9 +397,9 @@ export function TeacherReportsPage() {
                         </td>
                         <td className="py-3 px-4 whitespace-nowrap">
                           <span className="font-semibold text-foreground">{item.batchCode}</span>
-                          {item.subGroupKey && (
-                            <Badge variant="outline" className="ml-2 text-[10px] uppercase">
-                              {item.subGroupKey}
+                          {item.subGroupKey && item.subGroupKey !== 'ALL' && (
+                            <Badge variant="outline" className="ml-2 text-[10px] uppercase font-mono">
+                              {item.subGroupKey.replace(/,/g, ' + ')}
                             </Badge>
                           )}
                         </td>
@@ -650,9 +650,9 @@ export function TeacherReportsPage() {
                         <td className="py-3 px-4 font-medium text-foreground">Period {item.periodNumber}</td>
                         <td className="py-3 px-4 font-semibold">{item.batchCode}</td>
                         <td className="py-3 px-4">
-                          {item.subGroupKey ? (
-                            <Badge variant="outline" className="text-[10px] uppercase">
-                              {item.subGroupKey}
+                          {item.subGroupKey && item.subGroupKey !== 'ALL' ? (
+                            <Badge variant="outline" className="text-[10px] uppercase font-mono">
+                              {item.subGroupKey.replace(/,/g, ' + ')}
                             </Badge>
                           ) : (
                             <span className="text-muted-foreground">Entire Batch</span>

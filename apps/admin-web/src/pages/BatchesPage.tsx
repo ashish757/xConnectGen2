@@ -358,9 +358,9 @@ export const BatchesPage: React.FC = () => {
                           <Link
                             to={`/batches/${batch.id}/sections`}
                             className="p-1.5 text-slate-400 hover:text-emerald-400 hover:bg-slate-800 rounded-lg transition"
-                            title="Manage Sections & Partitions"
+                            title="Manage Custom & Lab Groups (G1, G2, Electives)"
                           >
-                            <Layers className="w-4 h-4" />
+                            <Users className="w-4 h-4" />
                           </Link>
                           <button
                             onClick={() => setDetailBatch(batch)}

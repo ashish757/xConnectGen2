@@ -211,14 +211,40 @@ export class TeacherLectureService {
     let rosterStudents: LectureRosterStudentItem[];
     let unassignedWarningCount = 0;
 
-    if (lecture.subGroupKey === 'ALL' || !lecture.subGroup) {
+    if (lecture.subGroupKey === 'ALL') {
       rosterStudents = allBatchStudents.map((s) => ({
         id: s.studentId,
         name: s.name,
         admissionNumber: s.admissionNumber,
         subGroup: s.subGroup,
       }));
-    } else {
+    } else if (lecture.sectionCode) {
+      const targetCodes = new Set(
+        lecture.sectionCode.split(',').map((c: string) => c.trim().toUpperCase()),
+      );
+      rosterStudents = allBatchStudents
+        .filter((s: any) => {
+          if (s.subGroup && targetCodes.has(s.subGroup)) return true;
+          return s.sections?.some(
+            (sec: any) =>
+              (!lecture.sectionPartition ||
+                sec.partition.toUpperCase() ===
+                  lecture.sectionPartition.toUpperCase()) &&
+              targetCodes.has(sec.code.toUpperCase()),
+          );
+        })
+        .map((s) => ({
+          id: s.studentId,
+          name: s.name,
+          admissionNumber: s.admissionNumber,
+          subGroup: s.subGroup,
+        }));
+      unassignedWarningCount = allBatchStudents.filter(
+        (s: any) =>
+          !s.subGroup &&
+          (!s.sections || s.sections.length === 0),
+      ).length;
+    } else if (lecture.subGroup) {
       rosterStudents = allBatchStudents
         .filter((s) => s.subGroup === lecture.subGroup)
         .map((s) => ({
@@ -228,6 +254,13 @@ export class TeacherLectureService {
           subGroup: s.subGroup,
         }));
       unassignedWarningCount = allBatchStudents.filter((s) => !s.subGroup).length;
+    } else {
+      rosterStudents = allBatchStudents.map((s) => ({
+        id: s.studentId,
+        name: s.name,
+        admissionNumber: s.admissionNumber,
+        subGroup: s.subGroup,
+      }));
     }
 
     const session = lecture.attendanceSession;

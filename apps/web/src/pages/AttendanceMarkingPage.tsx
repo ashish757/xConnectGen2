@@ -292,17 +292,18 @@ export function AttendanceMarkingPage() {
 
   const blockSize = (lecture as any).blockSize || 1;
   const blockIndex = (lecture as any).blockIndex || 0;
-  const startPeriod = lecture.periodNumber - blockIndex;
+  const startPeriod = blockIndex > 0 ? lecture.periodNumber - (blockIndex - 1) : lecture.periodNumber;
   const endPeriod = startPeriod + blockSize - 1;
   const blockPeriodLabel =
     blockSize > 1
       ? `Periods ${startPeriod} to ${endPeriod} (${blockSize} periods)`
       : `Period ${lecture.periodNumber}`;
-  const sectionLabel = (lecture as any).sectionCode
+  const rawSection = (lecture as any).sectionCode
     ? (lecture as any).sectionPartition
       ? `${(lecture as any).sectionPartition}:${(lecture as any).sectionCode}`
       : (lecture as any).sectionCode
     : lecture.subGroup;
+  const sectionLabel = rawSection && rawSection !== 'ALL' ? rawSection.replace(/,/g, ' + ') : null;
   const room = (lecture as any).roomLabel || lecture.room;
 
   return (

@@ -354,6 +354,80 @@ describe('TimetableConflictService', () => {
       expect(conflicts.length).toBe(1);
       expect(conflicts[0].message).toContain('Duplicate section assignment');
     });
+
+    it('rejects concurrent slots when multi-group slot overlaps with another slot (e.g. G1,G2 vs G1)', () => {
+      const slots: CandidateSlot[] = [
+        {
+          dayOfWeek: 1,
+          periodNumber: 2,
+          durationPeriods: 1,
+          subjectId: 's-1',
+          subjectCode: 'CS101',
+          subjectName: 'Algorithms',
+          teacherId: 't-1',
+          teacherName: 'Teacher 1',
+          kind: SlotKind.LECTURE,
+          subGroupKey: 'LAB:G1,G2',
+          sectionPartition: 'LAB',
+          sectionCode: 'G1,G2',
+        },
+        {
+          dayOfWeek: 1,
+          periodNumber: 2,
+          durationPeriods: 1,
+          subjectId: 's-2',
+          subjectCode: 'CS102',
+          subjectName: 'Data Structures',
+          teacherId: 't-2',
+          teacherName: 'Teacher 2',
+          kind: SlotKind.LECTURE,
+          subGroupKey: 'LAB:G1',
+          sectionPartition: 'LAB',
+          sectionCode: 'G1',
+        },
+      ];
+
+      const conflicts = service.checkIntraTimetableBatchCollisions(slots);
+      expect(conflicts.length).toBe(1);
+      expect(conflicts[0].message).toContain('Duplicate section assignment');
+      expect(conflicts[0].message).toContain('G1');
+    });
+
+    it('allows concurrent slots when multi-group slot is disjoint from another group slot (e.g. G1,G2 vs G3)', () => {
+      const slots: CandidateSlot[] = [
+        {
+          dayOfWeek: 1,
+          periodNumber: 2,
+          durationPeriods: 1,
+          subjectId: 's-1',
+          subjectCode: 'CS101',
+          subjectName: 'Algorithms',
+          teacherId: 't-1',
+          teacherName: 'Teacher 1',
+          kind: SlotKind.LECTURE,
+          subGroupKey: 'LAB:G1,G2',
+          sectionPartition: 'LAB',
+          sectionCode: 'G1,G2',
+        },
+        {
+          dayOfWeek: 1,
+          periodNumber: 2,
+          durationPeriods: 1,
+          subjectId: 's-2',
+          subjectCode: 'CS102',
+          subjectName: 'Data Structures',
+          teacherId: 't-2',
+          teacherName: 'Teacher 2',
+          kind: SlotKind.LECTURE,
+          subGroupKey: 'LAB:G3',
+          sectionPartition: 'LAB',
+          sectionCode: 'G3',
+        },
+      ];
+
+      const conflicts = service.checkIntraTimetableBatchCollisions(slots);
+      expect(conflicts.length).toBe(0);
+    });
   });
 
   describe('Group 1 vs Group 2 Clock-Time Teacher Conflict (Core Requirement)', () => {

@@ -14,8 +14,8 @@ import { PrismaService } from '../prisma/prisma.service';
 import { AuditService } from '../audit/audit.service';
 import { UserStatus } from '../generated/prisma/client';
 
-const PARTITION_REGEX = /^[A-Z0-9-]{1,20}$/;
-const CODE_REGEX = /^[A-Z0-9-]{1,20}$/;
+const PARTITION_REGEX = /^[A-Z0-9_-]{1,30}$/;
+const CODE_REGEX = /^[A-Z0-9_-]{1,30}$/;
 
 @Injectable()
 export class SectionService {
@@ -190,12 +190,18 @@ export class SectionService {
         admissionNumber: s.admissionNumber,
       };
 
-      if (s.sections.length > 0 && s.sections[0].code) {
-        const code = s.sections[0].code;
-        if (!sectionMap.has(code)) {
-          sectionMap.set(code, []);
+      const sectionCode =
+        s.sections.length > 0 && s.sections[0].code
+          ? s.sections[0].code
+          : cleanPartition === 'LAB' && s.subGroup
+          ? String(s.subGroup)
+          : null;
+
+      if (sectionCode) {
+        if (!sectionMap.has(sectionCode)) {
+          sectionMap.set(sectionCode, []);
         }
-        sectionMap.get(code)!.push(studentSummary);
+        sectionMap.get(sectionCode)!.push(studentSummary);
       } else {
         unassignedStudents.push(studentSummary);
       }
@@ -254,6 +260,23 @@ export class SectionService {
       }
       const codeMap = partitionMap.get(r.partition)!;
       codeMap.set(r.code, (codeMap.get(r.code) || 0) + 1);
+    }
+
+    if (!partitionMap.has('LAB')) {
+      partitionMap.set('LAB', new Map());
+    }
+    const labMap = partitionMap.get('LAB')!;
+    if (!labMap.has('G1')) {
+      const g1Count = await this.prisma.student.count({
+        where: { batchId, subGroup: 'G1', status: UserStatus.ACTIVE },
+      });
+      labMap.set('G1', g1Count);
+    }
+    if (!labMap.has('G2')) {
+      const g2Count = await this.prisma.student.count({
+        where: { batchId, subGroup: 'G2', status: UserStatus.ACTIVE },
+      });
+      labMap.set('G2', g2Count);
     }
 
     const partitions: BatchPartitionSummary[] = Array.from(

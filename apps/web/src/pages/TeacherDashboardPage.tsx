@@ -333,14 +333,15 @@ export function TeacherDashboardPage() {
               {pendingLectures.slice(0, 3).map((lec) => {
                 const blockSize = (lec as any).blockSize || 1;
                 const blockIndex = (lec as any).blockIndex || 0;
-                const startPeriod = lec.periodNumber - blockIndex;
+                const startPeriod = blockIndex > 0 ? lec.periodNumber - (blockIndex - 1) : lec.periodNumber;
                 const endPeriod = startPeriod + blockSize - 1;
                 const periodLabel = blockSize > 1 ? `P${startPeriod}-P${endPeriod}` : `Period ${lec.periodNumber}`;
-                const section = (lec as any).sectionCode
+                const rawSection = (lec as any).sectionCode
                   ? (lec as any).sectionPartition
                     ? `${(lec as any).sectionPartition}:${(lec as any).sectionCode}`
                     : (lec as any).sectionCode
                   : lec.subGroupKey;
+                const section = rawSection && rawSection !== 'ALL' ? rawSection.replace(/,/g, ' + ') : null;
                 const room = (lec as any).roomLabel || lec.room;
 
                 return (
@@ -457,14 +458,15 @@ export function TeacherDashboardPage() {
 
                 const blockSize = (lec as any).blockSize || 1;
                 const blockIndex = (lec as any).blockIndex || 0;
-                const startPeriod = lec.periodNumber - blockIndex;
+                const startPeriod = blockIndex > 0 ? lec.periodNumber - (blockIndex - 1) : lec.periodNumber;
                 const endPeriod = startPeriod + blockSize - 1;
                 const periodLabel = blockSize > 1 ? `Periods ${startPeriod}-${endPeriod} (${blockSize} periods)` : `Period ${lec.periodNumber}`;
-                const section = (lec as any).sectionCode
+                const rawSection = (lec as any).sectionCode
                   ? (lec as any).sectionPartition
                     ? `${(lec as any).sectionPartition}:${(lec as any).sectionCode}`
                     : (lec as any).sectionCode
                   : lec.subGroupKey;
+                const section = rawSection && rawSection !== 'ALL' ? rawSection.replace(/,/g, ' + ') : null;
                 const room = (lec as any).roomLabel || lec.room;
 
                 return (

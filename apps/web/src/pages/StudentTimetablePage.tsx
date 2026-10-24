@@ -176,9 +176,11 @@ export function StudentTimetablePage() {
     let color = 'bg-primary/10 text-primary border-primary/20';
     if (kind === SlotKind.LAB) color = 'bg-purple-500/10 text-purple-700 dark:text-purple-400 border-purple-500/20';
 
+    const groupText = subGroup && subGroup !== 'ALL' ? ` (${subGroup.replace(/,/g, ' + ')})` : '';
+
     return (
       <Badge variant="outline" className={`text-[10px] uppercase font-semibold ${color}`}>
-        {kind} {subGroup ? `(${subGroup})` : ''}
+        {kind}{groupText}
       </Badge>
     );
   };
@@ -189,17 +191,18 @@ export function StudentTimetablePage() {
 
     const blockSize = (lec as any).blockSize || 1;
     const blockIndex = (lec as any).blockIndex || 0;
-    const startPeriod = lec.periodNumber - blockIndex;
+    const startPeriod = blockIndex > 0 ? lec.periodNumber - (blockIndex - 1) : lec.periodNumber;
     const endPeriod = startPeriod + blockSize - 1;
     const periodLabel =
       blockSize > 1
         ? `Periods ${startPeriod}-${endPeriod} (${blockSize}P)`
         : `Period ${lec.periodNumber}`;
-    const section = (lec as any).sectionCode
+    const rawSection = (lec as any).sectionCode
       ? (lec as any).sectionPartition
         ? `${(lec as any).sectionPartition}:${(lec as any).sectionCode}`
         : (lec as any).sectionCode
       : lec.subGroup;
+    const section = rawSection && rawSection !== 'ALL' ? rawSection.replace(/,/g, ' + ') : null;
     const room = (lec as any).roomLabel || (lec as any).room;
 
     return (

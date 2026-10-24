@@ -28,12 +28,15 @@ export const TeacherWeekPage: React.FC = () => {
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>('');
   const [selectedTeacher, setSelectedTeacher] = useState<TeacherOption | null>(null);
   const [currentWeekStart, setCurrentWeekStart] = useState<string>(() => {
-    // Current Monday
+    // Current Monday in local time YYYY-MM-DD
     const now = new Date();
     const day = now.getDay();
     const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-    const monday = new Date(now.setDate(diff));
-    return monday.toISOString().split('T')[0];
+    const monday = new Date(now.getFullYear(), now.getMonth(), diff);
+    const y = monday.getFullYear();
+    const m = String(monday.getMonth() + 1).padStart(2, '0');
+    const d = String(monday.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
   });
 
   const [overrideModal, setOverrideModal] = useState<{
@@ -42,12 +45,25 @@ export const TeacherWeekPage: React.FC = () => {
     date: string;
   }>({ isOpen: false, date: '' });
 
+  // Map dates for Monday to Friday
+  const weekDates = useMemo(() => {
+    const dates: Record<number, string> = {};
+    const [y, m, d] = currentWeekStart.split('-').map(Number);
+    const date = new Date(y, m - 1, d);
+    for (let i = 1; i <= 5; i++) {
+      const cy = date.getFullYear();
+      const cm = String(date.getMonth() + 1).padStart(2, '0');
+      const cd = String(date.getDate()).padStart(2, '0');
+      dates[i] = `${cy}-${cm}-${cd}`;
+      date.setDate(date.getDate() + 1);
+    }
+    return dates;
+  }, [currentWeekStart]);
+
   // Calculate Friday of current week
   const currentWeekEnd = useMemo(() => {
-    const d = new Date(currentWeekStart);
-    d.setDate(d.getDate() + 4);
-    return d.toISOString().split('T')[0];
-  }, [currentWeekStart]);
+    return weekDates[5] || currentWeekStart;
+  }, [weekDates, currentWeekStart]);
 
   const {
     data: lecturesData,
@@ -64,27 +80,22 @@ export const TeacherWeekPage: React.FC = () => {
   );
 
   const handlePrevWeek = () => {
-    const d = new Date(currentWeekStart);
-    d.setDate(d.getDate() - 7);
-    setCurrentWeekStart(d.toISOString().split('T')[0]);
+    const [y, m, d] = currentWeekStart.split('-').map(Number);
+    const date = new Date(y, m - 1, d - 7);
+    const cy = date.getFullYear();
+    const cm = String(date.getMonth() + 1).padStart(2, '0');
+    const cd = String(date.getDate()).padStart(2, '0');
+    setCurrentWeekStart(`${cy}-${cm}-${cd}`);
   };
 
   const handleNextWeek = () => {
-    const d = new Date(currentWeekStart);
-    d.setDate(d.getDate() + 7);
-    setCurrentWeekStart(d.toISOString().split('T')[0]);
+    const [y, m, d] = currentWeekStart.split('-').map(Number);
+    const date = new Date(y, m - 1, d + 7);
+    const cy = date.getFullYear();
+    const cm = String(date.getMonth() + 1).padStart(2, '0');
+    const cd = String(date.getDate()).padStart(2, '0');
+    setCurrentWeekStart(`${cy}-${cm}-${cd}`);
   };
-
-  // Map dates for Monday to Friday
-  const weekDates = useMemo(() => {
-    const dates: Record<number, string> = {};
-    const d = new Date(currentWeekStart);
-    for (let i = 1; i <= 5; i++) {
-      dates[i] = d.toISOString().split('T')[0];
-      d.setDate(d.getDate() + 1);
-    }
-    return dates;
-  }, [currentWeekStart]);
 
   // Index lectures by dayOfWeek -> periodNumber
   const weekMatrix = useMemo(() => {
@@ -93,10 +104,10 @@ export const TeacherWeekPage: React.FC = () => {
     };
 
     for (const lec of lecturesData?.items || []) {
-      const lecDate = new Date(lec.lectureDate);
-      // Map JS day (1=Mon..5=Fri)
-      const jsDay = lecDate.getDay();
-      if (jsDay >= 1 && jsDay <= 5) {
+      const dateStr = typeof lec.lectureDate === 'string' ? lec.lectureDate.split('T')[0] : '';
+      const dayEntry = Object.entries(weekDates).find(([, dStr]) => dStr === dateStr);
+      if (dayEntry) {
+        const jsDay = Number(dayEntry[0]);
         if (!map[jsDay][lec.periodNumber]) {
           map[jsDay][lec.periodNumber] = [];
         }
@@ -104,7 +115,7 @@ export const TeacherWeekPage: React.FC = () => {
       }
     }
     return map;
-  }, [lecturesData?.items]);
+  }, [lecturesData?.items, weekDates]);
 
   return (
     <div className="space-y-6 max-w-7xl">

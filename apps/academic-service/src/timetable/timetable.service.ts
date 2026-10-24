@@ -806,36 +806,13 @@ export class TimetableService {
         })),
       );
 
-      // Check no other ACTIVE timetable exists for this batch overlapping in dates
-      const otherActiveForBatch = await this.prisma.timetable.findMany({
-        where: {
-          batchId: existing.batchId,
-          status: PrismaTimetableStatus.ACTIVE,
-          id: { not: existing.id },
-        },
-      });
-
-      for (const other of otherActiveForBatch) {
-        if (
-          this.conflictService.doDatesOverlap(
-            existing.effectiveFrom,
-            existing.effectiveTo,
-            other.effectiveFrom,
-            other.effectiveTo,
-          )
-        ) {
-          throw new RpcException({
-            code: ErrorCode.CONFLICT,
-            message: `An active timetable for batch ${existing.batchCode} already exists in overlapping date range (${other.effectiveFrom.toISOString().slice(0, 10)} to ${other.effectiveTo ? other.effectiveTo.toISOString().slice(0, 10) : 'ongoing'})`,
-          });
-        }
-      }
-
-      // Complete teacher conflict check across ALL other active timetables with overlapping dates
+      // Teacher conflict check across ALL other active timetables with overlapping dates
+      // (Excludes other active timetables of the same batch because they will be demoted to DRAFT)
       const allOtherActive = await this.prisma.timetable.findMany({
         where: {
           status: PrismaTimetableStatus.ACTIVE,
           id: { not: existing.id },
+          batchId: { not: existing.batchId },
         },
         include: { slots: true },
       });
@@ -875,6 +852,42 @@ export class TimetableService {
     }
 
     const updated = await this.prisma.$transaction(async (tx) => {
+      // If activating, automatically demote any other ACTIVE timetable for this batch to DRAFT
+      if (status === TimetableStatus.ACTIVE) {
+        const demoted = await tx.timetable.findMany({
+          where: {
+            batchId: existing.batchId,
+            status: PrismaTimetableStatus.ACTIVE,
+            id: { not: existing.id },
+          },
+        });
+
+        if (demoted.length > 0) {
+          await tx.timetable.updateMany({
+            where: {
+              batchId: existing.batchId,
+              status: PrismaTimetableStatus.ACTIVE,
+              id: { not: existing.id },
+            },
+            data: { status: PrismaTimetableStatus.DRAFT },
+          });
+
+          for (const d of demoted) {
+            await this.auditService.record(
+              {
+                actor,
+                action: 'TIMETABLE_STATUS_CHANGED',
+                entityType: 'TIMETABLE',
+                entityId: d.id,
+                summary: `Demoted timetable '${d.name}' to DRAFT due to activation of '${existing.name}'`,
+                changes: [{ field: 'status', from: 'ACTIVE', to: 'DRAFT' }],
+              },
+              tx,
+            );
+          }
+        }
+      }
+
       const timetable = await tx.timetable.update({
         where: { id },
         data: { status: status as PrismaTimetableStatus },
@@ -900,13 +913,66 @@ export class TimetableService {
 
     if (status === TimetableStatus.ACTIVE && this.lectureGenService) {
       try {
-        await this.lectureGenService.generateOnActivation(updated);
+        await this.lectureGenService.applyTimetableFrom({
+          actor,
+          timetableId: updated.id,
+          fromDate: this.clockService.todayIst(),
+        });
       } catch (err: any) {
-        this.logger.warn(`Lecture generation on activation warned: ${err.message}`);
+        this.logger.warn(`Lecture synchronization on activation warned: ${err.message}`);
       }
     }
 
     return this.mapTimetableResponse(updated);
+  }
+
+  async deleteTimetable(payload: {
+    id: string;
+    actor: ActorContext;
+  }): Promise<{ success: boolean; message: string }> {
+    const { id, actor } = payload;
+
+    const existing = await this.prisma.timetable.findUnique({
+      where: { id },
+      include: { slots: true },
+    });
+
+    if (!existing) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Timetable with id '${id}' not found`,
+      });
+    }
+
+    if (existing.status === PrismaTimetableStatus.ACTIVE) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Active timetables cannot be deleted. Please set to DRAFT or ARCHIVED first.',
+      });
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.timetable.delete({
+        where: { id },
+      });
+
+      await this.auditService.record(
+        {
+          actor,
+          action: 'TIMETABLE_DELETED',
+          entityType: 'TIMETABLE',
+          entityId: id,
+          summary: `Deleted timetable '${existing.name}' (${existing.status}) with ${existing.slots.length} slots for batch ${existing.batchCode}`,
+          changes: [
+            { field: 'id', from: id, to: null },
+            { field: 'status', from: existing.status, to: null },
+          ],
+        },
+        tx,
+      );
+    });
+
+    return { success: true, message: 'Timetable deleted successfully' };
   }
 
   // ==========================================
@@ -1149,6 +1215,18 @@ export class TimetableService {
 
       return slot;
     });
+
+    if (timetable.status === PrismaTimetableStatus.ACTIVE && this.lectureGenService) {
+      try {
+        await this.lectureGenService.applyTimetableFrom({
+          actor,
+          timetableId: timetable.id,
+          fromDate: this.clockService.todayIst(),
+        });
+      } catch (err: any) {
+        this.logger.warn(`Lecture synchronization on addSlot warned: ${err.message}`);
+      }
+    }
 
     return {
       id: created.id,
@@ -1446,6 +1524,18 @@ export class TimetableService {
       return slot;
     });
 
+    if (timetable.status === PrismaTimetableStatus.ACTIVE && this.lectureGenService) {
+      try {
+        await this.lectureGenService.applyTimetableFrom({
+          actor,
+          timetableId: timetable.id,
+          fromDate: this.clockService.todayIst(),
+        });
+      } catch (err: any) {
+        this.logger.warn(`Lecture synchronization on updateSlot warned: ${err.message}`);
+      }
+    }
+
     return {
       id: updated.id,
       timetableId: updated.timetableId,
@@ -1503,6 +1593,18 @@ export class TimetableService {
         tx,
       );
     });
+
+    if (existingSlot.timetable.status === PrismaTimetableStatus.ACTIVE && this.lectureGenService) {
+      try {
+        await this.lectureGenService.applyTimetableFrom({
+          actor,
+          timetableId: existingSlot.timetable.id,
+          fromDate: this.clockService.todayIst(),
+        });
+      } catch (err: any) {
+        this.logger.warn(`Lecture synchronization on removeSlot warned: ${err.message}`);
+      }
+    }
 
     return { success: true };
   }
@@ -1729,6 +1831,18 @@ export class TimetableService {
 
       return refreshed;
     });
+
+    if (timetable.status === PrismaTimetableStatus.ACTIVE && this.lectureGenService) {
+      try {
+        await this.lectureGenService.applyTimetableFrom({
+          actor,
+          timetableId: timetable.id,
+          fromDate: this.clockService.todayIst(),
+        });
+      } catch (err: any) {
+        this.logger.warn(`Lecture synchronization on replaceAllSlots warned: ${err.message}`);
+      }
+    }
 
     return this.mapTimetableResponse(updated);
   }

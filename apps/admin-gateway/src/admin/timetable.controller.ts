@@ -132,6 +132,25 @@ export class TimetableController {
     );
   }
 
+  @Delete(':id')
+  async deleteTimetable(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ success: boolean; message: string }> {
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    return firstValueFrom(
+      this.academicClient
+        .send<{ success: boolean; message: string }>(
+          ACADEMIC_ADMIN_PATTERNS.TIMETABLE.DELETE,
+          {
+            id,
+            actor,
+          },
+        )
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
   @Patch(':id/status')
   async setStatus(
     @CurrentUser() user: AuthenticatedUser,

@@ -23,6 +23,7 @@ import {
   useUpdateTimetableMutation,
   useSetTimetableStatusMutation,
   useApplyTimetableFromMutation,
+  useDeleteTimetableMutation,
   useAddGroupSubjectMutation,
   useGetBatchPartitionsQuery,
   useGetTeacherOptionsQuery,
@@ -74,6 +75,30 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
     [allActiveSubjects?.items],
   );
 
+  // Memoized available groups for this batch (standard G1, G2 + any custom groups)
+  const allAvailableGroups = useMemo(() => {
+    const groupMap = new Map<string, { code: string; studentCount?: number; partition?: string }>();
+    // Default standard groups always present
+    groupMap.set('G1', { code: 'G1', partition: 'LAB' });
+    groupMap.set('G2', { code: 'G2', partition: 'LAB' });
+
+    if (batchPartitions?.partitions) {
+      for (const p of batchPartitions.partitions) {
+        for (const sec of p.sections) {
+          groupMap.set(sec.code, {
+            code: sec.code,
+            studentCount: sec.studentCount,
+            partition: p.partition,
+          });
+        }
+      }
+    }
+    return Array.from(groupMap.values()).sort((a, b) => a.code.localeCompare(b.code));
+  }, [batchPartitions?.partitions]);
+
+  const [inlineGroupInput, setInlineGroupInput] = useState('');
+  const [showAddInlineGroup, setShowAddInlineGroup] = useState(false);
+
   // If batch has a group, fetch that group's subjects
   const {
     data: groupSubjectsView,
@@ -88,9 +113,14 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
   const [updateTimetableMutation, { isLoading: isUpdatingTimetable }] = useUpdateTimetableMutation();
   const [setTimetableStatusMutation, { isLoading: isSettingStatus }] = useSetTimetableStatusMutation();
   const [applyFromMutation, { isLoading: isApplyingFrom }] = useApplyTimetableFromMutation();
+  const [deleteTimetableMutation, { isLoading: isDeletingTimetable }] = useDeleteTimetableMutation();
   const [addGroupSubjectMutation, { isLoading: isAddingSubjectToGroup }] = useAddGroupSubjectMutation();
 
   const isActivating = isSettingStatus || isApplyingFrom;
+
+  // Delete timetable modal state
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   // Modals state
   const [isDayTimingsOpen, setIsDayTimingsOpen] = useState(false);
@@ -119,7 +149,8 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
     periodNumber: number;
     durationPeriods: number;
     kind: SlotKind;
-    sectionType: 'ALL' | 'EXISTING' | 'CUSTOM';
+    targetType: 'ALL' | 'GROUPS';
+    selectedGroups: string[];
     sectionPartition: string;
     sectionCode: string;
     subjectId: string;
@@ -131,7 +162,8 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
     periodNumber: 1,
     durationPeriods: 1,
     kind: SlotKind.LECTURE,
-    sectionType: 'ALL',
+    targetType: 'ALL',
+    selectedGroups: [],
     sectionPartition: '',
     sectionCode: '',
     subjectId: '',
@@ -299,10 +331,22 @@ interface AvailableSubjectOption {
     setModalError(null);
     setModalConflictList([]);
     setIsAddGroupSubjectOpen(false);
+    setShowAddInlineGroup(false);
+    setInlineGroupInput('');
 
     if (existingSlot) {
-      const hasSec = Boolean(existingSlot.sectionPartition && existingSlot.sectionCode);
+      const hasSec = Boolean(existingSlot.sectionCode);
       const hasSub = Boolean(existingSlot.subGroup);
+      const isGroupTarget = hasSec || hasSub;
+      const initialGroups = existingSlot.sectionCode
+        ? existingSlot.sectionCode
+            .split(',')
+            .map((s) => s.trim().toUpperCase())
+            .filter(Boolean)
+        : existingSlot.subGroup
+        ? [String(existingSlot.subGroup)]
+        : [];
+
       setSlotModal({
         isOpen: true,
         slotId: existingSlot.id,
@@ -310,8 +354,9 @@ interface AvailableSubjectOption {
         periodNumber: existingSlot.periodNumber,
         durationPeriods: existingSlot.durationPeriods || 1,
         kind: existingSlot.kind,
-        sectionType: hasSec || hasSub ? 'EXISTING' : 'ALL',
-        sectionPartition: existingSlot.sectionPartition || (hasSub ? 'LAB' : ''),
+        targetType: isGroupTarget ? 'GROUPS' : 'ALL',
+        selectedGroups: initialGroups,
+        sectionPartition: existingSlot.sectionPartition || (hasSub ? 'LAB' : 'LAB'),
         sectionCode: existingSlot.sectionCode || (hasSub ? String(existingSlot.subGroup) : ''),
         subjectId: existingSlot.subjectId,
         teacherId: existingSlot.teacherId,
@@ -325,8 +370,9 @@ interface AvailableSubjectOption {
         periodNumber: period,
         durationPeriods: 1,
         kind: SlotKind.LECTURE,
-        sectionType: 'ALL',
-        sectionPartition: '',
+        targetType: 'ALL',
+        selectedGroups: [],
+        sectionPartition: 'LAB',
         sectionCode: '',
         subjectId: defaultSubId,
         teacherId: '',
@@ -352,15 +398,21 @@ interface AvailableSubjectOption {
     let sectionCode: string | null = null;
     let subGroup: SubGroup | null = null;
 
-    if (slotModal.sectionType !== 'ALL') {
-      if (slotModal.sectionPartition && slotModal.sectionCode) {
-        sectionPartition = slotModal.sectionPartition.trim().toUpperCase();
-        sectionCode = slotModal.sectionCode.trim().toUpperCase();
-        if (sectionPartition === 'LAB' && (sectionCode === 'G1' || sectionCode === '1')) {
-          subGroup = SubGroup.G1;
-        } else if (sectionPartition === 'LAB' && (sectionCode === 'G2' || sectionCode === '2')) {
-          subGroup = SubGroup.G2;
-        }
+    if (slotModal.targetType === 'GROUPS') {
+      if (slotModal.selectedGroups.length === 0) {
+        setModalError('Please select at least one group (e.g. G1, G2, or custom group) or choose Entire Batch.');
+        return;
+      }
+      const uniqueSelected = Array.from(
+        new Set(slotModal.selectedGroups.map((g) => g.trim().toUpperCase())),
+      ).sort();
+
+      sectionCode = uniqueSelected.join(',');
+      sectionPartition = slotModal.sectionPartition || 'LAB';
+
+      if (uniqueSelected.length === 1) {
+        if (uniqueSelected[0] === 'G1') subGroup = SubGroup.G1;
+        else if (uniqueSelected[0] === 'G2') subGroup = SubGroup.G2;
       }
     }
 
@@ -471,6 +523,18 @@ interface AvailableSubjectOption {
   const isDraft = timetable.status === TimetableStatus.DRAFT;
   const isActive = timetable.status === TimetableStatus.ACTIVE;
 
+  const handleDeleteTimetable = async () => {
+    if (isActive) return;
+    setDeleteError(null);
+    try {
+      await deleteTimetableMutation(timetable.id).unwrap();
+      setIsDeleteModalOpen(false);
+      if (onRefresh) onRefresh();
+    } catch (err: any) {
+      setDeleteError(err?.data?.message || err?.message || 'Failed to delete timetable.');
+    }
+  };
+
   // Options for lunch dropdown: 4 and 5 first, then 1, 2, 3, 6, 7
   const lunchDropdownOptions = [4, 5, 1, 2, 3, 6, 7].filter(
     (p) => p < (settings.lecturesPerDay || 8),
@@ -566,6 +630,31 @@ interface AvailableSubjectOption {
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Activate Timetable</span>
+            </button>
+          )}
+
+          {/* Delete Timetable button */}
+          {isActive ? (
+            <button
+              type="button"
+              disabled
+              title="Active timetables cannot be deleted. Activate another timetable first."
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-slate-600 border border-slate-800 cursor-not-allowed opacity-60"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete (Active Protected)</span>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                setDeleteError(null);
+                setIsDeleteModalOpen(true);
+              }}
+              className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-950/40 hover:bg-rose-900/60 text-rose-300 border border-rose-800/60 transition cursor-pointer"
+            >
+              <Trash2 className="w-3.5 h-3.5" />
+              <span>Delete Timetable</span>
             </button>
           )}
         </div>
@@ -671,7 +760,11 @@ interface AvailableSubjectOption {
                                 const duration = slot.durationPeriods || 1;
                                 const endPeriod = slot.periodNumber + duration - 1;
                                 const sectionLabel =
-                                  slot.sectionCode || (slot.subGroup ? `G${slot.subGroup}` : null);
+                                  slot.sectionCode
+                                    ? slot.sectionCode.replace(/,/g, ' + ')
+                                    : slot.subGroup
+                                    ? `G${slot.subGroup}`
+                                    : null;
                                 const roomText = slot.roomLabel || slot.room;
 
                                 return (
@@ -1103,155 +1196,185 @@ interface AvailableSubjectOption {
                   />
                 </div>
 
-                {/* Section Assignment */}
-                <div className="col-span-2 space-y-2 p-3 bg-slate-950/60 border border-slate-800/80 rounded-xl">
-                  <label className="block text-xs font-semibold text-slate-300">
-                    Section / Subgroup Assignment
-                  </label>
-                  <div className="flex flex-wrap items-center gap-4 text-xs">
-                    <label className="flex items-center gap-1.5 cursor-pointer text-slate-300">
-                      <input
-                        type="radio"
-                        name="sectionType"
-                        checked={slotModal.sectionType === 'ALL'}
-                        onChange={() =>
-                          setSlotModal((prev) => ({
-                            ...prev,
-                            sectionType: 'ALL',
-                            sectionPartition: '',
-                            sectionCode: '',
-                          }))
-                        }
-                        className="text-indigo-600 focus:ring-indigo-500"
-                      />
-                      <span>Entire Batch (Whole Batch)</span>
+                {/* Target Audience / Group Selection */}
+                <div className="col-span-2 space-y-3 p-3.5 bg-slate-950/70 border border-slate-800/80 rounded-xl">
+                  <div className="flex items-center justify-between">
+                    <label className="block text-xs font-semibold text-slate-200">
+                      Target Students / Group Selection
                     </label>
-
-                    {batchPartitions?.partitions && batchPartitions.partitions.length > 0 && (
-                      <label className="flex items-center gap-1.5 cursor-pointer text-slate-300">
-                        <input
-                          type="radio"
-                          name="sectionType"
-                          checked={slotModal.sectionType === 'EXISTING'}
-                          onChange={() => {
-                            const first = batchPartitions.partitions[0];
-                            setSlotModal((prev) => ({
-                              ...prev,
-                              sectionType: 'EXISTING',
-                              sectionPartition: first.partition,
-                              sectionCode: first.sections[0]?.code || '',
-                            }));
-                          }}
-                          className="text-indigo-600 focus:ring-indigo-500"
-                        />
-                        <span>Existing Section</span>
-                      </label>
+                    {slotModal.targetType === 'GROUPS' && slotModal.selectedGroups.length > 0 && (
+                      <span className="text-[11px] font-mono font-bold text-indigo-400 bg-indigo-500/10 px-2 py-0.5 rounded-md border border-indigo-500/20">
+                        {slotModal.selectedGroups.length === 1
+                          ? `Group: ${slotModal.selectedGroups[0]}`
+                          : `Combined Groups: ${slotModal.selectedGroups.join(' + ')}`}
+                      </span>
                     )}
-
-                    <label className="flex items-center gap-1.5 cursor-pointer text-slate-300">
-                      <input
-                        type="radio"
-                        name="sectionType"
-                        checked={slotModal.sectionType === 'CUSTOM'}
-                        onChange={() =>
-                          setSlotModal((prev) => ({ ...prev, sectionType: 'CUSTOM' }))
-                        }
-                        className="text-indigo-600 focus:ring-indigo-500"
-                      />
-                      <span>Custom Partition / Section</span>
-                    </label>
                   </div>
 
-                  {slotModal.sectionType === 'EXISTING' && (
-                    <div className="grid grid-cols-2 gap-3 pt-1">
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">
-                          Partition
-                        </label>
-                        <select
-                          value={slotModal.sectionPartition}
-                          onChange={(e) => {
-                            const part = batchPartitions?.partitions.find(
-                              (p) => p.partition === e.target.value,
-                            );
-                            setSlotModal((prev) => ({
-                              ...prev,
-                              sectionPartition: e.target.value,
-                              sectionCode: part?.sections[0]?.code || '',
-                            }));
-                          }}
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
-                        >
-                          {batchPartitions?.partitions.map((p) => (
-                            <option key={p.partition} value={p.partition}>
-                              {p.partition}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">
-                          Section Code
-                        </label>
-                        <select
-                          value={slotModal.sectionCode}
-                          onChange={(e) =>
-                            setSlotModal((prev) => ({
-                              ...prev,
-                              sectionCode: e.target.value,
-                            }))
-                          }
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-indigo-500"
-                        >
-                          {batchPartitions?.partitions
-                            .find((p) => p.partition === slotModal.sectionPartition)
-                            ?.sections.map((sec) => (
-                              <option key={sec.code} value={sec.code}>
-                                {sec.code}
-                              </option>
-                            ))}
-                        </select>
-                      </div>
-                    </div>
-                  )}
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSlotModal((prev) => ({
+                          ...prev,
+                          targetType: 'ALL',
+                          selectedGroups: [],
+                          sectionPartition: '',
+                          sectionCode: '',
+                        }))
+                      }
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+                        slotModal.targetType === 'ALL'
+                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/20'
+                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                      }`}
+                    >
+                      Entire Batch (Whole Class)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSlotModal((prev) => ({
+                          ...prev,
+                          targetType: 'GROUPS',
+                          selectedGroups:
+                            prev.selectedGroups.length > 0 ? prev.selectedGroups : ['G1'],
+                          sectionPartition: prev.sectionPartition || 'LAB',
+                        }));
+                      }}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer border ${
+                        slotModal.targetType === 'GROUPS'
+                          ? 'bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/20'
+                          : 'bg-slate-900 text-slate-400 border-slate-800 hover:text-white'
+                      }`}
+                    >
+                      Specific Group(s)
+                    </button>
+                  </div>
 
-                  {slotModal.sectionType === 'CUSTOM' && (
-                    <div className="grid grid-cols-2 gap-3 pt-1">
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">
-                          Partition Name (e.g. LAB, VA301)
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={20}
-                          value={slotModal.sectionPartition}
-                          onChange={(e) =>
-                            setSlotModal((prev) => ({
-                              ...prev,
-                              sectionPartition: e.target.value.toUpperCase(),
-                            }))
-                          }
-                          placeholder="e.g. VA301"
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 uppercase font-mono focus:outline-none focus:border-indigo-500"
-                        />
+                  {slotModal.targetType === 'ALL' ? (
+                    <p className="text-[11px] text-slate-400 italic">
+                      This lecture/lab period applies to the whole batch.
+                    </p>
+                  ) : (
+                    <div className="space-y-2.5 pt-1">
+                      <div className="flex items-center justify-between text-[11px] text-slate-400">
+                        <span>Check one or multiple groups that will attend this session:</span>
                       </div>
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1">
-                          Section Code (e.g. DV1, FCC)
-                        </label>
-                        <input
-                          type="text"
-                          maxLength={20}
-                          value={slotModal.sectionCode}
-                          onChange={(e) =>
-                            setSlotModal((prev) => ({
-                              ...prev,
-                              sectionCode: e.target.value.toUpperCase(),
-                            }))
-                          }
-                          placeholder="e.g. DV1"
-                          className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200 uppercase font-mono focus:outline-none focus:border-indigo-500"
-                        />
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {allAvailableGroups.map((grp) => {
+                          const isSelected = slotModal.selectedGroups.includes(grp.code);
+                          return (
+                            <button
+                              key={grp.code}
+                              type="button"
+                              onClick={() => {
+                                setSlotModal((prev) => {
+                                  const exists = prev.selectedGroups.includes(grp.code);
+                                  const next = exists
+                                    ? prev.selectedGroups.filter((g) => g !== grp.code)
+                                    : [...prev.selectedGroups, grp.code];
+                                  return { ...prev, selectedGroups: next };
+                                });
+                              }}
+                              className={`px-3 py-1.5 rounded-xl text-xs font-mono font-bold transition cursor-pointer flex items-center gap-2 border ${
+                                isSelected
+                                  ? 'bg-purple-600 text-white border-purple-500 shadow-md shadow-purple-600/25 ring-1 ring-purple-400'
+                                  : 'bg-slate-900 text-slate-300 border-slate-800 hover:border-slate-700 hover:bg-slate-850'
+                              }`}
+                            >
+                              <div
+                                className={`w-3.5 h-3.5 rounded flex items-center justify-center text-[10px] border transition ${
+                                  isSelected
+                                    ? 'bg-white text-purple-700 border-white font-black'
+                                    : 'border-slate-600 bg-slate-950'
+                                }`}
+                              >
+                                {isSelected ? '✓' : ''}
+                              </div>
+                              <span>{grp.code}</span>
+                              {grp.studentCount !== undefined && (
+                                <span
+                                  className={`text-[10px] ${
+                                    isSelected ? 'text-purple-200' : 'text-slate-500'
+                                  }`}
+                                >
+                                  ({grp.studentCount} sts)
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+
+                        {/* Quick inline custom group add */}
+                        {showAddInlineGroup ? (
+                          <div className="flex items-center gap-1.5">
+                            <input
+                              type="text"
+                              maxLength={20}
+                              value={inlineGroupInput}
+                              onChange={(e) => setInlineGroupInput(e.target.value.toUpperCase())}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  e.preventDefault();
+                                  const clean = inlineGroupInput.trim().toUpperCase();
+                                  if (clean) {
+                                    setSlotModal((prev) => ({
+                                      ...prev,
+                                      selectedGroups: Array.from(
+                                        new Set([...prev.selectedGroups, clean]),
+                                      ),
+                                    }));
+                                    setInlineGroupInput('');
+                                    setShowAddInlineGroup(false);
+                                  }
+                                }
+                              }}
+                              placeholder="e.g. DV1"
+                              className="w-24 bg-slate-950 border border-indigo-500 rounded-lg px-2.5 py-1 text-xs text-white uppercase font-mono focus:outline-none"
+                              autoFocus
+                            />
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const clean = inlineGroupInput.trim().toUpperCase();
+                                if (clean) {
+                                  setSlotModal((prev) => ({
+                                    ...prev,
+                                    selectedGroups: Array.from(
+                                      new Set([...prev.selectedGroups, clean]),
+                                    ),
+                                  }));
+                                  setInlineGroupInput('');
+                                  setShowAddInlineGroup(false);
+                                }
+                              }}
+                              className="px-2 py-1 bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold rounded-lg"
+                            >
+                              Add
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowAddInlineGroup(false);
+                                setInlineGroupInput('');
+                              }}
+                              className="px-2 py-1 text-xs text-slate-400 hover:text-white"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setShowAddInlineGroup(true)}
+                            className="px-2.5 py-1.5 rounded-xl text-xs text-slate-400 hover:text-white bg-slate-900 border border-dashed border-slate-700 hover:border-slate-500 transition cursor-pointer flex items-center gap-1"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Add Group</span>
+                          </button>
+                        )}
                       </div>
                     </div>
                   )}
@@ -1306,6 +1429,62 @@ interface AvailableSubjectOption {
           if (onRefresh) onRefresh();
         }}
       />
+
+      {/* Delete Timetable Confirmation Modal */}
+      {isDeleteModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-base text-white">Delete Timetable</h3>
+                <p className="text-xs text-slate-400">
+                  {timetable.name} ({timetable.batchCode})
+                </p>
+              </div>
+            </div>
+
+            {deleteError && (
+              <div className="p-3 rounded-xl bg-rose-950/40 border border-rose-500/30 text-rose-300 text-xs">
+                {deleteError}
+              </div>
+            )}
+
+            <div className="text-xs text-slate-300 space-y-2 bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80">
+              <p>
+                Are you sure you want to permanently delete this timetable?
+              </p>
+              <p className="text-rose-400/90 font-medium">
+                • This will remove all {timetable.slots?.length || 0} scheduled periods from this timetable.
+              </p>
+              <p className="text-slate-500 text-[11px]">
+                Note: Active timetables cannot be deleted. Only Draft or Archived timetables can be removed.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsDeleteModalOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white transition"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteTimetable}
+                disabled={isDeletingTimetable}
+                className="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white shadow-md transition flex items-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                {isDeletingTimetable && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>Confirm Delete</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

@@ -40,6 +40,14 @@ export class TimetableAdminController {
     return this.timetableService.update({ ...dto, actor });
   }
 
+  @MessagePattern(ACADEMIC_ADMIN_PATTERNS.TIMETABLE.DELETE)
+  async delete(
+    @Payload() payload: { id: string },
+    @Actor() actor: ActorContext,
+  ): Promise<{ success: boolean; message: string }> {
+    return this.timetableService.deleteTimetable({ id: payload.id, actor });
+  }
+
   @MessagePattern(ACADEMIC_ADMIN_PATTERNS.TIMETABLE.GET)
   async get(
     @Payload() dto: GetTimetableDto,

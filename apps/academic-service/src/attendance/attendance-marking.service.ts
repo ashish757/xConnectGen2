@@ -599,13 +599,35 @@ export class AttendanceMarkingService {
 
     const allStudents = rosterResult.students || [];
 
-    if (lecture.subGroupKey === 'ALL' || !lecture.subGroup) {
+    if (lecture.subGroupKey === 'ALL') {
       return allStudents.map((s) => ({ id: s.studentId, subGroup: s.subGroup }));
     }
 
-    return allStudents
-      .filter((s) => s.subGroup === lecture.subGroup)
-      .map((s) => ({ id: s.studentId, subGroup: s.subGroup }));
+    if (lecture.sectionCode) {
+      const targetCodes = new Set(
+        lecture.sectionCode.split(',').map((c: string) => c.trim().toUpperCase()),
+      );
+      return allStudents
+        .filter((s: any) => {
+          if (s.subGroup && targetCodes.has(s.subGroup)) return true;
+          return s.sections?.some(
+            (sec: any) =>
+              (!lecture.sectionPartition ||
+                sec.partition.toUpperCase() ===
+                  lecture.sectionPartition.toUpperCase()) &&
+              targetCodes.has(sec.code.toUpperCase()),
+          );
+        })
+        .map((s) => ({ id: s.studentId, subGroup: s.subGroup }));
+    }
+
+    if (lecture.subGroup) {
+      return allStudents
+        .filter((s) => s.subGroup === lecture.subGroup)
+        .map((s) => ({ id: s.studentId, subGroup: s.subGroup }));
+    }
+
+    return allStudents.map((s) => ({ id: s.studentId, subGroup: s.subGroup }));
   }
 
   private validateRosterCompleteness(

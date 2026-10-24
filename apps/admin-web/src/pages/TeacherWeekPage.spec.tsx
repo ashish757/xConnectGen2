@@ -99,8 +99,11 @@ describe('TeacherWeekPage Component', () => {
     const now = new Date();
     const day = now.getDay();
     const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-    const monday = new Date(now.setDate(diff));
-    const mondayStr = monday.toISOString().split('T')[0];
+    const monday = new Date(now.getFullYear(), now.getMonth(), diff);
+    const y = monday.getFullYear();
+    const m = String(monday.getMonth() + 1).padStart(2, '0');
+    const d = String(monday.getDate()).padStart(2, '0');
+    const mondayStr = `${y}-${m}-${d}`;
 
     vi.mocked(apiSlice.useGetTeacherOptionsQuery).mockReturnValue({
       data: [

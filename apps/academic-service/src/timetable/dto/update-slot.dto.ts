@@ -7,6 +7,10 @@ export class UpdateSlotDto {
   id!: string;
 
   @IsOptional()
+  @IsUUID('4', { message: 'timetableId must be a valid UUID' })
+  timetableId?: string;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'dayOfWeek must be an integer' })
   @Min(1, { message: 'dayOfWeek must be between 1 and 5' })

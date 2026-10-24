@@ -312,13 +312,14 @@ export function TeacherTimetablePage() {
                             matchingLectures.map((lec) => {
                               const blockSize = (lec as any).blockSize || 1;
                               const blockIndex = (lec as any).blockIndex || 0;
-                              const startPeriod = lec.periodNumber - blockIndex;
+                              const startPeriod = blockIndex > 0 ? lec.periodNumber - (blockIndex - 1) : lec.periodNumber;
                               const endPeriod = startPeriod + blockSize - 1;
-                              const section = (lec as any).sectionCode
+                              const rawSection = (lec as any).sectionCode
                                 ? (lec as any).sectionPartition
                                   ? `${(lec as any).sectionPartition}:${(lec as any).sectionCode}`
                                   : (lec as any).sectionCode
                                 : lec.subGroupKey;
+                              const section = rawSection && rawSection !== 'ALL' ? rawSection.replace(/,/g, ' + ') : null;
                               const room = (lec as any).roomLabel || lec.room;
 
                               return (
@@ -404,13 +405,14 @@ export function TeacherTimetablePage() {
                       {dayLectures.map((lec) => {
                         const blockSize = (lec as any).blockSize || 1;
                         const blockIndex = (lec as any).blockIndex || 0;
-                        const startPeriod = lec.periodNumber - blockIndex;
+                        const startPeriod = blockIndex > 0 ? lec.periodNumber - (blockIndex - 1) : lec.periodNumber;
                         const endPeriod = startPeriod + blockSize - 1;
-                        const section = (lec as any).sectionCode
+                        const rawSection = (lec as any).sectionCode
                           ? (lec as any).sectionPartition
                             ? `${(lec as any).sectionPartition}:${(lec as any).sectionCode}`
                             : (lec as any).sectionCode
                           : lec.subGroupKey;
+                        const section = rawSection && rawSection !== 'ALL' ? rawSection.replace(/,/g, ' + ') : null;
                         const room = (lec as any).roomLabel || lec.room;
 
                         return (

@@ -113,45 +113,57 @@ export class TimetableConflictService {
           message: 'Both sectionPartition and sectionCode must be provided if one is present',
         });
       }
-      const partitionRegex = /^[A-Z0-9-]{1,20}$/;
-      const codeRegex = /^[A-Z0-9-]{1,20}$/;
+      const partitionRegex = /^[A-Z0-9_-]{1,30}$/;
+      const codeRegex = /^[A-Z0-9_-]{1,30}$/;
       if (!partitionRegex.test(rawPartition)) {
         throw new RpcException({
           code: ErrorCode.VALIDATION_FAILED,
-          message: `Invalid sectionPartition '${rawPartition}'. Must be 1-20 alphanumeric characters or hyphens`,
-        });
-      }
-      if (!codeRegex.test(rawCode)) {
-        throw new RpcException({
-          code: ErrorCode.VALIDATION_FAILED,
-          message: `Invalid sectionCode '${rawCode}'. Must be 1-20 alphanumeric characters or hyphens`,
+          message: `Invalid sectionPartition '${rawPartition}'. Must be 1-30 alphanumeric characters, hyphens, or underscores`,
         });
       }
 
+      const codeItems = rawCode
+        .split(',')
+        .map((c) => c.trim().toUpperCase())
+        .filter(Boolean);
+
+      if (codeItems.length === 0) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'sectionCode cannot be empty',
+        });
+      }
+
+      for (const item of codeItems) {
+        if (!codeRegex.test(item)) {
+          throw new RpcException({
+            code: ErrorCode.VALIDATION_FAILED,
+            message: `Invalid sectionCode item '${item}'. Must be 1-30 alphanumeric characters, hyphens, or underscores`,
+          });
+        }
+      }
+
+      const uniqueCodes = Array.from(new Set(codeItems)).sort();
+      const cleanCode = uniqueCodes.join(',');
+
       let mappedSubGroup: SubGroup | null = null;
-      if (rawPartition === 'LAB' && (rawCode === 'G1' || rawCode === 'G2')) {
-        mappedSubGroup = rawCode as SubGroup;
+      if (rawPartition === 'LAB' && uniqueCodes.length === 1 && (uniqueCodes[0] === 'G1' || uniqueCodes[0] === 'G2')) {
+        mappedSubGroup = uniqueCodes[0] as SubGroup;
       }
 
       return {
         subGroup: mappedSubGroup,
         sectionPartition: rawPartition,
-        sectionCode: rawCode,
-        subGroupKey: `${rawPartition}:${rawCode}`,
+        sectionCode: cleanCode,
+        subGroupKey: `${rawPartition}:${cleanCode}`,
       };
     }
 
     if (subGroup) {
-      if (kind === SlotKind.LECTURE) {
-        throw new RpcException({
-          code: ErrorCode.VALIDATION_FAILED,
-          message: 'Lecture slots cannot have a sub-group',
-        });
-      }
       if (subGroup !== SubGroup.G1 && subGroup !== SubGroup.G2) {
         throw new RpcException({
           code: ErrorCode.VALIDATION_FAILED,
-          message: `Invalid subGroup '${subGroup}' for lab slot. Must be G1, G2, or null`,
+          message: `Invalid subGroup '${subGroup}'. Must be G1, G2, or null`,
         });
       }
       return {
@@ -177,6 +189,12 @@ export class TimetableConflictService {
     kind: SlotKind,
     subGroup?: SubGroup | null,
   ): { subGroup: SubGroup | null; subGroupKey: string } {
+    if (kind === SlotKind.LECTURE && subGroup) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Lecture slots cannot have a sub-group',
+      });
+    }
     const res = this.validateSectionAndSubGroup(kind, subGroup, null, null);
     return {
       subGroup: res.subGroup,
@@ -339,16 +357,30 @@ export class TimetableConflictService {
                 ? s2.subGroupKey.split(':')[1]
                 : s2.subGroupKey);
 
-            // Rule (b): All section slots in the same period must belong to the same partition
-            if (part1 !== part2) {
+            const codes1 = (code1 || '')
+              .split(',')
+              .map((c) => c.trim().toUpperCase())
+              .filter(Boolean);
+            const codes2 = (code2 || '')
+              .split(',')
+              .map((c) => c.trim().toUpperCase())
+              .filter(Boolean);
+
+            const intersecting = codes1.filter((c) => codes2.includes(c));
+
+            if (intersecting.length > 0) {
+              hasConflict = true;
+              reason = `Duplicate section assignment in concurrent slots: '${intersecting.join(', ')}'`;
+            } else if (
+              part1 !== part2 &&
+              !(
+                ['LAB', 'GROUP'].includes(part1) &&
+                ['LAB', 'GROUP'].includes(part2)
+              )
+            ) {
               hasConflict = true;
               reason = `Partition mismatch in concurrent slots: '${part1}' vs '${part2}'`;
-            } else if (code1 === code2) {
-              // Rule (c): Two slots with the same section conflict
-              hasConflict = true;
-              reason = `Duplicate section assignment in concurrent slots: '${part1}:${code1}'`;
             }
-            // Rule (d): Different sections of the same partition are allowed concurrently
           }
 
           if (hasConflict) {

@@ -72,6 +72,7 @@ export const ACADEMIC_ADMIN_PATTERNS = {
   TIMETABLE: {
     CREATE: 'academic.admin.timetable.create',
     UPDATE: 'academic.admin.timetable.update',
+    DELETE: 'academic.admin.timetable.delete',
     GET: 'academic.admin.timetable.get',
     LIST: 'academic.admin.timetable.list',
     SET_STATUS: 'academic.admin.timetable.set-status',
