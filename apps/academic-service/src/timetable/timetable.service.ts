@@ -105,6 +105,8 @@ export class TimetableService {
           kind: slot.kind as SlotKind,
           subGroup: (slot.subGroup as SubGroup) || null,
           subGroupKey: slot.subGroupKey,
+          sectionPartition: slot.sectionPartition || null,
+          sectionCode: slot.sectionCode || null,
           startTime,
           endTime,
           createdAt: slot.createdAt.toISOString(),
@@ -895,9 +897,18 @@ export class TimetableService {
       });
     }
 
-    // Validate kind and subGroup rules
-    const { subGroup: cleanSubGroup, subGroupKey } =
-      this.conflictService.validateSlotKindAndSubGroup(kind, subGroup);
+    // Validate kind, subGroup and section rules
+    const {
+      subGroup: cleanSubGroup,
+      sectionPartition: cleanSectionPartition,
+      sectionCode: cleanSectionCode,
+      subGroupKey,
+    } = this.conflictService.validateSectionAndSubGroup(
+      kind,
+      subGroup,
+      payload.sectionPartition,
+      payload.sectionCode,
+    );
 
     // Validate period numbers and lunch constraint
     const settings = await this.daySettingsService.getSettingsConfig();
@@ -941,6 +952,8 @@ export class TimetableService {
       kind,
       subGroup: cleanSubGroup,
       subGroupKey,
+      sectionPartition: cleanSectionPartition,
+      sectionCode: cleanSectionCode,
     };
 
     // Check intra-batch collisions against existing slots in this timetable
@@ -958,6 +971,8 @@ export class TimetableService {
       kind: s.kind as SlotKind,
       subGroup: (s.subGroup as SubGroup) || null,
       subGroupKey: s.subGroupKey,
+      sectionPartition: s.sectionPartition || null,
+      sectionCode: s.sectionCode || null,
     }));
 
     const intraConflicts = this.conflictService.checkIntraTimetableBatchCollisions(
@@ -1053,6 +1068,8 @@ export class TimetableService {
           kind: kind as PrismaSlotKind,
           subGroup: cleanSubGroup ? (cleanSubGroup as PrismaSubGroup) : null,
           subGroupKey,
+          sectionPartition: cleanSectionPartition,
+          sectionCode: cleanSectionCode,
         },
       });
 
@@ -1095,6 +1112,8 @@ export class TimetableService {
       kind: created.kind as SlotKind,
       subGroup: (created.subGroup as SubGroup) || null,
       subGroupKey: created.subGroupKey,
+      sectionPartition: created.sectionPartition || null,
+      sectionCode: created.sectionCode || null,
       startTime: timeInfo.startTime,
       endTime: timeInfo.endTime,
       createdAt: created.createdAt.toISOString(),
@@ -1135,10 +1154,27 @@ export class TimetableService {
     const teacherId = payload.teacherId || existingSlot.teacherId;
     const room =
       payload.room !== undefined ? payload.room || null : existingSlot.room;
+    const sectionPartition =
+      payload.sectionPartition !== undefined
+        ? payload.sectionPartition
+        : existingSlot.sectionPartition;
+    const sectionCode =
+      payload.sectionCode !== undefined
+        ? payload.sectionCode
+        : existingSlot.sectionCode;
 
-    // Validate kind and subGroup rules
-    const { subGroup: cleanSubGroup, subGroupKey } =
-      this.conflictService.validateSlotKindAndSubGroup(kind, subGroup);
+    // Validate kind, subGroup and section rules
+    const {
+      subGroup: cleanSubGroup,
+      sectionPartition: cleanSectionPartition,
+      sectionCode: cleanSectionCode,
+      subGroupKey,
+    } = this.conflictService.validateSectionAndSubGroup(
+      kind,
+      subGroup,
+      sectionPartition,
+      sectionCode,
+    );
 
     // Validate period numbers and lunch constraint
     const settings = await this.daySettingsService.getSettingsConfig();
@@ -1190,6 +1226,8 @@ export class TimetableService {
       kind,
       subGroup: cleanSubGroup,
       subGroupKey,
+      sectionPartition: cleanSectionPartition,
+      sectionCode: cleanSectionCode,
     };
 
     // Check intra-batch collisions against other slots in this timetable
@@ -1209,6 +1247,8 @@ export class TimetableService {
         kind: s.kind as SlotKind,
         subGroup: (s.subGroup as SubGroup) || null,
         subGroupKey: s.subGroupKey,
+        sectionPartition: s.sectionPartition || null,
+        sectionCode: s.sectionCode || null,
       }));
 
     const intraConflicts = this.conflictService.checkIntraTimetableBatchCollisions(
@@ -1313,6 +1353,8 @@ export class TimetableService {
           kind: kind as PrismaSlotKind,
           subGroup: cleanSubGroup ? (cleanSubGroup as PrismaSubGroup) : null,
           subGroupKey,
+          sectionPartition: cleanSectionPartition,
+          sectionCode: cleanSectionCode,
         },
       });
 
@@ -1354,6 +1396,8 @@ export class TimetableService {
       kind: updated.kind as SlotKind,
       subGroup: (updated.subGroup as SubGroup) || null,
       subGroupKey: updated.subGroupKey,
+      sectionPartition: updated.sectionPartition || null,
+      sectionCode: updated.sectionCode || null,
       startTime: timeInfo.startTime,
       endTime: timeInfo.endTime,
       createdAt: updated.createdAt.toISOString(),
@@ -1443,11 +1487,17 @@ export class TimetableService {
     const targetResolvedSlots: ResolvedSlot[] = [];
 
     for (const input of slotInputs) {
-      const { subGroup: cleanSubGroup, subGroupKey } =
-        this.conflictService.validateSlotKindAndSubGroup(
-          input.kind,
-          input.subGroup,
-        );
+      const {
+        subGroup: cleanSubGroup,
+        sectionPartition: cleanSectionPartition,
+        sectionCode: cleanSectionCode,
+        subGroupKey,
+      } = this.conflictService.validateSectionAndSubGroup(
+        input.kind,
+        input.subGroup,
+        input.sectionPartition,
+        input.sectionCode,
+      );
 
       const durationPeriods =
         input.durationPeriods || (input.kind === SlotKind.LAB ? 2 : 1);
@@ -1475,6 +1525,8 @@ export class TimetableService {
         kind: input.kind,
         subGroup: cleanSubGroup,
         subGroupKey,
+        sectionPartition: cleanSectionPartition,
+        sectionCode: cleanSectionCode,
       };
 
       candidateSlots.push(cSlot);
@@ -1571,6 +1623,8 @@ export class TimetableService {
             kind: s.kind as PrismaSlotKind,
             subGroup: s.subGroup ? (s.subGroup as PrismaSubGroup) : null,
             subGroupKey: s.subGroupKey,
+            sectionPartition: s.sectionPartition || null,
+            sectionCode: s.sectionCode || null,
           })),
         });
       }

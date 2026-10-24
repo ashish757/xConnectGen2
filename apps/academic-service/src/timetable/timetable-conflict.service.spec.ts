@@ -230,6 +230,130 @@ describe('TimetableConflictService', () => {
       const conflicts = service.checkIntraTimetableBatchCollisions(slots);
       expect(conflicts.length).toBe(0);
     });
+
+    it('allows concurrent slots for different sections of the SAME partition (Rule d: DV1, DV2, FCC in VA301)', () => {
+      const slots: CandidateSlot[] = [
+        {
+          dayOfWeek: 2,
+          periodNumber: 3,
+          durationPeriods: 1,
+          subjectId: 's-1',
+          subjectCode: 'DV1',
+          subjectName: 'Dev Track 1',
+          teacherId: 't-1',
+          teacherName: 'Teacher 1',
+          kind: SlotKind.LECTURE,
+          subGroupKey: 'VA301:DV1',
+          sectionPartition: 'VA301',
+          sectionCode: 'DV1',
+        },
+        {
+          dayOfWeek: 2,
+          periodNumber: 3,
+          durationPeriods: 1,
+          subjectId: 's-2',
+          subjectCode: 'DV2',
+          subjectName: 'Dev Track 2',
+          teacherId: 't-2',
+          teacherName: 'Teacher 2',
+          kind: SlotKind.LECTURE,
+          subGroupKey: 'VA301:DV2',
+          sectionPartition: 'VA301',
+          sectionCode: 'DV2',
+        },
+        {
+          dayOfWeek: 2,
+          periodNumber: 3,
+          durationPeriods: 1,
+          subjectId: 's-3',
+          subjectCode: 'FCC',
+          subjectName: 'FCC Track',
+          teacherId: 't-3',
+          teacherName: 'Teacher 3',
+          kind: SlotKind.LECTURE,
+          subGroupKey: 'VA301:FCC',
+          sectionPartition: 'VA301',
+          sectionCode: 'FCC',
+        },
+      ];
+
+      const conflicts = service.checkIntraTimetableBatchCollisions(slots);
+      expect(conflicts.length).toBe(0);
+    });
+
+    it('rejects concurrent slots with DIFFERENT partitions in the same period (Rule b: VA301 vs LAB)', () => {
+      const slots: CandidateSlot[] = [
+        {
+          dayOfWeek: 2,
+          periodNumber: 3,
+          durationPeriods: 1,
+          subjectId: 's-1',
+          subjectCode: 'DV1',
+          subjectName: 'Dev Track 1',
+          teacherId: 't-1',
+          teacherName: 'Teacher 1',
+          kind: SlotKind.LECTURE,
+          subGroupKey: 'VA301:DV1',
+          sectionPartition: 'VA301',
+          sectionCode: 'DV1',
+        },
+        {
+          dayOfWeek: 2,
+          periodNumber: 3,
+          durationPeriods: 1,
+          subjectId: 's-2',
+          subjectCode: 'LAB-G1',
+          subjectName: 'Lab G1',
+          teacherId: 't-2',
+          teacherName: 'Teacher 2',
+          kind: SlotKind.LAB,
+          subGroupKey: 'LAB:G1',
+          sectionPartition: 'LAB',
+          sectionCode: 'G1',
+        },
+      ];
+
+      const conflicts = service.checkIntraTimetableBatchCollisions(slots);
+      expect(conflicts.length).toBe(1);
+      expect(conflicts[0].message).toContain('Partition mismatch');
+    });
+
+    it('rejects concurrent slots with the SAME section (Rule c: duplicate DV1)', () => {
+      const slots: CandidateSlot[] = [
+        {
+          dayOfWeek: 2,
+          periodNumber: 3,
+          durationPeriods: 1,
+          subjectId: 's-1',
+          subjectCode: 'DV1-A',
+          subjectName: 'Dev Track 1A',
+          teacherId: 't-1',
+          teacherName: 'Teacher 1',
+          kind: SlotKind.LECTURE,
+          subGroupKey: 'VA301:DV1',
+          sectionPartition: 'VA301',
+          sectionCode: 'DV1',
+        },
+        {
+          dayOfWeek: 2,
+          periodNumber: 3,
+          durationPeriods: 1,
+          subjectId: 's-2',
+          subjectCode: 'DV1-B',
+          subjectName: 'Dev Track 1B',
+          teacherId: 't-2',
+          teacherName: 'Teacher 2',
+          kind: SlotKind.LECTURE,
+          subGroupKey: 'VA301:DV1',
+          sectionPartition: 'VA301',
+          sectionCode: 'DV1',
+        },
+      ];
+
+      const conflicts = service.checkIntraTimetableBatchCollisions(slots);
+      expect(conflicts.length).toBe(1);
+      expect(conflicts[0].message).toContain('Duplicate section assignment');
+    });
   });
 
   describe('Group 1 vs Group 2 Clock-Time Teacher Conflict (Core Requirement)', () => {

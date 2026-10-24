@@ -53,6 +53,8 @@ export type TimetableSlotMinAggregateOutputType = {
   kind: $Enums.SlotKind | null
   subGroup: $Enums.SubGroup | null
   subGroupKey: string | null
+  sectionPartition: string | null
+  sectionCode: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -72,6 +74,8 @@ export type TimetableSlotMaxAggregateOutputType = {
   kind: $Enums.SlotKind | null
   subGroup: $Enums.SubGroup | null
   subGroupKey: string | null
+  sectionPartition: string | null
+  sectionCode: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -91,6 +95,8 @@ export type TimetableSlotCountAggregateOutputType = {
   kind: number
   subGroup: number
   subGroupKey: number
+  sectionPartition: number
+  sectionCode: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -124,6 +130,8 @@ export type TimetableSlotMinAggregateInputType = {
   kind?: true
   subGroup?: true
   subGroupKey?: true
+  sectionPartition?: true
+  sectionCode?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -143,6 +151,8 @@ export type TimetableSlotMaxAggregateInputType = {
   kind?: true
   subGroup?: true
   subGroupKey?: true
+  sectionPartition?: true
+  sectionCode?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -162,6 +172,8 @@ export type TimetableSlotCountAggregateInputType = {
   kind?: true
   subGroup?: true
   subGroupKey?: true
+  sectionPartition?: true
+  sectionCode?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -268,6 +280,8 @@ export type TimetableSlotGroupByOutputType = {
   kind: $Enums.SlotKind
   subGroup: $Enums.SubGroup | null
   subGroupKey: string
+  sectionPartition: string | null
+  sectionCode: string | null
   createdAt: Date
   updatedAt: Date
   _count: TimetableSlotCountAggregateOutputType | null
@@ -310,6 +324,8 @@ export type TimetableSlotWhereInput = {
   kind?: Prisma.EnumSlotKindFilter<"TimetableSlot"> | $Enums.SlotKind
   subGroup?: Prisma.EnumSubGroupNullableFilter<"TimetableSlot"> | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFilter<"TimetableSlot"> | string
+  sectionPartition?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
+  sectionCode?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
   createdAt?: Prisma.DateTimeFilter<"TimetableSlot"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"TimetableSlot"> | Date | string
   timetable?: Prisma.XOR<Prisma.TimetableScalarRelationFilter, Prisma.TimetableWhereInput>
@@ -331,6 +347,8 @@ export type TimetableSlotOrderByWithRelationInput = {
   kind?: Prisma.SortOrder
   subGroup?: Prisma.SortOrderInput | Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
+  sectionPartition?: Prisma.SortOrderInput | Prisma.SortOrder
+  sectionCode?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   timetable?: Prisma.TimetableOrderByWithRelationInput
@@ -356,6 +374,8 @@ export type TimetableSlotWhereUniqueInput = Prisma.AtLeast<{
   kind?: Prisma.EnumSlotKindFilter<"TimetableSlot"> | $Enums.SlotKind
   subGroup?: Prisma.EnumSubGroupNullableFilter<"TimetableSlot"> | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFilter<"TimetableSlot"> | string
+  sectionPartition?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
+  sectionCode?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
   createdAt?: Prisma.DateTimeFilter<"TimetableSlot"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"TimetableSlot"> | Date | string
   timetable?: Prisma.XOR<Prisma.TimetableScalarRelationFilter, Prisma.TimetableWhereInput>
@@ -377,6 +397,8 @@ export type TimetableSlotOrderByWithAggregationInput = {
   kind?: Prisma.SortOrder
   subGroup?: Prisma.SortOrderInput | Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
+  sectionPartition?: Prisma.SortOrderInput | Prisma.SortOrder
+  sectionCode?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.TimetableSlotCountOrderByAggregateInput
@@ -404,6 +426,8 @@ export type TimetableSlotScalarWhereWithAggregatesInput = {
   kind?: Prisma.EnumSlotKindWithAggregatesFilter<"TimetableSlot"> | $Enums.SlotKind
   subGroup?: Prisma.EnumSubGroupNullableWithAggregatesFilter<"TimetableSlot"> | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringWithAggregatesFilter<"TimetableSlot"> | string
+  sectionPartition?: Prisma.StringNullableWithAggregatesFilter<"TimetableSlot"> | string | null
+  sectionCode?: Prisma.StringNullableWithAggregatesFilter<"TimetableSlot"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"TimetableSlot"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"TimetableSlot"> | Date | string
 }
@@ -421,6 +445,8 @@ export type TimetableSlotCreateInput = {
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
+  sectionPartition?: string | null
+  sectionCode?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   timetable: Prisma.TimetableCreateNestedOneWithoutSlotsInput
@@ -442,6 +468,8 @@ export type TimetableSlotUncheckedCreateInput = {
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
+  sectionPartition?: string | null
+  sectionCode?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -459,6 +487,8 @@ export type TimetableSlotUpdateInput = {
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   timetable?: Prisma.TimetableUpdateOneRequiredWithoutSlotsNestedInput
@@ -480,6 +510,8 @@ export type TimetableSlotUncheckedUpdateInput = {
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -499,6 +531,8 @@ export type TimetableSlotCreateManyInput = {
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
+  sectionPartition?: string | null
+  sectionCode?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -516,6 +550,8 @@ export type TimetableSlotUpdateManyMutationInput = {
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -535,6 +571,8 @@ export type TimetableSlotUncheckedUpdateManyInput = {
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -571,6 +609,8 @@ export type TimetableSlotCountOrderByAggregateInput = {
   kind?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
+  sectionPartition?: Prisma.SortOrder
+  sectionCode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -596,6 +636,8 @@ export type TimetableSlotMaxOrderByAggregateInput = {
   kind?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
+  sectionPartition?: Prisma.SortOrder
+  sectionCode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -615,6 +657,8 @@ export type TimetableSlotMinOrderByAggregateInput = {
   kind?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
+  sectionPartition?: Prisma.SortOrder
+  sectionCode?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -730,6 +774,8 @@ export type TimetableSlotCreateWithoutSubjectInput = {
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
+  sectionPartition?: string | null
+  sectionCode?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   timetable: Prisma.TimetableCreateNestedOneWithoutSlotsInput
@@ -749,6 +795,8 @@ export type TimetableSlotUncheckedCreateWithoutSubjectInput = {
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
+  sectionPartition?: string | null
+  sectionCode?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -797,6 +845,8 @@ export type TimetableSlotScalarWhereInput = {
   kind?: Prisma.EnumSlotKindFilter<"TimetableSlot"> | $Enums.SlotKind
   subGroup?: Prisma.EnumSubGroupNullableFilter<"TimetableSlot"> | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFilter<"TimetableSlot"> | string
+  sectionPartition?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
+  sectionCode?: Prisma.StringNullableFilter<"TimetableSlot"> | string | null
   createdAt?: Prisma.DateTimeFilter<"TimetableSlot"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"TimetableSlot"> | Date | string
 }
@@ -814,6 +864,8 @@ export type TimetableSlotCreateWithoutTimetableInput = {
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
+  sectionPartition?: string | null
+  sectionCode?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   subject: Prisma.SubjectCreateNestedOneWithoutSlotsInput
@@ -833,6 +885,8 @@ export type TimetableSlotUncheckedCreateWithoutTimetableInput = {
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
+  sectionPartition?: string | null
+  sectionCode?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -877,6 +931,8 @@ export type TimetableSlotCreateManySubjectInput = {
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
+  sectionPartition?: string | null
+  sectionCode?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -894,6 +950,8 @@ export type TimetableSlotUpdateWithoutSubjectInput = {
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   timetable?: Prisma.TimetableUpdateOneRequiredWithoutSlotsNestedInput
@@ -913,6 +971,8 @@ export type TimetableSlotUncheckedUpdateWithoutSubjectInput = {
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -931,6 +991,8 @@ export type TimetableSlotUncheckedUpdateManyWithoutSubjectInput = {
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -949,6 +1011,8 @@ export type TimetableSlotCreateManyTimetableInput = {
   kind?: $Enums.SlotKind
   subGroup?: $Enums.SubGroup | null
   subGroupKey?: string
+  sectionPartition?: string | null
+  sectionCode?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -966,6 +1030,8 @@ export type TimetableSlotUpdateWithoutTimetableInput = {
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   subject?: Prisma.SubjectUpdateOneRequiredWithoutSlotsNestedInput
@@ -985,6 +1051,8 @@ export type TimetableSlotUncheckedUpdateWithoutTimetableInput = {
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1003,6 +1071,8 @@ export type TimetableSlotUncheckedUpdateManyWithoutTimetableInput = {
   kind?: Prisma.EnumSlotKindFieldUpdateOperationsInput | $Enums.SlotKind
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1024,6 +1094,8 @@ export type TimetableSlotSelect<ExtArgs extends runtime.Types.Extensions.Interna
   kind?: boolean
   subGroup?: boolean
   subGroupKey?: boolean
+  sectionPartition?: boolean
+  sectionCode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   timetable?: boolean | Prisma.TimetableDefaultArgs<ExtArgs>
@@ -1045,6 +1117,8 @@ export type TimetableSlotSelectCreateManyAndReturn<ExtArgs extends runtime.Types
   kind?: boolean
   subGroup?: boolean
   subGroupKey?: boolean
+  sectionPartition?: boolean
+  sectionCode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   timetable?: boolean | Prisma.TimetableDefaultArgs<ExtArgs>
@@ -1066,6 +1140,8 @@ export type TimetableSlotSelectUpdateManyAndReturn<ExtArgs extends runtime.Types
   kind?: boolean
   subGroup?: boolean
   subGroupKey?: boolean
+  sectionPartition?: boolean
+  sectionCode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   timetable?: boolean | Prisma.TimetableDefaultArgs<ExtArgs>
@@ -1087,11 +1163,13 @@ export type TimetableSlotSelectScalar = {
   kind?: boolean
   subGroup?: boolean
   subGroupKey?: boolean
+  sectionPartition?: boolean
+  sectionCode?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type TimetableSlotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "timetableId" | "dayOfWeek" | "periodNumber" | "durationPeriods" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "kind" | "subGroup" | "subGroupKey" | "createdAt" | "updatedAt", ExtArgs["result"]["timetableSlot"]>
+export type TimetableSlotOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "timetableId" | "dayOfWeek" | "periodNumber" | "durationPeriods" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "kind" | "subGroup" | "subGroupKey" | "sectionPartition" | "sectionCode" | "createdAt" | "updatedAt", ExtArgs["result"]["timetableSlot"]>
 export type TimetableSlotInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   timetable?: boolean | Prisma.TimetableDefaultArgs<ExtArgs>
   subject?: boolean | Prisma.SubjectDefaultArgs<ExtArgs>
@@ -1126,6 +1204,8 @@ export type $TimetableSlotPayload<ExtArgs extends runtime.Types.Extensions.Inter
     kind: $Enums.SlotKind
     subGroup: $Enums.SubGroup | null
     subGroupKey: string
+    sectionPartition: string | null
+    sectionCode: string | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["timetableSlot"]>
@@ -1567,6 +1647,8 @@ export interface TimetableSlotFieldRefs {
   readonly kind: Prisma.FieldRef<"TimetableSlot", 'SlotKind'>
   readonly subGroup: Prisma.FieldRef<"TimetableSlot", 'SubGroup'>
   readonly subGroupKey: Prisma.FieldRef<"TimetableSlot", 'String'>
+  readonly sectionPartition: Prisma.FieldRef<"TimetableSlot", 'String'>
+  readonly sectionCode: Prisma.FieldRef<"TimetableSlot", 'String'>
   readonly createdAt: Prisma.FieldRef<"TimetableSlot", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"TimetableSlot", 'DateTime'>
 }

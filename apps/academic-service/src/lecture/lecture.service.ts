@@ -36,6 +36,8 @@ export class LectureService {
       batchGroup: lecture.batchGroup as BatchGroup,
       subGroupKey: lecture.subGroupKey,
       subGroup: (lecture.subGroup as SubGroup) || null,
+      sectionPartition: lecture.sectionPartition || null,
+      sectionCode: lecture.sectionCode || null,
       lectureDate: lecture.lectureDate.toISOString().slice(0, 10),
       periodNumber: lecture.periodNumber,
       durationPeriods: lecture.durationPeriods,

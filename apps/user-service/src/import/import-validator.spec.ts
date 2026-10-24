@@ -158,6 +158,12 @@ describe('ImportValidatorService', () => {
         collegeEmail: 'john.doe@example.com',
         batchCode: 'ME202',
         subGroup: SubGroup.G1,
+        sections: [
+          {
+            partition: 'LAB',
+            code: 'G1',
+          },
+        ],
       });
     });
 

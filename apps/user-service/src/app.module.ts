@@ -15,6 +15,7 @@ import { ImportModule } from './import/import.module';
 import { AuditModule } from './audit/audit.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { LookupModule } from './lookup/lookup.module';
+import { SectionModule } from './section/section.module';
 import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
 
 @Module({
@@ -46,6 +47,7 @@ import { AdminOnlyGuard, AllowedRolesGuard } from './common/guards';
     AuditModule,
     CatalogModule,
     LookupModule,
+    SectionModule,
   ],
   controllers: [HealthController],
   providers: [

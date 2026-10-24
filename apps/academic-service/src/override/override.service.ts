@@ -673,15 +673,35 @@ export class OverrideService {
     });
 
     for (const ex of existingAtTarget) {
-      const collides =
-        lecture.subGroupKey === 'ALL' ||
-        ex.subGroupKey === 'ALL' ||
-        lecture.subGroupKey === ex.subGroupKey;
+      const isLecWhole = !lecture.sectionPartition && lecture.subGroupKey === 'ALL';
+      const isExWhole = !ex.sectionPartition && ex.subGroupKey === 'ALL';
+
+      let collides = false;
+      let reason = '';
+
+      if (isLecWhole || isExWhole) {
+        collides = true;
+        reason = `Target period P${ex.periodNumber} is already occupied by ${ex.subjectCode} (${ex.subGroupKey})`;
+      } else {
+        const part1 = lecture.sectionPartition || (lecture.subGroupKey.includes(':') ? lecture.subGroupKey.split(':')[0] : 'LAB');
+        const code1 = lecture.sectionCode || (lecture.subGroupKey.includes(':') ? lecture.subGroupKey.split(':')[1] : lecture.subGroupKey);
+
+        const part2 = ex.sectionPartition || (ex.subGroupKey.includes(':') ? ex.subGroupKey.split(':')[0] : 'LAB');
+        const code2 = ex.sectionCode || (ex.subGroupKey.includes(':') ? ex.subGroupKey.split(':')[1] : ex.subGroupKey);
+
+        if (part1 !== part2) {
+          collides = true;
+          reason = `Partition mismatch in target period P${ex.periodNumber}: '${part1}' vs '${part2}'`;
+        } else if (code1 === code2) {
+          collides = true;
+          reason = `Target period P${ex.periodNumber} already has an assignment for section '${part1}:${code1}'`;
+        }
+      }
 
       if (collides) {
         throw new RpcException({
           code: ErrorCode.CONFLICT,
-          message: `Target period P${ex.periodNumber} is already occupied by ${ex.subjectCode} (${ex.subGroupKey})`,
+          message: reason,
         });
       }
     }
@@ -959,7 +979,52 @@ export class OverrideService {
       }
     }
 
-    const subGroupKey = subGroup ? subGroup.toString() : 'ALL';
+    const rawPartition = (payload.sectionPartition || '').trim().toUpperCase();
+    const rawCode = (payload.sectionCode || '').trim().toUpperCase();
+    let cleanSectionPartition: string | null = null;
+    let cleanSectionCode: string | null = null;
+    let cleanSubGroup: SubGroup | null = null;
+    let subGroupKey = 'ALL';
+
+    if (rawPartition || rawCode) {
+      if (!rawPartition || !rawCode) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'Both sectionPartition and sectionCode must be provided if one is present',
+        });
+      }
+      const partitionRegex = /^[A-Z0-9-]{1,20}$/;
+      const codeRegex = /^[A-Z0-9-]{1,20}$/;
+      if (!partitionRegex.test(rawPartition)) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Invalid sectionPartition '${rawPartition}'. Must be 1-20 alphanumeric characters or hyphens`,
+        });
+      }
+      if (!codeRegex.test(rawCode)) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Invalid sectionCode '${rawCode}'. Must be 1-20 alphanumeric characters or hyphens`,
+        });
+      }
+      cleanSectionPartition = rawPartition;
+      cleanSectionCode = rawCode;
+      if (rawPartition === 'LAB' && (rawCode === 'G1' || rawCode === 'G2')) {
+        cleanSubGroup = rawCode as SubGroup;
+      }
+      subGroupKey = `${rawPartition}:${rawCode}`;
+    } else if (subGroup) {
+      if (kind === SlotKind.LECTURE) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'Lecture slots cannot have a sub-group',
+        });
+      }
+      cleanSubGroup = subGroup as SubGroup;
+      cleanSectionPartition = 'LAB';
+      cleanSectionCode = subGroup;
+      subGroupKey = `LAB:${subGroup}`;
+    }
 
     // Check intra-batch collision
     const targetPeriods: number[] = [];
@@ -977,13 +1042,35 @@ export class OverrideService {
     });
 
     for (const ex of existingLectures) {
-      const collides =
-        subGroupKey === 'ALL' || ex.subGroupKey === 'ALL' || subGroupKey === ex.subGroupKey;
+      const isLecWhole = !cleanSectionPartition && subGroupKey === 'ALL';
+      const isExWhole = !ex.sectionPartition && ex.subGroupKey === 'ALL';
+
+      let collides = false;
+      let reason = '';
+
+      if (isLecWhole || isExWhole) {
+        collides = true;
+        reason = `Intra-batch collision: Period P${ex.periodNumber} is already occupied by ${ex.subjectCode} (${ex.subGroupKey})`;
+      } else {
+        const part1 = cleanSectionPartition || (subGroupKey.includes(':') ? subGroupKey.split(':')[0] : 'LAB');
+        const code1 = cleanSectionCode || (subGroupKey.includes(':') ? subGroupKey.split(':')[1] : subGroupKey);
+
+        const part2 = ex.sectionPartition || (ex.subGroupKey.includes(':') ? ex.subGroupKey.split(':')[0] : 'LAB');
+        const code2 = ex.sectionCode || (ex.subGroupKey.includes(':') ? ex.subGroupKey.split(':')[1] : ex.subGroupKey);
+
+        if (part1 !== part2) {
+          collides = true;
+          reason = `Intra-batch collision on P${ex.periodNumber}: Partition mismatch '${part1}' vs '${part2}'`;
+        } else if (code1 === code2) {
+          collides = true;
+          reason = `Intra-batch collision: Period P${ex.periodNumber} already has section '${part1}:${code1}'`;
+        }
+      }
 
       if (collides) {
         throw new RpcException({
           code: ErrorCode.CONFLICT,
-          message: `Intra-batch collision: Period P${ex.periodNumber} is already occupied by ${ex.subjectCode} (${ex.subGroupKey})`,
+          message: reason,
         });
       }
     }
@@ -1030,7 +1117,9 @@ export class OverrideService {
             batchCode: batch.code,
             batchGroup: batch.batchGroup,
             subGroupKey,
-            subGroup: subGroup ? (subGroup as PrismaSubGroup) : null,
+            subGroup: cleanSubGroup ? (cleanSubGroup as PrismaSubGroup) : null,
+            sectionPartition: cleanSectionPartition,
+            sectionCode: cleanSectionCode,
             lectureDate: new Date(`${lectureDate}T00:00:00.000Z`),
             periodNumber: pNum,
             durationPeriods: 1,

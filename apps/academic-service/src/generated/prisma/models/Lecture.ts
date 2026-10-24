@@ -51,6 +51,8 @@ export type LectureMinAggregateOutputType = {
   batchGroupName: string | null
   subGroupKey: string | null
   subGroup: $Enums.SubGroup | null
+  sectionPartition: string | null
+  sectionCode: string | null
   lectureDate: Date | null
   periodNumber: number | null
   durationPeriods: number | null
@@ -85,6 +87,8 @@ export type LectureMaxAggregateOutputType = {
   batchGroupName: string | null
   subGroupKey: string | null
   subGroup: $Enums.SubGroup | null
+  sectionPartition: string | null
+  sectionCode: string | null
   lectureDate: Date | null
   periodNumber: number | null
   durationPeriods: number | null
@@ -119,6 +123,8 @@ export type LectureCountAggregateOutputType = {
   batchGroupName: number
   subGroupKey: number
   subGroup: number
+  sectionPartition: number
+  sectionCode: number
   lectureDate: number
   periodNumber: number
   durationPeriods: number
@@ -171,6 +177,8 @@ export type LectureMinAggregateInputType = {
   batchGroupName?: true
   subGroupKey?: true
   subGroup?: true
+  sectionPartition?: true
+  sectionCode?: true
   lectureDate?: true
   periodNumber?: true
   durationPeriods?: true
@@ -205,6 +213,8 @@ export type LectureMaxAggregateInputType = {
   batchGroupName?: true
   subGroupKey?: true
   subGroup?: true
+  sectionPartition?: true
+  sectionCode?: true
   lectureDate?: true
   periodNumber?: true
   durationPeriods?: true
@@ -239,6 +249,8 @@ export type LectureCountAggregateInputType = {
   batchGroupName?: true
   subGroupKey?: true
   subGroup?: true
+  sectionPartition?: true
+  sectionCode?: true
   lectureDate?: true
   periodNumber?: true
   durationPeriods?: true
@@ -360,6 +372,8 @@ export type LectureGroupByOutputType = {
   batchGroupName: string | null
   subGroupKey: string
   subGroup: $Enums.SubGroup | null
+  sectionPartition: string | null
+  sectionCode: string | null
   lectureDate: Date
   periodNumber: number
   durationPeriods: number
@@ -417,6 +431,8 @@ export type LectureWhereInput = {
   batchGroupName?: Prisma.StringNullableFilter<"Lecture"> | string | null
   subGroupKey?: Prisma.StringFilter<"Lecture"> | string
   subGroup?: Prisma.EnumSubGroupNullableFilter<"Lecture"> | $Enums.SubGroup | null
+  sectionPartition?: Prisma.StringNullableFilter<"Lecture"> | string | null
+  sectionCode?: Prisma.StringNullableFilter<"Lecture"> | string | null
   lectureDate?: Prisma.DateTimeFilter<"Lecture"> | Date | string
   periodNumber?: Prisma.IntFilter<"Lecture"> | number
   durationPeriods?: Prisma.IntFilter<"Lecture"> | number
@@ -452,6 +468,8 @@ export type LectureOrderByWithRelationInput = {
   batchGroupName?: Prisma.SortOrderInput | Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
   subGroup?: Prisma.SortOrderInput | Prisma.SortOrder
+  sectionPartition?: Prisma.SortOrderInput | Prisma.SortOrder
+  sectionCode?: Prisma.SortOrderInput | Prisma.SortOrder
   lectureDate?: Prisma.SortOrder
   periodNumber?: Prisma.SortOrder
   durationPeriods?: Prisma.SortOrder
@@ -491,6 +509,8 @@ export type LectureWhereUniqueInput = Prisma.AtLeast<{
   batchGroupName?: Prisma.StringNullableFilter<"Lecture"> | string | null
   subGroupKey?: Prisma.StringFilter<"Lecture"> | string
   subGroup?: Prisma.EnumSubGroupNullableFilter<"Lecture"> | $Enums.SubGroup | null
+  sectionPartition?: Prisma.StringNullableFilter<"Lecture"> | string | null
+  sectionCode?: Prisma.StringNullableFilter<"Lecture"> | string | null
   lectureDate?: Prisma.DateTimeFilter<"Lecture"> | Date | string
   periodNumber?: Prisma.IntFilter<"Lecture"> | number
   durationPeriods?: Prisma.IntFilter<"Lecture"> | number
@@ -526,6 +546,8 @@ export type LectureOrderByWithAggregationInput = {
   batchGroupName?: Prisma.SortOrderInput | Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
   subGroup?: Prisma.SortOrderInput | Prisma.SortOrder
+  sectionPartition?: Prisma.SortOrderInput | Prisma.SortOrder
+  sectionCode?: Prisma.SortOrderInput | Prisma.SortOrder
   lectureDate?: Prisma.SortOrder
   periodNumber?: Prisma.SortOrder
   durationPeriods?: Prisma.SortOrder
@@ -568,6 +590,8 @@ export type LectureScalarWhereWithAggregatesInput = {
   batchGroupName?: Prisma.StringNullableWithAggregatesFilter<"Lecture"> | string | null
   subGroupKey?: Prisma.StringWithAggregatesFilter<"Lecture"> | string
   subGroup?: Prisma.EnumSubGroupNullableWithAggregatesFilter<"Lecture"> | $Enums.SubGroup | null
+  sectionPartition?: Prisma.StringNullableWithAggregatesFilter<"Lecture"> | string | null
+  sectionCode?: Prisma.StringNullableWithAggregatesFilter<"Lecture"> | string | null
   lectureDate?: Prisma.DateTimeWithAggregatesFilter<"Lecture"> | Date | string
   periodNumber?: Prisma.IntWithAggregatesFilter<"Lecture"> | number
   durationPeriods?: Prisma.IntWithAggregatesFilter<"Lecture"> | number
@@ -602,6 +626,8 @@ export type LectureCreateInput = {
   batchGroupName?: string | null
   subGroupKey?: string
   subGroup?: $Enums.SubGroup | null
+  sectionPartition?: string | null
+  sectionCode?: string | null
   lectureDate: Date | string
   periodNumber: number
   durationPeriods?: number
@@ -637,6 +663,8 @@ export type LectureUncheckedCreateInput = {
   batchGroupName?: string | null
   subGroupKey?: string
   subGroup?: $Enums.SubGroup | null
+  sectionPartition?: string | null
+  sectionCode?: string | null
   lectureDate: Date | string
   periodNumber: number
   durationPeriods?: number
@@ -672,6 +700,8 @@ export type LectureUpdateInput = {
   batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodNumber?: Prisma.IntFieldUpdateOperationsInput | number
   durationPeriods?: Prisma.IntFieldUpdateOperationsInput | number
@@ -707,6 +737,8 @@ export type LectureUncheckedUpdateInput = {
   batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodNumber?: Prisma.IntFieldUpdateOperationsInput | number
   durationPeriods?: Prisma.IntFieldUpdateOperationsInput | number
@@ -742,6 +774,8 @@ export type LectureCreateManyInput = {
   batchGroupName?: string | null
   subGroupKey?: string
   subGroup?: $Enums.SubGroup | null
+  sectionPartition?: string | null
+  sectionCode?: string | null
   lectureDate: Date | string
   periodNumber: number
   durationPeriods?: number
@@ -776,6 +810,8 @@ export type LectureUpdateManyMutationInput = {
   batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodNumber?: Prisma.IntFieldUpdateOperationsInput | number
   durationPeriods?: Prisma.IntFieldUpdateOperationsInput | number
@@ -810,6 +846,8 @@ export type LectureUncheckedUpdateManyInput = {
   batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodNumber?: Prisma.IntFieldUpdateOperationsInput | number
   durationPeriods?: Prisma.IntFieldUpdateOperationsInput | number
@@ -851,6 +889,8 @@ export type LectureCountOrderByAggregateInput = {
   batchGroupName?: Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
+  sectionPartition?: Prisma.SortOrder
+  sectionCode?: Prisma.SortOrder
   lectureDate?: Prisma.SortOrder
   periodNumber?: Prisma.SortOrder
   durationPeriods?: Prisma.SortOrder
@@ -893,6 +933,8 @@ export type LectureMaxOrderByAggregateInput = {
   batchGroupName?: Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
+  sectionPartition?: Prisma.SortOrder
+  sectionCode?: Prisma.SortOrder
   lectureDate?: Prisma.SortOrder
   periodNumber?: Prisma.SortOrder
   durationPeriods?: Prisma.SortOrder
@@ -927,6 +969,8 @@ export type LectureMinOrderByAggregateInput = {
   batchGroupName?: Prisma.SortOrder
   subGroupKey?: Prisma.SortOrder
   subGroup?: Prisma.SortOrder
+  sectionPartition?: Prisma.SortOrder
+  sectionCode?: Prisma.SortOrder
   lectureDate?: Prisma.SortOrder
   periodNumber?: Prisma.SortOrder
   durationPeriods?: Prisma.SortOrder
@@ -1008,6 +1052,8 @@ export type LectureCreateWithoutAttendanceSessionInput = {
   batchGroupName?: string | null
   subGroupKey?: string
   subGroup?: $Enums.SubGroup | null
+  sectionPartition?: string | null
+  sectionCode?: string | null
   lectureDate: Date | string
   periodNumber: number
   durationPeriods?: number
@@ -1042,6 +1088,8 @@ export type LectureUncheckedCreateWithoutAttendanceSessionInput = {
   batchGroupName?: string | null
   subGroupKey?: string
   subGroup?: $Enums.SubGroup | null
+  sectionPartition?: string | null
+  sectionCode?: string | null
   lectureDate: Date | string
   periodNumber: number
   durationPeriods?: number
@@ -1092,6 +1140,8 @@ export type LectureUpdateWithoutAttendanceSessionInput = {
   batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodNumber?: Prisma.IntFieldUpdateOperationsInput | number
   durationPeriods?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1126,6 +1176,8 @@ export type LectureUncheckedUpdateWithoutAttendanceSessionInput = {
   batchGroupName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subGroupKey?: Prisma.StringFieldUpdateOperationsInput | string
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
+  sectionPartition?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sectionCode?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   periodNumber?: Prisma.IntFieldUpdateOperationsInput | number
   durationPeriods?: Prisma.IntFieldUpdateOperationsInput | number
@@ -1162,6 +1214,8 @@ export type LectureSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   batchGroupName?: boolean
   subGroupKey?: boolean
   subGroup?: boolean
+  sectionPartition?: boolean
+  sectionCode?: boolean
   lectureDate?: boolean
   periodNumber?: boolean
   durationPeriods?: boolean
@@ -1197,6 +1251,8 @@ export type LectureSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   batchGroupName?: boolean
   subGroupKey?: boolean
   subGroup?: boolean
+  sectionPartition?: boolean
+  sectionCode?: boolean
   lectureDate?: boolean
   periodNumber?: boolean
   durationPeriods?: boolean
@@ -1231,6 +1287,8 @@ export type LectureSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   batchGroupName?: boolean
   subGroupKey?: boolean
   subGroup?: boolean
+  sectionPartition?: boolean
+  sectionCode?: boolean
   lectureDate?: boolean
   periodNumber?: boolean
   durationPeriods?: boolean
@@ -1265,6 +1323,8 @@ export type LectureSelectScalar = {
   batchGroupName?: boolean
   subGroupKey?: boolean
   subGroup?: boolean
+  sectionPartition?: boolean
+  sectionCode?: boolean
   lectureDate?: boolean
   periodNumber?: boolean
   durationPeriods?: boolean
@@ -1290,7 +1350,7 @@ export type LectureSelectScalar = {
   updatedAt?: boolean
 }
 
-export type LectureOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "batchGroupId" | "batchGroupName" | "subGroupKey" | "subGroup" | "lectureDate" | "periodNumber" | "durationPeriods" | "startsAt" | "endsAt" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "kind" | "status" | "cancelReason" | "source" | "timetableId" | "slotId" | "blockId" | "blockIndex" | "blockSize" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["lecture"]>
+export type LectureOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "batchId" | "batchCode" | "batchGroup" | "batchGroupId" | "batchGroupName" | "subGroupKey" | "subGroup" | "sectionPartition" | "sectionCode" | "lectureDate" | "periodNumber" | "durationPeriods" | "startsAt" | "endsAt" | "subjectId" | "subjectCode" | "subjectName" | "teacherId" | "teacherName" | "room" | "kind" | "status" | "cancelReason" | "source" | "timetableId" | "slotId" | "blockId" | "blockIndex" | "blockSize" | "version" | "createdAt" | "updatedAt", ExtArgs["result"]["lecture"]>
 export type LectureInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   attendanceSession?: boolean | Prisma.Lecture$attendanceSessionArgs<ExtArgs>
 }
@@ -1311,6 +1371,8 @@ export type $LecturePayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     batchGroupName: string | null
     subGroupKey: string
     subGroup: $Enums.SubGroup | null
+    sectionPartition: string | null
+    sectionCode: string | null
     lectureDate: Date
     periodNumber: number
     durationPeriods: number
@@ -1766,6 +1828,8 @@ export interface LectureFieldRefs {
   readonly batchGroupName: Prisma.FieldRef<"Lecture", 'String'>
   readonly subGroupKey: Prisma.FieldRef<"Lecture", 'String'>
   readonly subGroup: Prisma.FieldRef<"Lecture", 'SubGroup'>
+  readonly sectionPartition: Prisma.FieldRef<"Lecture", 'String'>
+  readonly sectionCode: Prisma.FieldRef<"Lecture", 'String'>
   readonly lectureDate: Prisma.FieldRef<"Lecture", 'DateTime'>
   readonly periodNumber: Prisma.FieldRef<"Lecture", 'Int'>
   readonly durationPeriods: Prisma.FieldRef<"Lecture", 'Int'>

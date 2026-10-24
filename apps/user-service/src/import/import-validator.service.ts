@@ -196,13 +196,52 @@ export class ImportValidatorService {
         }
       }
 
-      // Sub-group: optional, G1 or G2 case-insensitive
+      // Sub-group & sections
+      const sectionsMap = new Map<string, string>();
+
+      // 1. Process explicit section_* headers in raw
+      for (const [rawKey, rawVal] of Object.entries(r.raw)) {
+        if (rawKey.startsWith('section_')) {
+          const partition = rawKey.slice('section_'.length).toUpperCase().trim();
+          const codeVal = (rawVal || '').trim().toUpperCase();
+          if (partition && codeVal) {
+            const partitionRegex = /^[A-Z0-9-]{1,20}$/;
+            const codeRegex = /^[A-Z0-9-]{1,20}$/;
+            if (!partitionRegex.test(partition)) {
+              errors.push({
+                field: rawKey,
+                code: 'BAD_FORMAT',
+                message: `Partition name in '${rawKey}' must be 1-20 alphanumeric characters or hyphens`,
+              });
+            } else if (!codeRegex.test(codeVal)) {
+              errors.push({
+                field: rawKey,
+                code: 'BAD_FORMAT',
+                message: `Section code '${rawVal}' must be 1-20 alphanumeric characters or hyphens`,
+              });
+            } else {
+              sectionsMap.set(partition, codeVal);
+            }
+          }
+        }
+      }
+
+      // 2. Sub-group: optional, G1 or G2 case-insensitive (alias of section_LAB)
       const rawSubGroup = (r.raw['sub_group'] || '').trim();
       let subGroup: SubGroup | null = null;
       if (rawSubGroup) {
         const upperSub = rawSubGroup.toUpperCase();
         if (upperSub === 'G1' || upperSub === 'G2') {
           subGroup = upperSub as SubGroup;
+          if (!sectionsMap.has('LAB')) {
+            sectionsMap.set('LAB', upperSub);
+          } else if (sectionsMap.get('LAB') !== upperSub) {
+            errors.push({
+              field: 'subGroup',
+              code: 'CONFLICTING_SECTIONS',
+              message: `sub_group '${rawSubGroup}' conflicts with section_LAB '${sectionsMap.get('LAB')}'`,
+            });
+          }
         } else {
           errors.push({
             field: 'subGroup',
@@ -210,7 +249,17 @@ export class ImportValidatorService {
             message: `Sub-group must be G1 or G2, received '${rawSubGroup}'`,
           });
         }
+      } else if (sectionsMap.has('LAB')) {
+        const labCode = sectionsMap.get('LAB');
+        if (labCode === 'G1' || labCode === 'G2') {
+          subGroup = labCode as SubGroup;
+        }
       }
+
+      const sections = Array.from(sectionsMap.entries()).map(([partition, code]) => ({
+        partition,
+        code,
+      }));
 
       // Planned action: INSERT vs UPDATE based on admission number in DB
       let plannedAction: ImportPlannedAction | null = null;
@@ -229,6 +278,7 @@ export class ImportValidatorService {
         collegeEmail: rawEmail,
         batchCode: matchedBatchCode,
         subGroup,
+        sections,
       };
 
       results.push({

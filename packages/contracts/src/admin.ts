@@ -433,6 +433,7 @@ export interface StudentResponse {
     year: number;
   };
   subGroup?: SubGroup | null;
+  sections?: Array<{ partition: string; code: string }>;
   status: UserStatus;
   provisioningStatus: ProvisioningStatus;
   createdAt: string;
@@ -594,6 +595,7 @@ export interface StudentImportRowFields {
   collegeEmail: string;
   batchCode: string;
   subGroup?: SubGroup | null;
+  sections?: Array<{ partition: string; code: string }>;
 }
 
 export interface TeacherImportRowFields {

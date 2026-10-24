@@ -414,9 +414,27 @@ export class StudentAttendanceService {
     const mondayStr = monday.toISODate()!;
     const sundayStr = monday.plus({ days: 6 }).toISODate()!;
 
-    const subGroupFilter: any[] = [{ subGroupKey: 'ALL' }];
-    if (student.subGroup) {
-      subGroupFilter.push({ subGroupKey: student.subGroup });
+    const sectionOrFilters: any[] = [
+      { subGroupKey: 'ALL' },
+      { sectionPartition: null, sectionCode: null },
+    ];
+    if (student.sections && student.sections.length > 0) {
+      for (const sec of student.sections) {
+        sectionOrFilters.push({
+          sectionPartition: sec.partition,
+          sectionCode: sec.code,
+        });
+        sectionOrFilters.push({
+          subGroupKey: `${sec.partition}:${sec.code}`,
+        });
+        if (sec.partition === 'LAB') {
+          sectionOrFilters.push({ subGroupKey: sec.code });
+        }
+      }
+    } else if (student.subGroup) {
+      sectionOrFilters.push({ subGroupKey: student.subGroup });
+      sectionOrFilters.push({ subGroupKey: `LAB:${student.subGroup}` });
+      sectionOrFilters.push({ sectionPartition: 'LAB', sectionCode: student.subGroup });
     }
 
     const lectures = await this.prisma.lecture.findMany({
@@ -426,7 +444,7 @@ export class StudentAttendanceService {
           gte: new Date(`${mondayStr}T00:00:00.000Z`),
           lte: new Date(`${sundayStr}T00:00:00.000Z`),
         },
-        OR: subGroupFilter,
+        OR: sectionOrFilters,
       },
       include: {
         attendanceSession: {
@@ -487,6 +505,8 @@ export class StudentAttendanceService {
           teacherName: teacherMap.get(l.teacherId) || l.teacherName,
           kind: l.kind as SlotKind,
           subGroup: (l.subGroup as SubGroup) || null,
+          sectionPartition: l.sectionPartition || null,
+          sectionCode: l.sectionCode || null,
           status: l.status as LectureStatus,
           cancelReason: l.cancelReason ? String(l.cancelReason) : null,
           attendanceStatus,

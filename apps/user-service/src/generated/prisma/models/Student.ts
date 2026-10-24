@@ -231,6 +231,7 @@ export type StudentWhereInput = {
   createdAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   batch?: Prisma.XOR<Prisma.BatchScalarRelationFilter, Prisma.BatchWhereInput>
+  sections?: Prisma.StudentSectionListRelationFilter
 }
 
 export type StudentOrderByWithRelationInput = {
@@ -246,6 +247,7 @@ export type StudentOrderByWithRelationInput = {
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   batch?: Prisma.BatchOrderByWithRelationInput
+  sections?: Prisma.StudentSectionOrderByRelationAggregateInput
 }
 
 export type StudentWhereUniqueInput = Prisma.AtLeast<{
@@ -264,6 +266,7 @@ export type StudentWhereUniqueInput = Prisma.AtLeast<{
   createdAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Student"> | Date | string
   batch?: Prisma.XOR<Prisma.BatchScalarRelationFilter, Prisma.BatchWhereInput>
+  sections?: Prisma.StudentSectionListRelationFilter
 }, "id" | "admissionNumber" | "collegeEmail">
 
 export type StudentOrderByWithAggregationInput = {
@@ -312,6 +315,7 @@ export type StudentCreateInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   batch: Prisma.BatchCreateNestedOneWithoutStudentsInput
+  sections?: Prisma.StudentSectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentUncheckedCreateInput = {
@@ -326,6 +330,7 @@ export type StudentUncheckedCreateInput = {
   provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  sections?: Prisma.StudentSectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentUpdateInput = {
@@ -340,6 +345,7 @@ export type StudentUpdateInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   batch?: Prisma.BatchUpdateOneRequiredWithoutStudentsNestedInput
+  sections?: Prisma.StudentSectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentUncheckedUpdateInput = {
@@ -354,6 +360,7 @@ export type StudentUncheckedUpdateInput = {
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sections?: Prisma.StudentSectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentCreateManyInput = {
@@ -449,6 +456,11 @@ export type StudentMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
 }
 
+export type StudentScalarRelationFilter = {
+  is?: Prisma.StudentWhereInput
+  isNot?: Prisma.StudentWhereInput
+}
+
 export type StudentCreateNestedManyWithoutBatchInput = {
   create?: Prisma.XOR<Prisma.StudentCreateWithoutBatchInput, Prisma.StudentUncheckedCreateWithoutBatchInput> | Prisma.StudentCreateWithoutBatchInput[] | Prisma.StudentUncheckedCreateWithoutBatchInput[]
   connectOrCreate?: Prisma.StudentCreateOrConnectWithoutBatchInput | Prisma.StudentCreateOrConnectWithoutBatchInput[]
@@ -503,6 +515,20 @@ export type EnumProvisioningStatusFieldUpdateOperationsInput = {
   set?: $Enums.ProvisioningStatus
 }
 
+export type StudentCreateNestedOneWithoutSectionsInput = {
+  create?: Prisma.XOR<Prisma.StudentCreateWithoutSectionsInput, Prisma.StudentUncheckedCreateWithoutSectionsInput>
+  connectOrCreate?: Prisma.StudentCreateOrConnectWithoutSectionsInput
+  connect?: Prisma.StudentWhereUniqueInput
+}
+
+export type StudentUpdateOneRequiredWithoutSectionsNestedInput = {
+  create?: Prisma.XOR<Prisma.StudentCreateWithoutSectionsInput, Prisma.StudentUncheckedCreateWithoutSectionsInput>
+  connectOrCreate?: Prisma.StudentCreateOrConnectWithoutSectionsInput
+  upsert?: Prisma.StudentUpsertWithoutSectionsInput
+  connect?: Prisma.StudentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.StudentUpdateToOneWithWhereWithoutSectionsInput, Prisma.StudentUpdateWithoutSectionsInput>, Prisma.StudentUncheckedUpdateWithoutSectionsInput>
+}
+
 export type StudentCreateWithoutBatchInput = {
   id?: string
   admissionNumber: string
@@ -514,6 +540,7 @@ export type StudentCreateWithoutBatchInput = {
   provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  sections?: Prisma.StudentSectionCreateNestedManyWithoutStudentInput
 }
 
 export type StudentUncheckedCreateWithoutBatchInput = {
@@ -527,6 +554,7 @@ export type StudentUncheckedCreateWithoutBatchInput = {
   provisioningStatus?: $Enums.ProvisioningStatus
   createdAt?: Date | string
   updatedAt?: Date | string
+  sections?: Prisma.StudentSectionUncheckedCreateNestedManyWithoutStudentInput
 }
 
 export type StudentCreateOrConnectWithoutBatchInput = {
@@ -572,6 +600,78 @@ export type StudentScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"Student"> | Date | string
 }
 
+export type StudentCreateWithoutSectionsInput = {
+  id?: string
+  admissionNumber: string
+  name: string
+  phone: string
+  collegeEmail: string
+  subGroup?: $Enums.SubGroup | null
+  status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  batch: Prisma.BatchCreateNestedOneWithoutStudentsInput
+}
+
+export type StudentUncheckedCreateWithoutSectionsInput = {
+  id?: string
+  admissionNumber: string
+  name: string
+  phone: string
+  collegeEmail: string
+  batchId: string
+  subGroup?: $Enums.SubGroup | null
+  status?: $Enums.UserStatus
+  provisioningStatus?: $Enums.ProvisioningStatus
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type StudentCreateOrConnectWithoutSectionsInput = {
+  where: Prisma.StudentWhereUniqueInput
+  create: Prisma.XOR<Prisma.StudentCreateWithoutSectionsInput, Prisma.StudentUncheckedCreateWithoutSectionsInput>
+}
+
+export type StudentUpsertWithoutSectionsInput = {
+  update: Prisma.XOR<Prisma.StudentUpdateWithoutSectionsInput, Prisma.StudentUncheckedUpdateWithoutSectionsInput>
+  create: Prisma.XOR<Prisma.StudentCreateWithoutSectionsInput, Prisma.StudentUncheckedCreateWithoutSectionsInput>
+  where?: Prisma.StudentWhereInput
+}
+
+export type StudentUpdateToOneWithWhereWithoutSectionsInput = {
+  where?: Prisma.StudentWhereInput
+  data: Prisma.XOR<Prisma.StudentUpdateWithoutSectionsInput, Prisma.StudentUncheckedUpdateWithoutSectionsInput>
+}
+
+export type StudentUpdateWithoutSectionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  admissionNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  collegeEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  batch?: Prisma.BatchUpdateOneRequiredWithoutStudentsNestedInput
+}
+
+export type StudentUncheckedUpdateWithoutSectionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  admissionNumber?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  collegeEmail?: Prisma.StringFieldUpdateOperationsInput | string
+  batchId?: Prisma.StringFieldUpdateOperationsInput | string
+  subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
+  status?: Prisma.EnumUserStatusFieldUpdateOperationsInput | $Enums.UserStatus
+  provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type StudentCreateManyBatchInput = {
   id?: string
   admissionNumber: string
@@ -596,6 +696,7 @@ export type StudentUpdateWithoutBatchInput = {
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sections?: Prisma.StudentSectionUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentUncheckedUpdateWithoutBatchInput = {
@@ -609,6 +710,7 @@ export type StudentUncheckedUpdateWithoutBatchInput = {
   provisioningStatus?: Prisma.EnumProvisioningStatusFieldUpdateOperationsInput | $Enums.ProvisioningStatus
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  sections?: Prisma.StudentSectionUncheckedUpdateManyWithoutStudentNestedInput
 }
 
 export type StudentUncheckedUpdateManyWithoutBatchInput = {
@@ -625,6 +727,35 @@ export type StudentUncheckedUpdateManyWithoutBatchInput = {
 }
 
 
+/**
+ * Count Type StudentCountOutputType
+ */
+
+export type StudentCountOutputType = {
+  sections: number
+}
+
+export type StudentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  sections?: boolean | StudentCountOutputTypeCountSectionsArgs
+}
+
+/**
+ * StudentCountOutputType without action
+ */
+export type StudentCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StudentCountOutputType
+   */
+  select?: Prisma.StudentCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * StudentCountOutputType without action
+ */
+export type StudentCountOutputTypeCountSectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StudentSectionWhereInput
+}
+
 
 export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -639,6 +770,8 @@ export type StudentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   createdAt?: boolean
   updatedAt?: boolean
   batch?: boolean | Prisma.BatchDefaultArgs<ExtArgs>
+  sections?: boolean | Prisma.Student$sectionsArgs<ExtArgs>
+  _count?: boolean | Prisma.StudentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["student"]>
 
 export type StudentSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -688,6 +821,8 @@ export type StudentSelectScalar = {
 export type StudentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "admissionNumber" | "name" | "phone" | "collegeEmail" | "batchId" | "subGroup" | "status" | "provisioningStatus" | "createdAt" | "updatedAt", ExtArgs["result"]["student"]>
 export type StudentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   batch?: boolean | Prisma.BatchDefaultArgs<ExtArgs>
+  sections?: boolean | Prisma.Student$sectionsArgs<ExtArgs>
+  _count?: boolean | Prisma.StudentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type StudentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   batch?: boolean | Prisma.BatchDefaultArgs<ExtArgs>
@@ -700,6 +835,7 @@ export type $StudentPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
   name: "Student"
   objects: {
     batch: Prisma.$BatchPayload<ExtArgs>
+    sections: Prisma.$StudentSectionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1108,6 +1244,7 @@ readonly fields: StudentFieldRefs;
 export interface Prisma__StudentClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
   batch<T extends Prisma.BatchDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.BatchDefaultArgs<ExtArgs>>): Prisma.Prisma__BatchClient<runtime.Types.Result.GetResult<Prisma.$BatchPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+  sections<T extends Prisma.Student$sectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Student$sectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StudentSectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1546,6 +1683,30 @@ export type StudentDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inter
    * Limit how many Students to delete.
    */
   limit?: number
+}
+
+/**
+ * Student.sections
+ */
+export type Student$sectionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StudentSection
+   */
+  select?: Prisma.StudentSectionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StudentSection
+   */
+  omit?: Prisma.StudentSectionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StudentSectionInclude<ExtArgs> | null
+  where?: Prisma.StudentSectionWhereInput
+  orderBy?: Prisma.StudentSectionOrderByWithRelationInput | Prisma.StudentSectionOrderByWithRelationInput[]
+  cursor?: Prisma.StudentSectionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StudentSectionScalarFieldEnum | Prisma.StudentSectionScalarFieldEnum[]
 }
 
 /**

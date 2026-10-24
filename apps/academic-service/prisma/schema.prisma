@@ -144,7 +144,9 @@ model TimetableSlot {
   room            String?
   kind            SlotKind      @default(LECTURE)
   subGroup        SubGroup?
-  subGroupKey     String        @default("ALL") // "ALL", "G1", "G2"
+  subGroupKey     String        @default("ALL") // "ALL", "LAB:G1", "LAB:G2", etc.
+  sectionPartition String?      @db.VarChar(20)
+  sectionCode      String?      @db.VarChar(20)
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
@@ -178,8 +180,10 @@ model Lecture {
   batchGroup        BatchGroup?
   batchGroupId      String?
   batchGroupName    String?
-  subGroupKey       String             @default("ALL") // "ALL", "G1", "G2"
+  subGroupKey       String             @default("ALL") // "ALL", "LAB:G1", "LAB:G2", etc.
   subGroup          SubGroup?
+  sectionPartition  String?            @db.VarChar(20)
+  sectionCode       String?            @db.VarChar(20)
   lectureDate       DateTime           @db.Date
   periodNumber      Int
   durationPeriods   Int                @default(1)

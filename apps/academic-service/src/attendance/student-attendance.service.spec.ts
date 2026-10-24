@@ -428,10 +428,43 @@ describe('StudentAttendanceService', () => {
 
       const findCall = mockPrisma.lecture.findMany.mock.calls[0][0];
       expect(findCall.where.batchId).toBe('batch-me202');
-      expect(findCall.where.OR).toEqual([
-        { subGroupKey: 'ALL' },
-        { subGroupKey: SubGroup.G1 },
-      ]);
+      expect(findCall.where.OR).toEqual(
+        expect.arrayContaining([
+          { subGroupKey: 'ALL' },
+          { subGroupKey: SubGroup.G1 },
+          { sectionPartition: 'LAB', sectionCode: 'G1' },
+        ]),
+      );
+    });
+
+    it('queries only ALL and student specific sections when student has multiple partition sections', async () => {
+      mockUserClient.send.mockReturnValueOnce(
+        of({
+          id: 'student-uuid-1',
+          admissionNumber: '2026ME001',
+          name: 'Jane Doe',
+          batchId: 'batch-me202',
+          batchCode: 'ME202',
+          sections: [
+            { partition: 'LAB', code: 'G1' },
+            { partition: 'VA301', code: 'DV1' },
+          ],
+        }),
+      );
+      mockPrisma.lecture.findMany.mockResolvedValueOnce([]);
+
+      await service.getTimetableWeek(studentActor, {
+        weekStart: '2026-10-19',
+      });
+
+      const findCall = mockPrisma.lecture.findMany.mock.calls[0][0];
+      expect(findCall.where.OR).toEqual(
+        expect.arrayContaining([
+          { subGroupKey: 'ALL' },
+          { sectionPartition: 'LAB', sectionCode: 'G1' },
+          { sectionPartition: 'VA301', sectionCode: 'DV1' },
+        ]),
+      );
     });
   });
 

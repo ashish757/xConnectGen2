@@ -81,6 +81,8 @@ describe('LectureService', () => {
         batchGroup: BatchGroup.GROUP_1,
         subGroupKey: 'G1',
         subGroup: null,
+        sectionPartition: null,
+        sectionCode: null,
         lectureDate: '2026-10-21',
         periodNumber: 1,
         durationPeriods: 1,

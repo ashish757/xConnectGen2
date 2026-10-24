@@ -46,4 +46,12 @@ export class UpdateSlotDto {
   @IsOptional()
   @IsEnum(SubGroup, { message: 'subGroup must be G1 or G2 if specified' })
   subGroup?: SubGroup | null;
+
+  @IsOptional()
+  @IsString()
+  sectionPartition?: string | null;
+
+  @IsOptional()
+  @IsString()
+  sectionCode?: string | null;
 }

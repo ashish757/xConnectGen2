@@ -336,6 +336,9 @@ export class CatalogService {
       where: { id: studentId },
       include: {
         batch: true,
+        sections: {
+          select: { partition: true, code: true },
+        },
       },
     });
 
@@ -355,6 +358,7 @@ export class CatalogService {
       collegeEmail: student.collegeEmail,
       batchId: student.batchId,
       subGroup: student.subGroup as any,
+      sections: student.sections,
       batchCode: student.batch.code,
       batchYear: student.batch.year,
     };
@@ -369,6 +373,9 @@ export class CatalogService {
         name: true,
         collegeEmail: true,
         subGroup: true,
+        sections: {
+          select: { partition: true, code: true },
+        },
       },
       orderBy: { admissionNumber: 'asc' },
     });
@@ -383,12 +390,15 @@ export class CatalogService {
       name: s.name,
       collegeEmail: s.collegeEmail,
       subGroup: s.subGroup as any,
+      sections: s.sections,
     }));
   }
 
   async getRoster(query: {
     batchId: string;
     subGroup?: SubGroup | null;
+    partition?: string | null;
+    code?: string | null;
   }): Promise<CatalogRosterResponse> {
     const batch = await this.prisma.batch.findUnique({
       where: { id: query.batchId },
@@ -402,11 +412,22 @@ export class CatalogService {
       });
     }
 
+    const partition = query.partition || (query.subGroup ? 'LAB' : null);
+    const code = query.code || (query.subGroup ? String(query.subGroup) : null);
+
     const where: Prisma.StudentWhereInput = {
       batchId: query.batchId,
       status: UserStatus.ACTIVE,
-      ...(query.subGroup ? { subGroup: query.subGroup as any } : {}),
     };
+
+    if (partition && code) {
+      where.sections = {
+        some: {
+          partition,
+          code,
+        },
+      };
+    }
 
     const students = await this.prisma.student.findMany({
       where,
@@ -415,6 +436,9 @@ export class CatalogService {
         admissionNumber: true,
         name: true,
         subGroup: true,
+        sections: {
+          select: { partition: true, code: true },
+        },
       },
       orderBy: { admissionNumber: 'asc' },
     });
@@ -429,6 +453,7 @@ export class CatalogService {
         admissionNumber: s.admissionNumber,
         name: s.name,
         subGroup: s.subGroup as SubGroup | null,
+        sections: s.sections,
       })),
       total: students.length,
     };
@@ -439,6 +464,9 @@ export class CatalogService {
       where: { id: studentId },
       select: {
         subGroup: true,
+        sections: {
+          select: { partition: true, code: true },
+        },
         batch: {
           select: {
             id: true,
@@ -465,6 +493,7 @@ export class CatalogService {
       batchCode: student.batch.code,
       batchGroup: student.batch.batchGroup as BatchGroup | null,
       subGroup: student.subGroup as SubGroup | null,
+      sections: student.sections,
     };
   }
 

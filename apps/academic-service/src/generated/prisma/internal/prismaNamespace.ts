@@ -1583,6 +1583,8 @@ export const TimetableSlotScalarFieldEnum = {
   kind: 'kind',
   subGroup: 'subGroup',
   subGroupKey: 'subGroupKey',
+  sectionPartition: 'sectionPartition',
+  sectionCode: 'sectionCode',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1614,6 +1616,8 @@ export const LectureScalarFieldEnum = {
   batchGroupName: 'batchGroupName',
   subGroupKey: 'subGroupKey',
   subGroup: 'subGroup',
+  sectionPartition: 'sectionPartition',
+  sectionCode: 'sectionCode',
   lectureDate: 'lectureDate',
   periodNumber: 'periodNumber',
   durationPeriods: 'durationPeriods',

@@ -341,6 +341,8 @@ export interface StudentTimetableWeekLectureItem {
   teacherName: string;
   kind: SlotKind;
   subGroup: SubGroup | null;
+  sectionPartition?: string | null;
+  sectionCode?: string | null;
   status: LectureStatus;
   cancelReason?: string | null;
   attendanceStatus?: AttendanceRecordStatus | null;

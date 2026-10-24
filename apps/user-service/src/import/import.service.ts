@@ -698,7 +698,7 @@ export class ImportService {
 
     if (row.plannedAction === ImportPlannedAction.INSERT) {
       try {
-        await this.studentService.create({
+        const created = await this.studentService.create({
           actor,
           admissionNumber: fields.admissionNumber,
           name: fields.name,
@@ -708,6 +708,27 @@ export class ImportService {
           subGroup: fields.subGroup || null,
           skipAudit: true,
         } as any);
+
+        if (fields.sections && fields.sections.length > 0) {
+          for (const sec of fields.sections) {
+            await this.prisma.studentSection.upsert({
+              where: {
+                studentId_partition: {
+                  studentId: created.id,
+                  partition: sec.partition,
+                },
+              },
+              create: {
+                studentId: created.id,
+                partition: sec.partition,
+                code: sec.code,
+              },
+              update: {
+                code: sec.code,
+              },
+            });
+          }
+        }
 
         await this.prisma.importRow.update({
           where: { id: row.id },
@@ -750,6 +771,27 @@ export class ImportService {
           subGroup: fields.subGroup || null,
           skipAudit: true,
         } as any);
+
+        if (fields.sections && fields.sections.length > 0) {
+          for (const sec of fields.sections) {
+            await this.prisma.studentSection.upsert({
+              where: {
+                studentId_partition: {
+                  studentId: existing.id,
+                  partition: sec.partition,
+                },
+              },
+              create: {
+                studentId: existing.id,
+                partition: sec.partition,
+                code: sec.code,
+              },
+              update: {
+                code: sec.code,
+              },
+            });
+          }
+        }
 
         await this.prisma.importRow.update({
           where: { id: row.id },

@@ -60,7 +60,8 @@ export const ModelName = {
   Teacher: 'Teacher',
   ImportJob: 'ImportJob',
   ImportRow: 'ImportRow',
-  AuditEntry: 'AuditEntry'
+  AuditEntry: 'AuditEntry',
+  StudentSection: 'StudentSection'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -231,6 +232,18 @@ export const AuditEntryScalarFieldEnum = {
 } as const
 
 export type AuditEntryScalarFieldEnum = (typeof AuditEntryScalarFieldEnum)[keyof typeof AuditEntryScalarFieldEnum]
+
+
+export const StudentSectionScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  partition: 'partition',
+  code: 'code',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StudentSectionScalarFieldEnum = (typeof StudentSectionScalarFieldEnum)[keyof typeof StudentSectionScalarFieldEnum]
 
 
 export const SortOrder = {

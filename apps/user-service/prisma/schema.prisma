@@ -139,6 +139,7 @@ model Student {
   batchId            String
   batch              Batch              @relation(fields: [batchId], references: [id])
   subGroup           SubGroup?
+  sections           StudentSection[]
   status             UserStatus         @default(ACTIVE)
   provisioningStatus ProvisioningStatus @default(PENDING)
   createdAt          DateTime           @default(now())
@@ -248,5 +249,20 @@ model AuditEntry {
   @@index([occurredAt])
   @@index([actorId])
   @@index([entityType, entityId])
+}
+
+model StudentSection {
+  id        String   @id @default(uuid())
+  studentId String
+  student   Student  @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  partition String   @db.VarChar(20)
+  code      String   @db.VarChar(20)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([studentId, partition])
+  @@index([studentId])
+  @@index([partition, code])
+  @@map("student_sections")
 }
 

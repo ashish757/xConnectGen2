@@ -406,7 +406,8 @@ export const ModelName = {
   Teacher: 'Teacher',
   ImportJob: 'ImportJob',
   ImportRow: 'ImportRow',
-  AuditEntry: 'AuditEntry'
+  AuditEntry: 'AuditEntry',
+  StudentSection: 'StudentSection'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -422,7 +423,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "department" | "branch" | "cluster" | "batchGroup" | "batch" | "student" | "teacher" | "importJob" | "importRow" | "auditEntry"
+    modelProps: "department" | "branch" | "cluster" | "batchGroup" | "batch" | "student" | "teacher" | "importJob" | "importRow" | "auditEntry" | "studentSection"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1166,6 +1167,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    StudentSection: {
+      payload: Prisma.$StudentSectionPayload<ExtArgs>
+      fields: Prisma.StudentSectionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StudentSectionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StudentSectionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload>
+        }
+        findFirst: {
+          args: Prisma.StudentSectionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StudentSectionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload>
+        }
+        findMany: {
+          args: Prisma.StudentSectionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload>[]
+        }
+        create: {
+          args: Prisma.StudentSectionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload>
+        }
+        createMany: {
+          args: Prisma.StudentSectionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StudentSectionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload>[]
+        }
+        delete: {
+          args: Prisma.StudentSectionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload>
+        }
+        update: {
+          args: Prisma.StudentSectionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload>
+        }
+        deleteMany: {
+          args: Prisma.StudentSectionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StudentSectionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StudentSectionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload>[]
+        }
+        upsert: {
+          args: Prisma.StudentSectionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StudentSectionPayload>
+        }
+        aggregate: {
+          args: Prisma.StudentSectionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStudentSection>
+        }
+        groupBy: {
+          args: Prisma.StudentSectionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudentSectionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StudentSectionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StudentSectionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1357,6 +1432,18 @@ export const AuditEntryScalarFieldEnum = {
 } as const
 
 export type AuditEntryScalarFieldEnum = (typeof AuditEntryScalarFieldEnum)[keyof typeof AuditEntryScalarFieldEnum]
+
+
+export const StudentSectionScalarFieldEnum = {
+  id: 'id',
+  studentId: 'studentId',
+  partition: 'partition',
+  code: 'code',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type StudentSectionScalarFieldEnum = (typeof StudentSectionScalarFieldEnum)[keyof typeof StudentSectionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1839,6 +1926,7 @@ export type GlobalOmitConfig = {
   importJob?: Prisma.ImportJobOmit
   importRow?: Prisma.ImportRowOmit
   auditEntry?: Prisma.AuditEntryOmit
+  studentSection?: Prisma.StudentSectionOmit
 }
 
 /* Types for Logging */

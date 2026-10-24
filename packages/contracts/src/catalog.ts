@@ -34,9 +34,72 @@ export const USER_CATALOG_PATTERNS = {
   STUDENTS: {
     GET_PROFILE: 'user.catalog.students.profile',
   },
+  SECTIONS: {
+    SET_BATCH: 'user.catalog.sections.set-batch',
+    LIST_BATCH: 'user.catalog.sections.list-batch',
+    GET_PARTITIONS: 'user.catalog.sections.get-partitions',
+  },
 } as const;
 
 export const USER_CATALOG_MESSAGES = USER_CATALOG_PATTERNS;
+
+export interface StudentSectionDto {
+  partition: string;
+  code: string;
+}
+
+export interface SetBatchSectionsPayload {
+  actor: ActorContext;
+  batchId: string;
+  partition: string;
+  assignments: Array<{
+    studentId: string;
+    code: string | null;
+  }>;
+}
+
+export interface ListBatchSectionsQuery {
+  actor: ActorContext;
+  batchId: string;
+  partition: string;
+}
+
+export interface BatchSectionDetail {
+  code: string;
+  studentCount: number;
+  students: Array<{
+    id: string;
+    name: string;
+    admissionNumber: string;
+  }>;
+}
+
+export interface ListBatchSectionsResponse {
+  partition: string;
+  sections: BatchSectionDetail[];
+  unassignedStudents: Array<{
+    id: string;
+    name: string;
+    admissionNumber: string;
+  }>;
+}
+
+export interface GetBatchPartitionsQuery {
+  actor: ActorContext;
+  batchId: string;
+}
+
+export interface BatchPartitionSummary {
+  partition: string;
+  sections: Array<{
+    code: string;
+    studentCount: number;
+  }>;
+}
+
+export interface GetBatchPartitionsResponse {
+  partitions: BatchPartitionSummary[];
+}
 
 // Query Interfaces
 export interface ListCatalogBatchesQuery {
@@ -124,6 +187,7 @@ export interface StudentProfileDetail {
   collegeEmail: string;
   batchId: string;
   subGroup?: SubGroup | null;
+  sections?: StudentSectionDto[];
   batchCode: string;
   batchYear: number;
 }
@@ -139,6 +203,7 @@ export interface CatalogBatchStudentItem {
   name: string;
   collegeEmail: string;
   subGroup?: SubGroup | null;
+  sections?: StudentSectionDto[];
 }
 
 // Roster Contracts (Task A1)
@@ -146,6 +211,8 @@ export interface GetCatalogRosterQuery {
   actor: ActorContext;
   batchId: string;
   subGroup?: SubGroup | null;
+  partition?: string | null;
+  code?: string | null;
 }
 
 export interface CatalogRosterStudentItem {
@@ -153,6 +220,7 @@ export interface CatalogRosterStudentItem {
   admissionNumber: string;
   name: string;
   subGroup: SubGroup | null;
+  sections?: StudentSectionDto[];
 }
 
 export interface CatalogRosterResponse {
@@ -170,6 +238,7 @@ export interface StudentMeResponse {
   batchCode: string;
   batchGroup: BatchGroup | null;
   subGroup: SubGroup | null;
+  sections?: StudentSectionDto[];
 }
 
 // Teachers By Ids Contracts (Task A1)

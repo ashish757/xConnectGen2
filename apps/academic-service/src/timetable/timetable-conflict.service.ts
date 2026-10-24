@@ -32,6 +32,8 @@ export interface CandidateSlot {
   kind: SlotKind;
   subGroup?: SubGroup | null;
   subGroupKey: string;
+  sectionPartition?: string | null;
+  sectionCode?: string | null;
 }
 
 export interface ResolvedSlot extends CandidateSlot {
@@ -87,27 +89,63 @@ export class TimetableConflictService {
   }
 
   /**
-   * Validates slot kind and sub-group rules.
-   * LECTURE: subGroup must be null/undefined.
-   * LAB: subGroup may be null (ALL), G1, or G2.
+   * Validates section partition and code or legacy sub-group rules.
    */
-  validateSlotKindAndSubGroup(
+  validateSectionAndSubGroup(
     kind: SlotKind,
     subGroup?: SubGroup | null,
-  ): { subGroup: SubGroup | null; subGroupKey: string } {
-    if (kind === SlotKind.LECTURE) {
-      if (subGroup !== null && subGroup !== undefined) {
+    sectionPartition?: string | null,
+    sectionCode?: string | null,
+  ): {
+    subGroup: SubGroup | null;
+    sectionPartition: string | null;
+    sectionCode: string | null;
+    subGroupKey: string;
+  } {
+    const rawPartition = (sectionPartition || '').trim().toUpperCase();
+    const rawCode = (sectionCode || '').trim().toUpperCase();
+
+    if (rawPartition || rawCode) {
+      if (!rawPartition || !rawCode) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'Both sectionPartition and sectionCode must be provided if one is present',
+        });
+      }
+      const partitionRegex = /^[A-Z0-9-]{1,20}$/;
+      const codeRegex = /^[A-Z0-9-]{1,20}$/;
+      if (!partitionRegex.test(rawPartition)) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Invalid sectionPartition '${rawPartition}'. Must be 1-20 alphanumeric characters or hyphens`,
+        });
+      }
+      if (!codeRegex.test(rawCode)) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Invalid sectionCode '${rawCode}'. Must be 1-20 alphanumeric characters or hyphens`,
+        });
+      }
+
+      let mappedSubGroup: SubGroup | null = null;
+      if (rawPartition === 'LAB' && (rawCode === 'G1' || rawCode === 'G2')) {
+        mappedSubGroup = rawCode as SubGroup;
+      }
+
+      return {
+        subGroup: mappedSubGroup,
+        sectionPartition: rawPartition,
+        sectionCode: rawCode,
+        subGroupKey: `${rawPartition}:${rawCode}`,
+      };
+    }
+
+    if (subGroup) {
+      if (kind === SlotKind.LECTURE) {
         throw new RpcException({
           code: ErrorCode.VALIDATION_FAILED,
           message: 'Lecture slots cannot have a sub-group',
         });
-      }
-      return { subGroup: null, subGroupKey: 'ALL' };
-    }
-
-    if (kind === SlotKind.LAB) {
-      if (!subGroup) {
-        return { subGroup: null, subGroupKey: 'ALL' };
       }
       if (subGroup !== SubGroup.G1 && subGroup !== SubGroup.G2) {
         throw new RpcException({
@@ -115,13 +153,34 @@ export class TimetableConflictService {
           message: `Invalid subGroup '${subGroup}' for lab slot. Must be G1, G2, or null`,
         });
       }
-      return { subGroup, subGroupKey: subGroup };
+      return {
+        subGroup,
+        sectionPartition: 'LAB',
+        sectionCode: subGroup,
+        subGroupKey: `LAB:${subGroup}`,
+      };
     }
 
-    throw new RpcException({
-      code: ErrorCode.VALIDATION_FAILED,
-      message: `Unknown slot kind: ${kind}`,
-    });
+    return {
+      subGroup: null,
+      sectionPartition: null,
+      sectionCode: null,
+      subGroupKey: 'ALL',
+    };
+  }
+
+  /**
+   * Legacy validator maintained for backwards compatibility.
+   */
+  validateSlotKindAndSubGroup(
+    kind: SlotKind,
+    subGroup?: SubGroup | null,
+  ): { subGroup: SubGroup | null; subGroupKey: string } {
+    const res = this.validateSectionAndSubGroup(kind, subGroup, null, null);
+    return {
+      subGroup: res.subGroup,
+      subGroupKey: res.subGroupKey === 'LAB:G1' ? 'G1' : res.subGroupKey === 'LAB:G2' ? 'G2' : res.subGroupKey,
+    };
   }
 
   /**
@@ -242,12 +301,65 @@ export class TimetableConflictService {
             s2.durationPeriods,
           )
         ) {
-          // If either is ALL, or both have same subGroupKey -> collision!
-          const isBothSubgroupSplit =
-            (s1.subGroupKey === 'G1' && s2.subGroupKey === 'G2') ||
-            (s1.subGroupKey === 'G2' && s2.subGroupKey === 'G1');
+          // Normalize partitions and codes
+          const isS1Whole =
+            !s1.sectionPartition && (!s1.subGroupKey || s1.subGroupKey === 'ALL');
+          const isS2Whole =
+            !s2.sectionPartition && (!s2.subGroupKey || s2.subGroupKey === 'ALL');
 
-          if (!isBothSubgroupSplit) {
+          let hasConflict = false;
+          let reason = '';
+
+          // Rule (a): A whole-batch slot conflicts with ANY other slot in the overlapping periods.
+          if (isS1Whole || isS2Whole) {
+            hasConflict = true;
+            reason = `Whole-batch slot at P${isS1Whole ? s1.periodNumber : s2.periodNumber} conflicts with concurrent slot at P${isS1Whole ? s2.periodNumber : s1.periodNumber}`;
+          } else {
+            // Both are section slots
+            const part1 =
+              s1.sectionPartition ||
+              (s1.subGroupKey.includes(':')
+                ? s1.subGroupKey.split(':')[0]
+                : 'LAB');
+            const code1 =
+              s1.sectionCode ||
+              (s1.subGroupKey.includes(':')
+                ? s1.subGroupKey.split(':')[1]
+                : s1.subGroupKey);
+
+            const part2 =
+              s2.sectionPartition ||
+              (s2.subGroupKey.includes(':')
+                ? s2.subGroupKey.split(':')[0]
+                : 'LAB');
+            const code2 =
+              s2.sectionCode ||
+              (s2.subGroupKey.includes(':')
+                ? s2.subGroupKey.split(':')[1]
+                : s2.subGroupKey);
+
+            // Rule (b): All section slots in the same period must belong to the same partition
+            if (part1 !== part2) {
+              hasConflict = true;
+              reason = `Partition mismatch in concurrent slots: '${part1}' vs '${part2}'`;
+            } else if (code1 === code2) {
+              // Rule (c): Two slots with the same section conflict
+              hasConflict = true;
+              reason = `Duplicate section assignment in concurrent slots: '${part1}:${code1}'`;
+            }
+            // Rule (d): Different sections of the same partition are allowed concurrently
+          }
+
+          if (hasConflict) {
+            const label1 =
+              s1.sectionPartition && s1.sectionCode
+                ? `${s1.sectionPartition}:${s1.sectionCode}`
+                : s1.subGroupKey;
+            const label2 =
+              s2.sectionPartition && s2.sectionCode
+                ? `${s2.sectionPartition}:${s2.sectionCode}`
+                : s2.subGroupKey;
+
             conflicts.push({
               type: 'BATCH_CONFLICT',
               dayOfWeek: s1.dayOfWeek,
@@ -255,17 +367,17 @@ export class TimetableConflictService {
                 timetableId: '',
                 batchCode: '',
                 periodNumber: s1.periodNumber,
-                timeRange: `P${s1.periodNumber} (${s1.subGroupKey})`,
+                timeRange: `P${s1.periodNumber} (${label1})`,
                 subjectCode: s1.subjectCode,
               },
               slot2: {
                 timetableId: '',
                 batchCode: '',
                 periodNumber: s2.periodNumber,
-                timeRange: `P${s2.periodNumber} (${s2.subGroupKey})`,
+                timeRange: `P${s2.periodNumber} (${label2})`,
                 subjectCode: s2.subjectCode,
               },
-              message: `Intra-batch collision on day ${s1.dayOfWeek}: ${s1.subGroupKey} slot at P${s1.periodNumber} conflicts with ${s2.subGroupKey} slot at P${s2.periodNumber}`,
+              message: `Intra-batch collision on day ${s1.dayOfWeek}: ${reason}`,
             });
           }
         }

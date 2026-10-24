@@ -349,13 +349,24 @@ describe('CatalogService', () => {
         where: {
           batchId: 'b-1',
           status: 'ACTIVE',
-          subGroup: 'G1',
+          sections: {
+            some: {
+              partition: 'LAB',
+              code: 'G1',
+            },
+          },
         },
         select: {
           id: true,
           admissionNumber: true,
           name: true,
           subGroup: true,
+          sections: {
+            select: {
+              partition: true,
+              code: true,
+            },
+          },
         },
         orderBy: { admissionNumber: 'asc' },
       });

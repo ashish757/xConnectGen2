@@ -89,3 +89,8 @@ export type ImportRow = Prisma.ImportRowModel
  * 
  */
 export type AuditEntry = Prisma.AuditEntryModel
+/**
+ * Model StudentSection
+ * 
+ */
+export type StudentSection = Prisma.StudentSectionModel

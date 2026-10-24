@@ -281,7 +281,9 @@ export interface TimetableSlotResponse {
   room?: string | null;
   kind: SlotKind;
   subGroup?: SubGroup | null;
-  subGroupKey: string; // 'ALL' | 'G1' | 'G2'
+  subGroupKey: string; // 'ALL' | 'G1' | 'G2' or '<PARTITION>:<CODE>'
+  sectionPartition?: string | null;
+  sectionCode?: string | null;
   startTime?: string;
   endTime?: string;
   createdAt: string;
@@ -362,6 +364,8 @@ export interface SlotInputDto {
   room?: string;
   kind: SlotKind;
   subGroup?: SubGroup | null;
+  sectionPartition?: string | null;
+  sectionCode?: string | null;
 }
 
 export interface AddSlotPayload {
@@ -375,6 +379,8 @@ export interface AddSlotPayload {
   room?: string;
   kind: SlotKind;
   subGroup?: SubGroup | null;
+  sectionPartition?: string | null;
+  sectionCode?: string | null;
 }
 
 export interface UpdateSlotPayload {
@@ -388,6 +394,8 @@ export interface UpdateSlotPayload {
   room?: string;
   kind?: SlotKind;
   subGroup?: SubGroup | null;
+  sectionPartition?: string | null;
+  sectionCode?: string | null;
 }
 
 export interface RemoveSlotPayload {
@@ -436,6 +444,8 @@ export interface LectureResponse {
   batchGroup: BatchGroup;
   subGroupKey: string;
   subGroup?: SubGroup | null;
+  sectionPartition?: string | null;
+  sectionCode?: string | null;
   lectureDate: string; // YYYY-MM-DD
   periodNumber: number;
   durationPeriods: number;
@@ -629,6 +639,8 @@ export interface OverrideAddExtraLecturePayload {
   teacherId: string;
   kind: SlotKind;
   subGroup?: SubGroup;
+  sectionPartition?: string | null;
+  sectionCode?: string | null;
   room?: string;
   reason?: string;
 }
