@@ -189,10 +189,10 @@ describe('StudentDashboardPage', () => {
 
     renderStudentDashboard();
 
-    // Verify navbar & greetings
+    // Verify navbar & dashboard header
     expect(screen.getByText(/Student Portal/i)).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText(/Welcome back, Alex Johnson/i)).toBeInTheDocument();
+      expect(screen.getAllByText(/Academic Dashboard/i).length).toBeGreaterThan(0);
     });
 
     // Verify NO quiz banner is shown when quiz is not within 30 mins
@@ -206,8 +206,8 @@ describe('StudentDashboardPage', () => {
       expect(screen.getByText(/Dr. Alan Turing/i)).toBeInTheDocument();
     });
 
-    // Verify Attendance Summary section with percentages
-    expect(screen.getByText(/Attendance Summary/i)).toBeInTheDocument();
+    // Verify Total Attendance section with percentages
+    expect(screen.getByText(/TOTAL ATTENDANCE/i)).toBeInTheDocument();
     await waitFor(() => {
       expect(screen.getAllByText('85%').length).toBeGreaterThan(0);
       expect(screen.getAllByText('70%').length).toBeGreaterThan(0);

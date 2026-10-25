@@ -115,7 +115,7 @@ describe('StudentProfilePage', () => {
   it('renders student profile hero, credentials and academic info', async () => {
     renderStudentProfile();
 
-    expect(screen.getByText('Student Profile')).toBeInTheDocument();
+    expect(screen.getAllByText('Student Profile').length).toBeGreaterThan(0);
 
     await waitFor(() => {
       expect(screen.getAllByText('Alex Johnson').length).toBeGreaterThan(0);

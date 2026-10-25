@@ -5,7 +5,6 @@ import {
   useStartStudentQuizMutation,
   useGetStudentAttendanceSummaryQuery,
   useGetStudentTimetableQuery,
-  useGetStudentProfileQuery,
 } from '../api/apiSlice';
 import { Button } from '../components/ui/button';
 import { Badge } from '../components/ui/badge';
@@ -13,19 +12,16 @@ import { Alert, AlertDescription } from '../components/ui/alert';
 import { StudentQuizTakingModal } from '../components/quiz/StudentQuizTakingModal';
 import { StudentNavbar } from '../components/layout/StudentNavbar';
 import {
+  GraduationCap,
   Calendar,
   Clock,
   Play,
   CheckCircle2,
   AlertCircle,
   Loader2,
-  ArrowRight,
   Radio,
-  BookOpen,
   MapPin,
-  Percent,
   AlertTriangle,
-  Coffee,
 } from 'lucide-react';
 
 function formatIsoDate(d: Date): string {
@@ -44,6 +40,63 @@ function getMonday(d: Date): Date {
   return date;
 }
 
+interface CircularProgressProps {
+  value: number;
+  size?: number;
+  strokeWidth?: number;
+  colorClass?: string;
+  showText?: boolean;
+}
+
+function CircularProgress({
+  value,
+  size = 86,
+  strokeWidth = 8,
+  colorClass = 'text-primary',
+  showText = false,
+}: CircularProgressProps) {
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const clamped = Math.min(100, Math.max(0, value));
+  const strokeDashoffset = circumference - (clamped / 100) * circumference;
+
+  return (
+    <div
+      className="relative inline-flex items-center justify-center shrink-0"
+      style={{ width: size, height: size }}
+    >
+      <svg width={size} height={size} className="-rotate-90">
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke="currentColor"
+          strokeWidth={strokeWidth}
+          className="text-muted/30"
+          fill="none"
+        />
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          stroke="currentColor"
+          strokeWidth={strokeWidth}
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+          className={`${colorClass} transition-all duration-700 ease-out`}
+          fill="none"
+        />
+      </svg>
+      {showText && (
+        <span className="absolute font-bold text-xs text-foreground/85">
+          {Math.round(clamped)}%
+        </span>
+      )}
+    </div>
+  );
+}
+
 export function StudentDashboardPage() {
   const navigate = useNavigate();
 
@@ -60,8 +113,19 @@ export function StudentDashboardPage() {
     [currentTime],
   );
 
+  const dayOfWeekName = React.useMemo(() => {
+    return currentTime.toLocaleDateString('en-US', { weekday: 'long' });
+  }, [currentTime]);
+
+  const formattedDateStr = React.useMemo(() => {
+    return currentTime.toLocaleDateString('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+    });
+  }, [currentTime]);
+
   // Queries
-  const { data: profile } = useGetStudentProfileQuery();
   const { data: quizzes } = useListStudentQuizzesQuery(
     undefined,
     { pollingInterval: 15000 },
@@ -106,7 +170,6 @@ export function StudentDashboardPage() {
       }
       const startMs = new Date(q.startsAt).getTime();
       const diffMs = startMs - nowMs;
-      // Greater than 0 and less than or equal to 30 minutes (30 * 60 * 1000 = 1,800,000 ms)
       return diffMs > 0 && diffMs <= 1800000;
     });
 
@@ -127,8 +190,6 @@ export function StudentDashboardPage() {
       .sort((a, b) => a.periodNumber - b.periodNumber);
   }, [timetableData, todayIsoStr]);
 
-  const studentName = profile?.name || 'Student';
-
   const formatTimeSlot = (startsAt: string, endsAt: string) => {
     try {
       const s = new Date(startsAt).toLocaleTimeString([], {
@@ -145,42 +206,28 @@ export function StudentDashboardPage() {
     }
   };
 
+  const overallPct = Math.round(attendanceSummary?.overallPercentage ?? 0);
+  const isBelowMin = attendanceSummary?.belowMinimum ?? false;
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       <StudentNavbar currentTab="dashboard" />
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Welcome Greeting Banner */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b-2 border-border pb-6">
-          <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground/90 tracking-tight">
-              Welcome back, {studentName}
-            </h1>
-            <p className="text-sm font-semibold text-muted-foreground">
-              {profile?.admissionNumber && (
-                <span className="font-mono text-foreground mr-2 font-bold">
-                  {profile.admissionNumber}
-                </span>
-              )}
-              {profile?.batch?.code && <span>Batch {profile.batch.code} • </span>}
-              <span>Academic Dashboard</span>
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Badge
-              variant="outline"
-              className="text-xs font-bold px-3 py-1.5 border-2 border-border bg-card text-foreground flex items-center gap-2"
-            >
-              <Calendar className="w-3.5 h-3.5 text-primary" />
-              <span>
-                {currentTime.toLocaleDateString('en-US', {
-                  weekday: 'short',
-                  month: 'short',
-                  day: 'numeric',
-                })}
-              </span>
-            </Badge>
+      <main className="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-8 space-y-6 pb-24 md:pb-8">
+        {/* Desktop Header: shown only on desktop since mobile header is in StudentNavbar */}
+        <div className="hidden md:flex items-center justify-between pb-2">
+          <div className="flex items-center gap-3">
+            <div className="w-11 h-11 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center text-primary shrink-0">
+              <GraduationCap className="w-6 h-6" />
+            </div>
+            <div>
+              <h1 className="text-xl sm:text-2xl font-bold text-foreground/85 tracking-tight">
+                Academic Dashboard
+              </h1>
+              <p className="text-xs font-semibold text-muted-foreground">
+                {formattedDateStr}
+              </p>
+            </div>
           </div>
         </div>
 
@@ -196,63 +243,52 @@ export function StudentDashboardPage() {
 
         {/* =========================================================================
             SECTION 1: UPCOMING QUIZ WITHIN 30 MINUTES (OR LIVE NOW)
-            CRITICAL REQUIREMENT:
-            "show the user of any upcoming quiz that is going to be live within next
-             30 minutes on the top. Below it, just below it, and if there is no quiz
-             coming up, just simply show nothing. Don't show a placeholder like there
-             is no quiz coming up, just keep it blank."
+            If none, simply renders null (completely blank, no placeholder).
            ========================================================================= */}
         {urgentQuiz && (
           <div
-            className={`border-2 rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 transition-all ${
+            className={`border-2 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 transition-all ${
               urgentQuiz.isLiveNow
                 ? 'border-rose-500 bg-rose-500/[0.04]'
                 : 'border-amber-500 bg-amber-500/[0.04]'
             }`}
           >
-            <div className="space-y-3">
-              <div className="flex items-center gap-2.5 flex-wrap">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 {urgentQuiz.isLiveNow ? (
-                  <Badge className="bg-rose-600 text-white border-transparent text-xs font-bold px-3 py-1 flex items-center gap-1.5 animate-pulse">
-                    <Radio className="w-3.5 h-3.5 animate-ping" />
+                  <Badge className="bg-rose-600 text-white border-transparent text-xs font-bold px-2.5 py-0.5 flex items-center gap-1.5 animate-pulse">
+                    <Radio className="w-3 h-3 animate-ping" />
                     <span>QUIZ IS LIVE NOW</span>
                   </Badge>
                 ) : (
-                  <Badge className="bg-amber-500 text-white border-transparent text-xs font-bold px-3 py-1 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span>STARTS IN ~{urgentQuiz.minutesUntilStart} MINUTES</span>
+                  <Badge className="bg-amber-500 text-white border-transparent text-xs font-bold px-2.5 py-0.5 flex items-center gap-1.5">
+                    <Clock className="w-3 h-3" />
+                    <span>STARTS IN ~{urgentQuiz.minutesUntilStart} MIN</span>
                   </Badge>
                 )}
-
                 <span className="text-xs font-bold text-muted-foreground font-mono">
-                  {urgentQuiz.quiz.subjectCode || 'General Evaluation'}
+                  {urgentQuiz.quiz.subjectCode || 'Quiz'}
                 </span>
               </div>
 
               <div>
-                <h2 className="text-xl sm:text-2xl font-bold text-foreground/90 tracking-tight">
+                <h2 className="text-lg sm:text-xl font-bold text-foreground/85 tracking-tight">
                   {urgentQuiz.quiz.title}
                 </h2>
                 {urgentQuiz.quiz.subjectName && (
-                  <p className="text-xs sm:text-sm font-semibold text-muted-foreground mt-0.5">
+                  <p className="text-xs font-semibold text-muted-foreground">
                     {urgentQuiz.quiz.subjectName}
                   </p>
                 )}
               </div>
 
-              <div className="flex items-center gap-4 text-xs font-semibold text-muted-foreground flex-wrap pt-1">
-                <span className="flex items-center gap-1">
-                  <Clock className="w-3.5 h-3.5 text-primary" />
-                  <span>Duration: {urgentQuiz.quiz.durationMinutes} minutes</span>
-                </span>
+              <div className="flex items-center gap-3 text-xs font-semibold text-muted-foreground flex-wrap">
+                <span>{urgentQuiz.quiz.durationMinutes} mins</span>
                 <span>•</span>
-                <span className="flex items-center gap-1">
-                  <BookOpen className="w-3.5 h-3.5 text-primary" />
-                  <span>{urgentQuiz.quiz.questionCount ?? 0} Questions</span>
-                </span>
+                <span>{urgentQuiz.quiz.questionCount ?? 0} Qs</span>
                 <span>•</span>
                 <span>
-                  Opens:{' '}
+                  Opens{' '}
                   {new Date(urgentQuiz.quiz.startsAt).toLocaleTimeString([], {
                     hour: '2-digit',
                     minute: '2-digit',
@@ -266,12 +302,12 @@ export function StudentDashboardPage() {
                 <Button
                   onClick={() => handleStartUrgentQuiz(urgentQuiz.quiz.id)}
                   disabled={isStarting}
-                  className="w-full md:w-auto bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm px-6 py-5 gap-2 cursor-pointer"
+                  className="w-full md:w-auto bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-5 py-2.5 gap-2 cursor-pointer"
                 >
                   <Play className="w-4 h-4 fill-white" />
                   <span>
                     {urgentQuiz.quiz.attemptStatus === 'IN_PROGRESS'
-                      ? 'Resume Live Quiz'
+                      ? 'Resume Quiz'
                       : 'Start Live Quiz Now'}
                   </span>
                 </Button>
@@ -279,10 +315,10 @@ export function StudentDashboardPage() {
                 <Button
                   variant="outline"
                   onClick={() => navigate('/student/quizzes')}
-                  className="w-full md:w-auto border-2 border-amber-500/80 font-bold text-xs px-5 py-5 gap-1.5 cursor-pointer hover:bg-amber-500/10"
+                  className="w-full md:w-auto border-2 border-amber-500/80 font-bold text-xs px-4 py-2 gap-1.5 cursor-pointer hover:bg-amber-500/10"
                 >
-                  <Clock className="w-4 h-4 text-amber-500" />
-                  <span>View in Quizzes</span>
+                  <Clock className="w-3.5 h-3.5 text-amber-500" />
+                  <span>View Quizzes</span>
                 </Button>
               )}
             </div>
@@ -290,53 +326,140 @@ export function StudentDashboardPage() {
         )}
 
         {/* =========================================================================
-            SECTION 2: TODAY'S SCHEDULE
-            "and I think above the attendance also there could be his today's schedule,
-             right? So if there is a quiz going to be live, first it will be shown that,
-             then his today's schedule, then his attendance summary."
+            SECTION 2: TOTAL ATTENDANCE (CIRCULAR PROGRESS GAUGE AS PER REFERENCE)
            ========================================================================= */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <h2 className="text-xl sm:text-2xl font-bold text-foreground/90 tracking-tight flex items-center gap-2">
-                <Calendar className="w-5 h-5 text-primary" />
-                <span>Today's Class Schedule</span>
-              </h2>
-              <p className="text-xs sm:text-sm font-medium text-muted-foreground">
-                Your assigned lecture periods, timings, rooms, and attendance state for today
-              </p>
+        {isLoadingAttendance ? (
+          <div className="p-8 text-center border-2 border-border rounded-3xl bg-card flex flex-col items-center gap-2 text-muted-foreground">
+            <Loader2 className="w-6 h-6 animate-spin text-primary" />
+            <span className="text-xs font-semibold">Loading attendance...</span>
+          </div>
+        ) : attendanceSummary ? (
+          <div className="space-y-4">
+            {/* Primary Attendance Card matching reference */}
+            <div className="border-2 border-border rounded-3xl bg-card p-6 sm:p-7 flex items-center justify-between gap-4">
+              <div className="space-y-2">
+                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                  TOTAL ATTENDANCE
+                </span>
+                <div className="flex items-baseline gap-2.5">
+                  <span className="text-4xl sm:text-5xl font-bold text-foreground/85 tracking-tight">
+                    {overallPct}%
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 pt-0.5">
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full ${
+                      isBelowMin ? 'bg-destructive animate-pulse' : 'bg-emerald-500'
+                    }`}
+                  />
+                  <span className="text-xs font-semibold text-muted-foreground">
+                    {isBelowMin ? 'Below 75% requirement' : 'Good standing'}
+                  </span>
+                </div>
+              </div>
+
+              {/* Creative Circular Progress Gauge */}
+              <div className="shrink-0 flex items-center justify-center">
+                <CircularProgress
+                  value={overallPct}
+                  size={84}
+                  strokeWidth={9}
+                  colorClass={isBelowMin ? 'text-destructive' : 'text-primary'}
+                />
+              </div>
             </div>
 
-            <Button
+            {/* Creative Subject Attendance Breakdown (Cards with mini circular meters) */}
+            {attendanceSummary.subjects.length > 0 && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                {attendanceSummary.subjects.map((sub) => {
+                  const pct = Math.round(sub.percentage);
+                  const isBelow = sub.belowMinimum;
+
+                  return (
+                    <div
+                      key={sub.subjectCode}
+                      className="border-2 border-border rounded-2xl p-4 bg-card flex items-center justify-between gap-3 hover:border-foreground/30 transition-colors"
+                    >
+                      <div className="space-y-1 min-w-0">
+                        <span className="font-mono text-xs font-bold text-primary block truncate">
+                          {sub.subjectCode}
+                        </span>
+                        <h4 className="text-xs font-semibold text-foreground/85 leading-snug truncate">
+                          {sub.subjectName}
+                        </h4>
+                        <p className="text-[11px] font-medium text-muted-foreground">
+                          {sub.present}/{sub.totalCounted} Attended
+                        </p>
+                      </div>
+
+                      <div className="shrink-0">
+                        <CircularProgress
+                          value={pct}
+                          size={46}
+                          strokeWidth={4.5}
+                          showText={true}
+                          colorClass={isBelow ? 'text-destructive' : 'text-emerald-500'}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : null}
+
+        {/* =========================================================================
+            SECTION 3: TODAY'S CLASS SCHEDULE (MATCHING REFERENCE EMPTY/FILLED STATE)
+           ========================================================================= */}
+        <section className="border-2 border-border rounded-3xl bg-card p-5 sm:p-7 space-y-5">
+          {/* Section Header with Day Badge */}
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-primary" />
+              <h2 className="text-lg sm:text-xl font-bold text-foreground/85 tracking-tight">
+                Today's Class Schedule
+              </h2>
+            </div>
+
+            <Badge
               variant="outline"
-              size="sm"
-              onClick={() => navigate('/student/timetable')}
-              className="gap-1.5 text-xs font-bold border-2 border-border hover:bg-muted cursor-pointer"
+              className="text-xs font-semibold px-3 py-1 rounded-full border-border bg-muted/50 text-muted-foreground"
             >
-              <span>Weekly Timetable</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
+              {dayOfWeekName}
+            </Badge>
           </div>
 
           {isLoadingTimetable ? (
-            <div className="p-10 text-center border-2 border-border rounded-2xl bg-card flex flex-col items-center gap-2 text-muted-foreground">
+            <div className="p-8 text-center flex flex-col items-center gap-2 text-muted-foreground">
               <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              <span className="text-xs font-bold">Loading today's schedule...</span>
+              <span className="text-xs font-semibold">Loading schedule...</span>
             </div>
           ) : todayLectures.length === 0 ? (
-            <div className="p-8 text-center border-2 border-border rounded-2xl bg-card space-y-2">
-              <div className="inline-flex p-3 rounded-2xl bg-primary/10 text-primary mb-1">
-                <Coffee className="w-6 h-6" />
+            /* Reference Empty State (Dashed card with circular icon, text, and pill button) */
+            <div className="border-2 border-dashed border-border/80 rounded-2xl p-6 sm:p-8 flex flex-col items-center text-center space-y-3.5 bg-muted/20">
+              <div className="w-12 h-12 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                <Calendar className="w-6 h-6" />
               </div>
-              <h3 className="text-base font-bold text-foreground">
-                No Lectures Scheduled for Today
-              </h3>
-              <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-                You have no classes scheduled today. Check the weekly timetable to view upcoming days.
-              </p>
+              <div className="space-y-1">
+                <h3 className="text-base font-bold text-foreground/85">
+                  No Lectures Scheduled for Today
+                </h3>
+                <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+                  You have no classes scheduled today. Check the weekly timetable to view upcoming days.
+                </p>
+              </div>
+              <Button
+                onClick={() => navigate('/student/timetable')}
+                className="rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs px-5 py-2.5 gap-2 cursor-pointer"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>Weekly Timetable</span>
+              </Button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {todayLectures.map((lec) => {
                 const nowMs = currentTime.getTime();
                 const startMs = new Date(lec.startsAt).getTime();
@@ -347,67 +470,66 @@ export function StudentDashboardPage() {
                 return (
                   <div
                     key={lec.lectureId}
-                    className={`border-2 rounded-2xl p-5 bg-card flex flex-col justify-between space-y-3.5 transition-all ${
+                    className={`border-2 rounded-2xl p-4 bg-background flex flex-col justify-between space-y-3 transition-all ${
                       isInSession
-                        ? 'border-primary ring-1 ring-primary bg-primary/[0.03]'
+                        ? 'border-primary ring-1 ring-primary/40 bg-primary/[0.02]'
                         : 'border-border hover:border-foreground/30'
                     }`}
                   >
-                    <div className="space-y-2.5">
+                    <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
                         <Badge
                           variant="outline"
-                          className="font-bold text-xs border-2 border-border bg-muted/40"
+                          className="font-bold text-[11px] border-border bg-muted/40"
                         >
                           Period {lec.periodNumber}
                         </Badge>
 
                         {isInSession ? (
-                          <Badge className="bg-emerald-500 text-white border-transparent text-xs font-bold px-2.5 py-0.5 animate-pulse">
+                          <Badge className="bg-emerald-500 text-white border-transparent text-[11px] font-bold px-2 py-0.5 animate-pulse">
                             In Session
                           </Badge>
                         ) : isCompleted ? (
-                          <span className="text-xs font-bold text-muted-foreground">
+                          <span className="text-[11px] font-semibold text-muted-foreground">
                             Completed
                           </span>
                         ) : (
-                          <span className="text-xs font-semibold text-primary">
+                          <span className="text-[11px] font-semibold text-primary">
                             Upcoming
                           </span>
                         )}
                       </div>
 
                       <div>
-                        <h4 className="text-base font-bold text-foreground leading-snug">
+                        <h4 className="text-sm font-semibold text-foreground/85 leading-snug">
                           {lec.subjectCode} — {lec.subjectName}
                         </h4>
                         <p className="text-xs font-medium text-muted-foreground mt-0.5">
-                          Faculty: {lec.teacherName}
+                          {lec.teacherName}
                         </p>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 text-xs font-semibold text-muted-foreground pt-1">
+                      <div className="flex items-center gap-3 text-xs font-semibold text-muted-foreground pt-0.5">
                         <span className="flex items-center gap-1">
                           <Clock className="w-3.5 h-3.5 text-primary shrink-0" />
                           <span>{formatTimeSlot(lec.startsAt, lec.endsAt)}</span>
                         </span>
 
-                        <span className="flex items-center gap-1">
+                        <span className="flex items-center gap-1 truncate">
                           <MapPin className="w-3.5 h-3.5 text-primary shrink-0" />
                           <span className="truncate">
-                            {lec.roomLabel || lec.room || 'Room TBA'}
+                            {lec.roomLabel || lec.room || 'TBA'}
                           </span>
                         </span>
                       </div>
                     </div>
 
-                    {/* Attendance Marked Status for this lecture */}
                     <div className="pt-2 border-t border-border flex items-center justify-between text-xs">
-                      <span className="text-muted-foreground font-semibold">Attendance:</span>
+                      <span className="text-muted-foreground font-semibold">Attendance</span>
                       {lec.attendanceStatus === 'PRESENT' ? (
                         <Badge
                           variant="outline"
-                          className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/40 text-xs font-bold gap-1"
+                          className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/40 text-[11px] font-bold gap-1"
                         >
                           <CheckCircle2 className="w-3 h-3" />
                           <span>Present</span>
@@ -415,167 +537,20 @@ export function StudentDashboardPage() {
                       ) : lec.attendanceStatus === 'ABSENT' ? (
                         <Badge
                           variant="outline"
-                          className="bg-destructive/10 text-destructive border-destructive/40 text-xs font-bold gap-1"
+                          className="bg-destructive/10 text-destructive border-destructive/40 text-[11px] font-bold gap-1"
                         >
                           <AlertTriangle className="w-3 h-3" />
                           <span>Absent</span>
                         </Badge>
                       ) : (
                         <span className="text-muted-foreground font-medium text-[11px]">
-                          Pending / Unmarked
+                          Unmarked
                         </span>
                       )}
                     </div>
                   </div>
                 );
               })}
-            </div>
-          )}
-        </section>
-
-        {/* =========================================================================
-            SECTION 3: ATTENDANCE SUMMARY (PERCENTAGES ONLY)
-            "then his attendance summary. By summary I just mean the percentages."
-           ========================================================================= */}
-        <section className="space-y-4">
-          <div className="flex items-center justify-between">
-            <div className="space-y-0.5">
-              <h2 className="text-xl sm:text-2xl font-bold text-foreground/90 tracking-tight flex items-center gap-2">
-                <Percent className="w-5 h-5 text-primary" />
-                <span>Attendance Summary</span>
-              </h2>
-              <p className="text-xs sm:text-sm font-medium text-muted-foreground">
-                Overall standing and subject-wise attendance percentages
-              </p>
-            </div>
-
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/student/attendance')}
-              className="gap-1.5 text-xs font-bold border-2 border-border hover:bg-muted cursor-pointer"
-            >
-              <span>Full Attendance Details</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </Button>
-          </div>
-
-          {isLoadingAttendance ? (
-            <div className="p-10 text-center border-2 border-border rounded-2xl bg-card flex flex-col items-center gap-2 text-muted-foreground">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              <span className="text-xs font-bold">Calculating attendance percentages...</span>
-            </div>
-          ) : attendanceSummary ? (
-            <div className="space-y-5">
-              {/* Overall Attendance Stat Card */}
-              <div className="border-2 border-border rounded-2xl bg-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-                <div className="space-y-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Total Overall Attendance
-                  </span>
-                  <div className="flex items-baseline gap-3">
-                    <span className="text-4xl sm:text-5xl font-bold text-foreground/90 tracking-tight">
-                      {Math.round(attendanceSummary.overallPercentage)}%
-                    </span>
-                    {attendanceSummary.belowMinimum ? (
-                      <Badge
-                        variant="outline"
-                        className="bg-destructive/10 text-destructive border-2 border-destructive/40 text-xs font-bold py-1 px-2.5 flex items-center gap-1.5"
-                      >
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                        <span>Below 75% Requirement</span>
-                      </Badge>
-                    ) : (
-                      <Badge
-                        variant="outline"
-                        className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-2 border-emerald-500/40 text-xs font-bold py-1 px-2.5 flex items-center gap-1.5"
-                      >
-                        <CheckCircle2 className="w-3.5 h-3.5" />
-                        <span>Above 75% Minimum</span>
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-
-                <div className="text-xs font-semibold text-muted-foreground space-y-1">
-                  <div>
-                    Minimum Mandatory:{' '}
-                    <span className="text-foreground font-bold">
-                      {attendanceSummary.minimumRequired}%
-                    </span>
-                  </div>
-                  <div>
-                    Enrolled Courses:{' '}
-                    <span className="text-foreground font-bold">
-                      {attendanceSummary.subjects.length} subjects
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Subject-wise Percentages Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {attendanceSummary.subjects.map((sub) => {
-                  const pct = Math.round(sub.percentage);
-                  const isBelow = sub.belowMinimum;
-
-                  return (
-                    <div
-                      key={sub.subjectCode}
-                      className="border-2 border-border rounded-2xl p-5 bg-card space-y-3 hover:border-foreground/30 transition-colors"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <span className="font-mono text-xs font-bold text-primary">
-                            {sub.subjectCode}
-                          </span>
-                          <h4 className="text-sm font-semibold text-foreground/90 leading-snug line-clamp-1">
-                            {sub.subjectName}
-                          </h4>
-                        </div>
-                        <span
-                          className={`text-2xl font-bold tracking-tight ${
-                            isBelow
-                              ? 'text-destructive'
-                              : 'text-emerald-600 dark:text-emerald-400'
-                          }`}
-                        >
-                          {pct}%
-                        </span>
-                      </div>
-
-                      {/* Visual Progress Bar (Border based, no box shadows) */}
-                      <div className="w-full h-2 rounded-full bg-muted border border-border overflow-hidden">
-                        <div
-                          className={`h-full transition-all ${
-                            isBelow ? 'bg-destructive' : 'bg-emerald-500'
-                          }`}
-                          style={{ width: `${Math.min(100, Math.max(0, pct))}%` }}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between text-xs font-semibold text-muted-foreground pt-0.5">
-                        <span>
-                          {sub.present} / {sub.totalCounted} Attended
-                        </span>
-                        {isBelow ? (
-                          <span className="text-destructive font-bold text-[11px]">
-                            Shortage Alert
-                          </span>
-                        ) : (
-                          <span className="text-emerald-600 dark:text-emerald-400 font-bold text-[11px]">
-                            On Track
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          ) : (
-            <div className="p-8 text-center border-2 border-border rounded-2xl bg-card text-muted-foreground text-xs font-semibold">
-              No attendance data recorded yet for the current term.
             </div>
           )}
         </section>

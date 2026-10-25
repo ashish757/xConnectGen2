@@ -266,7 +266,7 @@ export function StudentAttendancePage() {
     <div className="min-h-screen bg-background flex flex-col">
       <StudentNavbar currentTab="attendance" />
 
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 pb-24 md:pb-6">
         {/* Banner */}
         <div className="bg-gradient-to-r from-emerald-500/15 via-emerald-500/5 to-transparent p-6 sm:p-8 rounded-3xl border space-y-2">
           <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-400 px-3 py-1 rounded-full bg-emerald-500/10">
