@@ -1,7 +1,4 @@
-# College Quiz Platform (xConnectGen2)
-
-A web application for running timed quizzes in a single college across many batches.
-Teachers create quizzes for a batch, students attempt them within a fixed server-timed window, and grading is automatic.
+# xConnectGen2
 
 ## Prerequisites
 - Node.js `>= 20.0.0`
@@ -12,6 +9,22 @@ Install dependencies across all workspaces from the repository root:
 ```bash
 npm install
 ```
+
+
+## Running the Project
+
+### Development (Start All Services)
+Start all microservices, API gateways (public & admin), and web client concurrently:
+```bash
+npm run dev
+```
+
+
+- **Student and Teacher Dashboard**: [http://localhost:5173/](http://localhost:5173/)
+
+
+- **Admin Dashboard**: [http://localhost:5174/](http://localhost:5174/)
+
 
 ## Ports
 
@@ -41,13 +54,6 @@ cp apps/web/.env.example apps/web/.env
 cp apps/admin-web/.env.example apps/admin-web/.env
 ```
 
-## Running the Project
-
-### Development (Start All Services)
-Start all microservices, API gateways (public & admin), and web client concurrently:
-```bash
-npm run dev
-```
 
 ### Build (All Packages and Apps)
 Build all packages and applications:
@@ -65,5 +71,6 @@ npm run build
   curl -i http://localhost:3100/health
   ```
   Both return `200 OK` with JSON `{ status: "ok", services: ... }` when all microservices are healthy, or `503 Service Unavailable` with `{ status: "degraded", services: ... }` if any service is down.
-- **Web App Dashboard**: [http://localhost:5173/](http://localhost:5173/)
-  Displays overall status and individual microservice health cards with live refresh.
+
+
+
