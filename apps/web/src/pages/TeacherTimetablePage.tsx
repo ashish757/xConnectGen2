@@ -58,6 +58,7 @@ export function TeacherTimetablePage() {
     });
   }, [currentMonday]);
 
+  const todayDateStr = React.useMemo(() => formatIsoDate(new Date()), []);
   const fromDate = weekDays[0].dateStr;
   const toDate = weekDays[weekDays.length - 1].dateStr;
 
@@ -202,6 +203,7 @@ export function TeacherTimetablePage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <Button
+              id="prev-week-btn"
               variant="outline"
               size="sm"
               onClick={handlePrevWeek}
@@ -211,6 +213,7 @@ export function TeacherTimetablePage() {
               <ChevronLeft className="w-4 h-4" />
             </Button>
             <Button
+              id="current-week-btn"
               variant="outline"
               size="sm"
               onClick={handleCurrentWeek}
@@ -219,6 +222,7 @@ export function TeacherTimetablePage() {
               This Week
             </Button>
             <Button
+              id="next-week-btn"
               variant="outline"
               size="sm"
               onClick={handleNextWeek}
@@ -334,12 +338,19 @@ export function TeacherTimetablePage() {
                                 : lec.subGroupKey;
                               const section = rawSection && rawSection !== 'ALL' ? rawSection.replace(/,/g, ' + ') : null;
                               const room = (lec as any).roomLabel || lec.room;
+                              const isFuture = lec.lectureDate > todayDateStr;
 
                               return (
                                 <button
                                   key={lec.id}
-                                  onClick={() => navigate(`/teacher/attendance/${lec.id}`)}
-                                  className="w-full text-left p-2 rounded-xl border-2 border-border/80 bg-card hover:bg-accent hover:border-primary/60 transition-all group"
+                                  onClick={isFuture ? undefined : () => navigate(`/teacher/attendance/${lec.id}`)}
+                                  disabled={isFuture}
+                                  title={isFuture ? 'Attendance cannot be marked for future schedules' : undefined}
+                                  className={`w-full text-left p-2 rounded-xl border-2 transition-all ${
+                                    isFuture
+                                      ? 'border-border/60 bg-card/60 opacity-80 cursor-default'
+                                      : 'border-border/80 bg-card hover:bg-accent hover:border-primary/60 transition-all group cursor-pointer'
+                                  }`}
                                 >
                                   <div className="flex items-center justify-between gap-1 mb-1">
                                     <div className="flex items-center gap-1">
@@ -367,9 +378,11 @@ export function TeacherTimetablePage() {
                                       <MapPin className="w-2.5 h-2.5" />
                                       <span>{room || 'Room TBA'}</span>
                                     </span>
-                                    <span className="flex items-center gap-0.5 text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                                      Mark &rarr;
-                                    </span>
+                                    {!isFuture && (
+                                      <span className="flex items-center gap-0.5 text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                                        Mark &rarr;
+                                      </span>
+                                    )}
                                   </div>
                                 </button>
                               );
@@ -428,6 +441,8 @@ export function TeacherTimetablePage() {
                         const section = rawSection && rawSection !== 'ALL' ? rawSection.replace(/,/g, ' + ') : null;
                         const room = (lec as any).roomLabel || lec.room;
 
+                        const isFuture = lec.lectureDate > todayDateStr;
+
                         return (
                           <div
                             key={lec.id}
@@ -462,17 +477,19 @@ export function TeacherTimetablePage() {
                               </div>
                             </div>
 
-                          <Button
-                            variant="default"
-                            size="sm"
-                            onClick={() => navigate(`/teacher/attendance/${lec.id}`)}
-                            className="gap-1.5 text-xs border border-primary/40"
-                          >
-                            <span>Mark / View</span>
-                            <ExternalLink className="w-3 h-3" />
-                          </Button>
-                        </div>
-                      );
+                            <Button
+                              variant={isFuture ? 'outline' : 'default'}
+                              size="sm"
+                              disabled={isFuture}
+                              onClick={isFuture ? undefined : () => navigate(`/teacher/attendance/${lec.id}`)}
+                              title={isFuture ? 'Attendance cannot be marked for future schedules' : undefined}
+                              className={`gap-1.5 text-xs ${isFuture ? 'opacity-60 cursor-default' : 'border border-primary/40'}`}
+                            >
+                              <span>{isFuture ? 'Future Schedule' : 'Mark / View'}</span>
+                              {!isFuture && <ExternalLink className="w-3 h-3" />}
+                            </Button>
+                          </div>
+                        );
                     })}
                     </div>
                   )}

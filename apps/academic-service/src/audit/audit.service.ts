@@ -45,7 +45,7 @@ export class AuditService {
     const entry = await client.auditEntry.create({
       data: {
         actorId: input.actor.userId,
-        actorRole: input.actor.role,
+        actorRole: input.actor.role || (input.actor as any).roles?.[0] || 'SYSTEM',
         action: input.action,
         entityType: input.entityType,
         entityId: input.entityId ?? null,

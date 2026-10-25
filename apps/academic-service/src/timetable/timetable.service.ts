@@ -1,4 +1,5 @@
 import { Inject, Injectable, Logger, Optional, forwardRef } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { DateTime } from 'luxon';
 import { firstValueFrom, timeout } from 'rxjs';
@@ -59,10 +60,23 @@ export class TimetableService {
     private readonly conflictService: TimetableConflictService,
     private readonly daySettingsService: DaySettingsService,
     @Inject(SERVICES.USER) private readonly userClient: ClientProxy,
+    @Optional() private readonly moduleRef?: ModuleRef,
     @Optional()
     @Inject(forwardRef(() => LectureGenerationService))
     private readonly lectureGenService?: LectureGenerationService,
   ) {}
+
+  private getLectureGenService(): LectureGenerationService | undefined {
+    if (this.lectureGenService) return this.lectureGenService;
+    if (this.moduleRef) {
+      try {
+        return this.moduleRef.get(LectureGenerationService, { strict: false });
+      } catch {
+        return undefined;
+      }
+    }
+    return undefined;
+  }
 
   private getSyncFromDate(effectiveFrom: Date): string {
     const today = this.clockService.todayIst();
@@ -327,6 +341,7 @@ export class TimetableService {
         slot.durationPeriods || 1,
         settings,
         lunchAfter,
+        slot.kind as SlotKind,
       );
 
       resolved.push({
@@ -923,12 +938,13 @@ export class TimetableService {
       return timetable;
     });
 
-    if (status === TimetableStatus.ACTIVE && this.lectureGenService) {
+    const genService = this.getLectureGenService();
+    if (status === TimetableStatus.ACTIVE && genService) {
       try {
-        await this.lectureGenService.applyTimetableFrom({
+        await genService.applyTimetableFrom({
           actor,
           timetableId: updated.id,
-          fromDate: this.clockService.todayIst(),
+          fromDate: this.getSyncFromDate(updated.effectiveFrom),
         });
       } catch (err: any) {
         this.logger.warn(`Lecture synchronization on activation warned: ${err.message}`);
@@ -1047,6 +1063,7 @@ export class TimetableService {
       durationPeriods,
       settings,
       lunchAfter,
+      kind,
     );
 
     // Validate subject and teacher
@@ -1228,9 +1245,10 @@ export class TimetableService {
       return slot;
     });
 
-    if (timetable.status === PrismaTimetableStatus.ACTIVE && this.lectureGenService) {
+    const genService = this.getLectureGenService();
+    if (timetable.status === PrismaTimetableStatus.ACTIVE && genService) {
       try {
-        await this.lectureGenService.applyTimetableFrom({
+        await genService.applyTimetableFrom({
           actor,
           timetableId: timetable.id,
           fromDate: this.getSyncFromDate(timetable.effectiveFrom),
@@ -1337,6 +1355,7 @@ export class TimetableService {
       durationPeriods,
       settings,
       lunchAfter,
+      kind,
     );
 
     // Validate subject and teacher if changed
@@ -1428,6 +1447,7 @@ export class TimetableService {
           s.durationPeriods,
           settings,
           lunchAfter,
+          s.kind as SlotKind,
         ),
       }),
     );
@@ -1536,9 +1556,10 @@ export class TimetableService {
       return slot;
     });
 
-    if (timetable.status === PrismaTimetableStatus.ACTIVE && this.lectureGenService) {
+    const genService = this.getLectureGenService();
+    if (timetable.status === PrismaTimetableStatus.ACTIVE && genService) {
       try {
-        await this.lectureGenService.applyTimetableFrom({
+        await genService.applyTimetableFrom({
           actor,
           timetableId: timetable.id,
           fromDate: this.getSyncFromDate(timetable.effectiveFrom),
@@ -1606,9 +1627,10 @@ export class TimetableService {
       );
     });
 
-    if (existingSlot.timetable.status === PrismaTimetableStatus.ACTIVE && this.lectureGenService) {
+    const genService = this.getLectureGenService();
+    if (existingSlot.timetable.status === PrismaTimetableStatus.ACTIVE && genService) {
       try {
-        await this.lectureGenService.applyTimetableFrom({
+        await genService.applyTimetableFrom({
           actor,
           timetableId: existingSlot.timetable.id,
           fromDate: this.getSyncFromDate(existingSlot.timetable.effectiveFrom),
@@ -1686,6 +1708,7 @@ export class TimetableService {
         durationPeriods,
         settings,
         lunchAfter,
+        input.kind,
       );
 
       const subject = subjectMap.get(input.subjectId)!;
@@ -1844,9 +1867,10 @@ export class TimetableService {
       return refreshed;
     });
 
-    if (timetable.status === PrismaTimetableStatus.ACTIVE && this.lectureGenService) {
+    const genService = this.getLectureGenService();
+    if (timetable.status === PrismaTimetableStatus.ACTIVE && genService) {
       try {
-        await this.lectureGenService.applyTimetableFrom({
+        await genService.applyTimetableFrom({
           actor,
           timetableId: timetable.id,
           fromDate: this.getSyncFromDate(timetable.effectiveFrom),

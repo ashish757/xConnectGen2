@@ -22,7 +22,8 @@ export class ShortBreakDto implements ShortBreakConfig {
   @IsInt()
   @Min(1)
   @Max(120)
-  durationMinutes!: number;
+  durationMinutes!: number;         
+        
 
   @IsOptional()
   @IsString()

@@ -234,7 +234,7 @@ export function findIntraTimetableConflicts(
       });
     }
 
-    if (shortBreaks && shortBreaks.length > 0) {
+    if (slot.kind === 'LAB' && shortBreaks && shortBreaks.length > 0) {
       for (const b of shortBreaks) {
         if (startP <= b.afterPeriod && endP > b.afterPeriod) {
           conflicts.push({
@@ -242,7 +242,7 @@ export function findIntraTimetableConflicts(
             slotId2: slot.id,
             day: slot.dayOfWeek,
             period: slot.periodNumber,
-            message: `Slot crosses short break after Period ${b.afterPeriod}`,
+            message: `Lab crosses short break after Period ${b.afterPeriod}`,
           });
         }
       }

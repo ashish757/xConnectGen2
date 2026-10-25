@@ -533,7 +533,46 @@ export class LectureGenerationService {
         existingMap.set(`${el.periodNumber}_${el.subGroupKey}`, el);
       }
 
-      // 1. Process desired slots: update in place or create missing
+      // 1. Process existing lectures that are NO LONGER in desired slots FIRST
+      // This ensures any conflicting SCHEDULED lectures are cancelled before creating/updating slots,
+      // avoiding violation of the "no_overlapping_teacher_scheduled_lectures" exclusion constraint.
+      for (const [key, existing] of existingMap.entries()) {
+        if (!desiredPeriodKeys.has(key)) {
+          // Do not touch OVERRIDE or EXTRA
+          if (
+            existing.source === PrismaLectureSource.OVERRIDE ||
+            existing.source === PrismaLectureSource.EXTRA
+          ) {
+            skippedOverrideCount++;
+            skippedLectures.push(existing.id);
+            continue;
+          }
+
+          // Check if attendance exists
+          const hasAttendance = await this.attendanceChecker.hasAttendanceSession(
+            existing.id,
+          );
+          if (hasAttendance) {
+            skippedAttendanceCount++;
+            skippedLectures.push(existing.id);
+            continue;
+          }
+
+          if (existing.status !== PrismaLectureStatus.CANCELLED) {
+            await this.prisma.lecture.update({
+              where: { id: existing.id },
+              data: {
+                status: PrismaLectureStatus.CANCELLED,
+                cancelReason: PrismaCancelReason.PATTERN_CHANGE,
+                version: { increment: 1 },
+              },
+            });
+            cancelledCount++;
+          }
+        }
+      }
+
+      // 2. Process desired slots: update in place or create missing
       for (const slot of desiredSlots) {
         const duration = slot.durationPeriods || 1;
         const periods: number[] = [];
@@ -545,54 +584,55 @@ export class LectureGenerationService {
           .map((p) => existingMap.get(`${p}_${slot.subGroupKey}`))
           .filter(Boolean);
 
-        if (existingSlotLectures.length === duration) {
-          // Check if any is OVERRIDE or EXTRA
-          const hasOverride = existingSlotLectures.some(
-            (el) =>
-              el.source === PrismaLectureSource.OVERRIDE ||
-              el.source === PrismaLectureSource.EXTRA,
+        // Check if any existing lecture for this slot has OVERRIDE or EXTRA
+        const hasOverride = existingSlotLectures.some(
+          (el) =>
+            el.source === PrismaLectureSource.OVERRIDE ||
+            el.source === PrismaLectureSource.EXTRA,
+        );
+        if (hasOverride) {
+          skippedOverrideCount += duration;
+          for (const el of existingSlotLectures) skippedLectures.push(el.id);
+          continue;
+        }
+
+        // Check if any has attendance
+        let hasAttendance = false;
+        for (const el of existingSlotLectures) {
+          if (await this.attendanceChecker.hasAttendanceSession(el.id)) {
+            hasAttendance = true;
+            break;
+          }
+        }
+        if (hasAttendance) {
+          skippedAttendanceCount += duration;
+          for (const el of existingSlotLectures) skippedLectures.push(el.id);
+          continue;
+        }
+
+        const blockId =
+          existingSlotLectures.find((el) => el.blockId)?.blockId ||
+          (duration > 1 ? randomUUID() : null);
+
+        // Process each period: update in place if existing, otherwise create
+        for (let i = 0; i < duration; i++) {
+          const periodNum = slot.periodNumber + i;
+          const existing = existingMap.get(`${periodNum}_${slot.subGroupKey}`);
+          const periodTimes = calculatePeriodTimes(
+            periodNum,
+            settings,
+            lunchAfterPeriod,
           );
-          if (hasOverride) {
-            skippedOverrideCount += duration;
-            for (const el of existingSlotLectures) skippedLectures.push(el.id);
-            continue;
-          }
+          const startsAt = this.clockService.istTimeToUtcInstant(
+            currentDateStr,
+            periodTimes.startTime,
+          );
+          const endsAt = this.clockService.istTimeToUtcInstant(
+            currentDateStr,
+            periodTimes.endTime,
+          );
 
-          // Check if any has attendance
-          let hasAttendance = false;
-          for (const el of existingSlotLectures) {
-            if (await this.attendanceChecker.hasAttendanceSession(el.id)) {
-              hasAttendance = true;
-              break;
-            }
-          }
-          if (hasAttendance) {
-            skippedAttendanceCount += duration;
-            for (const el of existingSlotLectures) skippedLectures.push(el.id);
-            continue;
-          }
-
-          const blockId =
-            existingSlotLectures[0].blockId || (duration > 1 ? randomUUID() : null);
-
-          // Update each period in place
-          for (let i = 0; i < duration; i++) {
-            const periodNum = slot.periodNumber + i;
-            const existing = existingMap.get(`${periodNum}_${slot.subGroupKey}`);
-            const periodTimes = calculatePeriodTimes(
-              periodNum,
-              settings,
-              lunchAfterPeriod,
-            );
-            const startsAt = this.clockService.istTimeToUtcInstant(
-              currentDateStr,
-              periodTimes.startTime,
-            );
-            const endsAt = this.clockService.istTimeToUtcInstant(
-              currentDateStr,
-              periodTimes.endTime,
-            );
-
+          if (existing) {
             await this.prisma.lecture.update({
               where: { id: existing.id },
               data: {
@@ -618,26 +658,7 @@ export class LectureGenerationService {
               },
             });
             updatedCount++;
-          }
-        } else if (existingSlotLectures.length === 0) {
-          // Create missing
-          const blockId = duration > 1 ? randomUUID() : null;
-          for (let i = 0; i < duration; i++) {
-            const periodNum = slot.periodNumber + i;
-            const periodTimes = calculatePeriodTimes(
-              periodNum,
-              settings,
-              lunchAfterPeriod,
-            );
-            const startsAt = this.clockService.istTimeToUtcInstant(
-              currentDateStr,
-              periodTimes.startTime,
-            );
-            const endsAt = this.clockService.istTimeToUtcInstant(
-              currentDateStr,
-              periodTimes.endTime,
-            );
-
+          } else {
             await this.prisma.lecture.create({
               data: {
                 batchId: timetable.batchId,
@@ -673,43 +694,6 @@ export class LectureGenerationService {
               },
             });
             createdCount++;
-          }
-        }
-      }
-
-      // 2. Process existing lectures that are NO LONGER in desired slots
-      for (const [key, existing] of existingMap.entries()) {
-        if (!desiredPeriodKeys.has(key)) {
-          // Do not touch OVERRIDE or EXTRA
-          if (
-            existing.source === PrismaLectureSource.OVERRIDE ||
-            existing.source === PrismaLectureSource.EXTRA
-          ) {
-            skippedOverrideCount++;
-            skippedLectures.push(existing.id);
-            continue;
-          }
-
-          // Check if attendance exists
-          const hasAttendance = await this.attendanceChecker.hasAttendanceSession(
-            existing.id,
-          );
-          if (hasAttendance) {
-            skippedAttendanceCount++;
-            skippedLectures.push(existing.id);
-            continue;
-          }
-
-          if (existing.status !== PrismaLectureStatus.CANCELLED) {
-            await this.prisma.lecture.update({
-              where: { id: existing.id },
-              data: {
-                status: PrismaLectureStatus.CANCELLED,
-                cancelReason: PrismaCancelReason.PATTERN_CHANGE,
-                version: { increment: 1 },
-              },
-            });
-            cancelledCount++;
           }
         }
       }

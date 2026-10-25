@@ -533,8 +533,8 @@ export class ImportValidatorService {
           }
         }
 
-        // Short breaks boundary check
-        if (p.durationPeriods > 1 && p.periodNumber <= maxPeriods) {
+        // Short breaks boundary check (only LAB slots cannot span across short breaks)
+        if (p.durationPeriods > 1 && p.periodNumber <= maxPeriods && p.kind === SlotKind.LAB) {
           const shortBreaks = settings.shortBreaks || [];
           for (let per = p.periodNumber; per < p.periodNumber + p.durationPeriods - 1; per++) {
             const hitBreak =

@@ -124,6 +124,28 @@ describe('TimetableConflictService', () => {
         service.resolveSlotTimes(9, 1, DEFAULT_DAY_SETTINGS, 4),
       ).toThrow(RpcException);
     });
+
+    it('allows multi-period LECTURE to span short break, but rejects LAB', () => {
+      const settingsWithBreak = {
+        ...DEFAULT_DAY_SETTINGS,
+        shortBreaks: [{ afterPeriod: 2, durationMinutes: 10 }],
+      };
+
+      // Spanning P2-P3 (break after P2) as LECTURE is allowed
+      const lecInfo = service.resolveSlotTimes(
+        2,
+        2,
+        settingsWithBreak,
+        4,
+        SlotKind.LECTURE,
+      );
+      expect(lecInfo.startTime).toBe('09:40');
+
+      // Spanning P2-P3 as LAB is forbidden
+      expect(() =>
+        service.resolveSlotTimes(2, 2, settingsWithBreak, 4, SlotKind.LAB),
+      ).toThrow(RpcException);
+    });
   });
 
   describe('checkIntraTimetableBatchCollisions', () => {

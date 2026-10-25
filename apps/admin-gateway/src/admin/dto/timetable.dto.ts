@@ -1,4 +1,4 @@
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   IsEnum,
   IsInt,
@@ -68,6 +68,7 @@ export class SetTimetableStatusDto {
 }
 
 export class ApplyTimetableFromDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.slice(0, 10) : value))
   @IsString()
   @IsNotEmpty()
   @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'fromDate must be YYYY-MM-DD' })

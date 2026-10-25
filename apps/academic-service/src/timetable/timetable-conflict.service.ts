@@ -204,12 +204,14 @@ export class TimetableConflictService {
 
   /**
    * Resolves slot times from DaySettings and checks bounds and lunch constraints.
+   * Only LAB slots are prohibited from spanning across short breaks; regular lectures may span short breaks.
    */
   resolveSlotTimes(
     periodNumber: number,
     durationPeriods: number,
     settings: import('@xconnect/contracts').DaySettingsConfig,
     lunchAfterPeriod: number,
+    kind?: SlotKind,
   ): SlotTimeInfo {
     if (durationPeriods < 1 || durationPeriods > 4) {
       throw new RpcException({
@@ -228,7 +230,8 @@ export class TimetableConflictService {
       });
     }
 
-    // Check lunch boundary and short break boundaries: no multi-period slot may span across lunch or short breaks
+    // Check lunch boundary and short break boundaries
+    // No multi-period slot may span across lunch; only LAB slots are prohibited from spanning short breaks
     const shortBreaks = settings.shortBreaks || [];
     for (let p = periodNumber; p < endPeriodNumber; p++) {
       if (p === lunchAfterPeriod) {
@@ -237,19 +240,21 @@ export class TimetableConflictService {
           message: `Slot cannot span across lunch break (lunch is after period ${p})`,
         });
       }
-      for (const b of shortBreaks) {
-        if (p === b.afterPeriod) {
+      if (kind === SlotKind.LAB) {
+        for (const b of shortBreaks) {
+          if (p === b.afterPeriod) {
+            throw new RpcException({
+              code: ErrorCode.VALIDATION_FAILED,
+              message: `Slot cannot span across short break (short break is after period ${p})`,
+            });
+          }
+        }
+        if (settings.breakAfterPeriod && p === settings.breakAfterPeriod) {
           throw new RpcException({
             code: ErrorCode.VALIDATION_FAILED,
             message: `Slot cannot span across short break (short break is after period ${p})`,
           });
         }
-      }
-      if (settings.breakAfterPeriod && p === settings.breakAfterPeriod) {
-        throw new RpcException({
-          code: ErrorCode.VALIDATION_FAILED,
-          message: `Slot cannot span across short break (short break is after period ${p})`,
-        });
       }
     }
 

@@ -140,7 +140,7 @@ export const TimetableWeeklyGrid: React.FC<TimetableWeeklyGridProps> = ({
   // Activation modal
   const [activationModalOpen, setActivationModalOpen] = useState(false);
   const [activationDate, setActivationDate] = useState(
-    timetable.effectiveFrom || tomorrowStr,
+    (timetable.effectiveFrom || tomorrowStr).slice(0, 10),
   );
   const [activationError, setActivationError] = useState<string | null>(null);
 
@@ -525,9 +525,10 @@ interface AvailableSubjectOption {
           status: TimetableStatus.ACTIVE,
         }).unwrap();
       } else {
+        const cleanDate = (activationDate || timetable.effectiveFrom || tomorrowStr).slice(0, 10);
         await applyFromMutation({
           id: timetable.id,
-          fromDate: activationDate,
+          fromDate: cleanDate,
         }).unwrap();
       }
       setActivationModalOpen(false);
@@ -1097,7 +1098,6 @@ interface AvailableSubjectOption {
               </label>
               <input
                 type="date"
-                min={timetable.effectiveFrom || tomorrowStr}
                 value={activationDate}
                 onChange={(e) => setActivationDate(e.target.value)}
                 required
@@ -1120,7 +1120,7 @@ interface AvailableSubjectOption {
                 className="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition flex items-center gap-2 disabled:opacity-50"
               >
                 {isActivating && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>Confirm Activation</span>
+                <span>{isDraft ? 'Confirm Activation' : 'Confirm Apply'}</span>
               </button>
             </div>
           </div>
