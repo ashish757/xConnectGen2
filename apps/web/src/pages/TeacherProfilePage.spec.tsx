@@ -33,10 +33,10 @@ function renderTeacherProfile() {
       [apiSlice.reducerPath]: apiSlice.reducer,
       auth: authReducer,
     },
-    middleware: (gdm) => gdm().concat(apiSlice.middleware),
+    middleware: (gdm) => gdm().concat(apiSlice.middleware) as any,
     preloadedState: {
       auth: {
-        status: 'authenticated',
+        status: 'authenticated' as const,
         accessToken: 'mock.token',
         accessExpiresAt: new Date(Date.now() + 900000).toISOString(),
         user: {

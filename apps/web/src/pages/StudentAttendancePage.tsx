@@ -329,7 +329,7 @@ export function StudentAttendancePage() {
         )}
 
         {/* Filters Section (Date Range & Semester Filter) */}
-        <div className="bg-card border rounded-2xl p-4 sm:p-5 space-y-3.5 shadow-sm">
+        <div className="bg-card border-2 border-border rounded-2xl p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between flex-wrap gap-2">
             <div className="flex items-center gap-2 text-xs font-bold text-foreground">
               <Filter className="w-4 h-4 text-primary" />
@@ -448,12 +448,12 @@ export function StudentAttendancePage() {
         </div>
 
         {/* View Switcher Tabs (Summary / Calendar / Records) */}
-        <div className="flex items-center gap-1.5 bg-muted/40 p-1.5 rounded-2xl border max-w-md">
+        <div className="flex items-center gap-1.5 bg-muted/60 p-1.5 rounded-2xl border-2 border-border max-w-md">
           <button
             onClick={() => setActiveTab('summary')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'summary'
-                ? 'bg-card text-foreground shadow-sm'
+                ? 'bg-card text-foreground border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -463,9 +463,9 @@ export function StudentAttendancePage() {
 
           <button
             onClick={() => setActiveTab('calendar')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'calendar'
-                ? 'bg-card text-foreground shadow-sm'
+                ? 'bg-card text-foreground border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -475,9 +475,9 @@ export function StudentAttendancePage() {
 
           <button
             onClick={() => setActiveTab('records')}
-            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold transition-all ${
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
               activeTab === 'records'
-                ? 'bg-card text-foreground shadow-sm'
+                ? 'bg-card text-foreground border border-border'
                 : 'text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -502,10 +502,10 @@ export function StudentAttendancePage() {
               <>
                 {/* Hero Percentage Card */}
                 <div
-                  className={`p-6 sm:p-8 rounded-3xl border shadow-sm transition-all ${
+                  className={`p-6 sm:p-8 rounded-3xl border-2 transition-all ${
                     isOverallBelowMinimum
-                      ? 'bg-gradient-to-br from-destructive/15 via-destructive/5 to-transparent border-destructive/30'
-                      : 'bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-transparent border-emerald-500/30'
+                      ? 'bg-gradient-to-br from-destructive/15 via-destructive/5 to-transparent border-destructive/50'
+                      : 'bg-gradient-to-br from-emerald-500/15 via-emerald-500/5 to-transparent border-emerald-500/50'
                   }`}
                 >
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
@@ -597,8 +597,8 @@ export function StudentAttendancePage() {
                       return (
                         <div
                           key={sub.subjectCode}
-                          className={`p-5 rounded-2xl border bg-card transition-all shadow-sm space-y-4 ${
-                            isSubBelow ? 'border-destructive/40 bg-destructive/[0.02]' : 'hover:border-primary/40'
+                          className={`p-5 rounded-2xl border-2 bg-card transition-all space-y-4 ${
+                            isSubBelow ? 'border-destructive/60 bg-destructive/[0.02]' : 'border-border hover:border-foreground/30'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-3">
@@ -613,7 +613,7 @@ export function StudentAttendancePage() {
 
                             <div className="text-right shrink-0">
                               <div
-                                className={`text-2xl font-black tracking-tight ${
+                                className={`text-2xl font-bold tracking-tight ${
                                   isSubBelow ? 'text-destructive' : 'text-emerald-600 dark:text-emerald-400'
                                 }`}
                               >
@@ -676,7 +676,7 @@ export function StudentAttendancePage() {
         {activeTab === 'calendar' && (
           <div className="space-y-5 animate-in fade-in duration-200">
             {/* Calendar Controls */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border rounded-2xl p-4 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border-2 border-border rounded-2xl p-4">
               <div className="flex items-center gap-2">
                 <Button variant="outline" size="sm" onClick={handlePrevMonth} aria-label="Previous month">
                   <ChevronLeft className="w-4 h-4" />
@@ -724,7 +724,7 @@ export function StudentAttendancePage() {
                 <span className="text-xs">Loading calendar data...</span>
               </div>
             ) : (
-              <div className="bg-card border rounded-2xl overflow-hidden shadow-sm">
+              <div className="bg-card border-2 border-border rounded-2xl overflow-hidden">
                 {/* Day Header Row */}
                 <div className="grid grid-cols-7 border-b text-center text-xs font-bold text-muted-foreground py-2.5 bg-muted/20">
                   <span>Sun</span>
@@ -825,7 +825,7 @@ export function StudentAttendancePage() {
 
             {/* Selected Day Details Panel */}
             {selectedCalendarDay && (
-              <div className="p-5 bg-card border rounded-2xl shadow-sm space-y-3.5 animate-in fade-in">
+              <div className="p-5 bg-card border-2 border-border rounded-2xl space-y-3.5 animate-in fade-in">
                 <div className="flex items-center justify-between">
                   <div className="space-y-0.5">
                     <h3 className="text-sm font-bold text-foreground">
@@ -876,7 +876,7 @@ export function StudentAttendancePage() {
         {activeTab === 'records' && (
           <div className="space-y-4 animate-in fade-in duration-200">
             {/* Subject Filter Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border rounded-2xl p-4 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border-2 border-border rounded-2xl p-4">
               <div className="flex items-center gap-2 flex-1 max-w-sm">
                 <Search className="w-4 h-4 text-muted-foreground" />
                 <input
@@ -908,7 +908,7 @@ export function StudentAttendancePage() {
               </div>
             ) : (
               <div className="space-y-2">
-                <div className="bg-card border rounded-2xl overflow-hidden shadow-sm divide-y">
+                <div className="bg-card border-2 border-border rounded-2xl overflow-hidden divide-y">
                   {recordsData.items.map((item: StudentAttendanceListItem) => (
                     <div
                       key={item.lectureId}

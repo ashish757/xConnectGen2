@@ -1,50 +1,93 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import { StudentDashboardPage } from './StudentDashboardPage';
 import authReducer from '../store/authSlice';
 import { apiSlice } from '../api/apiSlice';
-import { Role, QuizStatus } from '@xconnect/contracts';
+import { Role, SlotKind, LectureStatus } from '@xconnect/contracts';
 
-const mockStudentQuizzes = [
-  {
-    id: 'quiz-live-1',
-    title: 'Operating Systems Live Test',
-    batchCode: 'CS-2024-A',
-    batchYear: 2024,
-    subGroup: null,
-    startsAt: new Date(Date.now() - 60000).toISOString(),
-    durationMinutes: 45,
-    status: QuizStatus.PUBLISHED,
-    derivedState: 'LIVE',
-    questionCount: 5,
-    attemptStatus: 'NOT_STARTED',
-    score: null,
-    totalQuestions: null,
-    startedAt: null,
-    submittedAt: null,
+function formatIsoDate(d: Date): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+const todayDate = formatIsoDate(new Date());
+
+const mockStudentProfile = {
+  id: 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22',
+  admissionNumber: '22BCS101',
+  name: 'Alex Johnson',
+  phone: '9876543210',
+  collegeEmail: 'alex@college.edu',
+  batchId: 'batch-1',
+  batch: {
+    id: 'batch-1',
+    code: 'CSE-2026',
+    year: 2026,
   },
-  {
-    id: 'quiz-upcoming-2',
-    title: 'Computer Networks Upcoming Test',
-    batchCode: 'CS-2024-A',
-    batchYear: 2024,
-    subGroup: null,
-    startsAt: new Date(Date.now() + 3600000).toISOString(),
-    durationMinutes: 60,
-    status: QuizStatus.PUBLISHED,
-    derivedState: 'SCHEDULED',
-    questionCount: 10,
-    attemptStatus: 'NOT_STARTED',
-    score: null,
-    totalQuestions: null,
-    startedAt: null,
-    submittedAt: null,
-  },
-];
+  subGroup: 'G1',
+  status: 'ACTIVE',
+  provisioningStatus: 'PROVISIONED',
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString(),
+};
+
+const mockTimetableData = {
+  weekStart: todayDate,
+  lectures: [
+    {
+      lectureId: 'lec-1',
+      date: todayDate,
+      periodNumber: 1,
+      startsAt: new Date(Date.now() - 30 * 60000).toISOString(),
+      endsAt: new Date(Date.now() + 30 * 60000).toISOString(),
+      subjectCode: 'CS301',
+      subjectName: 'Operating Systems',
+      teacherName: 'Dr. Alan Turing',
+      room: 'LH-101',
+      roomLabel: 'Lecture Hall 101',
+      kind: SlotKind.LECTURE,
+      subGroup: null,
+      status: LectureStatus.SCHEDULED,
+      attendanceStatus: 'PRESENT',
+    },
+  ],
+};
+
+const mockAttendanceSummary = {
+  studentId: 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22',
+  overallPercentage: 85,
+  belowMinimum: false,
+  minimumRequired: 75,
+  subjects: [
+    {
+      subjectCode: 'CS301',
+      subjectName: 'Operating Systems',
+      present: 17,
+      absent: 3,
+      exempt: 0,
+      leave: 0,
+      totalCounted: 20,
+      percentage: 85,
+      belowMinimum: false,
+    },
+    {
+      subjectCode: 'CS302',
+      subjectName: 'Computer Networks',
+      present: 14,
+      absent: 6,
+      exempt: 0,
+      leave: 0,
+      totalCounted: 20,
+      percentage: 70,
+      belowMinimum: true,
+    },
+  ],
+};
 
 function renderStudentDashboard(initialState?: any) {
   const store = configureStore({
@@ -52,10 +95,10 @@ function renderStudentDashboard(initialState?: any) {
       [apiSlice.reducerPath]: apiSlice.reducer,
       auth: authReducer,
     },
-    middleware: (gdm) => gdm().concat(apiSlice.middleware),
+    middleware: (gdm) => gdm().concat(apiSlice.middleware) as any,
     preloadedState: {
       auth: {
-        status: 'authenticated',
+        status: 'authenticated' as const,
         accessToken: 'mock.student.token',
         accessExpiresAt: new Date(Date.now() + 900000).toISOString(),
         user: {
@@ -73,7 +116,9 @@ function renderStudentDashboard(initialState?: any) {
       <MemoryRouter initialEntries={['/student']}>
         <Routes>
           <Route path="/student" element={<StudentDashboardPage />} />
-          <Route path="/login" element={<div>Login Page</div>} />
+          <Route path="/student/quizzes" element={<div>Quizzes Page</div>} />
+          <Route path="/student/timetable" element={<div>Timetable Page</div>} />
+          <Route path="/student/attendance" element={<div>Attendance Page</div>} />
         </Routes>
       </MemoryRouter>
     </Provider>,
@@ -83,85 +128,55 @@ function renderStudentDashboard(initialState?: any) {
 describe('StudentDashboardPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+  });
 
+  it('renders student dashboard with today schedule and attendance percentage summary', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL) => {
       const url = typeof input === 'string' ? input : (input as Request).url;
-      if (url.includes('/student/quizzes/quiz-live-1/start')) {
+      if (url.includes('/student/profile')) {
         return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              id: 'quiz-live-1',
-              title: 'Operating Systems Live Test',
-              batchCode: 'CS-2024-A',
-              batchYear: 2024,
-              startsAt: new Date(Date.now() - 60000).toISOString(),
-              durationMinutes: 45,
-              derivedState: 'LIVE',
-              questions: [
-                {
-                  id: 'q1',
-                  position: 1,
-                  text: 'What is a process?',
-                  options: [
-                    { id: 'o1', position: 1, text: 'A program in execution' },
-                    { id: 'o2', position: 2, text: 'A hardware device' },
-                  ],
-                },
-              ],
-              attempt: {
-                id: 'attempt-1',
-                startedAt: new Date().toISOString(),
-                status: 'IN_PROGRESS',
-              },
-            }),
-            {
-              status: 200,
-              headers: { 'Content-Type': 'application/json' },
-            },
-          ),
-        );
-      }
-      if (url.includes('/student/quizzes/quiz-live-1')) {
-        return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              id: 'quiz-live-1',
-              title: 'Operating Systems Live Test',
-              batchCode: 'CS-2024-A',
-              batchYear: 2024,
-              startsAt: new Date(Date.now() - 60000).toISOString(),
-              durationMinutes: 45,
-              derivedState: 'LIVE',
-              questions: [
-                {
-                  id: 'q1',
-                  position: 1,
-                  text: 'What is a process?',
-                  options: [
-                    { id: 'o1', position: 1, text: 'A program in execution' },
-                    { id: 'o2', position: 2, text: 'A hardware device' },
-                  ],
-                },
-              ],
-              attempt: {
-                id: 'attempt-1',
-                startedAt: new Date().toISOString(),
-                status: 'IN_PROGRESS',
-              },
-            }),
-            {
-              status: 200,
-              headers: { 'Content-Type': 'application/json' },
-            },
-          ),
-        );
-      }
-      if (url.includes('/student/quizzes')) {
-        return Promise.resolve(
-          new Response(JSON.stringify(mockStudentQuizzes), {
+          new Response(JSON.stringify(mockStudentProfile), {
             status: 200,
             headers: { 'Content-Type': 'application/json' },
           }),
+        );
+      }
+      if (url.includes('/me/timetable')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(mockTimetableData), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      if (url.includes('/me/attendance/summary')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(mockAttendanceSummary), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      if (url.includes('/student/quizzes')) {
+        // No urgent quiz within 30 mins
+        return Promise.resolve(
+          new Response(
+            JSON.stringify([
+              {
+                id: 'quiz-far',
+                title: 'Later Tomorrow Quiz',
+                batchCode: 'CS-2024-A',
+                startsAt: new Date(Date.now() + 24 * 3600000).toISOString(),
+                durationMinutes: 45,
+                derivedState: 'SCHEDULED',
+                attemptStatus: 'NOT_STARTED',
+              },
+            ]),
+            {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            },
+          ),
         );
       }
       return Promise.resolve(
@@ -171,73 +186,83 @@ describe('StudentDashboardPage', () => {
         }),
       );
     });
-  });
 
-  it('renders student portal title, stats and live/upcoming tests', async () => {
     renderStudentDashboard();
 
+    // Verify navbar & greetings
     expect(screen.getByText(/Student Portal/i)).toBeInTheDocument();
-    expect(screen.getByText(/Assessments Dashboard/i)).toBeInTheDocument();
-
     await waitFor(() => {
-      expect(screen.getAllByText('Operating Systems Live Test').length).toBeGreaterThan(0);
-      expect(
-        screen.getByText('Computer Networks Upcoming Test'),
-      ).toBeInTheDocument();
+      expect(screen.getByText(/Welcome back, Alex Johnson/i)).toBeInTheDocument();
     });
 
-    expect(screen.getAllByText(/Live/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByText(/Upcoming/i).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole('button', { name: /(start|take) test now/i }).length).toBeGreaterThan(0);
-    expect(screen.getByText(/available when live/i)).toBeInTheDocument();
-  });
+    // Verify NO quiz banner is shown when quiz is not within 30 mins
+    expect(screen.queryByText(/QUIZ IS LIVE NOW/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/STARTS IN/i)).not.toBeInTheDocument();
 
-  it('opens taking view when Start Test Now is clicked', async () => {
-    const user = userEvent.setup();
-    renderStudentDashboard();
-
+    // Verify Today's Schedule section
+    expect(screen.getByText(/Today's Class Schedule/i)).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getAllByText('Operating Systems Live Test').length).toBeGreaterThan(0);
+      expect(screen.getAllByText(/Operating Systems/i).length).toBeGreaterThan(0);
+      expect(screen.getByText(/Dr. Alan Turing/i)).toBeInTheDocument();
     });
 
-    const startBtn = screen.getAllByRole('button', { name: /(start|take) test now/i })[0];
-    await user.click(startBtn);
-
+    // Verify Attendance Summary section with percentages
+    expect(screen.getByText(/Attendance Summary/i)).toBeInTheDocument();
     await waitFor(() => {
-      expect(screen.getByText('What is a process?')).toBeInTheDocument();
-      expect(
-        screen.getByText('A program in execution'),
-      ).toBeInTheDocument();
+      expect(screen.getAllByText('85%').length).toBeGreaterThan(0);
+      expect(screen.getAllByText('70%').length).toBeGreaterThan(0);
     });
   });
 
-  it('displays clear blocked message when quiz attempt is refused for ATTENDANCE_BLOCKED', async () => {
-    const user = userEvent.setup();
-
+  it('renders top urgent quiz banner when a quiz is live right now', async () => {
     vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL) => {
       const url = typeof input === 'string' ? input : (input as Request).url;
-      if (url.includes('/student/quizzes/quiz-live-1/start')) {
+      if (url.includes('/student/profile')) {
         return Promise.resolve(
-          new Response(
-            JSON.stringify({
-              statusCode: 403,
-              code: 'ATTENDANCE_BLOCKED',
-              message:
-                'You are marked absent or on leave for this lecture and cannot attempt this quiz',
-            }),
-            {
-              status: 403,
-              headers: { 'Content-Type': 'application/json' },
-            },
-          ),
+          new Response(JSON.stringify(mockStudentProfile), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      if (url.includes('/me/timetable')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(mockTimetableData), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      if (url.includes('/me/attendance/summary')) {
+        return Promise.resolve(
+          new Response(JSON.stringify(mockAttendanceSummary), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
         );
       }
       if (url.includes('/student/quizzes')) {
         return Promise.resolve(
-          new Response(JSON.stringify(mockStudentQuizzes), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' },
-          }),
+          new Response(
+            JSON.stringify([
+              {
+                id: 'quiz-urgent-live',
+                title: 'Data Structures Pop Quiz',
+                subjectCode: 'CS201',
+                subjectName: 'Data Structures',
+                batchCode: 'CSE-2026',
+                startsAt: new Date(Date.now() - 5 * 60000).toISOString(),
+                durationMinutes: 30,
+                derivedState: 'LIVE',
+                attemptStatus: 'NOT_STARTED',
+                questionCount: 10,
+              },
+            ]),
+            {
+              status: 200,
+              headers: { 'Content-Type': 'application/json' },
+            },
+          ),
         );
       }
       return Promise.resolve(
@@ -251,25 +276,11 @@ describe('StudentDashboardPage', () => {
     renderStudentDashboard();
 
     await waitFor(() => {
-      expect(screen.getAllByText('Operating Systems Live Test').length).toBeGreaterThan(0);
-    });
-
-    const startBtn = screen.getAllByRole('button', { name: /(start|take) test now/i })[0];
-    await user.click(startBtn);
-
-    await waitFor(() => {
+      expect(screen.getByText(/QUIZ IS LIVE NOW/i)).toBeInTheDocument();
+      expect(screen.getByText('Data Structures Pop Quiz')).toBeInTheDocument();
       expect(
-        screen.getByText('Attendance Gate: Quiz Attempt Refused'),
-      ).toBeInTheDocument();
-      expect(screen.getByText('ATTENDANCE_BLOCKED')).toBeInTheDocument();
-      expect(
-        screen.getByText(
-          'You are marked absent or on leave for this lecture and cannot attempt this quiz',
-        ),
+        screen.getByRole('button', { name: /start live quiz now/i }),
       ).toBeInTheDocument();
     });
-
-    expect(screen.getByRole('button', { name: /view attendance/i })).toBeInTheDocument();
   });
 });
-

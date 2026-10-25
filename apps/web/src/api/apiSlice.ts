@@ -44,6 +44,7 @@ import {
   type StudentAttendanceCalendarDayItem,
   type StudentAttendanceListItem,
   type StudentTimetableWeekLectureItem,
+  type StudentResponse,
 } from '@xconnect/contracts';
 
 export {
@@ -285,6 +286,7 @@ export const apiSlice = createApi({
     'StudentAttendance',
     'StudentTimetable',
     'TeacherProfile',
+    'StudentProfile',
   ],
   endpoints: (builder) => ({
     getHealth: builder.query<HealthApiResponse, void>({
@@ -541,6 +543,12 @@ export const apiSlice = createApi({
       providesTags: ['TeacherProfile'],
     }),
 
+    // Student Profile
+    getStudentProfile: builder.query<StudentResponse, void>({
+      query: () => '/student/profile',
+      providesTags: ['StudentProfile'],
+    }),
+
     // Teacher Lectures & Attendance
     getTeacherLecturesToday: builder.query<TeacherLectureItem[], void>({
       query: () => '/teacher/lectures/today',
@@ -691,4 +699,5 @@ export const {
   useGetStudentAttendanceRecordsQuery,
   useGetStudentTimetableQuery,
   useGetTeacherProfileQuery,
+  useGetStudentProfileQuery,
 } = apiSlice;

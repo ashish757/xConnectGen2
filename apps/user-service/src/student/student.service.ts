@@ -54,6 +54,7 @@ export class StudentService {
     phone: string;
     collegeEmail: string;
     batchId: string;
+    batch?: { id: string; code: string; year: number } | null;
     subGroup: any;
     status: any;
     provisioningStatus: any;
@@ -67,6 +68,13 @@ export class StudentService {
       phone: student.phone,
       collegeEmail: student.collegeEmail,
       batchId: student.batchId,
+      batch: student.batch
+        ? {
+            id: student.batch.id,
+            code: student.batch.code,
+            year: student.batch.year,
+          }
+        : undefined,
       subGroup: student.subGroup as SubGroup | null,
       status: student.status as UserStatus,
       provisioningStatus:
@@ -562,6 +570,7 @@ export class StudentService {
   async get(id: string): Promise<StudentResponse> {
     const student = await this.prisma.student.findUnique({
       where: { id },
+      include: { batch: true },
     });
 
     if (!student) {

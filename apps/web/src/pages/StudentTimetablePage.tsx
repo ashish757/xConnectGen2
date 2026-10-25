@@ -208,10 +208,10 @@ export function StudentTimetablePage() {
     return (
       <div
         key={lec.lectureId}
-        className={`p-4 rounded-2xl border bg-card transition-all shadow-sm space-y-3 ${
+        className={`p-4 rounded-2xl border-2 bg-card transition-all space-y-3 ${
           isCancelled
-            ? 'border-destructive/30 bg-destructive/[0.03]'
-            : 'hover:border-primary/40'
+            ? 'border-destructive/40 bg-destructive/[0.03]'
+            : 'border-border hover:border-primary/50'
         }`}
       >
         <div className="flex items-start justify-between gap-3">
@@ -320,13 +320,14 @@ export function StudentTimetablePage() {
         </div>
 
         {/* Week Navigation Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border rounded-2xl p-4 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-card border-2 border-border rounded-2xl p-4">
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
               size="sm"
               onClick={handlePrevWeek}
               aria-label="Previous week"
+              className="border-2 border-border"
             >
               <ChevronLeft className="w-4 h-4" />
             </Button>
@@ -335,6 +336,7 @@ export function StudentTimetablePage() {
               size="sm"
               onClick={handleNextWeek}
               aria-label="Next week"
+              className="border-2 border-border"
             >
               <ChevronRight className="w-4 h-4" />
             </Button>
@@ -342,7 +344,7 @@ export function StudentTimetablePage() {
               variant="ghost"
               size="sm"
               onClick={handleCurrentWeek}
-              className="text-xs"
+              className="text-xs font-bold"
             >
               Current Week
             </Button>
@@ -354,18 +356,18 @@ export function StudentTimetablePage() {
               {' — '}
               {new Date(weekEndStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
             </div>
-            <div className="text-[11px] text-muted-foreground">
+            <div className="text-[11px] text-muted-foreground font-semibold">
               Monday through Saturday
             </div>
           </div>
 
           {/* Desktop Toggle (List vs Grid) */}
-          <div className="hidden md:flex items-center gap-1 bg-muted/40 p-1 rounded-xl border">
+          <div className="hidden md:flex items-center gap-1 bg-muted/60 p-1 rounded-xl border-2 border-border">
             <button
               onClick={() => setDesktopViewMode('list')}
-              className={`p-1.5 rounded-lg text-xs transition-colors ${
+              className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                 desktopViewMode === 'list'
-                  ? 'bg-card text-foreground shadow-sm font-semibold'
+                  ? 'bg-card text-foreground border border-border font-bold'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
               aria-label="List view"
@@ -374,9 +376,9 @@ export function StudentTimetablePage() {
             </button>
             <button
               onClick={() => setDesktopViewMode('grid')}
-              className={`p-1.5 rounded-lg text-xs transition-colors ${
+              className={`p-1.5 rounded-lg text-xs transition-colors cursor-pointer ${
                 desktopViewMode === 'grid'
-                  ? 'bg-card text-foreground shadow-sm font-semibold'
+                  ? 'bg-card text-foreground border border-border font-bold'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
               aria-label="Grid view"
@@ -408,12 +410,12 @@ export function StudentTimetablePage() {
                 <button
                   key={day.dateStr}
                   onClick={() => setSelectedDayIndex(isSelected ? null : idx)}
-                  className={`p-2.5 rounded-2xl border text-center transition-all ${
+                  className={`p-2.5 rounded-2xl border-2 text-center transition-all cursor-pointer ${
                     isSelected
-                      ? 'bg-primary text-primary-foreground border-primary shadow-sm font-bold'
+                      ? 'bg-primary text-primary-foreground border-primary font-bold'
                       : day.isToday
-                      ? 'bg-primary/5 border-primary/40 text-foreground'
-                      : 'bg-card hover:bg-muted/40 text-foreground'
+                      ? 'bg-primary/5 border-primary/50 text-foreground font-semibold'
+                      : 'bg-card border-border hover:border-foreground/40 text-foreground'
                   }`}
                 >
                   <div className="text-xs font-semibold">{day.shortName}</div>

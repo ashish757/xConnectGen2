@@ -8,6 +8,7 @@ import { StudentAttendanceGatewayService } from './student-attendance.service';
 import { TeacherReportController } from './teacher-report.controller';
 import { TeacherReportGatewayService } from './teacher-report.service';
 import { TeacherProfileController } from './teacher-profile.controller';
+import { StudentProfileController } from './student-profile.controller';
 
 @Module({
   controllers: [
@@ -16,6 +17,7 @@ import { TeacherProfileController } from './teacher-profile.controller';
     StudentAttendanceController,
     TeacherReportController,
     TeacherProfileController,
+    StudentProfileController,
   ],
   providers: [
     TeacherLectureGatewayService,
