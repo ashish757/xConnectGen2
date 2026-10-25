@@ -21,6 +21,7 @@ export const QUIZ_PATTERNS = {
   TEACHER: {
     CORRECT_KEY: 'quiz.teacher.correct-key',
     GET_RESULTS: 'quiz.teacher.get-results',
+    GET_STUDENT_ATTEMPT_VIEW: 'quiz.teacher.get-student-attempt-view',
   },
   STUDENT: {
     LIST: 'quiz.student.list',
@@ -472,4 +473,41 @@ export interface StudentQuizScoreCard {
   totalParticipants: number;
   startedAt: string;
   submittedAt?: string | null;
+}
+
+export interface GetTeacherStudentAttemptViewQuery {
+  actor: ActorContext;
+  quizId: string;
+  studentId: string;
+}
+
+export interface TeacherStudentAttemptOptionView {
+  id: string;
+  position: number;
+  originalPosition: number;
+  text: string;
+  isCorrect: boolean;
+}
+
+export interface TeacherStudentAttemptQuestionView {
+  id: string;
+  position: number;
+  originalPosition: number;
+  text: string;
+  selectedOptionId: string | null;
+  correctOptionId: string;
+  options: TeacherStudentAttemptOptionView[];
+}
+
+export interface TeacherStudentAttemptView {
+  quizId: string;
+  quizTitle: string;
+  studentId: string;
+  attemptId: string;
+  status: AttemptStatus;
+  startedAt: string;
+  submittedAt: string | null;
+  score: number | null;
+  totalQuestions: number;
+  questions: TeacherStudentAttemptQuestionView[];
 }

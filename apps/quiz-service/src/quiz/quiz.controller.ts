@@ -13,6 +13,7 @@ import {
   StudentQuizScoreCard,
   StudentQuizSummary,
   TeacherQuizResults,
+  TeacherStudentAttemptView,
 } from '@xconnect/contracts';
 import { QuizService } from './quiz.service';
 import { CreateQuizDraftDto } from './dto/create-quiz-draft.dto';
@@ -34,6 +35,7 @@ import { StudentSubmitQuizDto } from './dto/student-submit-quiz.dto';
 import { SaveAnswerDto } from './dto/save-answer.dto';
 import { CorrectKeyDto } from './dto/correct-key.dto';
 import { GetQuizResultsDto } from './dto/get-results.dto';
+import { GetTeacherStudentAttemptViewDto } from './dto/get-student-attempt-view.dto';
 import { GetStudentResultDto } from './dto/get-student-result.dto';
 import { Actor, AllowedRoles } from '../common/decorators';
 
@@ -178,6 +180,18 @@ export class QuizController {
     @Actor() actor: ActorContext,
   ): Promise<TeacherQuizResults> {
     return this.quizService.getTeacherQuizResults({ quizId: dto.quizId, actor });
+  }
+
+  @MessagePattern(QUIZ_PATTERNS.TEACHER.GET_STUDENT_ATTEMPT_VIEW)
+  async getTeacherStudentAttemptView(
+    @Payload() dto: GetTeacherStudentAttemptViewDto,
+    @Actor() actor: ActorContext,
+  ): Promise<TeacherStudentAttemptView> {
+    return this.quizService.getTeacherStudentAttemptView({
+      quizId: dto.quizId,
+      studentId: dto.studentId,
+      actor,
+    });
   }
 
   // ---------------- Student Routes ----------------

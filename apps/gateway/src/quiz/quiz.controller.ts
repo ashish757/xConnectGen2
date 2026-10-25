@@ -18,6 +18,7 @@ import {
   QuizSummary,
   Role,
   TeacherQuizResults,
+  TeacherStudentAttemptView,
 } from '@xconnect/contracts';
 import { QuizService } from './quiz.service';
 import { CreateQuizDto } from './dto/create-quiz.dto';
@@ -204,6 +205,18 @@ export class QuizController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<TeacherQuizResults> {
     return this.quizService.getTeacherResults(id, {
+      userId: user.userId,
+      role: user.role,
+    });
+  }
+
+  @Get(':id/students/:studentId/attempt-view')
+  async getStudentAttemptView(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('studentId', new ParseUUIDPipe()) studentId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<TeacherStudentAttemptView> {
+    return this.quizService.getTeacherStudentAttemptView(id, studentId, {
       userId: user.userId,
       role: user.role,
     });

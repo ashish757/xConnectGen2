@@ -913,5 +913,63 @@ describe('Gateway Quiz Endpoints', () => {
         }),
       );
     });
+
+    it('returns student attempt view for teacher inspection', async () => {
+      const teacherToken = await signAccessToken({
+        userId: teacherUserId,
+        role: Role.TEACHER,
+      });
+
+      const studentId = 'b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+      mockQuizClient.send.mockReturnValue(
+        of({
+          quizId,
+          quizTitle: 'Network Quiz',
+          studentId,
+          attemptId: 'c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a99',
+          status: 'SUBMITTED',
+          startedAt: new Date().toISOString(),
+          submittedAt: new Date().toISOString(),
+          score: 1,
+          totalQuestions: 1,
+          questions: [
+            {
+              id: 'c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a22',
+              position: 1,
+              originalPosition: 2,
+              text: 'Shuffled question',
+              selectedOptionId: 'opt-1',
+              correctOptionId: 'opt-1',
+              options: [
+                {
+                  id: 'opt-1',
+                  position: 1,
+                  originalPosition: 2,
+                  text: 'Shuffled option',
+                  isCorrect: true,
+                },
+              ],
+            },
+          ],
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .get(`/quizzes/${quizId}/students/${studentId}/attempt-view`)
+        .set('Authorization', `Bearer ${teacherToken}`);
+
+      expect(res.status).toBe(HttpStatus.OK);
+      expect(res.body.questions[0].position).toBe(1);
+      expect(res.body.questions[0].originalPosition).toBe(2);
+      expect(mockQuizClient.send).toHaveBeenCalledWith(
+        QUIZ_PATTERNS.TEACHER.GET_STUDENT_ATTEMPT_VIEW,
+        expect.objectContaining({
+          quizId,
+          studentId,
+          actor: { userId: teacherUserId, role: Role.TEACHER },
+        }),
+      );
+    });
   });
 });
+

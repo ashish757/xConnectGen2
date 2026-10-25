@@ -82,6 +82,8 @@ export type AttemptCountAggregateOutputType = {
   voidReason: number
   attendanceCheck: number
   totalQuestions: number
+  questionOrder: number
+  optionOrder: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -144,6 +146,8 @@ export type AttemptCountAggregateInputType = {
   voidReason?: true
   attendanceCheck?: true
   totalQuestions?: true
+  questionOrder?: true
+  optionOrder?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -247,6 +251,8 @@ export type AttemptGroupByOutputType = {
   voidReason: $Enums.VoidReason | null
   attendanceCheck: $Enums.AttendanceCheckStatus | null
   totalQuestions: number | null
+  questionOrder: runtime.JsonValue | null
+  optionOrder: runtime.JsonValue | null
   createdAt: Date
   updatedAt: Date
   _count: AttemptCountAggregateOutputType | null
@@ -286,6 +292,8 @@ export type AttemptWhereInput = {
   voidReason?: Prisma.EnumVoidReasonNullableFilter<"Attempt"> | $Enums.VoidReason | null
   attendanceCheck?: Prisma.EnumAttendanceCheckStatusNullableFilter<"Attempt"> | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.IntNullableFilter<"Attempt"> | number | null
+  questionOrder?: Prisma.JsonNullableFilter<"Attempt">
+  optionOrder?: Prisma.JsonNullableFilter<"Attempt">
   createdAt?: Prisma.DateTimeFilter<"Attempt"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Attempt"> | Date | string
   quiz?: Prisma.XOR<Prisma.QuizScalarRelationFilter, Prisma.QuizWhereInput>
@@ -304,6 +312,8 @@ export type AttemptOrderByWithRelationInput = {
   voidReason?: Prisma.SortOrderInput | Prisma.SortOrder
   attendanceCheck?: Prisma.SortOrderInput | Prisma.SortOrder
   totalQuestions?: Prisma.SortOrderInput | Prisma.SortOrder
+  questionOrder?: Prisma.SortOrderInput | Prisma.SortOrder
+  optionOrder?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   quiz?: Prisma.QuizOrderByWithRelationInput
@@ -326,6 +336,8 @@ export type AttemptWhereUniqueInput = Prisma.AtLeast<{
   voidReason?: Prisma.EnumVoidReasonNullableFilter<"Attempt"> | $Enums.VoidReason | null
   attendanceCheck?: Prisma.EnumAttendanceCheckStatusNullableFilter<"Attempt"> | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.IntNullableFilter<"Attempt"> | number | null
+  questionOrder?: Prisma.JsonNullableFilter<"Attempt">
+  optionOrder?: Prisma.JsonNullableFilter<"Attempt">
   createdAt?: Prisma.DateTimeFilter<"Attempt"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Attempt"> | Date | string
   quiz?: Prisma.XOR<Prisma.QuizScalarRelationFilter, Prisma.QuizWhereInput>
@@ -344,6 +356,8 @@ export type AttemptOrderByWithAggregationInput = {
   voidReason?: Prisma.SortOrderInput | Prisma.SortOrder
   attendanceCheck?: Prisma.SortOrderInput | Prisma.SortOrder
   totalQuestions?: Prisma.SortOrderInput | Prisma.SortOrder
+  questionOrder?: Prisma.SortOrderInput | Prisma.SortOrder
+  optionOrder?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.AttemptCountOrderByAggregateInput
@@ -368,6 +382,8 @@ export type AttemptScalarWhereWithAggregatesInput = {
   voidReason?: Prisma.EnumVoidReasonNullableWithAggregatesFilter<"Attempt"> | $Enums.VoidReason | null
   attendanceCheck?: Prisma.EnumAttendanceCheckStatusNullableWithAggregatesFilter<"Attempt"> | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.IntNullableWithAggregatesFilter<"Attempt"> | number | null
+  questionOrder?: Prisma.JsonNullableWithAggregatesFilter<"Attempt">
+  optionOrder?: Prisma.JsonNullableWithAggregatesFilter<"Attempt">
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Attempt"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Attempt"> | Date | string
 }
@@ -383,6 +399,8 @@ export type AttemptCreateInput = {
   voidReason?: $Enums.VoidReason | null
   attendanceCheck?: $Enums.AttendanceCheckStatus | null
   totalQuestions?: number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   quiz: Prisma.QuizCreateNestedOneWithoutAttemptsInput
@@ -401,6 +419,8 @@ export type AttemptUncheckedCreateInput = {
   voidReason?: $Enums.VoidReason | null
   attendanceCheck?: $Enums.AttendanceCheckStatus | null
   totalQuestions?: number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAttemptInput
@@ -417,6 +437,8 @@ export type AttemptUpdateInput = {
   voidReason?: Prisma.NullableEnumVoidReasonFieldUpdateOperationsInput | $Enums.VoidReason | null
   attendanceCheck?: Prisma.NullableEnumAttendanceCheckStatusFieldUpdateOperationsInput | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quiz?: Prisma.QuizUpdateOneRequiredWithoutAttemptsNestedInput
@@ -435,6 +457,8 @@ export type AttemptUncheckedUpdateInput = {
   voidReason?: Prisma.NullableEnumVoidReasonFieldUpdateOperationsInput | $Enums.VoidReason | null
   attendanceCheck?: Prisma.NullableEnumAttendanceCheckStatusFieldUpdateOperationsInput | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   responses?: Prisma.ResponseUncheckedUpdateManyWithoutAttemptNestedInput
@@ -452,6 +476,8 @@ export type AttemptCreateManyInput = {
   voidReason?: $Enums.VoidReason | null
   attendanceCheck?: $Enums.AttendanceCheckStatus | null
   totalQuestions?: number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -467,6 +493,8 @@ export type AttemptUpdateManyMutationInput = {
   voidReason?: Prisma.NullableEnumVoidReasonFieldUpdateOperationsInput | $Enums.VoidReason | null
   attendanceCheck?: Prisma.NullableEnumAttendanceCheckStatusFieldUpdateOperationsInput | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -483,6 +511,8 @@ export type AttemptUncheckedUpdateManyInput = {
   voidReason?: Prisma.NullableEnumVoidReasonFieldUpdateOperationsInput | $Enums.VoidReason | null
   attendanceCheck?: Prisma.NullableEnumAttendanceCheckStatusFieldUpdateOperationsInput | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -514,6 +544,8 @@ export type AttemptCountOrderByAggregateInput = {
   voidReason?: Prisma.SortOrder
   attendanceCheck?: Prisma.SortOrder
   totalQuestions?: Prisma.SortOrder
+  questionOrder?: Prisma.SortOrder
+  optionOrder?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -646,6 +678,8 @@ export type AttemptCreateWithoutQuizInput = {
   voidReason?: $Enums.VoidReason | null
   attendanceCheck?: $Enums.AttendanceCheckStatus | null
   totalQuestions?: number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   responses?: Prisma.ResponseCreateNestedManyWithoutAttemptInput
@@ -662,6 +696,8 @@ export type AttemptUncheckedCreateWithoutQuizInput = {
   voidReason?: $Enums.VoidReason | null
   attendanceCheck?: $Enums.AttendanceCheckStatus | null
   totalQuestions?: number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   responses?: Prisma.ResponseUncheckedCreateNestedManyWithoutAttemptInput
@@ -708,6 +744,8 @@ export type AttemptScalarWhereInput = {
   voidReason?: Prisma.EnumVoidReasonNullableFilter<"Attempt"> | $Enums.VoidReason | null
   attendanceCheck?: Prisma.EnumAttendanceCheckStatusNullableFilter<"Attempt"> | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.IntNullableFilter<"Attempt"> | number | null
+  questionOrder?: Prisma.JsonNullableFilter<"Attempt">
+  optionOrder?: Prisma.JsonNullableFilter<"Attempt">
   createdAt?: Prisma.DateTimeFilter<"Attempt"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Attempt"> | Date | string
 }
@@ -723,6 +761,8 @@ export type AttemptCreateWithoutResponsesInput = {
   voidReason?: $Enums.VoidReason | null
   attendanceCheck?: $Enums.AttendanceCheckStatus | null
   totalQuestions?: number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
   quiz: Prisma.QuizCreateNestedOneWithoutAttemptsInput
@@ -740,6 +780,8 @@ export type AttemptUncheckedCreateWithoutResponsesInput = {
   voidReason?: $Enums.VoidReason | null
   attendanceCheck?: $Enums.AttendanceCheckStatus | null
   totalQuestions?: number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -771,6 +813,8 @@ export type AttemptUpdateWithoutResponsesInput = {
   voidReason?: Prisma.NullableEnumVoidReasonFieldUpdateOperationsInput | $Enums.VoidReason | null
   attendanceCheck?: Prisma.NullableEnumAttendanceCheckStatusFieldUpdateOperationsInput | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quiz?: Prisma.QuizUpdateOneRequiredWithoutAttemptsNestedInput
@@ -788,6 +832,8 @@ export type AttemptUncheckedUpdateWithoutResponsesInput = {
   voidReason?: Prisma.NullableEnumVoidReasonFieldUpdateOperationsInput | $Enums.VoidReason | null
   attendanceCheck?: Prisma.NullableEnumAttendanceCheckStatusFieldUpdateOperationsInput | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -803,6 +849,8 @@ export type AttemptCreateManyQuizInput = {
   voidReason?: $Enums.VoidReason | null
   attendanceCheck?: $Enums.AttendanceCheckStatus | null
   totalQuestions?: number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -818,6 +866,8 @@ export type AttemptUpdateWithoutQuizInput = {
   voidReason?: Prisma.NullableEnumVoidReasonFieldUpdateOperationsInput | $Enums.VoidReason | null
   attendanceCheck?: Prisma.NullableEnumAttendanceCheckStatusFieldUpdateOperationsInput | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   responses?: Prisma.ResponseUpdateManyWithoutAttemptNestedInput
@@ -834,6 +884,8 @@ export type AttemptUncheckedUpdateWithoutQuizInput = {
   voidReason?: Prisma.NullableEnumVoidReasonFieldUpdateOperationsInput | $Enums.VoidReason | null
   attendanceCheck?: Prisma.NullableEnumAttendanceCheckStatusFieldUpdateOperationsInput | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   responses?: Prisma.ResponseUncheckedUpdateManyWithoutAttemptNestedInput
@@ -850,6 +902,8 @@ export type AttemptUncheckedUpdateManyWithoutQuizInput = {
   voidReason?: Prisma.NullableEnumVoidReasonFieldUpdateOperationsInput | $Enums.VoidReason | null
   attendanceCheck?: Prisma.NullableEnumAttendanceCheckStatusFieldUpdateOperationsInput | $Enums.AttendanceCheckStatus | null
   totalQuestions?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  questionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
+  optionOrder?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -897,6 +951,8 @@ export type AttemptSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   voidReason?: boolean
   attendanceCheck?: boolean
   totalQuestions?: boolean
+  questionOrder?: boolean
+  optionOrder?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   quiz?: boolean | Prisma.QuizDefaultArgs<ExtArgs>
@@ -916,6 +972,8 @@ export type AttemptSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exten
   voidReason?: boolean
   attendanceCheck?: boolean
   totalQuestions?: boolean
+  questionOrder?: boolean
+  optionOrder?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   quiz?: boolean | Prisma.QuizDefaultArgs<ExtArgs>
@@ -933,6 +991,8 @@ export type AttemptSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exten
   voidReason?: boolean
   attendanceCheck?: boolean
   totalQuestions?: boolean
+  questionOrder?: boolean
+  optionOrder?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   quiz?: boolean | Prisma.QuizDefaultArgs<ExtArgs>
@@ -950,11 +1010,13 @@ export type AttemptSelectScalar = {
   voidReason?: boolean
   attendanceCheck?: boolean
   totalQuestions?: boolean
+  questionOrder?: boolean
+  optionOrder?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type AttemptOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "quizId" | "studentId" | "startedAt" | "submittedAt" | "status" | "score" | "countedScore" | "voidReason" | "attendanceCheck" | "totalQuestions" | "createdAt" | "updatedAt", ExtArgs["result"]["attempt"]>
+export type AttemptOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "quizId" | "studentId" | "startedAt" | "submittedAt" | "status" | "score" | "countedScore" | "voidReason" | "attendanceCheck" | "totalQuestions" | "questionOrder" | "optionOrder" | "createdAt" | "updatedAt", ExtArgs["result"]["attempt"]>
 export type AttemptInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   quiz?: boolean | Prisma.QuizDefaultArgs<ExtArgs>
   responses?: boolean | Prisma.Attempt$responsesArgs<ExtArgs>
@@ -985,6 +1047,8 @@ export type $AttemptPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     voidReason: $Enums.VoidReason | null
     attendanceCheck: $Enums.AttendanceCheckStatus | null
     totalQuestions: number | null
+    questionOrder: runtime.JsonValue | null
+    optionOrder: runtime.JsonValue | null
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["attempt"]>
@@ -1423,6 +1487,8 @@ export interface AttemptFieldRefs {
   readonly voidReason: Prisma.FieldRef<"Attempt", 'VoidReason'>
   readonly attendanceCheck: Prisma.FieldRef<"Attempt", 'AttendanceCheckStatus'>
   readonly totalQuestions: Prisma.FieldRef<"Attempt", 'Int'>
+  readonly questionOrder: Prisma.FieldRef<"Attempt", 'Json'>
+  readonly optionOrder: Prisma.FieldRef<"Attempt", 'Json'>
   readonly createdAt: Prisma.FieldRef<"Attempt", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Attempt", 'DateTime'>
 }

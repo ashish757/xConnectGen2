@@ -126,6 +126,8 @@ model Attempt {
   voidReason      VoidReason?
   attendanceCheck AttendanceCheckStatus?
   totalQuestions  Int?
+  questionOrder   Json?
+  optionOrder     Json?
   responses       Response[]
   createdAt      DateTime      @default(now()) @db.Timestamptz
   updatedAt      DateTime      @updatedAt @db.Timestamptz

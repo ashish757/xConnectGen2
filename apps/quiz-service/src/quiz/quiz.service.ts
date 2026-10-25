@@ -17,6 +17,7 @@ import {
   GetQuizQuery,
   GetQuizResultsQuery,
   GetStudentQuizResultQuery,
+  GetTeacherStudentAttemptViewQuery,
   KeyCorrectionResult,
   LinkedLectureSummary,
   ListQuizzesQuery,
@@ -47,6 +48,7 @@ import {
   TeacherAttemptDetail,
   TeacherQuestionAnalysis,
   TeacherQuizResults,
+  TeacherStudentAttemptView,
   USER_CATALOG_PATTERNS,
   UnscheduleQuizInput,
   UpdateQuizInput,
@@ -58,6 +60,11 @@ import { ClientProxy, RpcException } from '@nestjs/microservices';
 import { firstValueFrom, timeout } from 'rxjs';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReconciliationService } from './reconciliation.service';
+import {
+  generateAttemptOrders,
+  applyAttemptOrderToQuestions,
+  applyAttemptOrderForTeacherInspection,
+} from './shuffle.util';
 
 @Injectable()
 export class QuizService {
@@ -1381,17 +1388,11 @@ export class QuizService {
     const questions: StudentQuizQuestion[] =
       derivedState === 'SCHEDULED'
         ? []
-        : quiz.questions.map((q) => ({
-            id: q.id,
-            position: q.position,
-            text: q.text,
-            options: q.options.map((o) => ({
-              id: o.id,
-              position: o.position,
-              text: o.text,
-              // Never leak isCorrect to students
-            })),
-          }));
+        : applyAttemptOrderToQuestions(
+            quiz.questions,
+            attempt?.questionOrder as string[] | null,
+            attempt?.optionOrder as Record<string, string[]> | null,
+          );
 
     return {
       id: quiz.id,
@@ -1555,19 +1556,48 @@ export class QuizService {
         }
       }
 
-      attempt = await this.prisma.attempt.create({
-        data: {
-          quizId,
-          studentId: actor.userId,
-          status: AttemptStatus.IN_PROGRESS,
-          startedAt: new Date(),
-          attendanceCheck,
-        },
-      });
+      const orders = generateAttemptOrders(quiz.questions);
+      try {
+        attempt = await this.prisma.attempt.create({
+          data: {
+            quizId,
+            studentId: actor.userId,
+            status: AttemptStatus.IN_PROGRESS,
+            startedAt: new Date(),
+            attendanceCheck,
+            questionOrder: orders.questionOrder,
+            optionOrder: orders.optionOrder,
+          },
+        });
+      } catch (err: any) {
+        if (err?.code === 'P2002') {
+          const existing = await this.prisma.attempt.findUnique({
+            where: {
+              quizId_studentId: {
+                quizId,
+                studentId: actor.userId,
+              },
+            },
+          });
+          if (existing) {
+            attempt = existing;
+          } else {
+            throw err;
+          }
+        } else {
+          throw err;
+        }
+      }
     }
 
     this.logger.log(
       `Operation: ${QUIZ_PATTERNS.STUDENT.START}, quizId: ${quizId}, student: ${actor.userId}`,
+    );
+
+    const questions = applyAttemptOrderToQuestions(
+      quiz.questions,
+      attempt.questionOrder as string[] | null,
+      attempt.optionOrder as Record<string, string[]> | null,
     );
 
     return {
@@ -1606,16 +1636,7 @@ export class QuizService {
             room: null,
           }
         : null,
-      questions: quiz.questions.map((q) => ({
-        id: q.id,
-        position: q.position,
-        text: q.text,
-        options: q.options.map((o) => ({
-          id: o.id,
-          position: o.position,
-          text: o.text,
-        })),
-      })),
+      questions,
       attempt: {
         id: attempt.id,
         startedAt: attempt.startedAt.toISOString(),
@@ -2345,4 +2366,74 @@ export class QuizService {
       submittedAt: attempt.submittedAt?.toISOString() || null,
     };
   }
+
+  async getTeacherStudentAttemptView(
+    input: GetTeacherStudentAttemptViewQuery,
+  ): Promise<TeacherStudentAttemptView> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+      include: {
+        questions: {
+          orderBy: { position: 'asc' },
+          include: {
+            options: {
+              orderBy: { position: 'asc' },
+            },
+          },
+        },
+        attempts: {
+          where: { studentId: input.studentId },
+          include: {
+            responses: true,
+          },
+        },
+      },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    if (
+      quiz.ownerTeacherId !== input.actor.userId &&
+      input.actor.role !== Role.SUPER_ADMIN
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not have permission to view attempts for this quiz',
+      });
+    }
+
+    const attempt = quiz.attempts[0];
+    if (!attempt) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_ATTEMPT_NOT_FOUND,
+        message: 'No attempt found for this student',
+      });
+    }
+
+    const questions = applyAttemptOrderForTeacherInspection(
+      quiz.questions,
+      attempt.questionOrder as string[] | null,
+      attempt.optionOrder as Record<string, string[]> | null,
+      attempt.responses,
+    );
+
+    return {
+      quizId: quiz.id,
+      quizTitle: quiz.title,
+      studentId: input.studentId,
+      attemptId: attempt.id,
+      status: attempt.status as AttemptStatus,
+      startedAt: attempt.startedAt.toISOString(),
+      submittedAt: attempt.submittedAt ? attempt.submittedAt.toISOString() : null,
+      score: attempt.score,
+      totalQuestions: attempt.totalQuestions ?? quiz.questions.length,
+      questions,
+    };
+  }
 }
+

@@ -13,6 +13,7 @@ import {
   StudentQuizScoreCard,
   StudentQuizSummary,
   TeacherQuizResults,
+  TeacherStudentAttemptView,
 } from '@xconnect/contracts';
 import { firstValueFrom, timeout } from 'rxjs';
 import { CreateQuizDto } from './dto/create-quiz.dto';
@@ -307,6 +308,25 @@ export class QuizService {
           quizId,
           actor,
         })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async getTeacherStudentAttemptView(
+    quizId: string,
+    studentId: string,
+    actor: ActorContext,
+  ): Promise<TeacherStudentAttemptView> {
+    return firstValueFrom(
+      this.quizClient
+        .send<TeacherStudentAttemptView>(
+          QUIZ_PATTERNS.TEACHER.GET_STUDENT_ATTEMPT_VIEW,
+          {
+            quizId,
+            studentId,
+            actor,
+          },
+        )
         .pipe(timeout(this.defaultTimeoutMs)),
     );
   }

@@ -3,6 +3,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import {
   ACADEMIC_ATTENDANCE_PATTERNS,
   ACADEMIC_LECTURE_PATTERNS,
+  ActorContext,
   AttendanceCheckStatus,
   AttendanceRecordStatus,
   AttendanceRule,
@@ -1190,6 +1191,249 @@ describe('QuizService', () => {
             }),
           );
         });
+      });
+    });
+
+    describe('Task G1: Stored per-attempt shuffle', () => {
+      const mockQuestions = [
+        {
+          id: 'q1',
+          text: 'Question 1',
+          position: 1,
+          options: [
+            { id: 'o1', text: 'Option 1', position: 1, isCorrect: true },
+            { id: 'o2', text: 'Option 2', position: 2, isCorrect: false },
+          ],
+        },
+        {
+          id: 'q2',
+          text: 'Question 2',
+          position: 2,
+          options: [
+            { id: 'o3', text: 'Option 3', position: 1, isCorrect: false },
+            { id: 'o4', text: 'Option 4', position: 2, isCorrect: true },
+          ],
+        },
+      ];
+
+      const liveStartsAt = new Date(Date.now() - 60000);
+      const liveQuiz = {
+        id: 'quiz-shuffle-1',
+        title: 'Shuffle Quiz',
+        batchId: 'batch-1',
+        batchCode: 'CS-2024-A',
+        batchYear: 2024,
+        subGroup: null,
+        startsAt: liveStartsAt,
+        durationMinutes: 45,
+        status: QuizStatus.PUBLISHED,
+        ownerTeacherId: 'teacher-1',
+        questions: mockQuestions,
+        attempts: [],
+      };
+
+      it('generates and stores questionOrder and optionOrder on attempt creation', async () => {
+        userClient.send.mockReturnValue(of(mockStudentProfile));
+        prisma.quiz.findUnique.mockResolvedValue(liveQuiz);
+
+        let createdData: any = null;
+        prisma.attempt.create.mockImplementation((args: any) => {
+          createdData = args.data;
+          return Promise.resolve({
+            id: 'attempt-1',
+            ...args.data,
+            submittedAt: null,
+            score: null,
+            totalQuestions: null,
+          });
+        });
+
+        const res = await service.startStudentQuiz('quiz-shuffle-1', studentActor);
+
+        expect(prisma.attempt.create).toHaveBeenCalled();
+        expect(createdData.questionOrder).toBeDefined();
+        expect(createdData.questionOrder).toHaveLength(2);
+        expect(createdData.optionOrder).toBeDefined();
+        expect(createdData.optionOrder['q1']).toHaveLength(2);
+        expect(createdData.optionOrder['q2']).toHaveLength(2);
+
+        // Result payload has questions mapped according to the stored order
+        expect(res.questions).toHaveLength(2);
+        expect(res.questions[0].position).toBe(1);
+        expect(res.questions[1].position).toBe(2);
+        // Stripped isCorrect and originalPosition
+        for (const q of res.questions) {
+          expect((q as any).originalPosition).toBeUndefined();
+          for (const o of q.options) {
+            expect((o as any).isCorrect).toBeUndefined();
+            expect((o as any).originalPosition).toBeUndefined();
+          }
+        }
+      });
+
+      it('handles race condition on simultaneous start: catches P2002 and returns existing attempt order', async () => {
+        userClient.send.mockReturnValue(of(mockStudentProfile));
+        prisma.quiz.findUnique.mockResolvedValue(liveQuiz);
+
+        const existingStoredAttempt = {
+          id: 'attempt-existing',
+          quizId: 'quiz-shuffle-1',
+          studentId: studentActor.userId,
+          status: AttemptStatus.IN_PROGRESS,
+          startedAt: new Date(),
+          submittedAt: null,
+          score: null,
+          totalQuestions: null,
+          questionOrder: ['q2', 'q1'],
+          optionOrder: { q1: ['o2', 'o1'], q2: ['o4', 'o3'] },
+        };
+
+        // Simulate P2002 unique constraint error
+        const p2002Error: any = new Error('Unique constraint failed');
+        p2002Error.code = 'P2002';
+        prisma.attempt.create.mockRejectedValue(p2002Error);
+        prisma.attempt.findUnique.mockResolvedValue(existingStoredAttempt);
+
+        const res = await service.startStudentQuiz('quiz-shuffle-1', studentActor);
+
+        expect(prisma.attempt.findUnique).toHaveBeenCalledWith({
+          where: {
+            quizId_studentId: {
+              quizId: 'quiz-shuffle-1',
+              studentId: studentActor.userId,
+            },
+          },
+        });
+        expect(res.attempt?.id).toBe('attempt-existing');
+        // Questions should be in the existing attempt's order ('q2' first)
+        expect(res.questions[0].id).toBe('q2');
+        expect(res.questions[1].id).toBe('q1');
+      });
+
+      it('reloads return the exact stored order from database', async () => {
+        userClient.send.mockReturnValue(of(mockStudentProfile));
+        const attemptWithStoredOrder = {
+          id: 'attempt-1',
+          quizId: 'quiz-shuffle-1',
+          studentId: studentActor.userId,
+          status: AttemptStatus.IN_PROGRESS,
+          startedAt: new Date(),
+          submittedAt: null,
+          score: null,
+          totalQuestions: null,
+          questionOrder: ['q2', 'q1'],
+          optionOrder: { q1: ['o2', 'o1'], q2: ['o4', 'o3'] },
+          responses: [],
+        };
+
+        prisma.quiz.findUnique.mockResolvedValue({
+          ...liveQuiz,
+          attempts: [attemptWithStoredOrder],
+        });
+
+        const res = await service.getStudentQuiz('quiz-shuffle-1', studentActor);
+
+        expect(res.questions[0].id).toBe('q2');
+        expect(res.questions[0].position).toBe(1);
+        expect(res.questions[0].options[0].id).toBe('o4');
+        expect(res.questions[0].options[0].position).toBe(1);
+
+        expect(res.questions[1].id).toBe('q1');
+        expect(res.questions[1].position).toBe(2);
+        expect(res.questions[1].options[0].id).toBe('o2');
+        expect(res.questions[1].options[0].position).toBe(1);
+      });
+
+      it('supports old attempts without stored orders (null fallback)', async () => {
+        userClient.send.mockReturnValue(of(mockStudentProfile));
+        const oldAttempt = {
+          id: 'attempt-old',
+          quizId: 'quiz-shuffle-1',
+          studentId: studentActor.userId,
+          status: AttemptStatus.IN_PROGRESS,
+          startedAt: new Date(),
+          submittedAt: null,
+          score: null,
+          totalQuestions: null,
+          questionOrder: null,
+          optionOrder: null,
+          responses: [],
+        };
+
+        prisma.quiz.findUnique.mockResolvedValue({
+          ...liveQuiz,
+          attempts: [oldAttempt],
+        });
+
+        const res = await service.getStudentQuiz('quiz-shuffle-1', studentActor);
+
+        expect(res.questions[0].id).toBe('q1');
+        expect(res.questions[1].id).toBe('q2');
+      });
+
+      it('allows teacher to inspect "what this student saw"', async () => {
+        const teacherActor: ActorContext = {
+          userId: 'teacher-1',
+          role: Role.TEACHER,
+        };
+
+        prisma.quiz.findUnique.mockResolvedValue({
+          ...liveQuiz,
+          attempts: [
+            {
+              id: 'attempt-1',
+              quizId: 'quiz-shuffle-1',
+              studentId: 'student-1',
+              status: AttemptStatus.SUBMITTED,
+              startedAt: new Date(),
+              submittedAt: new Date(),
+              score: 2,
+              totalQuestions: 2,
+              questionOrder: ['q2', 'q1'],
+              optionOrder: { q1: ['o2', 'o1'], q2: ['o4', 'o3'] },
+              responses: [
+                { questionId: 'q2', selectedOptionId: 'o4' },
+                { questionId: 'q1', selectedOptionId: 'o1' },
+              ],
+            },
+          ],
+        });
+
+        const inspection = await service.getTeacherStudentAttemptView({
+          quizId: 'quiz-shuffle-1',
+          studentId: 'student-1',
+          actor: teacherActor,
+        });
+
+        expect(inspection.quizId).toBe('quiz-shuffle-1');
+        expect(inspection.studentId).toBe('student-1');
+        expect(inspection.questions[0].id).toBe('q2');
+        expect(inspection.questions[0].position).toBe(1);
+        expect(inspection.questions[0].originalPosition).toBe(2);
+        expect(inspection.questions[0].selectedOptionId).toBe('o4');
+        expect(inspection.questions[0].options[0].id).toBe('o4');
+        expect(inspection.questions[0].options[0].isCorrect).toBe(true);
+
+        expect(inspection.questions[1].id).toBe('q1');
+        expect(inspection.questions[1].position).toBe(2);
+        expect(inspection.questions[1].originalPosition).toBe(1);
+      });
+
+      it('rejects teacher viewing attempt of another teacher quiz', async () => {
+        const otherTeacherActor: ActorContext = {
+          userId: 'teacher-other',
+          role: Role.TEACHER,
+        };
+
+        prisma.quiz.findUnique.mockResolvedValue(liveQuiz);
+
+        await expect(
+          service.getTeacherStudentAttemptView({
+            quizId: 'quiz-shuffle-1',
+            studentId: 'student-1',
+            actor: otherTeacherActor,
+          }),
+        ).rejects.toThrow(RpcException);
       });
     });
 

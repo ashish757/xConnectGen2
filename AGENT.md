@@ -91,7 +91,8 @@ If a task conflicts with either file, stop and ask instead of choosing silently.
     - Task F4: KaTeX math support bundled locally with `MathText` component, symbol palette, visual equation insertion, and live preview in Question Bank.
     - Task F5: Teacher Question Bank management page, "Add questions from bank" dialog with multi-unit filter, and quiz question list management.
     - Task F6: Full documentation sync across PRD, DECISIONS, and AGENT instructions.
-- Next: Task A20 (Hardening, load tests, security review, deployment notes).
+  - Task G1 (Stored per-attempt shuffle: migration adding nullable `questionOrder` and `optionOrder` JSONB to `Attempt`; pure Fisher-Yates shuffle with `crypto.randomInt` and uniformity tests; deterministic order generation and atomic persistence on attempt creation with P2002 concurrency race condition handling; student payload built with student-safe 1..N / 1..M positions stripping `isCorrect` and `originalPosition`; backward compatibility for legacy null-order attempts; teacher read-only inspection endpoint `quiz.teacher.get-student-attempt-view` via `/quizzes/:id/students/:studentId/attempt-view` preserving original authoring analysis while revealing student-specific presented order and responses; 100% test pass with 90 tests in quiz-service, 27 tests in gateway; full monorepo turbo build; and live curl walkthrough script `apps/gateway/scripts/walkthrough-g1.sh` verifying distinct per-student orders, reload stability, grading by option id, and security boundaries) is complete.
+- Next: Task G2 (Quiz content cache, compression and load check).
 
 ## Out of scope for now
 Redis, WebSockets, file uploads and image storage, anti-cheating measures, the management role, draft and substitute attendance, announcements, mobile client.
