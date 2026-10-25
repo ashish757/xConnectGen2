@@ -138,3 +138,39 @@
 ### 6. Shared Pickers
 - **Faculty Selection:** Shared `TeacherSelect` component with automatic department filtering based on the subject's owning department, plus a toggle to show all teachers across the institution.
 - **Subject Selection:** Unified subject picker restricted to group subjects when segregated (with an inline "+ Add to this group's subjects" quick action and link to group subjects management), or showing all active catalog subjects when unsegregated.
+
+### 7. Automated Timetable Slot & Lecture Synchronization
+- **Zero-Manual-Action Architecture:** There is NO manual "Apply to Lectures" or sync button on the admin timetable UI. Whenever an ACTIVE timetable is modified—whether adding a slot (`addSlot`), updating a slot (`updateSlot`), removing a slot (`removeSlot`), bulk replacing all slots (`replaceAllSlots`), or activating a draft timetable (`setStatus -> ACTIVE`)—the system automatically triggers background lecture synchronization via `LectureGenerationService.applyTimetableFrom`.
+- **Dynamic Dependency Resolution:** In NestJS, circular references between `TimetableModule` and `LectureModule` are resolved safely via `ModuleRef` dynamic provider resolution (`getLectureGenService()`), guaranteeing reliable execution without circular bootstrap deadlocks.
+- **Safe Exclusion-Constraint-Aware Ordering:**
+  - PostgreSQL enforces a strict exclusion constraint:
+    `no_overlapping_teacher_scheduled_lectures EXCLUDE USING gist (teacherId WITH =, tstzrange(startsAt, endsAt, '[)') WITH &&) WHERE (status = 'SCHEDULED')`.
+  - In `applyTimetableFrom`, existing lectures on that date that are no longer part of the desired timetable pattern must be **cancelled first** (`status = CANCELLED`, `cancelReason = PATTERN_CHANGE`).
+  - Cancelling outdated lectures first frees the teacher's schedule on those time intervals. Only then are desired new or updated slots created or refreshed.
+  - This prevents `23P01 (exclusion constraint violation)` errors when slots change rooms, teachers, or subgroup partitions (e.g. converting a lab partition to a whole-batch lecture).
+- **Protection of Overrides and Attendance:** Lectures with existing attendance sessions or source `OVERRIDE` / `EXTRA` are never touched or cancelled by the automated synchronization.
+
+### 8. Multi-Period Slots & Break Spanning Rules
+- **Short Break vs. Lunch Break Rules:**
+  - Multi-period regular lectures (`SlotKind.LECTURE`, duration >= 2 periods) **are explicitly permitted** to span across the morning short break (e.g. 10-minute break between Period 2 and Period 3).
+  - Multi-period lab sessions (`SlotKind.LAB`, duration >= 2 periods) **are strictly prohibited** from spanning across short breaks (labs require continuous, unbroken laboratory work).
+  - **Neither `LECTURE` nor `LAB` slots may ever span across the lunch break.** A lecture or lab cannot start before lunch and continue after lunch.
+- **Enforcement Across Stack:**
+  - Backend validation in `TimetableConflictService.resolveSlotTimes` and `ImportValidatorService`.
+  - Frontend validation and visual grid layout helpers in `timetableLayout.ts`.
+  - Test suites enforce this distinction (`timetable-conflict.service.spec.ts` and `timetableLayout.spec.ts`).
+
+### 9. Faculty Portal Timetable & Attendance Experience
+- **Intraday Attendance Marking:** Teachers are permitted to mark attendance for their assigned lectures at **any time** on the lecture's calendar date (Asia/Kolkata). Marking is not restricted by period start or end times (e.g., morning lectures can be marked in the afternoon, or vice versa).
+- **Future Dates Safeguard:** Attendance marking is strictly prohibited for any future calendar date (`lectureDate > todayDateStr`). In the Faculty Portal Timetable UI:
+  - Future lecture cards are non-clickable and disabled.
+  - The cursor remains `default` (no pointer).
+  - A descriptive tooltip informs the faculty: `"Attendance cannot be marked for future schedules"`.
+  - Clicking on a future lecture card does not navigate away to `/teacher/attendance/:id` and never triggers 404 or error screens.
+- **Past Date Backdating Limit:** Unmarked past lectures can be marked up to the institutional backdating policy limit (configurable in `AttendancePolicy`, default 30 days).
+- **Same-Day Edit Lock:** Once marked, teachers can edit attendance until 23:59:59 IST of the day it was first marked. Afterward, the session locks and can only be amended by super admins with mandatory audit reasoning.
+- **Block Lecture Integration:** Multi-period lectures (e.g., 2 consecutive periods) share a single `blockId` with `blockIndex` and `blockSize`, enabling teachers to take attendance once for the entire block session.
+
+### 10. Audit Logging & Identity Schema Compatibility
+- The `AuditService` in `academic-service` writes audit entries atomically with data masking.
+- When resolving actor identity across different RPC contexts, `actorRole` is safely extracted using `input.actor.role || (input.actor as any).roles?.[0] || 'SYSTEM'`, ensuring type-safe persistence and eliminating schema mismatch crashes.

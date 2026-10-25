@@ -17,7 +17,8 @@ npm install
 
 | Application | Port | Type | Description |
 | --- | --- | --- | --- |
-| `web` | `5173` | HTTP | React + Vite client application |
+| `web` | `5173` | HTTP | React + Vite client application (Student & Faculty Portal) |
+| `admin-web` | `5174` | HTTP | React + Vite client application (Super Admin Portal) |
 | `gateway` | `3000` | HTTP | NestJS Public API Gateway (Students & Teachers) |
 | `admin-gateway` | `3100` | HTTP | NestJS Admin API Gateway (Super Admin only) |
 | `auth-service` | `4001` | TCP | NestJS Authentication Microservice |
@@ -37,6 +38,7 @@ cp apps/academic-service/.env.example apps/academic-service/.env
 cp apps/gateway/.env.example apps/gateway/.env
 cp apps/admin-gateway/.env.example apps/admin-gateway/.env
 cp apps/web/.env.example apps/web/.env
+cp apps/admin-web/.env.example apps/admin-web/.env
 ```
 
 ## Running the Project

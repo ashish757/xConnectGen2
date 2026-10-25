@@ -24,7 +24,7 @@ npx turbo dev
 
 ## 2. System Architecture & Topology
 
-The project is structured as a Turborepo monorepo with 5 independent applications, 3 shared packages, and 1 local PostgreSQL database (`xconnect`) divided into dedicated schemas.
+The project is structured as a Turborepo monorepo with 8 independent applications (2 frontends, 2 gateways, 4 microservices), 3 shared packages, and 1 local PostgreSQL database (`xconnect`) divided into dedicated schemas.
 
 ```
                     ┌───────────────────────────────┐     ┌───────────────────────────────┐
@@ -38,25 +38,26 @@ The project is structured as a Turborepo monorepo with 5 independent application
                     │   apps/gateway (Port 3000)    │     │ apps/admin-gateway (Port 3100)│
                     └──────────────┬────────────────┘     └──────────────┬────────────────┘
                                    │ TCP (Microservices)                 │ TCP
-          ┌────────────────────────┼────────────────────────┐            │
-          │ (Port 4001)            │ (Port 4002)            │ (Port 4003)│
-          ▼                        ▼                        ▼            ▼
-┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
-│   Auth Service   │     │   User Service   │     │   Quiz Service   │
-│ (schema: auth)   │     │ (schema: users)  │     │ (schema: quiz)   │
-└──────────────────┘     └──────────────────┘     └──────────────────┘
+           ┌───────────────────────┼────────────────────────┬────────────┴───────────┐
+           │ (Port 4001)           │ (Port 4002)            │ (Port 4003)            │ (Port 4004)
+           ▼                       ▼                        ▼                        ▼
+┌──────────────────┐    ┌──────────────────┐     ┌──────────────────┐     ┌──────────────────┐
+│   Auth Service   │    │   User Service   │     │   Quiz Service   │     │ Academic Service │
+│ (schema: auth)   │    │ (schema: users)  │     │ (schema: quiz)   │     │(schema: academic)│
+└──────────────────┘    └──────────────────┘     └──────────────────┘     └──────────────────┘
 ```
 
 ### Services & Port Allocations
 | Service / App | Type | Port / Protocol | Postgres Schema | Description |
 | :--- | :--- | :--- | :--- | :--- |
-| **`apps/web`** | Frontend (Vite) | `http://localhost:5173` | — | Student & Teacher portal (React 19, RTK Query, Tailwind CSS) |
-| **`apps/admin-web`** | Frontend (Vite) | `http://localhost:5174` | — | Super Admin & Governance portal (React 19, Import Wizard, Audit Logs) |
-| **`apps/gateway`** | Public API (HTTP) | `http://localhost:3000` | — | Gateway for students and teachers (Auth, Catalog, Quizzes) |
-| **`apps/admin-gateway`** | Admin API (HTTP) | `http://localhost:3100` | — | Restricted Gateway for Super Admins (Management, Imports, Audit Logs) |
+| **`apps/web`** | Frontend (Vite) | `http://localhost:5173` | — | Student & Teacher portal (React 19, RTK Query, Tailwind CSS, Attendance, Quizzes) |
+| **`apps/admin-web`** | Frontend (Vite) | `http://localhost:5174` | — | Super Admin & Governance portal (React 19, Timetable Grid, Day Settings, Group Subjects) |
+| **`apps/gateway`** | Public API (HTTP) | `http://localhost:3000` | — | Gateway for students and teachers (Auth, Catalog, Quizzes, Attendance, Lectures) |
+| **`apps/admin-gateway`** | Admin API (HTTP) | `http://localhost:3100` | — | Restricted Gateway for Super Admins (Timetables, Day Settings, Groups, Imports, Audits) |
 | **`apps/auth-service`** | Microservice (TCP) | `127.0.0.1:4001` | `auth` | Credentials, Argon2id hashing, Ed25519 JWTs, OTPs, Refresh sessions |
 | **`apps/user-service`** | Microservice (TCP) | `127.0.0.1:4002` | `users` | Departments, Clusters, Batches, Profiles, Import pipeline, Audit log |
 | **`apps/quiz-service`** | Microservice (TCP) | `127.0.0.1:4003` | `quiz` | Quizzes, Questions, Options, Attempts, Autosave, Sweeper, Key Correction |
+| **`apps/academic-service`**| Microservice (TCP)| `127.0.0.1:4004` | `academic` | Day Settings, Group Subjects, Timetables, Slot & Lecture Sync, Attendance Sessions |
 
 ---
 
@@ -109,6 +110,19 @@ Each application has an `.env.example` file. Ensure `.env` is populated for each
   HOST=127.0.0.1
   PORT=4003
   DATABASE_URL="postgresql://ashish@localhost:5432/xconnect?schema=quiz"
+  ACADEMIC_HOST=127.0.0.1
+  ACADEMIC_PORT=4004
+  ```
+
+- **`apps/academic-service/.env`**:
+  ```env
+  HOST=127.0.0.1
+  PORT=4004
+  DATABASE_URL="postgresql://ashish@localhost:5432/xconnect?schema=academic"
+  AUTH_HOST=127.0.0.1
+  AUTH_PORT=4001
+  USER_HOST=127.0.0.1
+  USER_PORT=4002
   ```
 
 - **`apps/gateway/.env`**:
@@ -121,6 +135,8 @@ Each application has an `.env.example` file. Ensure `.env` is populated for each
   USER_PORT=4002
   QUIZ_HOST=127.0.0.1
   QUIZ_PORT=4003
+  ACADEMIC_HOST=127.0.0.1
+  ACADEMIC_PORT=4004
   JWT_PUBLIC_KEY="<same_public_key_as_in_auth_service>"
   ```
 
@@ -134,6 +150,8 @@ Each application has an `.env.example` file. Ensure `.env` is populated for each
   USER_PORT=4002
   QUIZ_HOST=127.0.0.1
   QUIZ_PORT=4003
+  ACADEMIC_HOST=127.0.0.1
+  ACADEMIC_PORT=4004
   JWT_PUBLIC_KEY="<same_public_key_as_in_auth_service>"
   ```
 
@@ -170,6 +188,11 @@ npm run studio -w @xconnect/user-service           # Visual DB browser on http:/
 npm run generate -w @xconnect/quiz-service
 npm run migrate:dev -w @xconnect/quiz-service
 npm run studio -w @xconnect/quiz-service           # Visual DB browser on http://localhost:5555
+
+# Academic Service (schema: academic)
+npm run generate -w @xconnect/academic-service
+npm run migrate:dev -w @xconnect/academic-service
+npm run studio -w @xconnect/academic-service       # Visual DB browser on http://localhost:5555
 ```
 
 ---
@@ -216,12 +239,15 @@ npm run set-recovery-email -w @xconnect/auth-service -- ADM2026_01 myemail@examp
 Every package has full test coverage:
 
 ```bash
-# Frontend React / Vitest suite
+# Frontend React / Vitest suites
 npm test -w @xconnect/web
+npm test -w @xconnect/admin-web
 
-# Microservice unit & actor guard tests
+# Microservice unit & actor guard suites
 npm test -w @xconnect/auth-service
 npm test -w @xconnect/user-service
+npm test -w @xconnect/quiz-service
+npm test -w @xconnect/academic-service
 
 # Gateway HTTP integration suites
 npm test -w @xconnect/gateway
@@ -242,10 +268,10 @@ npm run dev
 ```
 Turborepo will automatically:
 1. Compile `@xconnect/contracts` and `@xconnect/common`.
-2. Generate Prisma clients for `auth-service`, `user-service`, and `quiz-service`.
-3. Start all three microservices on ports `4001`, `4002`, `4003`.
+2. Generate Prisma clients for `auth-service`, `user-service`, `quiz-service`, and `academic-service`.
+3. Start all four microservices on ports `4001`, `4002`, `4003`, and `4004`.
 4. Start both gateways on ports `3000` (public) and `3100` (admin).
-5. Start Vite for the web frontend on `http://localhost:5173`.
+5. Start Vite for both web frontends: student/teacher portal on `http://localhost:5173` and admin portal on `http://localhost:5174`.
 
 ### Option B: Running Individual Services in Separate Terminals
 If you want isolated terminal logs for each service:
@@ -253,8 +279,11 @@ If you want isolated terminal logs for each service:
 - **Terminal 1 (Auth Service)**: `npm run dev -w @xconnect/auth-service`
 - **Terminal 2 (User Service)**: `npm run dev -w @xconnect/user-service`
 - **Terminal 3 (Quiz Service)**: `npm run dev -w @xconnect/quiz-service`
-- **Terminal 4 (Gateway)**: `npm run dev -w @xconnect/gateway`
-- **Terminal 5 (Web UI)**: `npm run dev -w @xconnect/web`
+- **Terminal 4 (Academic Service)**: `npm run dev -w @xconnect/academic-service`
+- **Terminal 5 (Public Gateway)**: `npm run dev -w @xconnect/gateway`
+- **Terminal 6 (Admin Gateway)**: `npm run dev -w @xconnect/admin-gateway`
+- **Terminal 7 (Faculty/Student Web)**: `npm run dev -w @xconnect/web`
+- **Terminal 8 (Admin Web)**: `npm run dev -w @xconnect/admin-web`
 
 ---
 
@@ -274,7 +303,8 @@ curl http://localhost:3000/health
   "services": {
     "auth-service": { "status": "ok", "timestamp": "..." },
     "user-service": { "status": "ok", "timestamp": "..." },
-    "quiz-service": { "status": "ok", "timestamp": "..." }
+    "quiz-service": { "status": "ok", "timestamp": "..." },
+    "academic-service": { "status": "ok", "timestamp": "..." }
   }
 }
 ```
@@ -422,6 +452,15 @@ Open **`http://localhost:5555`** in your browser. You can inspect:
   - Teacher analytics & key correction (`quiz.teacher.get-results`, `quiz.teacher.correct-key`).
   - **SweeperService**: Automated background worker running every 5 seconds, auto-finalizing and grading timed-out attempts with a 2-minute grace period.
   - **Atomic Key Correction**: Single-transaction update of correct options, `KeyChangeLog`, student responses, and re-aggregation of attempt scores.
+- **Academic Operations (`apps/academic-service`, `apps/admin-web`, `apps/web`)**:
+  - **Dynamic Institutional Day Timings**: Global parameters (`firstLectureStart`, `lectureMinutes`, `breakAfterPeriod`, `breakMinutes`, `lunchMinutes`, `lecturesPerDay`) dynamically generating period start/end times via `calculateAllPeriodTimes`.
+  - **Weekly Timetable Management**: DRAFT/ACTIVE/ARCHIVED lifecycle, per-timetable `lunchAfterPeriod`, visual grid layout, and room assignment.
+  - **Group Subjects & Slot Rules**: Segregated batch groups (`BatchGroup`) with curated subject lists (`group_subjects`), strict enforcement of `SUBJECT_NOT_IN_GROUP` on slot creation, and invalid slot reporting banner. Unsegregated batches have unrestricted subject access.
+  - **Break-Spanning Validation**: Multi-period `LECTURE` slots (>= 2 periods) are permitted to span across morning short breaks; `LAB` slots are prohibited; neither may cross lunch.
+  - **100% Automated Background Synchronization**: Slot additions, updates, deletions, and replacements automatically trigger `applyTimetableFrom`. Non-desired slots are cancelled before upserting desired ones to satisfy PostgreSQL's `no_overlapping_teacher_scheduled_lectures` exclusion constraint. Zero manual button required.
+  - **Faculty Timetable & Attendance**: Interactive weekly schedule grid, same-day attendance marking anytime, backdating up to 30 days, same-day edit lock at 23:59:59 IST, and non-clickable future schedule cards disabled with warning tooltip.
+  - **Block Lectures**: Multi-period lectures share unified `blockId` with `blockIndex` and `blockSize` for seamless attendance.
+  - **Student Dashboard & Bunk Calculator**: Real-time subject-wise statistics, shortage warnings (<75%), and interactive surplus/deficit attendance slider.
 - **High-Concurrency Benchmarking**:
   - 700 concurrent active students validated via `scripts/benchmark-concurrency.ts`.
   - Sub-second latency SLA met (p99 < 10ms, 0% error rate).

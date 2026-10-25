@@ -16,18 +16,18 @@ graph TD
   subgraph Private VPC / Internal Subnet
     PublicGateway -->|TCP :4001| AuthService[Auth Service :4001]
     PublicGateway -->|TCP :4002| UserService[User Service :4002]
-    PublicGateway -->|TCP :4003| AcademicService[Academic Service :4003]
-    PublicGateway -->|TCP :4004| QuizService[Quiz Service :4004]
+    PublicGateway -->|TCP :4003| QuizService[Quiz Service :4003]
+    PublicGateway -->|TCP :4004| AcademicService[Academic Service :4004]
 
     AdminGateway -->|TCP :4001| AuthService
     AdminGateway -->|TCP :4002| UserService
-    AdminGateway -->|TCP :4003| AcademicService
-    AdminGateway -->|TCP :4004| QuizService
+    AdminGateway -->|TCP :4003| QuizService
+    AdminGateway -->|TCP :4004| AcademicService
 
     AuthService -->|Schema: auth| PostgreSQL[(PostgreSQL 16+)]
     UserService -->|Schema: users| PostgreSQL
-    AcademicService -->|Schema: academic| PostgreSQL
     QuizService -->|Schema: quiz| PostgreSQL
+    AcademicService -->|Schema: academic| PostgreSQL
   end
 ```
 
@@ -40,8 +40,8 @@ graph TD
 | `apps/admin-gateway` | Admin HTTP API Gateway | Restricted (Internal ALB / VPN) | 3100 | HTTP / HTTPS |
 | `apps/auth-service` | Authentication Microservice | **No** (Private subnet only) | 4001 | TCP NestJS |
 | `apps/user-service` | User Catalog & Audit Microservice | **No** (Private subnet only) | 4002 | TCP NestJS |
-| `apps/academic-service`| Timetable & Attendance Microservice| **No** (Private subnet only) | 4003 | TCP NestJS |
-| `apps/quiz-service` | Quiz & Attempt Engine Microservice | **No** (Private subnet only) | 4004 | TCP NestJS |
+| `apps/quiz-service` | Quiz & Attempt Engine Microservice | **No** (Private subnet only) | 4003 | TCP NestJS |
+| `apps/academic-service`| Timetable & Attendance Microservice| **No** (Private subnet only) | 4004 | TCP NestJS |
 | PostgreSQL 16+ | Primary Relational Database | **No** (Private subnet only) | 5432 | TCP |
 
 ---
@@ -80,8 +80,8 @@ graph TD
 | `COOKIE_NAME` | Refresh token cookie name | `xc_refresh` |
 | `AUTH_HOST`, `AUTH_PORT` | Auth microservice TCP host/port | `auth-service`, `4001` |
 | `USER_HOST`, `USER_PORT` | User microservice TCP host/port | `user-service`, `4002` |
-| `ACADEMIC_HOST`, `ACADEMIC_PORT` | Academic microservice host/port | `academic-service`, `4003` |
-| `QUIZ_HOST`, `QUIZ_PORT` | Quiz microservice host/port | `quiz-service`, `4004` |
+| `QUIZ_HOST`, `QUIZ_PORT` | Quiz microservice host/port | `quiz-service`, `4003` |
+| `ACADEMIC_HOST`, `ACADEMIC_PORT` | Academic microservice host/port | `academic-service`, `4004` |
 | `THROTTLE_LIMIT` | Global rate limit ceiling per IP/min | `300` |
 | `THROTTLE_LOGIN_LIMIT` | Login rate limit per IP/15min | `5` |
 | `THROTTLE_FORGOT_LIMIT`| OTP request rate limit per IP/15min | `3` |
@@ -93,6 +93,10 @@ graph TD
 | `JWT_PUBLIC_KEY` | Ed25519 SPKI public key (base64) | `MCowBQYDK2VwAyEA...` |
 | `ADMIN_CORS_ORIGINS` | Allowed admin portal origin | `https://admin.college.edu` |
 | `COOKIE_NAME` | Admin refresh cookie name | `xc_admin_refresh` |
+| `AUTH_HOST`, `AUTH_PORT` | Auth microservice host/port | `auth-service`, `4001` |
+| `USER_HOST`, `USER_PORT` | User microservice host/port | `user-service`, `4002` |
+| `QUIZ_HOST`, `QUIZ_PORT` | Quiz microservice host/port | `quiz-service`, `4003` |
+| `ACADEMIC_HOST`, `ACADEMIC_PORT` | Academic microservice host/port | `academic-service`, `4004` |
 | `THROTTLE_LIMIT` | Admin rate limit ceiling per IP/min | `600` |
 
 ### `apps/auth-service`
@@ -110,18 +114,18 @@ graph TD
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://user:pass@host:5432/xconnect?schema=users` |
 | `TEACHER_TEMP_PASSWORD_KEY` | 32-byte AES key for temp passwords | `<base64-32-bytes>` |
 
-### `apps/academic-service`
-| Variable | Description | Example / Default |
-| :--- | :--- | :--- |
-| `PORT` | Microservice listening port | `4003` |
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql://user:pass@host:5432/xconnect?schema=academic` |
-| `TIMEZONE` | Authoritative institution timezone | `Asia/Kolkata` |
-
 ### `apps/quiz-service`
 | Variable | Description | Example / Default |
 | :--- | :--- | :--- |
-| `PORT` | Microservice listening port | `4004` |
+| `PORT` | Microservice listening port | `4003` |
 | `DATABASE_URL` | PostgreSQL connection string | `postgresql://user:pass@host:5432/xconnect?schema=quiz` |
+
+### `apps/academic-service`
+| Variable | Description | Example / Default |
+| :--- | :--- | :--- |
+| `PORT` | Microservice listening port | `4004` |
+| `DATABASE_URL` | PostgreSQL connection string | `postgresql://user:pass@host:5432/xconnect?schema=academic` |
+| `TIMEZONE` | Authoritative institution timezone | `Asia/Kolkata` |
 
 ---
 

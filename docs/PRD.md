@@ -402,12 +402,18 @@ All of these live in the Academic Service.
 - A teacher cannot have two SCHEDULED lectures whose time ranges overlap. This is enforced by clock-time overlap (calculated dynamically from `DaySettings` and each timetable's `lunchAfterPeriod`), backed by a PostgreSQL exclusion constraint (`tsrange` on `startsAt` and `endsAt`) and service-level validation.
 - A batch cannot have two lectures in the same period for the same sub-group key, and a whole-batch lecture conflicts with any G1 or G2 lecture in the same period. A G1 lab and a G2 lab in the same period are allowed.
 - A batch cannot have two ACTIVE timetables on the same date.
+- **Break-Spanning Constraints:**
+  - Multi-period regular lectures (`SlotKind.LECTURE`, duration >= 2 periods) are permitted to span across the morning short break (e.g. 10-minute break after period 2).
+  - Multi-period lab sessions (`SlotKind.LAB`, duration >= 2 periods) are strictly prohibited from spanning short breaks, as labs require uninterrupted laboratory continuity.
+  - Neither `LECTURE` nor `LAB` slots may ever span across the lunch break.
 
 ## 16. Timetable changes, holidays and one-day overrides
 
 The weekly pattern and one-day changes are separate things.
 
-**Changing the weekly pattern.** Editing a timetable's slots applies from a chosen date (default: tomorrow) and never to the past. Future lectures from that date are regenerated, except lectures that were manually overridden. Those are listed for the admin to review. A large revision can be done by importing a new timetable version (section 18).
+**Automated weekly pattern synchronization.** Editing a timetable's slots (adding, updating, removing, or bulk replacing) on an ACTIVE timetable automatically triggers background lecture synchronization (`applyTimetableFrom`). There is zero requirement for manual "Apply to Lectures" actions. The synchronization applies from the effective date (or today, respecting the backdating limit) forward and never alters the past.
+- **Exclusion-Constraint-Safe Ordering:** To satisfy PostgreSQL's exclusion constraint (`no_overlapping_teacher_scheduled_lectures`), the sync algorithm first identifies and cancels (`status = CANCELLED`, `cancelReason = PATTERN_CHANGE`) all existing lectures on that date that are no longer part of the desired timetable pattern. This immediately frees the teacher's schedule before creating or updating the desired slots, preventing database collision errors.
+- **Override and Attendance Protection:** Any lecture with existing attendance records or marked with source `OVERRIDE` or `EXTRA` is strictly preserved and never cancelled or overwritten by the automated synchronization.
 
 **Holidays and shortened days (super admin).** The admin can mark a single date as:
 
@@ -445,11 +451,12 @@ Entities (Academic Service):
 Rules:
 
 - **Who can mark:** only the teacher assigned to the lecture (after any override). The roster contains only the students of that batch, or only the sub-group for a lab lecture. A super admin can mark or correct any lecture, with a mandatory reason and an audit entry.
-- **When:** any time on the lecture's date (IST). Never for a future date. Never for a CANCELLED lecture.
+- **When (Intraday Rule):** any time on the lecture's date (IST), regardless of whether the lecture's scheduled period has started or finished. Never for a future date. Never for a CANCELLED lecture.
 - **Late marking:** a lecture on a past date that has no session yet can still be marked, up to a configurable number of days back (default 30).
 - **Completeness:** saving a session requires a status for every student on the roster. The marking screen starts unmarked, with a quick action to set everyone present.
 - **Editing:** the teacher can edit until 23:59:59 IST of the day the session was first marked. After that the session is locked for teachers, and only a super admin can change it, with a reason.
 - **Roster changes:** the roster comes from the User Service at the time of marking. A student added to the batch later has no record until someone adds one. Inside the edit window a teacher can add missing students.
+- **Block Lectures:** Multi-period lectures (e.g. 2 consecutive periods) share a common `blockId`, `blockIndex`, and `blockSize`. Marking attendance once applies across the entire multi-period block session.
 - **Concurrency:** two simultaneous saves are detected with the session version, and the second is asked to reload.
 - **Timestamps:** both the lecture date and the exact time of marking and of each edit are stored.
 
@@ -457,6 +464,8 @@ Rules:
 
 **Teacher (laptop-first, usable on a phone)**
 
+- **Faculty Weekly Timetable:** The teacher's weekly schedule across all assigned batches with period numbers, timings, rooms, and attendance state indicators (Unmarked, Marked, Locked).
+  - **Future Schedule Protection:** Cards for future dates are non-clickable and disabled (`cursor-default`) with a tooltip stating `"Attendance cannot be marked for future schedules"`. Clicking a future schedule does not trigger navigation or error messages.
 - **Today:** the teacher's lectures for today in time order, with the current and next lecture highlighted, each showing Unmarked, Marked (editable until the end of the day) or Locked. For lab lectures the sub-group is shown and only that group's roster opens.
 - **Pending:** a list of past lectures that were never marked, oldest first, within the allowed window.
 - **Marking screen:** a roster list with admission number, name and a status for each student. Keyboard entry: type 1 for present, 0 for absent, E for exempt and L for leave (P and A are also accepted), and the cursor moves to the next student. For touch: four small colour buttons per student. Actions at the top: mark all present, mark all absent, set the remaining. Live counts of each status, a warning on unsaved changes, and a confirmation summary before saving. A saved session shows when it was marked and until when it can be edited.
@@ -549,10 +558,12 @@ Phases 0 and 1 (skeleton and identity) are complete. Phase 2 (quiz authoring, at
 7. Timetable changes apply from a chosen date and never alter past lectures.
 8. A teacher can only see attendance data for the lectures and batches they teach.
 
-**Open questions**
+**Resolved questions & architectural decisions**
 
-1. The exact start and end time of each of the 8 periods for Group 1 and Group 2, including where each break falls.
-2. Which batches belong to Group 1 and which to Group 2 (or is it already recorded in the batch data?).
-3. Should a quiz be allowed to start outside the lecture's own time slot, as long as it is on the lecture's date?
-4. Should a teacher who takes only one sub-group's labs see statistics for the whole batch or only that sub-group?
-5. Should students see the status of a lecture immediately after it is marked, or only in summaries?
+1. *Period Timings:* Standardized on institutional `DaySettings` (08:50 start, 50 min lectures, 10 min break after Period 2, 50 min lunch, 8 periods/day). Period times are computed dynamically via `calculateAllPeriodTimes(settings, timetable.lunchAfterPeriod)`.
+2. *Batch Groups:* Modelled as dynamic database entities optionally created per branch. Batches in segregated branches reference `batchGroupId` and follow the `SUBJECT_NOT_IN_GROUP` slot rule. Unsegregated batches have `batchGroupId = null` and unrestricted subject access.
+3. *Quiz Schedule vs Lecture Time:* Quizzes linked to a lecture must start on the lecture's calendar date (IST).
+4. *Lab Subgroup Rosters:* Subgroup lab lectures load strictly that subgroup's student roster (`G1` or `G2`).
+5. *Student Visibility:* Attendance is reflected in real-time on student dashboards and bunks calculators once marked.
+6. *Break-Spanning:* Regular lectures (`LECTURE`) can span across the morning short break. Labs (`LAB`) cannot span short breaks. Neither can span across lunch.
+7. *Lecture Synchronization:* Synchronizing active timetable slot changes to dated lectures is 100% automated in the background with zero manual action required. Outdated lectures are cancelled before creating/updating slots to satisfy the PostgreSQL teacher exclusion constraint.
