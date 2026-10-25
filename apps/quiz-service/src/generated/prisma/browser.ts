@@ -47,3 +47,13 @@ export type Response = Prisma.ResponseModel
  * 
  */
 export type KeyChangeLog = Prisma.KeyChangeLogModel
+/**
+ * Model BankQuestion
+ * 
+ */
+export type BankQuestion = Prisma.BankQuestionModel
+/**
+ * Model BankOption
+ * 
+ */
+export type BankOption = Prisma.BankOptionModel

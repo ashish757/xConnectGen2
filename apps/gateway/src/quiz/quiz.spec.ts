@@ -418,6 +418,75 @@ describe('Gateway Quiz Endpoints', () => {
     });
   });
 
+  describe('POST /quizzes/:id/schedule', () => {
+    it('schedules a quiz', async () => {
+      const teacherToken = await signAccessToken({
+        userId: teacherUserId,
+        role: Role.TEACHER,
+      });
+
+      const futureDate = new Date(Date.now() + 3600000).toISOString();
+      mockQuizClient.send.mockReturnValue(
+        of({
+          id: quizId,
+          status: QuizStatus.PUBLISHED,
+          startsAt: futureDate,
+          durationMinutes: 30,
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post(`/quizzes/${quizId}/schedule`)
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .send({
+          startsAt: futureDate,
+          durationMinutes: 30,
+        });
+
+      expect(res.status).toBe(HttpStatus.CREATED);
+      expect(res.body.status).toBe(QuizStatus.PUBLISHED);
+      expect(mockQuizClient.send).toHaveBeenCalledWith(
+        QUIZ_PATTERNS.SCHEDULE,
+        expect.objectContaining({
+          id: quizId,
+          startsAt: futureDate,
+          durationMinutes: 30,
+          actor: { userId: teacherUserId, role: Role.TEACHER },
+        }),
+      );
+    });
+  });
+
+  describe('POST /quizzes/:id/unschedule', () => {
+    it('unschedules a quiz back to draft', async () => {
+      const teacherToken = await signAccessToken({
+        userId: teacherUserId,
+        role: Role.TEACHER,
+      });
+
+      mockQuizClient.send.mockReturnValue(
+        of({
+          id: quizId,
+          status: QuizStatus.DRAFT,
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post(`/quizzes/${quizId}/unschedule`)
+        .set('Authorization', `Bearer ${teacherToken}`);
+
+      expect(res.status).toBe(HttpStatus.CREATED);
+      expect(res.body.status).toBe(QuizStatus.DRAFT);
+      expect(mockQuizClient.send).toHaveBeenCalledWith(
+        QUIZ_PATTERNS.UNSCHEDULE,
+        expect.objectContaining({
+          id: quizId,
+          actor: { userId: teacherUserId, role: Role.TEACHER },
+        }),
+      );
+    });
+  });
+
   describe('POST /quizzes/:id/cancel', () => {
     it('cancels a quiz with reason', async () => {
       const teacherToken = await signAccessToken({
@@ -735,6 +804,111 @@ describe('Gateway Quiz Endpoints', () => {
         QUIZ_PATTERNS.TEACHER.GET_RESULTS,
         expect.objectContaining({
           quizId,
+          actor: { userId: teacherUserId, role: Role.TEACHER },
+        }),
+      );
+    });
+
+    it('adds questions from question bank', async () => {
+      const teacherToken = await signAccessToken({
+        userId: teacherUserId,
+        role: Role.TEACHER,
+      });
+
+      const bankQuestionId = 'c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11';
+      mockQuizClient.send.mockReturnValue(
+        of({
+          id: quizId,
+          title: 'Network Quiz',
+          questions: [
+            {
+              id: 'c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12',
+              text: 'Imported question',
+              position: 1,
+              bankQuestionId,
+              options: [],
+            },
+          ],
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post(`/quizzes/${quizId}/questions/from-bank`)
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .send({ bankQuestionIds: [bankQuestionId] });
+
+      expect(res.status).toBe(HttpStatus.CREATED);
+      expect(res.body.questions).toHaveLength(1);
+      expect(mockQuizClient.send).toHaveBeenCalledWith(
+        QUIZ_PATTERNS.QUESTIONS.ADD_FROM_BANK,
+        expect.objectContaining({
+          quizId,
+          bankQuestionIds: [bankQuestionId],
+          actor: { userId: teacherUserId, role: Role.TEACHER },
+        }),
+      );
+    });
+
+    it('removes a question from quiz', async () => {
+      const teacherToken = await signAccessToken({
+        userId: teacherUserId,
+        role: Role.TEACHER,
+      });
+
+      const questionId = 'c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12';
+      mockQuizClient.send.mockReturnValue(
+        of({
+          id: quizId,
+          title: 'Network Quiz',
+          questions: [],
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .delete(`/quizzes/${quizId}/questions/${questionId}`)
+        .set('Authorization', `Bearer ${teacherToken}`);
+
+      expect(res.status).toBe(HttpStatus.OK);
+      expect(mockQuizClient.send).toHaveBeenCalledWith(
+        QUIZ_PATTERNS.QUESTIONS.REMOVE,
+        expect.objectContaining({
+          quizId,
+          questionId,
+          actor: { userId: teacherUserId, role: Role.TEACHER },
+        }),
+      );
+    });
+
+    it('reorders questions in quiz', async () => {
+      const teacherToken = await signAccessToken({
+        userId: teacherUserId,
+        role: Role.TEACHER,
+      });
+
+      const q1 = 'c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12';
+      const q2 = 'c0eebc99-9c0b-4ef8-bb6d-6bb9bd380a13';
+      mockQuizClient.send.mockReturnValue(
+        of({
+          id: quizId,
+          title: 'Network Quiz',
+          questions: [
+            { id: q2, position: 1 },
+            { id: q1, position: 2 },
+          ],
+        }),
+      );
+
+      const res = await request(app.getHttpServer())
+        .post(`/quizzes/${quizId}/questions/reorder`)
+        .set('Authorization', `Bearer ${teacherToken}`)
+        .send({ questionIds: [q2, q1] });
+
+      expect(res.status).toBe(HttpStatus.CREATED);
+      expect(mockQuizClient.send).toHaveBeenCalledWith(
+        QUIZ_PATTERNS.QUESTIONS.REORDER,
+        expect.objectContaining({
+          quizId,
+          questionIds: [q2, q1],
           actor: { userId: teacherUserId, role: Role.TEACHER },
         }),
       );

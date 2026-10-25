@@ -31,12 +31,14 @@ export class CreateQuizDto {
   @IsEnum(SubGroup, { message: 'subGroup must be G1 or G2' })
   subGroup?: SubGroup | null;
 
+  @IsOptional()
   @IsISO8601({}, { message: 'startsAt must be a valid ISO 8601 timestamp' })
-  startsAt!: string;
+  startsAt?: string;
 
+  @IsOptional()
   @Type(() => Number)
   @IsInt({ message: 'durationMinutes must be an integer' })
   @Min(1, { message: 'durationMinutes must be at least 1' })
   @Max(300, { message: 'durationMinutes must not exceed 300' })
-  durationMinutes!: number;
+  durationMinutes?: number;
 }

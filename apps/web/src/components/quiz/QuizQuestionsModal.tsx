@@ -1,34 +1,27 @@
-import * as React from 'react';
+import { useState } from 'react';
 import {
   useGetQuizQuery,
-  useReplaceQuestionsMutation,
+  useRemoveQuizQuestionMutation,
+  useReorderQuizQuestionsMutation,
 } from '../../api/apiSlice';
 import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Label } from '../ui/label';
-import { Alert, AlertDescription } from '../ui/alert';
 import { Badge } from '../ui/badge';
+import { Alert, AlertDescription } from '../ui/alert';
+import { MathText } from '@xconnect/ui';
+import { AddQuestionsFromBankModal } from './AddQuestionsFromBankModal';
 import {
   X,
   Plus,
   Trash2,
   CheckCircle2,
-  Circle,
-  HelpCircle,
   AlertCircle,
   Loader2,
-  Save,
+  ArrowUp,
+  ArrowDown,
+  BookOpen,
+  History,
 } from 'lucide-react';
-
-interface QuestionDraft {
-  id: string; // client-side key
-  text: string;
-  options: Array<{
-    id: string; // client-side key
-    text: string;
-    isCorrect: boolean;
-  }>;
-}
+import { QuizStatus } from '@xconnect/contracts';
 
 interface QuizQuestionsModalProps {
   isOpen: boolean;
@@ -41,435 +34,328 @@ export function QuizQuestionsModal({
   onClose,
   quizId,
 }: QuizQuestionsModalProps) {
-  const { data: quiz, isLoading: isLoadingQuiz } = useGetQuizQuery(quizId, {
+  const {
+    data: quiz,
+    isLoading: isLoadingQuiz,
+    refetch,
+  } = useGetQuizQuery(quizId, {
     skip: !isOpen || !quizId,
   });
-  const [replaceQuestions, { isLoading: isSaving }] =
-    useReplaceQuestionsMutation();
 
-  const [questions, setQuestions] = React.useState<QuestionDraft[]>([]);
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
-  const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
+  const [removeQuestion, { isLoading: isRemoving }] =
+    useRemoveQuizQuestionMutation();
+  const [reorderQuestions, { isLoading: isReordering }] =
+    useReorderQuizQuestionsMutation();
 
-  // Sync questions from quiz detail when loaded
-  React.useEffect(() => {
-    if (quiz && isOpen) {
-      if (quiz.questions && quiz.questions.length > 0) {
-        setQuestions(
-          quiz.questions.map((q, qIdx) => ({
-            id: q.id || `q-${qIdx}`,
-            text: q.text,
-            options: q.options.map((o, oIdx) => ({
-              id: o.id || `opt-${qIdx}-${oIdx}`,
-              text: o.text,
-              isCorrect: o.isCorrect,
-            })),
-          })),
-        );
-      } else {
-        // Initialize with 1 empty question with 2 options
-        setQuestions([
-          {
-            id: `q-init-1`,
-            text: '',
-            options: [
-              { id: `opt-1-1`, text: '', isCorrect: true },
-              { id: `opt-1-2`, text: '', isCorrect: false },
-            ],
-          },
-        ]);
-      }
-      setErrorMsg(null);
-      setSuccessMsg(null);
-    }
-  }, [quiz, isOpen]);
+  const [isBankModalOpen, setIsBankModalOpen] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   if (!isOpen) return null;
 
-  const handleAddQuestion = () => {
-    if (questions.length >= 100) {
-      setErrorMsg('A quiz can contain a maximum of 100 questions.');
+  const isDraft = quiz?.status === QuizStatus.DRAFT;
+  const questions = quiz?.questions || [];
+  const existingBankIds = questions
+    .map((q) => q.bankQuestionId)
+    .filter((id): id is string => Boolean(id));
+
+  // Remove question handler
+  const handleRemove = async (questionId: string, position: number) => {
+    if (!isDraft) return;
+    if (
+      !window.confirm(
+        `Are you sure you want to remove Question ${position} from this quiz?`,
+      )
+    ) {
       return;
     }
-    const newId = `q-${Date.now()}`;
-    setQuestions([
-      ...questions,
-      {
-        id: newId,
-        text: '',
-        options: [
-          { id: `${newId}-1`, text: '', isCorrect: true },
-          { id: `${newId}-2`, text: '', isCorrect: false },
-        ],
-      },
-    ]);
-  };
 
-  const handleRemoveQuestion = (index: number) => {
-    if (questions.length <= 1) {
-      setErrorMsg('Quiz must have at least one question.');
-      return;
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    try {
+      await removeQuestion({ quizId, questionId }).unwrap();
+      setSuccessMsg(`Question ${position} removed successfully.`);
+    } catch (err: any) {
+      const msg =
+        err?.data?.message || err?.message || 'Failed to remove question.';
+      setErrorMsg(msg);
     }
-    const next = [...questions];
-    next.splice(index, 1);
-    setQuestions(next);
   };
 
-  const handleQuestionTextChange = (index: number, text: string) => {
-    const next = [...questions];
-    next[index] = { ...next[index], text };
-    setQuestions(next);
-  };
+  // Move Question Up/Down
+  const handleMove = async (index: number, direction: 'UP' | 'DOWN') => {
+    if (!isDraft) return;
+    const targetIndex = direction === 'UP' ? index - 1 : index + 1;
+    if (targetIndex < 0 || targetIndex >= questions.length) return;
 
-  const handleAddOption = (qIndex: number) => {
-    const q = questions[qIndex];
-    if (q.options.length >= 4) {
-      return;
-    }
-    const next = [...questions];
-    next[qIndex] = {
-      ...q,
-      options: [
-        ...q.options,
-        { id: `opt-${Date.now()}`, text: '', isCorrect: false },
-      ],
-    };
-    setQuestions(next);
-  };
-
-  const handleRemoveOption = (qIndex: number, optIndex: number) => {
-    const q = questions[qIndex];
-    if (q.options.length <= 2) {
-      return;
-    }
-    const next = [...questions];
-    const newOptions = [...q.options];
-    const wasCorrect = newOptions[optIndex].isCorrect;
-    newOptions.splice(optIndex, 1);
-
-    // If the removed option was the correct one, make the first option correct
-    if (wasCorrect && newOptions.length > 0) {
-      newOptions[0].isCorrect = true;
-    }
-
-    next[qIndex] = { ...q, options: newOptions };
-    setQuestions(next);
-  };
-
-  const handleOptionTextChange = (
-    qIndex: number,
-    optIndex: number,
-    text: string,
-  ) => {
-    const next = [...questions];
-    const newOptions = [...next[qIndex].options];
-    newOptions[optIndex] = { ...newOptions[optIndex], text };
-    next[qIndex] = { ...next[qIndex], options: newOptions };
-    setQuestions(next);
-  };
-
-  const handleSetCorrectOption = (qIndex: number, optIndex: number) => {
-    const next = [...questions];
-    const newOptions = next[qIndex].options.map((opt, i) => ({
-      ...opt,
-      isCorrect: i === optIndex,
-    }));
-    next[qIndex] = { ...next[qIndex], options: newOptions };
-    setQuestions(next);
-  };
-
-  const validateQuestions = (): string | null => {
-    if (questions.length === 0) {
-      return 'At least one question is required.';
-    }
-    if (questions.length > 100) {
-      return 'Maximum 100 questions permitted.';
-    }
-
-    for (let i = 0; i < questions.length; i++) {
-      const q = questions[i];
-      if (!q.text.trim()) {
-        return `Question ${i + 1} prompt text is empty.`;
-      }
-      if (q.options.length < 2 || q.options.length > 4) {
-        return `Question ${i + 1} must have between 2 and 4 options.`;
-      }
-      for (let j = 0; j < q.options.length; j++) {
-        if (!q.options[j].text.trim()) {
-          return `Question ${i + 1}, Option ${j + 1} text is empty.`;
-        }
-      }
-      const correctCount = q.options.filter((o) => o.isCorrect).length;
-      if (correctCount !== 1) {
-        return `Question ${i + 1} must have exactly one correct answer selected.`;
-      }
-    }
-    return null;
-  };
-
-  const handleSave = async () => {
     setErrorMsg(null);
     setSuccessMsg(null);
 
-    const validationError = validateQuestions();
-    if (validationError) {
-      setErrorMsg(validationError);
-      return;
-    }
+    // Swap IDs in order
+    const newOrder = questions.map((q) => q.id);
+    const temp = newOrder[index];
+    newOrder[index] = newOrder[targetIndex];
+    newOrder[targetIndex] = temp;
 
     try {
-      const payload = questions.map((q) => ({
-        text: q.text.trim(),
-        options: q.options.map((o) => ({
-          text: o.text.trim(),
-          isCorrect: o.isCorrect,
-        })),
-      }));
-
-      await replaceQuestions({
-        id: quizId,
-        questions: payload,
+      await reorderQuestions({
+        quizId,
+        questionIds: newOrder,
       }).unwrap();
-
-      setSuccessMsg('All questions and options saved successfully!');
-      setTimeout(() => {
-        onClose();
-      }, 900);
     } catch (err: any) {
       const msg =
-        err?.data?.message ||
-        err?.message ||
-        'Failed to save questions. Please review options and try again.';
+        err?.data?.message || err?.message || 'Failed to reorder questions.';
       setErrorMsg(msg);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl bg-card border rounded-2xl shadow-2xl flex flex-col h-[92vh]">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b shrink-0 bg-muted/20">
-          <div>
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="relative w-full max-w-4xl max-h-[92vh] rounded-2xl bg-card border border-border shadow-2xl flex flex-col overflow-hidden">
+          {/* Header */}
+          <div className="flex items-center justify-between border-b border-border px-5 py-4 bg-muted/20 shrink-0">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                <BookOpen className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-foreground">
+                  Quiz Questions
+                </h2>
+                <p className="text-xs text-muted-foreground">
+                  {quiz?.title || 'Loading...'} •{' '}
+                  <span className="font-semibold text-foreground">
+                    {questions.length} questions
+                  </span>
+                </p>
+              </div>
+            </div>
+
             <div className="flex items-center gap-2">
-              <h2 className="text-xl font-bold tracking-tight text-foreground">
-                Quiz Questions Builder
-              </h2>
-              <Badge variant="secondary" className="font-mono text-xs">
-                {questions.length} / 100 Questions
-              </Badge>
-            </div>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {quiz?.title || 'Loading quiz...'} • Select the radio button to
-              mark the single correct answer
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Alerts */}
-        <div className="px-6 pt-3 shrink-0">
-          {errorMsg && (
-            <Alert variant="destructive" className="py-2.5">
-              <AlertCircle className="w-4 h-4" />
-              <AlertDescription className="text-xs font-medium">
-                {errorMsg}
-              </AlertDescription>
-            </Alert>
-          )}
-          {successMsg && (
-            <Alert className="py-2.5 border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-              <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-              <AlertDescription className="text-xs font-medium">
-                {successMsg}
-              </AlertDescription>
-            </Alert>
-          )}
-        </div>
-
-        {/* Scrollable Questions Content */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-          {isLoadingQuiz ? (
-            <div className="flex items-center justify-center h-48 text-muted-foreground gap-2">
-              <Loader2 className="w-5 h-5 animate-spin" />
-              <span className="text-sm">Loading quiz questions...</span>
-            </div>
-          ) : (
-            <>
-              {questions.map((q, qIndex) => (
-                <div
-                  key={q.id}
-                  className="rounded-xl border bg-background/50 p-5 space-y-4 shadow-sm hover:border-primary/30 transition-colors"
+              {isDraft && (
+                <Button
+                  onClick={() => setIsBankModalOpen(true)}
+                  disabled={questions.length >= 100}
+                  className="gap-1.5 text-xs font-semibold"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      <span className="flex items-center justify-center w-7 h-7 rounded-lg bg-primary/10 text-primary font-bold text-xs">
-                        Q{qIndex + 1}
-                      </span>
-                      <Label className="text-sm font-semibold">Question Prompt</Label>
-                    </div>
-                    {questions.length > 1 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleRemoveQuestion(qIndex)}
-                        className="text-destructive hover:bg-destructive/10 h-8 px-2 text-xs"
-                      >
-                        <Trash2 className="w-3.5 h-3.5 mr-1" />
-                        Remove Question
-                      </Button>
-                    )}
-                  </div>
+                  <Plus className="w-4 h-4" />
+                  <span>Add Questions from Bank</span>
+                </Button>
+              )}
 
-                  <textarea
-                    rows={2}
-                    placeholder={`Enter question ${qIndex + 1} text here...`}
-                    value={q.text}
-                    onChange={(e) =>
-                      handleQuestionTextChange(qIndex, e.target.value)
-                    }
-                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
-                  />
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+          </div>
 
-                  {/* Options List */}
-                  <div className="space-y-2.5 pt-1">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground font-medium">
-                      <span>Options (2 to 4) • Check the radio for correct answer</span>
-                      {q.options.length < 4 && (
-                        <button
-                          type="button"
-                          onClick={() => handleAddOption(qIndex)}
-                          className="flex items-center gap-1 text-primary hover:underline"
-                        >
-                          <Plus className="w-3 h-3" />
-                          Add Option
-                        </button>
+          {/* Banner if non-draft */}
+          {!isDraft && quiz && (
+            <div className="px-5 py-2.5 bg-amber-500/10 border-b border-amber-500/20 text-amber-700 dark:text-amber-400 text-xs font-medium flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 text-amber-500" />
+              <span>
+                This quiz is <strong className="uppercase">{quiz.status}</strong>.
+                Questions can only be added, removed, or reordered while the quiz is in <strong>DRAFT</strong> status.
+              </span>
+            </div>
+          )}
+
+          {/* Feedback alerts */}
+          {(errorMsg || successMsg) && (
+            <div className="px-5 pt-3">
+              {errorMsg && (
+                <Alert variant="destructive">
+                  <AlertCircle className="w-4 h-4" />
+                  <AlertDescription className="text-xs font-medium">
+                    {errorMsg}
+                  </AlertDescription>
+                </Alert>
+              )}
+              {successMsg && (
+                <Alert className="border-emerald-500/50 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <AlertDescription className="text-xs font-medium">
+                    {successMsg}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+          )}
+
+          {/* Question List Body */}
+          <div className="flex-1 overflow-y-auto p-5 space-y-4">
+            {isLoadingQuiz ? (
+              <div className="py-16 text-center space-y-2">
+                <Loader2 className="w-8 h-8 animate-spin text-primary mx-auto" />
+                <p className="text-xs text-muted-foreground">Loading questions...</p>
+              </div>
+            ) : questions.length === 0 ? (
+              <div className="py-16 text-center space-y-3 border-2 border-dashed border-border rounded-xl">
+                <BookOpen className="w-12 h-12 text-muted-foreground/30 mx-auto" />
+                <div className="space-y-1">
+                  <h3 className="text-base font-bold text-foreground">
+                    No questions added yet
+                  </h3>
+                  <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                    A quiz needs at least 1 question to be scheduled. Import questions from the academic question bank.
+                  </p>
+                </div>
+                {isDraft && (
+                  <Button
+                    onClick={() => setIsBankModalOpen(true)}
+                    className="gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Select Questions from Bank</span>
+                  </Button>
+                )}
+              </div>
+            ) : (
+              questions.map((q, idx) => {
+                const isFromBank = Boolean(q.bankQuestionId);
+
+                return (
+                  <div
+                    key={q.id}
+                    className="rounded-xl border border-border bg-card p-4 space-y-3 shadow-2xs hover:border-primary/30 transition-all"
+                  >
+                    {/* Header Row: Q Number, Bank vs Legacy Badge, Move & Remove Controls */}
+                    <div className="flex items-center justify-between gap-2 border-b border-border/50 pb-2.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs font-bold font-mono px-2 py-0.5 rounded bg-primary/10 text-primary">
+                          Question {q.position || idx + 1}
+                        </span>
+
+                        {isFromBank ? (
+                          <Badge
+                            variant="secondary"
+                            className="text-[10px] gap-1 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20"
+                          >
+                            <BookOpen className="w-3 h-3" />
+                            <span>From Bank</span>
+                          </Badge>
+                        ) : (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] gap-1 text-muted-foreground border-border"
+                          >
+                            <History className="w-3 h-3" />
+                            <span>Legacy</span>
+                          </Badge>
+                        )}
+                      </div>
+
+                      {isDraft && (
+                        <div className="flex items-center gap-1">
+                          {/* Move Up */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleMove(idx, 'UP')}
+                            disabled={idx === 0 || isReordering}
+                            title="Move Question Up"
+                            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </Button>
+
+                          {/* Move Down */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleMove(idx, 'DOWN')}
+                            disabled={idx === questions.length - 1 || isReordering}
+                            title="Move Question Down"
+                            className="h-7 w-7 p-0 text-muted-foreground hover:text-foreground"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </Button>
+
+                          {/* Remove */}
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => handleRemove(q.id, q.position || idx + 1)}
+                            disabled={isRemoving}
+                            title="Remove Question from Quiz"
+                            className="h-7 w-7 p-0 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
                       )}
                     </div>
 
-                    <div className="space-y-2">
-                      {q.options.map((opt, optIndex) => (
+                    {/* Question Statement rendered with KaTeX */}
+                    <div className="text-sm font-semibold text-foreground leading-relaxed">
+                      <MathText content={q.text} />
+                    </div>
+
+                    {/* Options Grid */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-xs">
+                      {q.options?.map((opt, optIdx) => (
                         <div
                           key={opt.id}
-                          className={`flex items-center gap-2.5 rounded-lg border p-2.5 transition-colors ${
+                          className={`p-2.5 rounded-lg border flex items-center justify-between gap-2 ${
                             opt.isCorrect
-                              ? 'border-emerald-500/50 bg-emerald-500/5 dark:bg-emerald-500/10'
-                              : 'border-input bg-card'
+                              ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-medium'
+                              : 'border-border/60 bg-muted/20 text-foreground'
                           }`}
                         >
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleSetCorrectOption(qIndex, optIndex)
-                            }
-                            title={
-                              opt.isCorrect
-                                ? 'Correct Answer'
-                                : 'Mark as Correct Answer'
-                            }
-                            className="shrink-0 text-muted-foreground hover:text-foreground"
-                          >
-                            {opt.isCorrect ? (
-                              <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-                            ) : (
-                              <Circle className="w-5 h-5 text-muted-foreground/50 hover:text-primary" />
-                            )}
-                          </button>
-
-                          <span className="font-mono text-xs font-medium text-muted-foreground w-4 shrink-0">
-                            {String.fromCharCode(65 + optIndex)}.
-                          </span>
-
-                          <Input
-                            placeholder={`Option ${optIndex + 1} text...`}
-                            value={opt.text}
-                            onChange={(e) =>
-                              handleOptionTextChange(
-                                qIndex,
-                                optIndex,
-                                e.target.value,
-                              )
-                            }
-                            className="h-8 text-xs border-0 bg-transparent focus-visible:ring-0 shadow-none px-0"
-                          />
-
-                          {q.options.length > 2 && (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                handleRemoveOption(qIndex, optIndex)
-                              }
-                              className="text-muted-foreground/50 hover:text-destructive p-1 rounded transition-colors"
-                              title="Delete option"
-                            >
-                              <X className="w-3.5 h-3.5" />
-                            </button>
+                          <div className="flex items-center gap-2 flex-1 min-w-0">
+                            <span className="font-mono font-bold text-[11px] text-muted-foreground w-4">
+                              {String.fromCharCode(65 + optIdx)}.
+                            </span>
+                            <div className="flex-1 min-w-0">
+                              <MathText content={opt.text} />
+                            </div>
+                          </div>
+                          {opt.isCorrect && (
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                           )}
                         </div>
                       ))}
                     </div>
                   </div>
-                </div>
-              ))}
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={handleAddQuestion}
-                disabled={questions.length >= 100}
-                className="w-full border-dashed py-5 hover:border-primary/50 text-sm font-medium"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Add Another Question ({questions.length}/100)
-              </Button>
-            </>
-          )}
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between px-6 py-3.5 border-t shrink-0 bg-muted/20">
-          <div className="text-xs text-muted-foreground flex items-center gap-1.5">
-            <HelpCircle className="w-3.5 h-3.5" />
-            <span>Each question must have exactly one correct answer</span>
+                );
+              })
+            )}
           </div>
 
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onClose}
-              disabled={isSaving}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={handleSave}
-              disabled={isSaving || isLoadingQuiz}
-              className="min-w-32"
-            >
-              {isSaving ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />
-                  Saving...
-                </>
-              ) : (
-                <>
-                  <Save className="w-3.5 h-3.5 mr-1.5" />
-                  Save Questions
-                </>
-              )}
-            </Button>
+          {/* Footer */}
+          <div className="flex items-center justify-between border-t border-border px-5 py-3.5 bg-muted/10 shrink-0">
+            <div className="text-xs text-muted-foreground">
+              Total questions: <strong className="text-foreground">{questions.length}</strong> / 100 max
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button type="button" onClick={onClose}>
+                Done
+              </Button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+
+      {/* Select Questions from Bank Modal */}
+      <AddQuestionsFromBankModal
+        isOpen={isBankModalOpen}
+        onClose={() => setIsBankModalOpen(false)}
+        quizId={quizId}
+        quizTitle={quiz?.title || 'Quiz'}
+        defaultSubjectCode={quiz?.subjectCode || undefined}
+        existingQuestionsCount={questions.length}
+        existingBankQuestionIds={existingBankIds}
+        onQuestionsAdded={() => {
+          refetch();
+          setSuccessMsg('Questions successfully added to quiz.');
+        }}
+      />
+    </>
   );
 }

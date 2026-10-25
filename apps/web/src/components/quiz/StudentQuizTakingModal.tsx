@@ -7,6 +7,7 @@ import {
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Alert, AlertDescription } from '../ui/alert';
+import { MathText } from '@xconnect/ui';
 import {
   X,
   Clock,
@@ -343,9 +344,9 @@ export function StudentQuizTakingModal({
                   </span>
                 </div>
 
-                <h3 className="text-lg font-semibold text-foreground leading-relaxed whitespace-pre-wrap">
-                  {currentQuestion?.text}
-                </h3>
+                <div className="text-lg font-semibold text-foreground leading-relaxed">
+                  <MathText content={currentQuestion?.text} />
+                </div>
               </div>
 
               {/* Options */}
@@ -383,7 +384,7 @@ export function StudentQuizTakingModal({
                       </div>
 
                       <div className="text-sm font-medium text-foreground flex-1">
-                        {opt.text}
+                        <MathText content={opt.text} />
                       </div>
                     </div>
                   );

@@ -56,7 +56,9 @@ export const ModelName = {
   Option: 'Option',
   Attempt: 'Attempt',
   Response: 'Response',
-  KeyChangeLog: 'KeyChangeLog'
+  KeyChangeLog: 'KeyChangeLog',
+  BankQuestion: 'BankQuestion',
+  BankOption: 'BankOption'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -85,6 +87,7 @@ export const QuizScalarFieldEnum = {
   subGroup: 'subGroup',
   startsAt: 'startsAt',
   durationMinutes: 'durationMinutes',
+  endsAt: 'endsAt',
   status: 'status',
   publishedAt: 'publishedAt',
   cancelledAt: 'cancelledAt',
@@ -108,6 +111,7 @@ export const QuestionScalarFieldEnum = {
   quizId: 'quizId',
   position: 'position',
   text: 'text',
+  bankQuestionId: 'bankQuestionId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -171,6 +175,36 @@ export const KeyChangeLogScalarFieldEnum = {
 } as const
 
 export type KeyChangeLogScalarFieldEnum = (typeof KeyChangeLogScalarFieldEnum)[keyof typeof KeyChangeLogScalarFieldEnum]
+
+
+export const BankQuestionScalarFieldEnum = {
+  id: 'id',
+  text: 'text',
+  subjectCode: 'subjectCode',
+  subjectName: 'subjectName',
+  unit: 'unit',
+  isPrivate: 'isPrivate',
+  authorTeacherId: 'authorTeacherId',
+  authorName: 'authorName',
+  collegeId: 'collegeId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BankQuestionScalarFieldEnum = (typeof BankQuestionScalarFieldEnum)[keyof typeof BankQuestionScalarFieldEnum]
+
+
+export const BankOptionScalarFieldEnum = {
+  id: 'id',
+  bankQuestionId: 'bankQuestionId',
+  position: 'position',
+  text: 'text',
+  isCorrect: 'isCorrect',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BankOptionScalarFieldEnum = (typeof BankOptionScalarFieldEnum)[keyof typeof BankOptionScalarFieldEnum]
 
 
 export const SortOrder = {

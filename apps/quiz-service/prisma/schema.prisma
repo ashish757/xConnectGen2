@@ -54,8 +54,9 @@ model Quiz {
   batchCode       String
   batchYear       Int
   subGroup        SubGroup?
-  startsAt        DateTime       @db.Timestamptz
-  durationMinutes Int
+  startsAt        DateTime?      @db.Timestamptz
+  durationMinutes Int?
+  endsAt          DateTime?      @db.Timestamptz
   status          QuizStatus     @default(DRAFT)
   publishedAt     DateTime?      @db.Timestamptz
   cancelledAt     DateTime?      @db.Timestamptz
@@ -81,18 +82,21 @@ model Quiz {
 }
 
 model Question {
-  id            String         @id @default(uuid())
-  quizId        String
-  quiz          Quiz           @relation(fields: [quizId], references: [id], onDelete: Cascade)
-  position      Int
-  text          String         @db.Text
-  options       Option[]
-  responses     Response[]
-  keyChangeLogs KeyChangeLog[]
-  createdAt     DateTime       @default(now()) @db.Timestamptz
-  updatedAt     DateTime       @updatedAt @db.Timestamptz
+  id             String         @id @default(uuid())
+  quizId         String
+  quiz           Quiz           @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  position       Int
+  text           String         @db.Text
+  bankQuestionId String?
+  bankQuestion   BankQuestion?  @relation(fields: [bankQuestionId], references: [id], onDelete: SetNull)
+  options        Option[]
+  responses      Response[]
+  keyChangeLogs  KeyChangeLog[]
+  createdAt      DateTime       @default(now()) @db.Timestamptz
+  updatedAt      DateTime       @updatedAt @db.Timestamptz
 
   @@unique([quizId, position])
+  @@index([bankQuestionId])
 }
 
 model Option {
@@ -160,4 +164,39 @@ model KeyChangeLog {
 
   @@index([quizId])
   @@index([questionId])
+}
+
+model BankQuestion {
+  id              String       @id @default(uuid())
+  text            String       @db.Text
+  subjectCode     String       @db.VarChar(50)
+  subjectName     String       @db.VarChar(100)
+  unit            Int          // 1 to 5
+  isPrivate       Boolean      @default(false)
+  authorTeacherId String
+  authorName      String       @db.VarChar(100)
+  collegeId       String       @default("default") @db.VarChar(100)
+  options         BankOption[]
+  quizQuestions   Question[]
+  createdAt       DateTime     @default(now()) @db.Timestamptz
+  updatedAt       DateTime     @updatedAt @db.Timestamptz
+
+  @@index([collegeId, subjectCode, unit, isPrivate])
+  @@index([authorTeacherId])
+  @@map("bank_questions")
+}
+
+model BankOption {
+  id             String       @id @default(uuid())
+  bankQuestionId String
+  question       BankQuestion @relation(fields: [bankQuestionId], references: [id], onDelete: Cascade)
+  position       Int
+  text           String       @db.Text
+  isCorrect      Boolean
+  createdAt      DateTime     @default(now()) @db.Timestamptz
+  updatedAt      DateTime     @updatedAt @db.Timestamptz
+
+  @@unique([bankQuestionId, position])
+  @@index([bankQuestionId])
+  @@map("bank_options")
 }

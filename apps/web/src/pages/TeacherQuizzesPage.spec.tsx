@@ -195,7 +195,7 @@ describe('TeacherQuizzesPage', () => {
 
     await waitFor(() => {
       expect(
-        screen.getByRole('heading', { name: /quiz questions builder/i }),
+        screen.getByRole('heading', { name: /quiz questions/i }),
       ).toBeInTheDocument();
     });
   });

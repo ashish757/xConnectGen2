@@ -26,6 +26,9 @@ import { ListQuizzesQueryDto } from './dto/list-quizzes-query.dto';
 import { ReplaceQuestionsDto } from './dto/replace-questions.dto';
 import { CancelQuizDto } from './dto/cancel-quiz.dto';
 import { CorrectKeyDto } from './dto/correct-key.dto';
+import { ScheduleQuizDto } from './dto/schedule-quiz.dto';
+import { AddQuestionsFromBankDto } from './dto/add-questions-from-bank.dto';
+import { ReorderQuizQuestionsDto } from './dto/reorder-quiz-questions.dto';
 
 @Roles(Role.TEACHER)
 @Controller('quizzes')
@@ -100,12 +103,71 @@ export class QuizController {
     });
   }
 
+  @Post(':id/questions/from-bank')
+  async addQuestionsFromBank(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: AddQuestionsFromBankDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<QuizDetailResponse> {
+    return this.quizService.addQuestionsFromBank(id, dto, {
+      userId: user.userId,
+      role: user.role,
+    });
+  }
+
+  @Delete(':id/questions/:questionId')
+  async removeQuestion(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('questionId', new ParseUUIDPipe()) questionId: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<QuizDetailResponse> {
+    return this.quizService.removeQuestion(id, questionId, {
+      userId: user.userId,
+      role: user.role,
+    });
+  }
+
+  @Post(':id/questions/reorder')
+  async reorderQuestions(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ReorderQuizQuestionsDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<QuizDetailResponse> {
+    return this.quizService.reorderQuestions(id, dto, {
+      userId: user.userId,
+      role: user.role,
+    });
+  }
+
   @Post(':id/publish')
   async publish(
     @Param('id', new ParseUUIDPipe()) id: string,
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<QuizSummary> {
     return this.quizService.publish(id, {
+      userId: user.userId,
+      role: user.role,
+    });
+  }
+
+  @Post(':id/schedule')
+  async schedule(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ScheduleQuizDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<QuizSummary> {
+    return this.quizService.schedule(id, dto, {
+      userId: user.userId,
+      role: user.role,
+    });
+  }
+
+  @Post(':id/unschedule')
+  async unschedule(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<QuizSummary> {
+    return this.quizService.unschedule(id, {
       userId: user.userId,
       role: user.role,
     });

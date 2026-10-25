@@ -266,6 +266,7 @@ export interface CatalogSubjectItem {
   name: string;
   shortName?: string | null;
   type?: SubjectType;
+  taughtByMe?: boolean;
 }
 
 export interface CatalogListSubjectsPayload {

@@ -21,7 +21,12 @@ import { GetQuizDto } from './dto/get-quiz.dto';
 import { ListQuizzesDto } from './dto/list-quizzes.dto';
 import { DeleteQuizDto } from './dto/delete-quiz.dto';
 import { ReplaceQuizQuestionsDto } from './dto/replace-quiz-questions.dto';
+import { AddQuestionsFromBankDto } from './dto/add-questions-from-bank.dto';
+import { RemoveQuizQuestionDto } from './dto/remove-quiz-question.dto';
+import { ReorderQuizQuestionsDto } from './dto/reorder-quiz-questions.dto';
 import { PublishQuizDto } from './dto/publish-quiz.dto';
+import { ScheduleQuizDto } from './dto/schedule-quiz.dto';
+import { UnscheduleQuizDto } from './dto/unschedule-quiz.dto';
 import { CancelQuizDto } from './dto/cancel-quiz.dto';
 import { StudentGetQuizDto } from './dto/student-get-quiz.dto';
 import { StudentStartQuizDto } from './dto/student-start-quiz.dto';
@@ -91,12 +96,64 @@ export class QuizController {
     });
   }
 
+  @MessagePattern(QUIZ_PATTERNS.QUESTIONS.ADD_FROM_BANK)
+  async addQuestionsFromBank(
+    @Payload() dto: AddQuestionsFromBankDto,
+    @Actor() actor: ActorContext,
+  ): Promise<QuizDetailResponse> {
+    return this.quizService.addQuestionsFromBank({
+      quizId: dto.quizId,
+      bankQuestionIds: dto.bankQuestionIds,
+      actor,
+    });
+  }
+
+  @MessagePattern(QUIZ_PATTERNS.QUESTIONS.REMOVE)
+  async removeQuestion(
+    @Payload() dto: RemoveQuizQuestionDto,
+    @Actor() actor: ActorContext,
+  ): Promise<QuizDetailResponse> {
+    return this.quizService.removeQuestion({
+      quizId: dto.quizId,
+      questionId: dto.questionId,
+      actor,
+    });
+  }
+
+  @MessagePattern(QUIZ_PATTERNS.QUESTIONS.REORDER)
+  async reorderQuestions(
+    @Payload() dto: ReorderQuizQuestionsDto,
+    @Actor() actor: ActorContext,
+  ): Promise<QuizDetailResponse> {
+    return this.quizService.reorderQuestions({
+      quizId: dto.quizId,
+      questionIds: dto.questionIds,
+      actor,
+    });
+  }
+
   @MessagePattern(QUIZ_PATTERNS.PUBLISH)
   async publish(
     @Payload() dto: PublishQuizDto,
     @Actor() actor: ActorContext,
   ): Promise<QuizSummary> {
     return this.quizService.publish({ id: dto.id, actor });
+  }
+
+  @MessagePattern(QUIZ_PATTERNS.SCHEDULE)
+  async schedule(
+    @Payload() dto: ScheduleQuizDto,
+    @Actor() actor: ActorContext,
+  ): Promise<QuizSummary> {
+    return this.quizService.schedule({ ...dto, actor });
+  }
+
+  @MessagePattern(QUIZ_PATTERNS.UNSCHEDULE)
+  async unschedule(
+    @Payload() dto: UnscheduleQuizDto,
+    @Actor() actor: ActorContext,
+  ): Promise<QuizSummary> {
+    return this.quizService.unschedule({ id: dto.id, actor });
   }
 
   @MessagePattern(QUIZ_PATTERNS.CANCEL)

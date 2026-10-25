@@ -45,6 +45,9 @@ import {
   type StudentAttendanceListItem,
   type StudentTimetableWeekLectureItem,
   type StudentResponse,
+  type BankQuestionDetail,
+  type PaginatedBankQuestionsResponse,
+  type CatalogSubjectItem,
 } from '@xconnect/contracts';
 
 export {
@@ -168,8 +171,8 @@ export interface CreateQuizRequest {
   title: string;
   batchId?: string;
   subGroup?: SubGroup | null;
-  startsAt: string;
-  durationMinutes: number;
+  startsAt?: string;
+  durationMinutes?: number;
   lectureId?: string | null;
 }
 
@@ -181,6 +184,12 @@ export interface UpdateQuizRequest {
   startsAt?: string;
   durationMinutes?: number;
   lectureId?: string | null;
+}
+
+export interface ScheduleQuizRequest {
+  id: string;
+  startsAt: string;
+  durationMinutes: number;
 }
 
 export interface TeacherLecturesRangeParams {
@@ -287,6 +296,8 @@ export const apiSlice = createApi({
     'StudentTimetable',
     'TeacherProfile',
     'StudentProfile',
+    'BankQuestion',
+    'BankSubject',
   ],
   endpoints: (builder) => ({
     getHealth: builder.query<HealthApiResponse, void>({
@@ -412,6 +423,27 @@ export const apiSlice = createApi({
         { type: 'Quiz', id: 'LIST' },
       ],
     }),
+    scheduleQuiz: builder.mutation<QuizSummary, ScheduleQuizRequest>({
+      query: ({ id, ...body }) => ({
+        url: `/quizzes/${id}/schedule`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'Quiz', id },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
+    unscheduleQuiz: builder.mutation<QuizSummary, string>({
+      query: (id) => ({
+        url: `/quizzes/${id}/unschedule`,
+        method: 'POST',
+      }),
+      invalidatesTags: (_res, _err, id) => [
+        { type: 'Quiz', id },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
     cancelQuiz: builder.mutation<QuizSummary, CancelQuizRequest>({
       query: ({ id, reason }) => ({
         url: `/quizzes/${id}/cancel`,
@@ -422,6 +454,140 @@ export const apiSlice = createApi({
         { type: 'Quiz', id },
         { type: 'Quiz', id: 'LIST' },
       ],
+    }),
+
+    // Quiz Questions from Bank & Reordering / Removal
+    addQuestionsFromBankToQuiz: builder.mutation<
+      QuizDetailResponse,
+      { quizId: string; bankQuestionIds: string[] }
+    >({
+      query: ({ quizId, bankQuestionIds }) => ({
+        url: `/quizzes/${quizId}/questions/from-bank`,
+        method: 'POST',
+        body: { bankQuestionIds },
+      }),
+      invalidatesTags: (_res, _err, { quizId }) => [
+        { type: 'Quiz', id: quizId },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
+    removeQuizQuestion: builder.mutation<
+      QuizDetailResponse,
+      { quizId: string; questionId: string }
+    >({
+      query: ({ quizId, questionId }) => ({
+        url: `/quizzes/${quizId}/questions/${questionId}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: (_res, _err, { quizId }) => [
+        { type: 'Quiz', id: quizId },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
+    reorderQuizQuestions: builder.mutation<
+      QuizDetailResponse,
+      { quizId: string; questionIds: string[] }
+    >({
+      query: ({ quizId, questionIds }) => ({
+        url: `/quizzes/${quizId}/questions/reorder`,
+        method: 'POST',
+        body: { questionIds },
+      }),
+      invalidatesTags: (_res, _err, { quizId }) => [
+        { type: 'Quiz', id: quizId },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
+
+    // Question Bank Endpoints
+    listBankQuestions: builder.query<
+      PaginatedBankQuestionsResponse,
+      {
+        subjectCode?: string;
+        unit?: number;
+        units?: number[];
+        search?: string;
+        onlyMine?: boolean;
+        page?: number;
+        pageSize?: number;
+      } | void
+    >({
+      query: (params) => {
+        const queryParams: Record<string, any> = {};
+        if (params) {
+          if (params.subjectCode) queryParams.subjectCode = params.subjectCode;
+          if (params.unit) queryParams.unit = params.unit;
+          if (params.units && params.units.length > 0) queryParams.units = params.units.join(',');
+          if (params.search) queryParams.search = params.search;
+          if (params.onlyMine !== undefined) queryParams.onlyMine = params.onlyMine;
+          if (params.page) queryParams.page = params.page;
+          if (params.pageSize) queryParams.pageSize = params.pageSize;
+        }
+        return {
+          url: '/question-bank',
+          params: queryParams,
+        };
+      },
+      providesTags: (result) =>
+        result
+          ? [
+              ...result.items.map(({ id }) => ({ type: 'BankQuestion' as const, id })),
+              { type: 'BankQuestion', id: 'LIST' },
+            ]
+          : [{ type: 'BankQuestion', id: 'LIST' }],
+    }),
+    getBankQuestion: builder.query<BankQuestionDetail, string>({
+      query: (id) => `/question-bank/${id}`,
+      providesTags: (_res, _err, id) => [{ type: 'BankQuestion', id }],
+    }),
+    listBankSubjects: builder.query<CatalogSubjectItem[], void>({
+      query: () => '/question-bank/subjects',
+      providesTags: ['BankSubject'],
+    }),
+    createBankQuestion: builder.mutation<
+      BankQuestionDetail,
+      {
+        text: string;
+        subjectCode: string;
+        unit: number;
+        isPrivate?: boolean;
+        options: { text: string; isCorrect: boolean }[];
+      }
+    >({
+      query: (body) => ({
+        url: '/question-bank',
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: [{ type: 'BankQuestion', id: 'LIST' }],
+    }),
+    updateBankQuestion: builder.mutation<
+      BankQuestionDetail,
+      {
+        id: string;
+        text?: string;
+        subjectCode?: string;
+        unit?: number;
+        isPrivate?: boolean;
+        options?: { text: string; isCorrect: boolean }[];
+      }
+    >({
+      query: ({ id, ...body }) => ({
+        url: `/question-bank/${id}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: (_res, _err, { id }) => [
+        { type: 'BankQuestion', id },
+        { type: 'BankQuestion', id: 'LIST' },
+      ],
+    }),
+    deleteBankQuestion: builder.mutation<{ success: boolean; id: string }, string>({
+      query: (id) => ({
+        url: `/question-bank/${id}`,
+        method: 'DELETE',
+      }),
+      invalidatesTags: [{ type: 'BankQuestion', id: 'LIST' }],
     }),
 
     // Student Quiz Endpoints
@@ -674,6 +840,8 @@ export const {
   useDeleteQuizMutation,
   useReplaceQuestionsMutation,
   usePublishQuizMutation,
+  useScheduleQuizMutation,
+  useUnscheduleQuizMutation,
   useCancelQuizMutation,
   useListStudentQuizzesQuery,
   useGetStudentQuizQuery,
@@ -700,4 +868,13 @@ export const {
   useGetStudentTimetableQuery,
   useGetTeacherProfileQuery,
   useGetStudentProfileQuery,
+  useAddQuestionsFromBankToQuizMutation,
+  useRemoveQuizQuestionMutation,
+  useReorderQuizQuestionsMutation,
+  useListBankQuestionsQuery,
+  useGetBankQuestionQuery,
+  useListBankSubjectsQuery,
+  useCreateBankQuestionMutation,
+  useUpdateBankQuestionMutation,
+  useDeleteBankQuestionMutation,
 } = apiSlice;

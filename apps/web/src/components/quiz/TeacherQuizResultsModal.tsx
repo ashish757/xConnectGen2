@@ -6,6 +6,7 @@ import {
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
 import { Alert, AlertDescription } from '../ui/alert';
+import { MathText } from '@xconnect/ui';
 import {
   X,
   Download,
@@ -356,9 +357,9 @@ export function TeacherQuizResultsModal({
                               {q.correctCount} / {q.totalAnswered} correct ({q.accuracyPercentage}%)
                             </span>
                           </div>
-                          <p className="text-sm font-medium text-foreground whitespace-pre-wrap">
-                            {q.text}
-                          </p>
+                          <div className="text-sm font-medium text-foreground">
+                            <MathText content={q.text} />
+                          </div>
                         </div>
 
                         <Button
@@ -383,11 +384,11 @@ export function TeacherQuizResultsModal({
                                 : 'border-border bg-muted/20 text-foreground'
                             }`}
                           >
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2 flex-1 min-w-0">
                               {opt.isCorrect && (
                                 <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                               )}
-                              <span>{opt.text}</span>
+                              <MathText content={opt.text} className="flex-1" />
                             </div>
                             <span className="text-[11px] text-muted-foreground font-mono shrink-0">
                               {opt.selectionCount} picks

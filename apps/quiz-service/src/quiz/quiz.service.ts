@@ -2,6 +2,7 @@ import {
   ACADEMIC_ATTENDANCE_PATTERNS,
   ACADEMIC_LECTURE_PATTERNS,
   ActorContext,
+  AddQuestionsFromBankInput,
   AttendanceCheckStatus,
   AttendanceRecordStatus,
   AttendanceRule,
@@ -27,8 +28,11 @@ import {
   QuizDetailResponse,
   QuizStatus,
   QuizSummary,
+  RemoveQuizQuestionInput,
+  ReorderQuizQuestionsInput,
   ReplaceQuizQuestionsInput,
   Role,
+  ScheduleQuizInput,
   SERVICES,
   SaveAnswerInput,
   StudentLectureAttendanceStatusResponse,
@@ -44,6 +48,7 @@ import {
   TeacherQuestionAnalysis,
   TeacherQuizResults,
   USER_CATALOG_PATTERNS,
+  UnscheduleQuizInput,
   UpdateQuizInput,
   ValidateLectureForQuizResponse,
   VoidReason,
@@ -113,11 +118,11 @@ export class QuizService {
   }
 
   computeDerivedState(quiz: {
-    startsAt: Date;
-    durationMinutes: number;
+    startsAt?: Date | null;
+    durationMinutes?: number | null;
     status: QuizStatus | string;
   }): QuizDerivedState | null {
-    if (quiz.status !== QuizStatus.PUBLISHED) {
+    if (quiz.status !== QuizStatus.PUBLISHED || !quiz.startsAt || !quiz.durationMinutes) {
       return null;
     }
     const now = Date.now();
@@ -202,8 +207,8 @@ export class QuizService {
       batchCode: quiz.batchCode,
       batchYear: quiz.batchYear,
       subGroup: (quiz.subGroup as SubGroup) ?? null,
-      startsAt: quiz.startsAt.toISOString(),
-      durationMinutes: quiz.durationMinutes,
+      startsAt: quiz.startsAt ? quiz.startsAt.toISOString() : null,
+      durationMinutes: quiz.durationMinutes ?? null,
       status: quiz.status as QuizStatus,
       derivedState,
       publishedAt: quiz.publishedAt ? quiz.publishedAt.toISOString() : null,
@@ -224,12 +229,24 @@ export class QuizService {
   }
 
   async createDraft(input: CreateQuizDraftInput): Promise<QuizSummary> {
-    const startDate = new Date(input.startsAt);
-    if (isNaN(startDate.getTime()) || startDate.getTime() <= Date.now()) {
-      throw new RpcException({
-        code: ErrorCode.VALIDATION_FAILED,
-        message: 'Quiz start time must be in the future',
-      });
+    let startDate: Date | null = null;
+    if (input.startsAt) {
+      startDate = new Date(input.startsAt);
+      if (isNaN(startDate.getTime()) || startDate.getTime() <= Date.now()) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'Quiz start time must be in the future',
+        });
+      }
+    }
+
+    if (input.durationMinutes !== undefined && input.durationMinutes !== null) {
+      if (input.durationMinutes < 1 || input.durationMinutes > 300) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: 'durationMinutes must be between 1 and 300',
+        });
+      }
     }
 
     let batchId = input.batchId;
@@ -244,13 +261,15 @@ export class QuizService {
     if (input.lectureId) {
       const lecture = await this.validateLecture(input.lectureId, input.actor);
 
-      // Verify IST calendar date match
-      const quizDateIST = this.getIstDateString(startDate);
-      if (quizDateIST !== lecture.lectureDate) {
-        throw new RpcException({
-          code: ErrorCode.QUIZ_LECTURE_MISMATCH,
-          message: `Quiz start date in IST (${quizDateIST}) does not match lecture date (${lecture.lectureDate})`,
-        });
+      // Verify IST calendar date match if startDate is provided
+      if (startDate) {
+        const quizDateIST = this.getIstDateString(startDate);
+        if (quizDateIST !== lecture.lectureDate) {
+          throw new RpcException({
+            code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+            message: `Quiz start date in IST (${quizDateIST}) does not match lecture date (${lecture.lectureDate})`,
+          });
+        }
       }
 
       // Verify batch
@@ -294,6 +313,11 @@ export class QuizService {
       ? QuizAttendanceState.UNMARKED
       : QuizAttendanceState.NOT_APPLICABLE;
 
+    const endsAt =
+      startDate && input.durationMinutes
+        ? new Date(startDate.getTime() + input.durationMinutes * 60 * 1000)
+        : null;
+
     const created = await this.prisma.quiz.create({
       data: {
         title: input.title,
@@ -303,7 +327,8 @@ export class QuizService {
         batchYear: batch.year,
         subGroup,
         startsAt: startDate,
-        durationMinutes: input.durationMinutes,
+        durationMinutes: input.durationMinutes ?? null,
+        endsAt,
         status: QuizStatus.DRAFT,
         lectureId,
         lectureDate,
@@ -389,12 +414,14 @@ export class QuizService {
       } else {
         const lecture = await this.validateLecture(input.lectureId, input.actor);
 
-        const quizDateIST = this.getIstDateString(effectiveStartDate);
-        if (quizDateIST !== lecture.lectureDate) {
-          throw new RpcException({
-            code: ErrorCode.QUIZ_LECTURE_MISMATCH,
-            message: `Quiz start date in IST (${quizDateIST}) does not match lecture date (${lecture.lectureDate})`,
-          });
+        if (effectiveStartDate) {
+          const quizDateIST = this.getIstDateString(effectiveStartDate);
+          if (quizDateIST !== lecture.lectureDate) {
+            throw new RpcException({
+              code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+              message: `Quiz start date in IST (${quizDateIST}) does not match lecture date (${lecture.lectureDate})`,
+            });
+          }
         }
 
         const targetBatchId = input.batchId || quiz.batchId;
@@ -455,6 +482,17 @@ export class QuizService {
       data.subGroup = input.subGroup;
     }
 
+    const finalStartDate = startDate || quiz.startsAt;
+    const finalDuration =
+      input.durationMinutes !== undefined
+        ? input.durationMinutes
+        : quiz.durationMinutes;
+    if (finalStartDate && finalDuration) {
+      data.endsAt = new Date(
+        finalStartDate.getTime() + finalDuration * 60 * 1000,
+      );
+    }
+
     const updated = await this.prisma.quiz.update({
       where: { id: input.id },
       data,
@@ -504,6 +542,7 @@ export class QuizService {
         id: q.id,
         position: q.position,
         text: q.text,
+        bankQuestionId: q.bankQuestionId ?? null,
         options: q.options.map((o) => ({
           id: o.id,
           position: o.position,
@@ -697,7 +736,247 @@ export class QuizService {
     return this.get({ id: input.quizId, actor: input.actor });
   }
 
-  async publish(input: PublishQuizInput): Promise<QuizSummary> {
+  async addQuestionsFromBank(
+    input: AddQuestionsFromBankInput,
+  ): Promise<QuizDetailResponse> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    if (
+      quiz.ownerTeacherId !== input.actor.userId &&
+      input.actor.role !== Role.SUPER_ADMIN
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    if (quiz.status !== QuizStatus.DRAFT) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_EDITABLE,
+        message: 'Questions can only be added to draft quizzes',
+      });
+    }
+
+    if (!input.bankQuestionIds || input.bankQuestionIds.length === 0) {
+      return this.get({ id: input.quizId, actor: input.actor });
+    }
+
+    // Fetch the bank questions
+    const bankQuestions = await this.prisma.bankQuestion.findMany({
+      where: { id: { in: input.bankQuestionIds } },
+      include: {
+        options: { orderBy: { position: 'asc' } },
+      },
+    });
+
+    // Check visibility for private questions
+    for (const bq of bankQuestions) {
+      if (
+        bq.isPrivate &&
+        bq.authorTeacherId !== input.actor.userId &&
+        input.actor.role !== Role.SUPER_ADMIN
+      ) {
+        throw new RpcException({
+          code: ErrorCode.FORBIDDEN,
+          message: `Question '${bq.id}' is private to its author`,
+        });
+      }
+    }
+
+    // Maintain order of bankQuestionIds requested
+    const bqMap = new Map(bankQuestions.map((q) => [q.id, q]));
+    const orderedBankQuestions = input.bankQuestionIds
+      .map((id) => bqMap.get(id))
+      .filter((q): q is NonNullable<typeof q> => !!q);
+
+    // Get current max position in quiz
+    const maxAgg = await this.prisma.question.aggregate({
+      where: { quizId: input.quizId },
+      _max: { position: true },
+    });
+    let nextPosition = (maxAgg._max.position || 0) + 1;
+
+    // Copy each bank question into quiz in a transaction
+    await this.prisma.$transaction(async (tx) => {
+      for (const bq of orderedBankQuestions) {
+        const question = await tx.question.create({
+          data: {
+            quizId: input.quizId,
+            position: nextPosition++,
+            text: bq.text,
+            bankQuestionId: bq.id,
+          },
+        });
+
+        for (const opt of bq.options) {
+          await tx.option.create({
+            data: {
+              questionId: question.id,
+              position: opt.position,
+              text: opt.text,
+              isCorrect: opt.isCorrect,
+            },
+          });
+        }
+      }
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.QUESTIONS.ADD_FROM_BANK}, quizId: ${input.quizId}, added: ${orderedBankQuestions.length}`,
+    );
+
+    return this.get({ id: input.quizId, actor: input.actor });
+  }
+
+  async removeQuestion(
+    input: RemoveQuizQuestionInput,
+  ): Promise<QuizDetailResponse> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    if (
+      quiz.ownerTeacherId !== input.actor.userId &&
+      input.actor.role !== Role.SUPER_ADMIN
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    if (quiz.status !== QuizStatus.DRAFT) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_EDITABLE,
+        message: 'Questions can only be removed from draft quizzes',
+      });
+    }
+
+    const question = await this.prisma.question.findFirst({
+      where: { id: input.questionId, quizId: input.quizId },
+    });
+
+    if (!question) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Question '${input.questionId}' not found in quiz`,
+      });
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      await tx.question.delete({
+        where: { id: input.questionId },
+      });
+
+      // Re-index remaining questions
+      const remaining = await tx.question.findMany({
+        where: { quizId: input.quizId },
+        orderBy: { position: 'asc' },
+      });
+
+      for (let i = 0; i < remaining.length; i++) {
+        const expectedPos = i + 1;
+        if (remaining[i].position !== expectedPos) {
+          await tx.question.update({
+            where: { id: remaining[i].id },
+            data: { position: expectedPos },
+          });
+        }
+      }
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.QUESTIONS.REMOVE}, quizId: ${input.quizId}, removed: ${input.questionId}`,
+    );
+
+    return this.get({ id: input.quizId, actor: input.actor });
+  }
+
+  async reorderQuestions(
+    input: ReorderQuizQuestionsInput,
+  ): Promise<QuizDetailResponse> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+      include: { questions: { select: { id: true } } },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    if (
+      quiz.ownerTeacherId !== input.actor.userId &&
+      input.actor.role !== Role.SUPER_ADMIN
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    if (quiz.status !== QuizStatus.DRAFT) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_EDITABLE,
+        message: 'Questions can only be reordered on draft quizzes',
+      });
+    }
+
+    const currentIds = new Set(quiz.questions.map((q) => q.id));
+    if (
+      input.questionIds.length !== currentIds.size ||
+      !input.questionIds.every((id) => currentIds.has(id))
+    ) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'questionIds list must match all existing questions for this quiz',
+      });
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      // First assign temporary negative positions to avoid unique constraint collisions
+      for (let i = 0; i < input.questionIds.length; i++) {
+        await tx.question.update({
+          where: { id: input.questionIds[i] },
+          data: { position: -(i + 1) },
+        });
+      }
+
+      for (let i = 0; i < input.questionIds.length; i++) {
+        await tx.question.update({
+          where: { id: input.questionIds[i] },
+          data: { position: i + 1 },
+        });
+      }
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.QUESTIONS.REORDER}, quizId: ${input.quizId}`,
+    );
+
+    return this.get({ id: input.quizId, actor: input.actor });
+  }
+
+  async schedule(input: ScheduleQuizInput): Promise<QuizSummary> {
     const quiz = await this.prisma.quiz.findUnique({
       where: { id: input.id },
       include: {
@@ -714,54 +993,177 @@ export class QuizService {
       });
     }
 
-    if (quiz.ownerTeacherId !== input.actor.userId) {
+    if (
+      quiz.ownerTeacherId !== input.actor.userId &&
+      input.actor.role !== Role.SUPER_ADMIN
+    ) {
       throw new RpcException({
         code: ErrorCode.FORBIDDEN,
         message: 'You do not own this quiz',
       });
     }
 
-    if (quiz.status === QuizStatus.PUBLISHED) {
-      throw new RpcException({
-        code: ErrorCode.QUIZ_ALREADY_PUBLISHED,
-        message: 'Quiz is already published',
-      });
-    }
-
-    if (quiz.status !== QuizStatus.DRAFT) {
+    if (quiz.status === QuizStatus.CANCELLED) {
       throw new RpcException({
         code: ErrorCode.QUIZ_NOT_EDITABLE,
-        message: 'Cannot publish a cancelled quiz',
+        message: 'Cannot schedule a cancelled quiz',
       });
     }
 
-    if (quiz.startsAt.getTime() <= Date.now()) {
-      throw new RpcException({
-        code: ErrorCode.VALIDATION_FAILED,
-        message: 'Cannot publish a quiz whose start time has already passed',
-      });
+    if (quiz.status === QuizStatus.PUBLISHED) {
+      const derived = this.computeDerivedState(quiz);
+      if (derived !== 'SCHEDULED') {
+        throw new RpcException({
+          code: ErrorCode.QUIZ_NOT_EDITABLE,
+          message: 'Cannot reschedule a live or closed quiz',
+        });
+      }
     }
 
     if (quiz._count.questions < 1) {
       throw new RpcException({
-        code: ErrorCode.QUIZ_INVALID_QUESTION_COUNT,
-        message: 'Quiz must have at least one question before it can be published',
+        code: ErrorCode.NO_QUESTIONS,
+        message: 'Quiz must have at least one question before it can be scheduled',
       });
     }
 
-    const published = await this.prisma.quiz.update({
+    const startDate = new Date(input.startsAt);
+    if (isNaN(startDate.getTime())) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Invalid start time format',
+      });
+    }
+
+    const minLeadTimeMs = 2 * 60 * 1000;
+    if (startDate.getTime() < Date.now() + minLeadTimeMs) {
+      throw new RpcException({
+        code: ErrorCode.START_TOO_SOON,
+        message: 'Quiz start time must be at least 2 minutes in the future',
+      });
+    }
+
+    if (
+      !input.durationMinutes ||
+      input.durationMinutes < 1 ||
+      input.durationMinutes > 300
+    ) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Duration must be between 1 and 300 minutes',
+      });
+    }
+
+    if (quiz.lectureId) {
+      const quizDateIST = this.getIstDateString(startDate);
+      const lectureDateIST = quiz.lectureDate
+        ? quiz.lectureDate.toISOString().slice(0, 10)
+        : '';
+      if (quizDateIST !== lectureDateIST) {
+        throw new RpcException({
+          code: ErrorCode.QUIZ_LECTURE_MISMATCH,
+          message: `Quiz start date in IST (${quizDateIST}) does not match linked lecture date (${lectureDateIST})`,
+        });
+      }
+    }
+
+    const endsAt = new Date(
+      startDate.getTime() + input.durationMinutes * 60 * 1000,
+    );
+
+    const scheduled = await this.prisma.quiz.update({
       where: { id: input.id },
       data: {
         status: QuizStatus.PUBLISHED,
-        publishedAt: new Date(),
+        publishedAt: quiz.publishedAt || new Date(),
+        startsAt: startDate,
+        durationMinutes: input.durationMinutes,
+        endsAt,
       },
     });
 
     this.logger.log(
-      `Operation: ${QUIZ_PATTERNS.PUBLISH}, quizId: ${published.id}`,
+      `Operation: ${QUIZ_PATTERNS.SCHEDULE}, quizId: ${scheduled.id}`,
     );
 
-    return this.mapSummary(published);
+    return this.mapSummary(scheduled);
+  }
+
+  async unschedule(input: UnscheduleQuizInput): Promise<QuizSummary> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.id },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.id}' not found`,
+      });
+    }
+
+    if (
+      quiz.ownerTeacherId !== input.actor.userId &&
+      input.actor.role !== Role.SUPER_ADMIN
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    if (quiz.status !== QuizStatus.PUBLISHED) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Only scheduled quizzes can be unscheduled',
+      });
+    }
+
+    if (quiz.startsAt && quiz.startsAt.getTime() <= Date.now()) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_EDITABLE,
+        message: 'Cannot unschedule a live or past quiz',
+      });
+    }
+
+    const unscheduled = await this.prisma.quiz.update({
+      where: { id: input.id },
+      data: {
+        status: QuizStatus.DRAFT,
+      },
+    });
+
+    this.logger.log(
+      `Operation: ${QUIZ_PATTERNS.UNSCHEDULE}, quizId: ${unscheduled.id}`,
+    );
+
+    return this.mapSummary(unscheduled);
+  }
+
+  async publish(input: PublishQuizInput): Promise<QuizSummary> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.id },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.id}' not found`,
+      });
+    }
+
+    if (!quiz.startsAt || !quiz.durationMinutes) {
+      throw new RpcException({
+        code: ErrorCode.SCHEDULE_REQUIRED,
+        message: 'Quiz requires a scheduled start time and duration to publish',
+      });
+    }
+
+    return this.schedule({
+      actor: input.actor,
+      id: input.id,
+      startsAt: quiz.startsAt.toISOString(),
+      durationMinutes: quiz.durationMinutes,
+    });
   }
 
   async cancel(input: CancelQuizInput): Promise<QuizSummary> {
@@ -876,8 +1278,8 @@ export class QuizService {
         batchCode: quiz.batchCode,
         batchYear: quiz.batchYear,
         subGroup: (quiz.subGroup as SubGroup) ?? null,
-        startsAt: quiz.startsAt.toISOString(),
-        durationMinutes: quiz.durationMinutes,
+        startsAt: quiz.startsAt!.toISOString(),
+        durationMinutes: quiz.durationMinutes!,
         status: quiz.status as QuizStatus,
         derivedState,
         questionCount: quiz._count.questions,
@@ -997,8 +1399,8 @@ export class QuizService {
       batchCode: quiz.batchCode,
       batchYear: quiz.batchYear,
       subGroup: (quiz.subGroup as SubGroup) ?? null,
-      startsAt: quiz.startsAt.toISOString(),
-      durationMinutes: quiz.durationMinutes,
+      startsAt: quiz.startsAt!.toISOString(),
+      durationMinutes: quiz.durationMinutes!,
       derivedState,
       lectureId: quiz.lectureId ?? null,
       lectureDate: quiz.lectureDate
@@ -1174,8 +1576,8 @@ export class QuizService {
       batchCode: quiz.batchCode,
       batchYear: quiz.batchYear,
       subGroup: (quiz.subGroup as SubGroup) ?? null,
-      startsAt: quiz.startsAt.toISOString(),
-      durationMinutes: quiz.durationMinutes,
+      startsAt: quiz.startsAt!.toISOString(),
+      durationMinutes: quiz.durationMinutes!,
       derivedState: 'LIVE',
       lectureId: quiz.lectureId ?? null,
       lectureDate: quiz.lectureDate
@@ -1277,7 +1679,7 @@ export class QuizService {
     // Validate time limit + grace period (2 minutes grace period)
     const now = Date.now();
     const endTime =
-      quiz.startsAt.getTime() + quiz.durationMinutes * 60 * 1000 + 120_000;
+      quiz.startsAt!.getTime() + quiz.durationMinutes! * 60 * 1000 + 120_000;
     if (now > endTime) {
       await this.prisma.attempt.update({
         where: { id: attempt.id },
@@ -1413,7 +1815,8 @@ export class QuizService {
     }
 
     const now = Date.now();
-    const endTime = quiz.startsAt.getTime() + quiz.durationMinutes * 60 * 1000;
+    const endTime =
+      quiz.startsAt!.getTime() + quiz.durationMinutes! * 60 * 1000;
     const gracePeriodMs = 2 * 60 * 1000;
 
     if (now > endTime + gracePeriodMs) {
@@ -1500,7 +1903,8 @@ export class QuizService {
     }
 
     const now = Date.now();
-    const endTime = quiz.startsAt.getTime() + quiz.durationMinutes * 60 * 1000;
+    const endTime =
+      quiz.startsAt!.getTime() + quiz.durationMinutes! * 60 * 1000;
     if (now < endTime) {
       throw new RpcException({
         code: ErrorCode.QUIZ_NOT_CLOSED,
@@ -1922,8 +2326,8 @@ export class QuizService {
     return {
       quizId: quiz.id,
       title: quiz.title,
-      startsAt: quiz.startsAt.toISOString(),
-      durationMinutes: quiz.durationMinutes,
+      startsAt: quiz.startsAt!.toISOString(),
+      durationMinutes: quiz.durationMinutes!,
       attemptStatus: attempt.status as any,
       score,
       rawScore,

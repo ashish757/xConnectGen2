@@ -20,6 +20,9 @@ import { UpdateQuizDto } from './dto/update-quiz.dto';
 import { ListQuizzesQueryDto } from './dto/list-quizzes-query.dto';
 import { ReplaceQuestionsDto } from './dto/replace-questions.dto';
 import { CancelQuizDto } from './dto/cancel-quiz.dto';
+import { ScheduleQuizDto } from './dto/schedule-quiz.dto';
+import { AddQuestionsFromBankDto } from './dto/add-questions-from-bank.dto';
+import { ReorderQuizQuestionsDto } from './dto/reorder-quiz-questions.dto';
 
 @Injectable()
 export class QuizService {
@@ -118,10 +121,85 @@ export class QuizService {
     );
   }
 
+  async addQuestionsFromBank(
+    quizId: string,
+    dto: AddQuestionsFromBankDto,
+    actor: ActorContext,
+  ): Promise<QuizDetailResponse> {
+    return firstValueFrom(
+      this.quizClient
+        .send<QuizDetailResponse>(QUIZ_PATTERNS.QUESTIONS.ADD_FROM_BANK, {
+          quizId,
+          bankQuestionIds: dto.bankQuestionIds,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async removeQuestion(
+    quizId: string,
+    questionId: string,
+    actor: ActorContext,
+  ): Promise<QuizDetailResponse> {
+    return firstValueFrom(
+      this.quizClient
+        .send<QuizDetailResponse>(QUIZ_PATTERNS.QUESTIONS.REMOVE, {
+          quizId,
+          questionId,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async reorderQuestions(
+    quizId: string,
+    dto: ReorderQuizQuestionsDto,
+    actor: ActorContext,
+  ): Promise<QuizDetailResponse> {
+    return firstValueFrom(
+      this.quizClient
+        .send<QuizDetailResponse>(QUIZ_PATTERNS.QUESTIONS.REORDER, {
+          quizId,
+          questionIds: dto.questionIds,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
   async publish(id: string, actor: ActorContext): Promise<QuizSummary> {
     return firstValueFrom(
       this.quizClient
         .send<QuizSummary>(QUIZ_PATTERNS.PUBLISH, {
+          id,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async schedule(
+    id: string,
+    dto: ScheduleQuizDto,
+    actor: ActorContext,
+  ): Promise<QuizSummary> {
+    return firstValueFrom(
+      this.quizClient
+        .send<QuizSummary>(QUIZ_PATTERNS.SCHEDULE, {
+          ...dto,
+          id,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async unschedule(id: string, actor: ActorContext): Promise<QuizSummary> {
+    return firstValueFrom(
+      this.quizClient
+        .send<QuizSummary>(QUIZ_PATTERNS.UNSCHEDULE, {
           id,
           actor,
         })

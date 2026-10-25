@@ -41,7 +41,8 @@ export class AcademicCatalogController {
   async listSubjects(
     @Actor() actor: ActorContext,
   ): Promise<CatalogListSubjectsResponse> {
-    return this.subjectService.listCatalog();
+    const teacherId = actor?.role === Role.TEACHER ? actor.userId : undefined;
+    return this.subjectService.listCatalog(teacherId);
   }
 
   @MessagePattern(ACADEMIC_CATALOG_PATTERNS.DAY_SETTINGS.GET)

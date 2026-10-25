@@ -48,6 +48,7 @@ export type QuizMinAggregateOutputType = {
   subGroup: $Enums.SubGroup | null
   startsAt: Date | null
   durationMinutes: number | null
+  endsAt: Date | null
   status: $Enums.QuizStatus | null
   publishedAt: Date | null
   cancelledAt: Date | null
@@ -73,6 +74,7 @@ export type QuizMaxAggregateOutputType = {
   subGroup: $Enums.SubGroup | null
   startsAt: Date | null
   durationMinutes: number | null
+  endsAt: Date | null
   status: $Enums.QuizStatus | null
   publishedAt: Date | null
   cancelledAt: Date | null
@@ -98,6 +100,7 @@ export type QuizCountAggregateOutputType = {
   subGroup: number
   startsAt: number
   durationMinutes: number
+  endsAt: number
   status: number
   publishedAt: number
   cancelledAt: number
@@ -137,6 +140,7 @@ export type QuizMinAggregateInputType = {
   subGroup?: true
   startsAt?: true
   durationMinutes?: true
+  endsAt?: true
   status?: true
   publishedAt?: true
   cancelledAt?: true
@@ -162,6 +166,7 @@ export type QuizMaxAggregateInputType = {
   subGroup?: true
   startsAt?: true
   durationMinutes?: true
+  endsAt?: true
   status?: true
   publishedAt?: true
   cancelledAt?: true
@@ -187,6 +192,7 @@ export type QuizCountAggregateInputType = {
   subGroup?: true
   startsAt?: true
   durationMinutes?: true
+  endsAt?: true
   status?: true
   publishedAt?: true
   cancelledAt?: true
@@ -297,8 +303,9 @@ export type QuizGroupByOutputType = {
   batchCode: string
   batchYear: number
   subGroup: $Enums.SubGroup | null
-  startsAt: Date
-  durationMinutes: number
+  startsAt: Date | null
+  durationMinutes: number | null
+  endsAt: Date | null
   status: $Enums.QuizStatus
   publishedAt: Date | null
   cancelledAt: Date | null
@@ -345,8 +352,9 @@ export type QuizWhereInput = {
   batchCode?: Prisma.StringFilter<"Quiz"> | string
   batchYear?: Prisma.IntFilter<"Quiz"> | number
   subGroup?: Prisma.EnumSubGroupNullableFilter<"Quiz"> | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFilter<"Quiz"> | Date | string
-  durationMinutes?: Prisma.IntFilter<"Quiz"> | number
+  startsAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
+  durationMinutes?: Prisma.IntNullableFilter<"Quiz"> | number | null
+  endsAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
   status?: Prisma.EnumQuizStatusFilter<"Quiz"> | $Enums.QuizStatus
   publishedAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
@@ -373,8 +381,9 @@ export type QuizOrderByWithRelationInput = {
   batchCode?: Prisma.SortOrder
   batchYear?: Prisma.SortOrder
   subGroup?: Prisma.SortOrderInput | Prisma.SortOrder
-  startsAt?: Prisma.SortOrder
-  durationMinutes?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  durationMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  endsAt?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -404,8 +413,9 @@ export type QuizWhereUniqueInput = Prisma.AtLeast<{
   batchCode?: Prisma.StringFilter<"Quiz"> | string
   batchYear?: Prisma.IntFilter<"Quiz"> | number
   subGroup?: Prisma.EnumSubGroupNullableFilter<"Quiz"> | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFilter<"Quiz"> | Date | string
-  durationMinutes?: Prisma.IntFilter<"Quiz"> | number
+  startsAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
+  durationMinutes?: Prisma.IntNullableFilter<"Quiz"> | number | null
+  endsAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
   status?: Prisma.EnumQuizStatusFilter<"Quiz"> | $Enums.QuizStatus
   publishedAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
@@ -432,8 +442,9 @@ export type QuizOrderByWithAggregationInput = {
   batchCode?: Prisma.SortOrder
   batchYear?: Prisma.SortOrder
   subGroup?: Prisma.SortOrderInput | Prisma.SortOrder
-  startsAt?: Prisma.SortOrder
-  durationMinutes?: Prisma.SortOrder
+  startsAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  durationMinutes?: Prisma.SortOrderInput | Prisma.SortOrder
+  endsAt?: Prisma.SortOrderInput | Prisma.SortOrder
   status?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
@@ -465,8 +476,9 @@ export type QuizScalarWhereWithAggregatesInput = {
   batchCode?: Prisma.StringWithAggregatesFilter<"Quiz"> | string
   batchYear?: Prisma.IntWithAggregatesFilter<"Quiz"> | number
   subGroup?: Prisma.EnumSubGroupNullableWithAggregatesFilter<"Quiz"> | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeWithAggregatesFilter<"Quiz"> | Date | string
-  durationMinutes?: Prisma.IntWithAggregatesFilter<"Quiz"> | number
+  startsAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Quiz"> | Date | string | null
+  durationMinutes?: Prisma.IntNullableWithAggregatesFilter<"Quiz"> | number | null
+  endsAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Quiz"> | Date | string | null
   status?: Prisma.EnumQuizStatusWithAggregatesFilter<"Quiz"> | $Enums.QuizStatus
   publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Quiz"> | Date | string | null
   cancelledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Quiz"> | Date | string | null
@@ -490,8 +502,9 @@ export type QuizCreateInput = {
   batchCode: string
   batchYear: number
   subGroup?: $Enums.SubGroup | null
-  startsAt: Date | string
-  durationMinutes: number
+  startsAt?: Date | string | null
+  durationMinutes?: number | null
+  endsAt?: Date | string | null
   status?: $Enums.QuizStatus
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -518,8 +531,9 @@ export type QuizUncheckedCreateInput = {
   batchCode: string
   batchYear: number
   subGroup?: $Enums.SubGroup | null
-  startsAt: Date | string
-  durationMinutes: number
+  startsAt?: Date | string | null
+  durationMinutes?: number | null
+  endsAt?: Date | string | null
   status?: $Enums.QuizStatus
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -546,8 +560,9 @@ export type QuizUpdateInput = {
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
   batchYear?: Prisma.IntFieldUpdateOperationsInput | number
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumQuizStatusFieldUpdateOperationsInput | $Enums.QuizStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -574,8 +589,9 @@ export type QuizUncheckedUpdateInput = {
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
   batchYear?: Prisma.IntFieldUpdateOperationsInput | number
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumQuizStatusFieldUpdateOperationsInput | $Enums.QuizStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -602,8 +618,9 @@ export type QuizCreateManyInput = {
   batchCode: string
   batchYear: number
   subGroup?: $Enums.SubGroup | null
-  startsAt: Date | string
-  durationMinutes: number
+  startsAt?: Date | string | null
+  durationMinutes?: number | null
+  endsAt?: Date | string | null
   status?: $Enums.QuizStatus
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -627,8 +644,9 @@ export type QuizUpdateManyMutationInput = {
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
   batchYear?: Prisma.IntFieldUpdateOperationsInput | number
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumQuizStatusFieldUpdateOperationsInput | $Enums.QuizStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -652,8 +670,9 @@ export type QuizUncheckedUpdateManyInput = {
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
   batchYear?: Prisma.IntFieldUpdateOperationsInput | number
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumQuizStatusFieldUpdateOperationsInput | $Enums.QuizStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -679,6 +698,7 @@ export type QuizCountOrderByAggregateInput = {
   subGroup?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
+  endsAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
@@ -710,6 +730,7 @@ export type QuizMaxOrderByAggregateInput = {
   subGroup?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
+  endsAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
@@ -735,6 +756,7 @@ export type QuizMinOrderByAggregateInput = {
   subGroup?: Prisma.SortOrder
   startsAt?: Prisma.SortOrder
   durationMinutes?: Prisma.SortOrder
+  endsAt?: Prisma.SortOrder
   status?: Prisma.SortOrder
   publishedAt?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
@@ -777,24 +799,8 @@ export type NullableEnumSubGroupFieldUpdateOperationsInput = {
   set?: $Enums.SubGroup | null
 }
 
-export type DateTimeFieldUpdateOperationsInput = {
-  set?: Date | string
-}
-
-export type EnumQuizStatusFieldUpdateOperationsInput = {
-  set?: $Enums.QuizStatus
-}
-
 export type NullableDateTimeFieldUpdateOperationsInput = {
   set?: Date | string | null
-}
-
-export type NullableStringFieldUpdateOperationsInput = {
-  set?: string | null
-}
-
-export type EnumAttendanceRuleFieldUpdateOperationsInput = {
-  set?: $Enums.AttendanceRule
 }
 
 export type NullableIntFieldUpdateOperationsInput = {
@@ -805,8 +811,24 @@ export type NullableIntFieldUpdateOperationsInput = {
   divide?: number
 }
 
+export type EnumQuizStatusFieldUpdateOperationsInput = {
+  set?: $Enums.QuizStatus
+}
+
+export type NullableStringFieldUpdateOperationsInput = {
+  set?: string | null
+}
+
+export type EnumAttendanceRuleFieldUpdateOperationsInput = {
+  set?: $Enums.AttendanceRule
+}
+
 export type EnumQuizAttendanceStateFieldUpdateOperationsInput = {
   set?: $Enums.QuizAttendanceState
+}
+
+export type DateTimeFieldUpdateOperationsInput = {
+  set?: Date | string
 }
 
 export type QuizCreateNestedOneWithoutQuestionsInput = {
@@ -859,8 +881,9 @@ export type QuizCreateWithoutQuestionsInput = {
   batchCode: string
   batchYear: number
   subGroup?: $Enums.SubGroup | null
-  startsAt: Date | string
-  durationMinutes: number
+  startsAt?: Date | string | null
+  durationMinutes?: number | null
+  endsAt?: Date | string | null
   status?: $Enums.QuizStatus
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -886,8 +909,9 @@ export type QuizUncheckedCreateWithoutQuestionsInput = {
   batchCode: string
   batchYear: number
   subGroup?: $Enums.SubGroup | null
-  startsAt: Date | string
-  durationMinutes: number
+  startsAt?: Date | string | null
+  durationMinutes?: number | null
+  endsAt?: Date | string | null
   status?: $Enums.QuizStatus
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -929,8 +953,9 @@ export type QuizUpdateWithoutQuestionsInput = {
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
   batchYear?: Prisma.IntFieldUpdateOperationsInput | number
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumQuizStatusFieldUpdateOperationsInput | $Enums.QuizStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -956,8 +981,9 @@ export type QuizUncheckedUpdateWithoutQuestionsInput = {
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
   batchYear?: Prisma.IntFieldUpdateOperationsInput | number
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumQuizStatusFieldUpdateOperationsInput | $Enums.QuizStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -983,8 +1009,9 @@ export type QuizCreateWithoutAttemptsInput = {
   batchCode: string
   batchYear: number
   subGroup?: $Enums.SubGroup | null
-  startsAt: Date | string
-  durationMinutes: number
+  startsAt?: Date | string | null
+  durationMinutes?: number | null
+  endsAt?: Date | string | null
   status?: $Enums.QuizStatus
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -1010,8 +1037,9 @@ export type QuizUncheckedCreateWithoutAttemptsInput = {
   batchCode: string
   batchYear: number
   subGroup?: $Enums.SubGroup | null
-  startsAt: Date | string
-  durationMinutes: number
+  startsAt?: Date | string | null
+  durationMinutes?: number | null
+  endsAt?: Date | string | null
   status?: $Enums.QuizStatus
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -1053,8 +1081,9 @@ export type QuizUpdateWithoutAttemptsInput = {
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
   batchYear?: Prisma.IntFieldUpdateOperationsInput | number
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumQuizStatusFieldUpdateOperationsInput | $Enums.QuizStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1080,8 +1109,9 @@ export type QuizUncheckedUpdateWithoutAttemptsInput = {
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
   batchYear?: Prisma.IntFieldUpdateOperationsInput | number
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumQuizStatusFieldUpdateOperationsInput | $Enums.QuizStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1107,8 +1137,9 @@ export type QuizCreateWithoutKeyChangeLogsInput = {
   batchCode: string
   batchYear: number
   subGroup?: $Enums.SubGroup | null
-  startsAt: Date | string
-  durationMinutes: number
+  startsAt?: Date | string | null
+  durationMinutes?: number | null
+  endsAt?: Date | string | null
   status?: $Enums.QuizStatus
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -1134,8 +1165,9 @@ export type QuizUncheckedCreateWithoutKeyChangeLogsInput = {
   batchCode: string
   batchYear: number
   subGroup?: $Enums.SubGroup | null
-  startsAt: Date | string
-  durationMinutes: number
+  startsAt?: Date | string | null
+  durationMinutes?: number | null
+  endsAt?: Date | string | null
   status?: $Enums.QuizStatus
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
@@ -1177,8 +1209,9 @@ export type QuizUpdateWithoutKeyChangeLogsInput = {
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
   batchYear?: Prisma.IntFieldUpdateOperationsInput | number
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumQuizStatusFieldUpdateOperationsInput | $Enums.QuizStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1204,8 +1237,9 @@ export type QuizUncheckedUpdateWithoutKeyChangeLogsInput = {
   batchCode?: Prisma.StringFieldUpdateOperationsInput | string
   batchYear?: Prisma.IntFieldUpdateOperationsInput | number
   subGroup?: Prisma.NullableEnumSubGroupFieldUpdateOperationsInput | $Enums.SubGroup | null
-  startsAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
-  durationMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  startsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  durationMinutes?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endsAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   status?: Prisma.EnumQuizStatusFieldUpdateOperationsInput | $Enums.QuizStatus
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -1282,6 +1316,7 @@ export type QuizSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   subGroup?: boolean
   startsAt?: boolean
   durationMinutes?: boolean
+  endsAt?: boolean
   status?: boolean
   publishedAt?: boolean
   cancelledAt?: boolean
@@ -1311,6 +1346,7 @@ export type QuizSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   subGroup?: boolean
   startsAt?: boolean
   durationMinutes?: boolean
+  endsAt?: boolean
   status?: boolean
   publishedAt?: boolean
   cancelledAt?: boolean
@@ -1336,6 +1372,7 @@ export type QuizSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   subGroup?: boolean
   startsAt?: boolean
   durationMinutes?: boolean
+  endsAt?: boolean
   status?: boolean
   publishedAt?: boolean
   cancelledAt?: boolean
@@ -1361,6 +1398,7 @@ export type QuizSelectScalar = {
   subGroup?: boolean
   startsAt?: boolean
   durationMinutes?: boolean
+  endsAt?: boolean
   status?: boolean
   publishedAt?: boolean
   cancelledAt?: boolean
@@ -1376,7 +1414,7 @@ export type QuizSelectScalar = {
   updatedAt?: boolean
 }
 
-export type QuizOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "ownerTeacherId" | "batchId" | "batchCode" | "batchYear" | "subGroup" | "startsAt" | "durationMinutes" | "status" | "publishedAt" | "cancelledAt" | "cancelReason" | "lectureId" | "lectureDate" | "attendanceRule" | "subjectCode" | "subjectName" | "periodNumber" | "attendanceState" | "createdAt" | "updatedAt", ExtArgs["result"]["quiz"]>
+export type QuizOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "ownerTeacherId" | "batchId" | "batchCode" | "batchYear" | "subGroup" | "startsAt" | "durationMinutes" | "endsAt" | "status" | "publishedAt" | "cancelledAt" | "cancelReason" | "lectureId" | "lectureDate" | "attendanceRule" | "subjectCode" | "subjectName" | "periodNumber" | "attendanceState" | "createdAt" | "updatedAt", ExtArgs["result"]["quiz"]>
 export type QuizInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   questions?: boolean | Prisma.Quiz$questionsArgs<ExtArgs>
   attempts?: boolean | Prisma.Quiz$attemptsArgs<ExtArgs>
@@ -1401,8 +1439,9 @@ export type $QuizPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     batchCode: string
     batchYear: number
     subGroup: $Enums.SubGroup | null
-    startsAt: Date
-    durationMinutes: number
+    startsAt: Date | null
+    durationMinutes: number | null
+    endsAt: Date | null
     status: $Enums.QuizStatus
     publishedAt: Date | null
     cancelledAt: Date | null
@@ -1851,6 +1890,7 @@ export interface QuizFieldRefs {
   readonly subGroup: Prisma.FieldRef<"Quiz", 'SubGroup'>
   readonly startsAt: Prisma.FieldRef<"Quiz", 'DateTime'>
   readonly durationMinutes: Prisma.FieldRef<"Quiz", 'Int'>
+  readonly endsAt: Prisma.FieldRef<"Quiz", 'DateTime'>
   readonly status: Prisma.FieldRef<"Quiz", 'QuizStatus'>
   readonly publishedAt: Prisma.FieldRef<"Quiz", 'DateTime'>
   readonly cancelledAt: Prisma.FieldRef<"Quiz", 'DateTime'>

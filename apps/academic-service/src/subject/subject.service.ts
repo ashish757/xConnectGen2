@@ -334,7 +334,9 @@ export class SubjectService {
     });
   }
 
-  async listCatalog(): Promise<{ items: CatalogSubjectItem[] }> {
+  async listCatalog(
+    teacherId?: string,
+  ): Promise<{ items: CatalogSubjectItem[] }> {
     const items = await this.prisma.subject.findMany({
       where: { active: true },
       select: {
@@ -347,14 +349,35 @@ export class SubjectService {
       orderBy: { code: 'asc' },
     });
 
+    let teacherSubjectIds = new Set<string>();
+    if (teacherId) {
+      const slots = await this.prisma.timetableSlot.findMany({
+        where: { teacherId },
+        select: { subjectId: true },
+        distinct: ['subjectId'],
+      });
+      teacherSubjectIds = new Set(slots.map((s) => s.subjectId));
+    }
+
+    const mapped = items.map((s) => ({
+      id: s.id,
+      code: s.code,
+      name: s.name,
+      shortName: s.shortName ?? null,
+      type: (s.type as SubjectType) ?? SubjectType.THEORY,
+      ...(teacherId ? { taughtByMe: teacherSubjectIds.has(s.id) } : {}),
+    }));
+
+    if (teacherId) {
+      mapped.sort((a, b) => {
+        if (a.taughtByMe && !b.taughtByMe) return -1;
+        if (!a.taughtByMe && b.taughtByMe) return 1;
+        return a.code.localeCompare(b.code);
+      });
+    }
+
     return {
-      items: items.map((s) => ({
-        id: s.id,
-        code: s.code,
-        name: s.name,
-        shortName: s.shortName ?? null,
-        type: (s.type as SubjectType) ?? SubjectType.THEORY,
-      })),
+      items: mapped,
     };
   }
 }

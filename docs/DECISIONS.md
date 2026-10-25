@@ -174,3 +174,42 @@
 ### 10. Audit Logging & Identity Schema Compatibility
 - The `AuditService` in `academic-service` writes audit entries atomically with data masking.
 - When resolving actor identity across different RPC contexts, `actorRole` is safely extracted using `input.actor.role || (input.actor as any).roles?.[0] || 'SYSTEM'`, ensuring type-safe persistence and eliminating schema mismatch crashes.
+
+## Question Bank, Quiz Copy Integrity, Math Authoring & Draft Scheduling (Task F1–F6 Decisions)
+
+### 1. Centralized Question Bank & Visibility Model
+- Questions are created and maintained in a centralized Question Bank (`quiz.bank_questions` and `quiz.bank_options`), not inside individual quizzes.
+- Questions are scoped by Subject (`subjectId`, `subjectCode`, `subjectName`) and Syllabus Unit (`unit` between 1 and 5 enforced by database CHECK constraint).
+- Visibility is `PRIVATE` (default; visible only to author) or `SHARED` (visible to all faculty for quiz authoring; editable only by author).
+- Author identity (`authorTeacherId`, `authorName`) is snapshotted to attribute contribution.
+- Deletions are soft-archived (`status = 'ARCHIVED'`) to ensure historical references remain discoverable.
+
+### 2. Standalone Copy Integrity for Quizzes
+- Adding a bank question to a quiz copies the question text and all options into the quiz's `Question` and `Option` tables in one atomic transaction.
+- `Question.bankQuestionId` is a nullable foreign key pointing to `BankQuestion(id)` with `ON DELETE SET NULL`.
+- Edits or archival of bank questions NEVER mutate existing quizzes, historical attempts, or student scorecards.
+- Direct question typing inside quizzes (`quiz.questions.replace` and `PUT /quizzes/:id/questions`) is removed.
+- Quizzes support adding questions from bank (`POST /quizzes/:id/questions/from-bank`), removing questions (`DELETE /quizzes/:id/questions/:questionId`), and reordering (`POST /quizzes/:id/questions/reorder`).
+
+### 3. Draft vs. Schedule Lifecycle
+- `Quiz.startsAt`, `Quiz.durationMinutes`, and `Quiz.endsAt` are nullable in the database.
+- A database CHECK constraint guarantees that any quiz whose status is not `DRAFT` must have all three scheduling columns populated:
+  `CHECK ("status" = 'DRAFT' OR ("startsAt" IS NOT NULL AND "durationMinutes" IS NOT NULL AND "endsAt" IS NOT NULL))`
+- Saving as Draft allows creating and structuring a quiz without a scheduled date or duration.
+- Scheduling (`POST /quizzes/:id/schedule`) requires:
+  1. Start time >= 2 minutes in the future (India Standard Time).
+  2. Duration between 1 and 300 minutes.
+  3. At least 1 question assigned to the quiz (`NO_QUESTIONS`).
+  4. Matching calendar date if linked to a lecture (`QUIZ_LECTURE_MISMATCH`).
+- A scheduled quiz can be returned to draft before it starts (`POST /quizzes/:id/unschedule`).
+
+### 4. Math Authoring Tools & KaTeX Rendering
+- Math is stored as Markdown with LaTeX (inline `$...$`, block `$$...$$`).
+- Formula authoring tools (symbol palette with Greek, operators, calculus, relations, arrows, subscripts/superscripts, and visual LaTeX insertion) are provided in the Question Bank modal.
+- Formulas are rendered safely across all views (Question Bank, Add to Quiz selector, Quiz Preview, Student Attempt screen, and Results) via `MathText` using bundled KaTeX with `trust: false`, strict limits, and inline fallback handling.
+- Raw HTML in questions and options remains forbidden.
+
+### 5. Subject Catalog & Timetable Prioritization
+- Academic catalog subject listing (`academic.catalog.subjects.list`) accepts `teacherId`.
+- Active timetable slots are checked to tag `taughtByMe: true`.
+- Subjects taught by the teacher are sorted first, followed alphabetically by code.

@@ -247,6 +247,7 @@ export class ReconciliationService implements OnModuleInit, OnModuleDestroy {
       });
 
       for (const q of candidateQuizzes) {
+        if (!q.startsAt || !q.durationMinutes) continue;
         const closedAt = new Date(q.startsAt.getTime() + q.durationMinutes * 60 * 1000);
         if (now >= closedAt) {
           await this.reconcileQuiz(q.id);

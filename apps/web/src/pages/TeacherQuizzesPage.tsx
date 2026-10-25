@@ -2,6 +2,7 @@ import * as React from 'react';
 import {
   useListQuizzesQuery,
   usePublishQuizMutation,
+  useUnscheduleQuizMutation,
   useDeleteQuizMutation,
 } from '../api/apiSlice';
 import { type QuizSummary, QuizStatus } from '@xconnect/contracts';
@@ -14,6 +15,7 @@ import { QuizModal } from '../components/quiz/QuizModal';
 import { QuizQuestionsModal } from '../components/quiz/QuizQuestionsModal';
 import { QuizCancelModal } from '../components/quiz/QuizCancelModal';
 import { TeacherQuizResultsModal } from '../components/quiz/TeacherQuizResultsModal';
+import { useNavigate } from 'react-router-dom';
 import {
   Plus,
   Calendar,
@@ -22,7 +24,6 @@ import {
   Search,
   Trash2,
   Edit,
-  Send,
   Ban,
   FileQuestion,
   AlertCircle,
@@ -30,9 +31,13 @@ import {
   CheckCircle2,
   Layers,
   Award,
+  CalendarCheck,
+  BookOpen,
 } from 'lucide-react';
 
 export function TeacherQuizzesPage() {
+  const navigate = useNavigate();
+
   // Filter and search state
   const [selectedFilter, setSelectedFilter] = React.useState<string>('ALL');
   const [searchQuery, setSearchQuery] = React.useState<string>('');
@@ -51,6 +56,7 @@ export function TeacherQuizzesPage() {
     pageSize: 100,
   });
   const [publishQuiz, { isLoading: isPublishing }] = usePublishQuizMutation();
+  const [unscheduleQuiz, { isLoading: isUnscheduling }] = useUnscheduleQuizMutation();
   const [deleteQuiz, { isLoading: isDeleting }] = useDeleteQuizMutation();
 
   const quizzes = quizzesData?.items || [];
@@ -87,23 +93,45 @@ export function TeacherQuizzesPage() {
     });
   }, [quizzes, selectedFilter, searchQuery]);
 
-  // Handle Publish
+  // Handle Publish / Schedule
   const handlePublish = async (quiz: QuizSummary) => {
     setActionError(null);
     setActionSuccess(null);
 
     if (!quiz.questionCount || quiz.questionCount === 0) {
       setActionError(
-        `Cannot publish "${quiz.title}": Quiz must have at least 1 question. Click "Questions" to add questions.`,
+        `Cannot schedule "${quiz.title}": Quiz must have at least 1 question. Click "Questions" to add questions.`,
       );
       return;
     }
 
     try {
       await publishQuiz(quiz.id).unwrap();
-      setActionSuccess(`Quiz "${quiz.title}" has been published successfully.`);
+      setActionSuccess(`Quiz "${quiz.title}" has been scheduled successfully.`);
     } catch (err: any) {
-      const msg = err?.data?.message || err?.message || 'Failed to publish quiz.';
+      const msg = err?.data?.message || err?.message || 'Failed to schedule quiz.';
+      setActionError(msg);
+    }
+  };
+
+  // Handle Unschedule (Return to draft)
+  const handleUnschedule = async (quiz: QuizSummary) => {
+    if (
+      !window.confirm(
+        `Return scheduled quiz "${quiz.title}" to draft? Students will no longer see it until rescheduled.`,
+      )
+    ) {
+      return;
+    }
+
+    setActionError(null);
+    setActionSuccess(null);
+
+    try {
+      await unscheduleQuiz(quiz.id).unwrap();
+      setActionSuccess(`Quiz "${quiz.title}" returned to draft.`);
+    } catch (err: any) {
+      const msg = err?.data?.message || err?.message || 'Failed to return quiz to draft.';
       setActionError(msg);
     }
   };
@@ -126,9 +154,11 @@ export function TeacherQuizzesPage() {
     }
   };
 
-  const formatDateTime = (isoString: string) => {
+  const formatDateTime = (isoString?: string | null) => {
+    if (!isoString) return 'Not scheduled (Draft)';
     try {
       const d = new Date(isoString);
+      if (isNaN(d.getTime())) return 'Not scheduled (Draft)';
       return d.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
@@ -159,7 +189,16 @@ export function TeacherQuizzesPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            <Button
+              variant="outline"
+              onClick={() => navigate('/teacher/question-bank')}
+              className="gap-2 font-semibold border-2"
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Question Bank</span>
+            </Button>
+
             <Button
               onClick={() => {
                 setEditingQuiz(null);
@@ -272,8 +311,6 @@ export function TeacherQuizzesPage() {
               const isLive = quiz.derivedState === 'LIVE';
               const isClosed = quiz.derivedState === 'CLOSED';
               const isCancelled = quiz.status === QuizStatus.CANCELLED;
-
-              const isEditable = isDraft || isScheduled;
 
               return (
                 <div
@@ -396,8 +433,8 @@ export function TeacherQuizzesPage() {
                       <span>{isDraft ? 'Questions' : 'View Questions'}</span>
                     </Button>
 
-                    {/* Edit Metadata Button */}
-                    {isEditable && (
+                    {/* Edit Details Button (drafts) */}
+                    {isDraft && (
                       <Button
                         variant="ghost"
                         size="sm"
@@ -412,17 +449,59 @@ export function TeacherQuizzesPage() {
                       </Button>
                     )}
 
-                    {/* Publish Action (for drafts) */}
+                    {/* Reschedule Button (scheduled quizzes) */}
+                    {isScheduled && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEditingQuiz(quiz);
+                          setIsQuizModalOpen(true);
+                        }}
+                        className="text-xs gap-1 border-primary/30 text-primary hover:bg-primary/10"
+                        title="Reschedule Quiz"
+                      >
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>Reschedule</span>
+                      </Button>
+                    )}
+
+                    {/* Return to Draft Button (scheduled quizzes) */}
+                    {isScheduled && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleUnschedule(quiz)}
+                        disabled={isUnscheduling}
+                        className="text-xs text-muted-foreground hover:text-foreground"
+                        title="Return to draft"
+                      >
+                        <span>Return to draft</span>
+                      </Button>
+                    )}
+
+                    {/* Schedule / Publish Action (for drafts) */}
                     {isDraft && (
                       <Button
                         size="sm"
-                        onClick={() => handlePublish(quiz)}
+                        onClick={() => {
+                          if (!quiz.questionCount || quiz.questionCount === 0) {
+                            setActionError(`Quiz "${quiz.title}" needs at least one question before it can be scheduled. Click "Questions" to add.`);
+                            return;
+                          }
+                          if (!quiz.startsAt || !quiz.durationMinutes) {
+                            setEditingQuiz(quiz);
+                            setIsQuizModalOpen(true);
+                            return;
+                          }
+                          handlePublish(quiz);
+                        }}
                         disabled={isPublishing}
                         className="text-xs gap-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-                        title="Publish Quiz to Students"
+                        title="Schedule Quiz to Students"
                       >
-                        <Send className="w-3 h-3" />
-                        <span>Publish</span>
+                        <CalendarCheck className="w-3 h-3" />
+                        <span>Schedule</span>
                       </Button>
                     )}
 
@@ -482,6 +561,7 @@ export function TeacherQuizzesPage() {
           setEditingQuiz(null);
         }}
         quiz={editingQuiz}
+        onOpenQuestions={(id) => setQuestionsModalQuizId(id)}
       />
 
       {questionsModalQuizId && (

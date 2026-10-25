@@ -51,6 +51,7 @@ export class SweeperService implements OnModuleInit, OnModuleDestroy {
       });
 
       for (const quiz of quizzes) {
+        if (!quiz.startsAt || !quiz.durationMinutes) continue;
         const endTime = quiz.startsAt.getTime() + quiz.durationMinutes * 60 * 1000;
         if (now <= endTime + gracePeriodMs) {
           continue; // Quiz still live or within grace period

@@ -20,7 +20,7 @@ The system is built as a Turborepo monorepo with a NestJS backend split into a p
 
 **Non-goals for v1**
 
-- Question bank, negative marking, per-question marks, subjective questions, multiple attempts.
+- Negative marking, per-question custom marks, subjective questions, multiple attempts. (Question Bank was delivered in Phase 2.5).
 - Anti-cheating measures (tab detection, full-screen, etc.): deferred, but the design must not block them.
 - Multiple colleges, management role, announcements. (Attendance, the timetable and the quiz-attendance link were first listed here and are now in scope: see Part C.)
 - WebSockets and Redis.
@@ -62,7 +62,7 @@ Rules:
 
 **5.3 Forgot password.** The user enters their admission number (student) or email (teacher). An OTP is sent to the college-provided email on record. After entering the OTP they set a new password. All existing sessions are invalidated.
 
-**5.4 Teacher creates a quiz.** The teacher picks a year, then a batch (filterable by department and cluster), optionally a sub-group, then enters title, start time and duration. They add questions in the question editor and save as a draft. They publish when ready.
+**5.4 Teacher creates a quiz.** The teacher creates questions beforehand in the centralized Question Bank (with subject, unit 1–5, visibility, and math tools). When creating a quiz, the teacher chooses the batch (and optional lecture link), and selects between saving as a **Draft** (no time or duration needed) or **Scheduling** (requires future IST start time, duration, and at least one question). In the quiz editor, questions are imported from the Question Bank via the "Add questions" dialog filtered by subject and unit; questions are standalone copies and can be reordered or removed.
 
 **5.5 Student attempts a quiz.** The student sees the quiz on their dashboard. During the live window they open it, and the server records the attempt start. They answer in any order, each answer saves automatically, and the countdown always ends at the quiz's fixed end time. They can submit early; otherwise the attempt is finalised automatically at the end.
 
@@ -74,8 +74,8 @@ Rules:
 
 **Lifecycle states**
 
-- **Draft**: only visible to the owner teacher; fully editable.
-- **Scheduled**: published, before the start time. Visible to the target students as upcoming. Editable by the owner until it starts (assumption, see open question 7).
+- **Draft**: created without requiring start time, duration, or questions. Only visible to the owner teacher; fully editable.
+- **Scheduled**: published with stored status PUBLISHED, requires a start time at least 2 minutes in the future (IST), a duration (1–300 minutes), and at least one question. Visible to the target students as upcoming. A scheduled quiz can be rescheduled or returned to draft status prior to its start time.
 - **Live**: between start time and end time. Read-only. Attemptable.
 - **Closed**: after the end time. Read-only and not attemptable. Only the answer key can be changed, through a dedicated action.
 - **Cancelled**: terminal. Data retained, no results.
@@ -88,7 +88,7 @@ Scheduled, Live and Closed are determined by comparing the server's current time
 - Question text and option text are Markdown with LaTeX math and fenced code blocks.
 - Images are supported by embedding an image URL in the Markdown, once file storage is in place (see 9.8).
 - Every question is worth 1 mark. No negative marking.
-- Exactly one correct option per question. A quiz needs at least one question to be published.
+- Exactly one correct option per question. Questions are authored in the Question Bank and imported into quizzes as immutable copies. A quiz needs at least one question to be scheduled.
 
 **Attempts**
 
@@ -198,12 +198,23 @@ Import is a staged pipeline:
 
 Creating a student account triggers creation of the matching credential in the Auth Service with the phone-number default password.
 
-### 9.5 Quiz authoring
+### 9.5 Question Bank and Quiz Authoring
 
-- A teacher can list batches (with year, cluster and department) and create a quiz for any batch.
-- Create, edit, delete (draft only), publish, and cancel quizzes. A teacher can only see and change their own quizzes; ownership is checked on every call.
-- Validation: 2 to 4 options per question, exactly one correct, non-empty text, start time in the future when publishing, positive duration.
-- Markdown content is stored as-is and sanitised on rendering; the server also rejects raw HTML inside Markdown.
+- **Question Bank**:
+  - Centralized repository of questions categorized by academic subject and unit (Unit 1 to 5).
+  - Owned by teachers (`authorTeacherId`), with visibility either `PRIVATE` (default, visible only to author) or `SHARED` (usable by all faculty in the institution).
+  - Subject lookup prioritizes subjects taught by the faculty based on active timetable slots (`taughtByMe`).
+  - Authoring includes rich math formula tools: visual editor, categorized symbol palette, direct LaTeX typing, and live rendering with KaTeX.
+  - Soft deletion / archiving preserves integrity for historical references.
+- **Quiz Construction**:
+  - Raw question typing inside the quiz editor is eliminated (`quiz.questions.replace` removed).
+  - Questions are added from the bank via `POST /quizzes/:id/questions/from-bank`. Adding questions creates a full standalone copy of the text, options, and correctness flag with `bankQuestionId` tracked with `onDelete: SetNull`.
+  - Existing questions in a quiz can be removed (`DELETE /quizzes/:id/questions/:questionId`) or reordered (`POST /quizzes/:id/questions/reorder`).
+  - Maximum 100 questions per quiz.
+- **Draft vs. Schedule**:
+  - Saving a draft does not require `startsAt` or `durationMinutes`.
+  - Scheduling requires `startsAt` (>= 2 minutes in future), `durationMinutes` (1–300 mins), and `>= 1` question.
+  - Scheduled quizzes can be returned to draft before they start via `POST /quizzes/:id/unschedule`.
 
 ### 9.6 Attempting
 
@@ -283,9 +294,10 @@ Hosting (Azure or AWS) is undecided, so file storage is built behind a small int
 
 *Teacher*
 
-- Dashboard: my quizzes by state (Draft, Scheduled, Live, Closed, Cancelled), with a create button.
-- Create quiz: select year, then batch (filterable by department and cluster), optional sub-group (whole batch by default), title, start time, duration.
-- Question editor: add, reorder and delete questions; 2 to 4 options; mark the correct one; Markdown input with a live preview that renders LaTeX and code blocks.
+- Dashboard: my quizzes by state (Draft, Scheduled, Live, Closed, Cancelled), with a create button, and direct access to Question Bank. Scheduled quizzes display "Reschedule" and "Return to Draft" actions.
+- Question Bank: List view with search, subject filter, unit multi-select filter (Units 1–5), "My Questions Only" toggle, and "Add Question" modal with symbol palette, visual equation tools, and KaTeX preview.
+- Create/Edit quiz: select year, then batch (filterable by department and cluster), optional sub-group (whole batch by default), title, and When section with Draft or Schedule (IST) segmented toggle.
+- Quiz Questions Manager: displays questions imported from the bank with "From Bank" badge, reorder actions, remove action, and "Add Questions from Bank" modal with subject filter, unit multi-select, and live counter.
 - Quiz detail: summary, publish, cancel, and for closed quizzes the results table and the answer-key correction action with a confirmation that explains it will recalculate everyone's score.
 
 *Super admin (separate admin web app)*

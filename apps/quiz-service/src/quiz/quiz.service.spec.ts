@@ -61,7 +61,16 @@ describe('QuizService', () => {
             updatedAt: new Date(),
           }),
         ),
+        findFirst: jest.fn(),
+        findMany: jest.fn(),
+        update: jest.fn(),
+        delete: jest.fn(),
+        aggregate: jest.fn(),
         deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
+      bankQuestion: {
+        findMany: jest.fn(),
+        findUnique: jest.fn(),
       },
       option: {
         create: jest.fn().mockImplementation((args) =>
@@ -362,6 +371,206 @@ describe('QuizService', () => {
     });
   });
 
+  describe('addQuestionsFromBank', () => {
+    it('copies questions from bank into quiz without mutating bank questions', async () => {
+      const now = new Date();
+      prisma.quiz.findUnique.mockResolvedValue({
+        id: 'quiz-1',
+        title: 'Draft Quiz',
+        ownerTeacherId: teacherActor.userId,
+        batchId: 'batch-1',
+        batchCode: 'CS-2024-A',
+        batchYear: 2024,
+        status: QuizStatus.DRAFT,
+        createdAt: now,
+        updatedAt: now,
+        questions: [],
+      });
+
+      prisma.bankQuestion.findMany.mockResolvedValue([
+        {
+          id: 'bq-1',
+          text: 'What is a stack?',
+          unit: 1,
+          isPrivate: false,
+          authorTeacherId: 'teacher-101',
+          options: [
+            { position: 1, text: 'LIFO', isCorrect: true },
+            { position: 2, text: 'FIFO', isCorrect: false },
+          ],
+        },
+      ]);
+
+      prisma.question.aggregate.mockResolvedValue({ _max: { position: 0 } });
+      prisma.question.create.mockResolvedValue({ id: 'q-new-1' });
+      prisma.option.create.mockResolvedValue({ id: 'o-new-1' });
+
+      // After adding, service.get is called
+      prisma.quiz.findUnique.mockResolvedValueOnce({
+        id: 'quiz-1',
+        ownerTeacherId: teacherActor.userId,
+        status: QuizStatus.DRAFT,
+      }).mockResolvedValueOnce({
+        id: 'quiz-1',
+        title: 'Draft Quiz',
+        ownerTeacherId: teacherActor.userId,
+        batchId: 'batch-1',
+        batchCode: 'CS-2024-A',
+        batchYear: 2024,
+        status: QuizStatus.DRAFT,
+        createdAt: now,
+        updatedAt: now,
+        questions: [
+          {
+            id: 'q-new-1',
+            position: 1,
+            text: 'What is a stack?',
+            bankQuestionId: 'bq-1',
+            createdAt: now,
+            updatedAt: now,
+            options: [
+              { id: 'o-new-1', position: 1, text: 'LIFO', isCorrect: true, createdAt: now, updatedAt: now },
+              { id: 'o-new-2', position: 2, text: 'FIFO', isCorrect: false, createdAt: now, updatedAt: now },
+            ],
+          },
+        ],
+      });
+
+      const res = await service.addQuestionsFromBank({
+        quizId: 'quiz-1',
+        bankQuestionIds: ['bq-1'],
+        actor: teacherActor,
+      });
+
+      expect(res.questions).toHaveLength(1);
+      expect(res.questions[0].bankQuestionId).toBe('bq-1');
+      expect(prisma.question.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            quizId: 'quiz-1',
+            text: 'What is a stack?',
+            bankQuestionId: 'bq-1',
+          }),
+        }),
+      );
+    });
+
+    it('rejects adding questions to a published quiz', async () => {
+      prisma.quiz.findUnique.mockResolvedValue({
+        id: 'quiz-1',
+        ownerTeacherId: teacherActor.userId,
+        status: QuizStatus.PUBLISHED,
+      });
+
+      await expect(
+        service.addQuestionsFromBank({
+          quizId: 'quiz-1',
+          bankQuestionIds: ['bq-1'],
+          actor: teacherActor,
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({ code: ErrorCode.QUIZ_NOT_EDITABLE }),
+      });
+    });
+  });
+
+  describe('removeQuestion', () => {
+    it('removes question from draft quiz and reindexes', async () => {
+      const now = new Date();
+      prisma.quiz.findUnique.mockResolvedValue({
+        id: 'quiz-1',
+        ownerTeacherId: teacherActor.userId,
+        status: QuizStatus.DRAFT,
+      });
+
+      prisma.question.findFirst.mockResolvedValue({
+        id: 'q-1',
+        quizId: 'quiz-1',
+      });
+      prisma.question.delete.mockResolvedValue({ id: 'q-1' });
+      prisma.question.findMany.mockResolvedValue([]);
+
+      prisma.quiz.findUnique.mockResolvedValueOnce({
+        id: 'quiz-1',
+        ownerTeacherId: teacherActor.userId,
+        status: QuizStatus.DRAFT,
+      }).mockResolvedValueOnce({
+        id: 'quiz-1',
+        title: 'Draft Quiz',
+        ownerTeacherId: teacherActor.userId,
+        batchId: 'batch-1',
+        batchCode: 'CS-2024-A',
+        batchYear: 2024,
+        status: QuizStatus.DRAFT,
+        createdAt: now,
+        updatedAt: now,
+        questions: [],
+      });
+
+      const res = await service.removeQuestion({
+        quizId: 'quiz-1',
+        questionId: 'q-1',
+        actor: teacherActor,
+      });
+
+      expect(res.questions).toHaveLength(0);
+      expect(prisma.question.delete).toHaveBeenCalledWith({
+        where: { id: 'q-1' },
+      });
+    });
+  });
+
+  describe('reorderQuestions', () => {
+    it('reorders questions in draft quiz', async () => {
+      const now = new Date();
+      prisma.quiz.findUnique.mockResolvedValueOnce({
+        id: 'quiz-1',
+        ownerTeacherId: teacherActor.userId,
+        status: QuizStatus.DRAFT,
+        questions: [{ id: 'q-1' }, { id: 'q-2' }],
+      }).mockResolvedValueOnce({
+        id: 'quiz-1',
+        title: 'Draft Quiz',
+        ownerTeacherId: teacherActor.userId,
+        batchId: 'batch-1',
+        batchCode: 'CS-2024-A',
+        batchYear: 2024,
+        status: QuizStatus.DRAFT,
+        createdAt: now,
+        updatedAt: now,
+        questions: [
+          {
+            id: 'q-2',
+            position: 1,
+            text: 'Q2',
+            createdAt: now,
+            updatedAt: now,
+            options: [],
+          },
+          {
+            id: 'q-1',
+            position: 2,
+            text: 'Q1',
+            createdAt: now,
+            updatedAt: now,
+            options: [],
+          },
+        ],
+      });
+
+      prisma.question.update.mockResolvedValue({});
+
+      const res = await service.reorderQuestions({
+        quizId: 'quiz-1',
+        questionIds: ['q-2', 'q-1'],
+        actor: teacherActor,
+      });
+
+      expect(res.questions).toHaveLength(2);
+      expect(prisma.question.update).toHaveBeenCalled();
+    });
+  });
+
   describe('publish', () => {
     it('should publish draft quiz if it has at least 1 question', async () => {
       const now = new Date();
@@ -399,7 +608,7 @@ describe('QuizService', () => {
       expect(result.status).toBe(QuizStatus.PUBLISHED);
     });
 
-    it('should throw VALIDATION_FAILED if draft has 0 questions', async () => {
+    it('should throw NO_QUESTIONS if draft has 0 questions', async () => {
       prisma.quiz.findUnique.mockResolvedValue({
         id: 'quiz-1',
         ownerTeacherId: teacherActor.userId,
@@ -411,6 +620,143 @@ describe('QuizService', () => {
 
       await expect(
         service.publish({ id: 'quiz-1', actor: teacherActor }),
+      ).rejects.toThrow(RpcException);
+    });
+  });
+
+  describe('schedule', () => {
+    it('schedules a draft quiz with valid timing and questions', async () => {
+      const futureDate = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      prisma.quiz.findUnique.mockResolvedValue({
+        id: 'quiz-1',
+        ownerTeacherId: teacherActor.userId,
+        status: QuizStatus.DRAFT,
+        _count: { questions: 2 },
+      });
+
+      prisma.quiz.update.mockResolvedValue({
+        id: 'quiz-1',
+        title: 'Quiz 1',
+        ownerTeacherId: teacherActor.userId,
+        batchId: 'batch-1',
+        batchCode: 'CS-2024-A',
+        batchYear: 2024,
+        subGroup: null,
+        startsAt: new Date(futureDate),
+        durationMinutes: 30,
+        status: QuizStatus.PUBLISHED,
+        publishedAt: new Date(),
+        cancelledAt: null,
+        cancelReason: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        questions: [],
+      });
+
+      const result = await service.schedule({
+        id: 'quiz-1',
+        startsAt: futureDate,
+        durationMinutes: 30,
+        actor: teacherActor,
+      });
+
+      expect(result.status).toBe(QuizStatus.PUBLISHED);
+    });
+
+    it('rejects if question count is 0 with NO_QUESTIONS', async () => {
+      const futureDate = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+      prisma.quiz.findUnique.mockResolvedValue({
+        id: 'quiz-1',
+        ownerTeacherId: teacherActor.userId,
+        status: QuizStatus.DRAFT,
+        _count: { questions: 0 },
+      });
+
+      await expect(
+        service.schedule({
+          id: 'quiz-1',
+          startsAt: futureDate,
+          durationMinutes: 30,
+          actor: teacherActor,
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({ code: ErrorCode.NO_QUESTIONS }),
+      });
+    });
+
+    it('rejects if start time is less than 2 minutes in future with START_TOO_SOON', async () => {
+      const soonDate = new Date(Date.now() + 60 * 1000).toISOString(); // 1 minute
+      prisma.quiz.findUnique.mockResolvedValue({
+        id: 'quiz-1',
+        ownerTeacherId: teacherActor.userId,
+        status: QuizStatus.DRAFT,
+        _count: { questions: 5 },
+      });
+
+      await expect(
+        service.schedule({
+          id: 'quiz-1',
+          startsAt: soonDate,
+          durationMinutes: 30,
+          actor: teacherActor,
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({ code: ErrorCode.START_TOO_SOON }),
+      });
+    });
+  });
+
+  describe('unschedule', () => {
+    it('returns a scheduled quiz to DRAFT', async () => {
+      prisma.quiz.findUnique.mockResolvedValue({
+        id: 'quiz-1',
+        ownerTeacherId: teacherActor.userId,
+        status: QuizStatus.PUBLISHED,
+        startsAt: new Date(Date.now() + 3600000),
+        durationMinutes: 30,
+      });
+
+      prisma.quiz.update.mockResolvedValue({
+        id: 'quiz-1',
+        title: 'Quiz 1',
+        ownerTeacherId: teacherActor.userId,
+        batchId: 'batch-1',
+        batchCode: 'CS-2024-A',
+        batchYear: 2024,
+        subGroup: null,
+        startsAt: new Date(Date.now() + 3600000),
+        durationMinutes: 30,
+        status: QuizStatus.DRAFT,
+        publishedAt: null,
+        cancelledAt: null,
+        cancelReason: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        questions: [],
+      });
+
+      const res = await service.unschedule({
+        id: 'quiz-1',
+        actor: teacherActor,
+      });
+
+      expect(res.status).toBe(QuizStatus.DRAFT);
+    });
+
+    it('rejects unscheduling a live quiz', async () => {
+      prisma.quiz.findUnique.mockResolvedValue({
+        id: 'quiz-1',
+        ownerTeacherId: teacherActor.userId,
+        status: QuizStatus.PUBLISHED,
+        startsAt: new Date(Date.now() - 60000),
+        durationMinutes: 30,
+      });
+
+      await expect(
+        service.unschedule({
+          id: 'quiz-1',
+          actor: teacherActor,
+        }),
       ).rejects.toThrow(RpcException);
     });
   });
@@ -1152,13 +1498,13 @@ describe('QuizService', () => {
       batchCode: 'CS-2024-A',
       subGroupKey: 'ALL',
       subGroup: null,
-      lectureDate: '2026-10-25',
+      lectureDate: '2026-11-25',
       subjectId: 'sub-1',
       subjectCode: 'CS101',
       subjectName: 'Data Structures',
       periodNumber: 2,
-      startsAt: '2026-10-25T04:30:00.000Z',
-      endsAt: '2026-10-25T05:20:00.000Z',
+      startsAt: '2026-11-25T04:30:00.000Z',
+      endsAt: '2026-11-25T05:20:00.000Z',
       teacherId: teacherActor.userId,
       teacherName: 'Prof. Davis',
       status: 'SCHEDULED',
@@ -1181,11 +1527,11 @@ describe('QuizService', () => {
           }),
         );
 
-        // 2026-10-25 10:00 IST is 2026-10-25T04:30:00.000Z
+        // 2026-11-25 10:00 IST is 2026-11-25T04:30:00.000Z
         const res = await service.createDraft({
           actor: teacherActor,
           title: 'Linked Quiz',
-          startsAt: '2026-10-25T04:30:00.000Z',
+          startsAt: '2026-11-25T04:30:00.000Z',
           durationMinutes: 45,
           lectureId: 'lec-101',
         });
@@ -1233,12 +1579,12 @@ describe('QuizService', () => {
       it('rejects if startsAt IST date does not match lecture date', async () => {
         academicClient.send.mockReturnValue(of(mockLectureValidation));
 
-        // 2026-10-26 is a day after lecture date 2026-10-25
+        // 2026-11-26 is a day after lecture date 2026-11-25
         await expect(
           service.createDraft({
             actor: teacherActor,
             title: 'Mismatched Date Quiz',
-            startsAt: '2026-10-26T04:30:00.000Z',
+            startsAt: '2026-11-26T04:30:00.000Z',
             durationMinutes: 30,
             lectureId: 'lec-101',
           }),
@@ -1260,7 +1606,7 @@ describe('QuizService', () => {
           service.createDraft({
             actor: otherTeacherActor,
             title: 'Unauthorized Quiz Link',
-            startsAt: '2026-10-25T04:30:00.000Z',
+            startsAt: '2026-11-25T04:30:00.000Z',
             durationMinutes: 30,
             lectureId: 'lec-101',
           }),
@@ -1282,7 +1628,7 @@ describe('QuizService', () => {
           service.createDraft({
             actor: teacherActor,
             title: 'Cancelled Lecture Quiz',
-            startsAt: '2026-10-25T04:30:00.000Z',
+            startsAt: '2026-11-25T04:30:00.000Z',
             durationMinutes: 30,
             lectureId: 'lec-101',
           }),
@@ -1297,7 +1643,7 @@ describe('QuizService', () => {
             actor: teacherActor,
             title: 'Wrong Batch Quiz',
             batchId: 'wrong-batch',
-            startsAt: '2026-10-25T04:30:00.000Z',
+            startsAt: '2026-11-25T04:30:00.000Z',
             durationMinutes: 30,
             lectureId: 'lec-101',
           }),
@@ -1318,7 +1664,7 @@ describe('QuizService', () => {
             actor: teacherActor,
             title: 'Wrong Subgroup Quiz',
             subGroup: SubGroup.G2,
-            startsAt: '2026-10-25T04:30:00.000Z',
+            startsAt: '2026-11-25T04:30:00.000Z',
             durationMinutes: 30,
             lectureId: 'lec-101',
           }),
@@ -1329,7 +1675,6 @@ describe('QuizService', () => {
     describe('update with lectureId', () => {
       it('allows linking an unlinked draft quiz to a lecture', async () => {
         academicClient.send.mockReturnValue(of(mockLectureValidation));
-
         const existingDraft = {
           id: 'quiz-draft-1',
           title: 'Existing Draft',
@@ -1338,7 +1683,7 @@ describe('QuizService', () => {
           batchCode: 'CS-2024-A',
           batchYear: 2024,
           subGroup: null,
-          startsAt: new Date('2026-10-25T04:30:00.000Z'),
+          startsAt: new Date('2026-11-25T04:30:00.000Z'),
           durationMinutes: 45,
           status: QuizStatus.DRAFT,
           lectureId: null,
@@ -1378,11 +1723,11 @@ describe('QuizService', () => {
           batchCode: 'CS-2024-A',
           batchYear: 2024,
           subGroup: null,
-          startsAt: new Date('2026-10-25T04:30:00.000Z'),
+          startsAt: new Date('2026-11-25T04:30:00.000Z'),
           durationMinutes: 45,
           status: QuizStatus.DRAFT,
           lectureId: 'lec-101',
-          lectureDate: new Date('2026-10-25T00:00:00.000Z'),
+          lectureDate: new Date('2026-11-25T00:00:00.000Z'),
           attendanceRule: AttendanceRule.ENFORCED,
           subjectCode: 'CS101',
           subjectName: 'Data Structures',
@@ -1424,7 +1769,7 @@ describe('QuizService', () => {
           durationMinutes: 45,
           status: QuizStatus.PUBLISHED,
           lectureId: 'lec-101',
-          lectureDate: new Date('2026-10-25T00:00:00.000Z'),
+          lectureDate: new Date('2026-11-25T00:00:00.000Z'),
           attendanceRule: AttendanceRule.ENFORCED,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -1450,11 +1795,11 @@ describe('QuizService', () => {
           batchCode: 'CS-2024-A',
           batchYear: 2024,
           subGroup: null,
-          startsAt: new Date('2026-10-25T04:30:00.000Z'),
+          startsAt: new Date('2026-11-25T04:30:00.000Z'),
           durationMinutes: 45,
           status: QuizStatus.DRAFT,
           lectureId: 'lec-101',
-          lectureDate: new Date('2026-10-25T00:00:00.000Z'),
+          lectureDate: new Date('2026-11-25T00:00:00.000Z'),
           attendanceRule: AttendanceRule.ENFORCED,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -1462,12 +1807,12 @@ describe('QuizService', () => {
 
         prisma.quiz.findUnique.mockResolvedValue(existingLinked);
 
-        // Try updating startsAt to 2026-10-26 (different date)
+        // Try updating startsAt to 2026-11-26 (different date)
         await expect(
           service.update({
             id: 'quiz-draft-linked',
             actor: teacherActor,
-            startsAt: '2026-10-26T04:30:00.000Z',
+            startsAt: '2026-11-26T04:30:00.000Z',
           }),
         ).rejects.toThrow(RpcException);
       });

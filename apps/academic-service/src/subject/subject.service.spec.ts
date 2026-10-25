@@ -24,6 +24,9 @@ describe('SubjectService', () => {
         create: jest.fn(),
         update: jest.fn(),
       },
+      timetableSlot: {
+        findMany: jest.fn(),
+      },
       $queryRaw: jest.fn().mockResolvedValue([
         { id: 'dept-1', code: 'CSE', name: 'Computer Science and Engineering' },
       ]),
@@ -261,6 +264,20 @@ describe('SubjectService', () => {
         select: { id: true, code: true, name: true, shortName: true, type: true },
         orderBy: { code: 'asc' },
       });
+    });
+
+    it('lists catalog with teacherId prioritizing taught subjects', async () => {
+      mockPrisma.subject.findMany.mockResolvedValue([
+        { id: 'sub-1', code: 'CS101', name: 'Intro', shortName: null, type: 'THEORY' },
+        { id: 'sub-2', code: 'CS201', name: 'Data Structures', shortName: null, type: 'THEORY' },
+      ]);
+      mockPrisma.timetableSlot.findMany.mockResolvedValue([{ subjectId: 'sub-2' }]);
+
+      const res = await service.listCatalog('teach-1');
+      expect(res.items).toEqual([
+        { id: 'sub-2', code: 'CS201', name: 'Data Structures', shortName: null, type: 'THEORY', taughtByMe: true },
+        { id: 'sub-1', code: 'CS101', name: 'Intro', shortName: null, type: 'THEORY', taughtByMe: false },
+      ]);
     });
   });
 });

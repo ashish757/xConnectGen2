@@ -402,7 +402,9 @@ export const ModelName = {
   Option: 'Option',
   Attempt: 'Attempt',
   Response: 'Response',
-  KeyChangeLog: 'KeyChangeLog'
+  KeyChangeLog: 'KeyChangeLog',
+  BankQuestion: 'BankQuestion',
+  BankOption: 'BankOption'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -418,7 +420,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "quiz" | "question" | "option" | "attempt" | "response" | "keyChangeLog"
+    modelProps: "quiz" | "question" | "option" | "attempt" | "response" | "keyChangeLog" | "bankQuestion" | "bankOption"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -866,6 +868,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    BankQuestion: {
+      payload: Prisma.$BankQuestionPayload<ExtArgs>
+      fields: Prisma.BankQuestionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BankQuestionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BankQuestionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload>
+        }
+        findFirst: {
+          args: Prisma.BankQuestionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BankQuestionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload>
+        }
+        findMany: {
+          args: Prisma.BankQuestionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload>[]
+        }
+        create: {
+          args: Prisma.BankQuestionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload>
+        }
+        createMany: {
+          args: Prisma.BankQuestionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BankQuestionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload>[]
+        }
+        delete: {
+          args: Prisma.BankQuestionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload>
+        }
+        update: {
+          args: Prisma.BankQuestionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload>
+        }
+        deleteMany: {
+          args: Prisma.BankQuestionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BankQuestionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BankQuestionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload>[]
+        }
+        upsert: {
+          args: Prisma.BankQuestionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankQuestionPayload>
+        }
+        aggregate: {
+          args: Prisma.BankQuestionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBankQuestion>
+        }
+        groupBy: {
+          args: Prisma.BankQuestionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BankQuestionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BankQuestionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BankQuestionCountAggregateOutputType> | number
+        }
+      }
+    }
+    BankOption: {
+      payload: Prisma.$BankOptionPayload<ExtArgs>
+      fields: Prisma.BankOptionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.BankOptionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.BankOptionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload>
+        }
+        findFirst: {
+          args: Prisma.BankOptionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.BankOptionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload>
+        }
+        findMany: {
+          args: Prisma.BankOptionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload>[]
+        }
+        create: {
+          args: Prisma.BankOptionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload>
+        }
+        createMany: {
+          args: Prisma.BankOptionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.BankOptionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload>[]
+        }
+        delete: {
+          args: Prisma.BankOptionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload>
+        }
+        update: {
+          args: Prisma.BankOptionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload>
+        }
+        deleteMany: {
+          args: Prisma.BankOptionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.BankOptionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.BankOptionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload>[]
+        }
+        upsert: {
+          args: Prisma.BankOptionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$BankOptionPayload>
+        }
+        aggregate: {
+          args: Prisma.BankOptionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateBankOption>
+        }
+        groupBy: {
+          args: Prisma.BankOptionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BankOptionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.BankOptionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.BankOptionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -915,6 +1065,7 @@ export const QuizScalarFieldEnum = {
   subGroup: 'subGroup',
   startsAt: 'startsAt',
   durationMinutes: 'durationMinutes',
+  endsAt: 'endsAt',
   status: 'status',
   publishedAt: 'publishedAt',
   cancelledAt: 'cancelledAt',
@@ -938,6 +1089,7 @@ export const QuestionScalarFieldEnum = {
   quizId: 'quizId',
   position: 'position',
   text: 'text',
+  bankQuestionId: 'bankQuestionId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1001,6 +1153,36 @@ export const KeyChangeLogScalarFieldEnum = {
 } as const
 
 export type KeyChangeLogScalarFieldEnum = (typeof KeyChangeLogScalarFieldEnum)[keyof typeof KeyChangeLogScalarFieldEnum]
+
+
+export const BankQuestionScalarFieldEnum = {
+  id: 'id',
+  text: 'text',
+  subjectCode: 'subjectCode',
+  subjectName: 'subjectName',
+  unit: 'unit',
+  isPrivate: 'isPrivate',
+  authorTeacherId: 'authorTeacherId',
+  authorName: 'authorName',
+  collegeId: 'collegeId',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BankQuestionScalarFieldEnum = (typeof BankQuestionScalarFieldEnum)[keyof typeof BankQuestionScalarFieldEnum]
+
+
+export const BankOptionScalarFieldEnum = {
+  id: 'id',
+  bankQuestionId: 'bankQuestionId',
+  position: 'position',
+  text: 'text',
+  isCorrect: 'isCorrect',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type BankOptionScalarFieldEnum = (typeof BankOptionScalarFieldEnum)[keyof typeof BankOptionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1350,6 +1532,8 @@ export type GlobalOmitConfig = {
   attempt?: Prisma.AttemptOmit
   response?: Prisma.ResponseOmit
   keyChangeLog?: Prisma.KeyChangeLogOmit
+  bankQuestion?: Prisma.BankQuestionOmit
+  bankOption?: Prisma.BankOptionOmit
 }
 
 /* Types for Logging */

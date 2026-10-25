@@ -10,8 +10,13 @@ export const QUIZ_PATTERNS = {
   DELETE: 'quiz.delete',
   QUESTIONS: {
     REPLACE: 'quiz.questions.replace',
+    ADD_FROM_BANK: 'quiz.questions.add-from-bank',
+    REMOVE: 'quiz.questions.remove',
+    REORDER: 'quiz.questions.reorder',
   },
   PUBLISH: 'quiz.publish',
+  SCHEDULE: 'quiz.schedule',
+  UNSCHEDULE: 'quiz.unschedule',
   CANCEL: 'quiz.cancel',
   TEACHER: {
     CORRECT_KEY: 'quiz.teacher.correct-key',
@@ -107,8 +112,8 @@ export interface CreateQuizDraftInput {
   title: string;
   batchId?: string;
   subGroup?: SubGroup | null;
-  startsAt: string;
-  durationMinutes: number;
+  startsAt?: string | null;
+  durationMinutes?: number | null;
   lectureId?: string | null;
 }
 
@@ -118,9 +123,21 @@ export interface UpdateQuizInput {
   title?: string;
   batchId?: string;
   subGroup?: SubGroup | null;
-  startsAt?: string;
-  durationMinutes?: number;
+  startsAt?: string | null;
+  durationMinutes?: number | null;
   lectureId?: string | null;
+}
+
+export interface ScheduleQuizInput {
+  actor: ActorContext;
+  id: string;
+  startsAt: string;
+  durationMinutes: number;
+}
+
+export interface UnscheduleQuizInput {
+  actor: ActorContext;
+  id: string;
 }
 
 export interface GetQuizQuery {
@@ -159,6 +176,24 @@ export interface ReplaceQuizQuestionsInput {
   questions: ReplaceQuestionInput[];
 }
 
+export interface AddQuestionsFromBankInput {
+  actor: ActorContext;
+  quizId: string;
+  bankQuestionIds: string[];
+}
+
+export interface RemoveQuizQuestionInput {
+  actor: ActorContext;
+  quizId: string;
+  questionId: string;
+}
+
+export interface ReorderQuizQuestionsInput {
+  actor: ActorContext;
+  quizId: string;
+  questionIds: string[];
+}
+
 export interface PublishQuizInput {
   actor: ActorContext;
   id: string;
@@ -178,8 +213,8 @@ export interface QuizSummary {
   batchCode: string;
   batchYear: number;
   subGroup?: SubGroup | null;
-  startsAt: string;
-  durationMinutes: number;
+  startsAt?: string | null;
+  durationMinutes?: number | null;
   status: QuizStatus;
   derivedState?: QuizDerivedState | null;
   publishedAt?: string | null;
@@ -211,6 +246,7 @@ export interface QuizQuestionResponse {
   id: string;
   position: number;
   text: string;
+  bankQuestionId?: string | null;
   options: QuizOptionResponse[];
   createdAt: string;
   updatedAt: string;

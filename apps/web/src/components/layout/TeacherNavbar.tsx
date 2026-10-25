@@ -23,10 +23,11 @@ import {
   ChevronDown,
   X,
   User,
+  BookOpen,
 } from 'lucide-react';
 
 interface TeacherNavbarProps {
-  currentTab?: 'dashboard' | 'quizzes' | 'reports' | 'timetable';
+  currentTab?: 'dashboard' | 'quizzes' | 'question-bank' | 'reports' | 'timetable';
 }
 
 export function TeacherNavbar({ currentTab }: TeacherNavbarProps) {
@@ -93,7 +94,9 @@ export function TeacherNavbar({ currentTab }: TeacherNavbarProps) {
 
   const active =
     currentTab ||
-    (location.pathname.startsWith('/teacher/quizzes')
+    (location.pathname.startsWith('/teacher/question-bank')
+      ? 'question-bank'
+      : location.pathname.startsWith('/teacher/quizzes')
       ? 'quizzes'
       : location.pathname.startsWith('/teacher/reports')
       ? 'reports'
@@ -179,6 +182,19 @@ export function TeacherNavbar({ currentTab }: TeacherNavbarProps) {
             >
               <FileQuestion className="w-4 h-4" />
               <span>Quizzes</span>
+            </Link>
+
+            <Link
+              to="/teacher/question-bank"
+              aria-current={active === 'question-bank' ? 'page' : undefined}
+              className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+                active === 'question-bank'
+                  ? 'bg-primary text-primary-foreground border border-primary'
+                  : 'text-muted-foreground hover:text-foreground hover:bg-muted/70'
+              }`}
+            >
+              <BookOpen className="w-4 h-4" />
+              <span>Question Bank</span>
             </Link>
 
             <Link
@@ -370,6 +386,19 @@ export function TeacherNavbar({ currentTab }: TeacherNavbarProps) {
           >
             <FileQuestion className="w-3.5 h-3.5 shrink-0" />
             <span>Quizzes</span>
+          </Link>
+
+          <Link
+            to="/teacher/question-bank"
+            aria-current={active === 'question-bank' ? 'page' : undefined}
+            className={`flex-1 flex items-center justify-center gap-1.5 py-2 px-1 rounded-xl text-xs font-medium transition-all text-center ${
+              active === 'question-bank'
+                ? 'bg-primary text-primary-foreground font-semibold border border-primary'
+                : 'text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5 shrink-0" />
+            <span>Bank</span>
           </Link>
 
           <Link

@@ -170,11 +170,11 @@ export const AdminQuizzesPage: React.FC = () => {
                     <td className="px-6 py-4 text-xs text-slate-400">
                       <div className="flex items-center gap-1.5 text-slate-200 font-medium">
                         <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                        <span>{new Date(quiz.startsAt).toLocaleString()}</span>
+                        <span>{quiz.startsAt ? new Date(quiz.startsAt).toLocaleString() : 'Not scheduled'}</span>
                       </div>
                       <div className="flex items-center gap-1 text-slate-400 mt-0.5">
                         <Clock className="w-3 h-3" />
-                        <span>{quiz.durationMinutes} mins</span>
+                        <span>{quiz.durationMinutes ? `${quiz.durationMinutes} mins` : '—'}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
