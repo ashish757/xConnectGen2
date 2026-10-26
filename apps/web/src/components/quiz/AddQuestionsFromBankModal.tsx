@@ -24,7 +24,7 @@ import {
   ChevronRight,
   User,
 } from 'lucide-react';
-import type { BankQuestionDetail } from '@xconnect/contracts';
+import type { BankQuestionDetail, CatalogSubjectItem } from '@xconnect/contracts';
 
 export interface AddQuestionsFromBankModalProps {
   isOpen: boolean;
@@ -65,9 +65,16 @@ export function AddQuestionsFromBankModal({
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   // Queries
-  const { data: subjects = [] } = useListBankSubjectsQuery(undefined, {
+  const { data: rawSubjects } = useListBankSubjectsQuery(undefined, {
     skip: !isOpen,
   });
+  const subjects = useMemo<CatalogSubjectItem[]>(
+    () =>
+      Array.isArray(rawSubjects)
+        ? rawSubjects
+        : (rawSubjects as any)?.items || [],
+    [rawSubjects],
+  );
 
   const queryParams = useMemo(() => {
     return {
@@ -245,7 +252,7 @@ export function AddQuestionsFromBankModal({
                 className="rounded-md border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:max-w-[240px]"
               >
                 <option value="">All Subjects</option>
-                {subjects.map((sub) => (
+                {(subjects ?? []).map((sub) => (
                   <option key={sub.id} value={sub.code}>
                     {sub.code} — {sub.name} {sub.taughtByMe ? '★' : ''}
                   </option>

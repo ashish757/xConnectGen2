@@ -50,7 +50,7 @@ const mockQuizzes = {
   totalPages: 1,
 };
 
-function renderTeacherQuizzes(initialState?: any) {
+function renderTeacherQuizzes(initialState?: any, initialEntry = '/teacher/quizzes') {
   const store = configureStore({
     reducer: {
       [apiSlice.reducerPath]: apiSlice.reducer,
@@ -74,7 +74,7 @@ function renderTeacherQuizzes(initialState?: any) {
 
   return render(
     <Provider store={store}>
-      <MemoryRouter initialEntries={['/teacher/quizzes']}>
+      <MemoryRouter initialEntries={[initialEntry]}>
         <Routes>
           <Route path="/teacher/quizzes" element={<TeacherQuizzesPage />} />
           <Route path="/login" element={<div>Login Page</div>} />
@@ -90,6 +90,22 @@ describe('TeacherQuizzesPage', () => {
 
     vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL) => {
       const url = typeof input === 'string' ? input : (input as Request).url;
+      if (url.includes('/question-bank/subjects')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ items: [] }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
+      if (url.includes('/question-bank')) {
+        return Promise.resolve(
+          new Response(JSON.stringify({ items: [], total: 0, page: 1, pageSize: 12 }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      }
       if (url.includes('/quizzes')) {
         return Promise.resolve(
           new Response(JSON.stringify(mockQuizzes), {
@@ -198,5 +214,41 @@ describe('TeacherQuizzesPage', () => {
         screen.getByRole('heading', { name: /quiz questions/i }),
       ).toBeInTheDocument();
     });
+  });
+
+  it('switches between Quiz Sessions and Question Bank sub-tabs', async () => {
+    const user = userEvent.setup();
+    renderTeacherQuizzes();
+
+    // Default tab is Quiz Sessions
+    expect(screen.getByText(/Quiz Authoring & Sessions/i)).toBeInTheDocument();
+
+    // Click Question Bank primary sub-tab
+    const qbTab = screen.getByTestId('tab-question-bank');
+    await user.click(qbTab);
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /^question bank$/i }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByPlaceholderText(/search question statements or formulas/i)).toBeInTheDocument();
+
+    // Click Quiz Sessions sub-tab to switch back
+    const quizzesTab = screen.getByTestId('tab-quizzes');
+    await user.click(quizzesTab);
+
+    expect(screen.getByText(/Quiz Authoring & Sessions/i)).toBeInTheDocument();
+  });
+
+  it('renders Question Bank sub-section directly when ?tab=bank query param is present', async () => {
+    renderTeacherQuizzes(undefined, '/teacher/quizzes?tab=bank');
+
+    await waitFor(() => {
+      expect(
+        screen.getByRole('heading', { name: /^question bank$/i }),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByPlaceholderText(/search question statements or formulas/i)).toBeInTheDocument();
   });
 });

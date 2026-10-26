@@ -542,6 +542,13 @@ export const apiSlice = createApi({
     }),
     listBankSubjects: builder.query<CatalogSubjectItem[], void>({
       query: () => '/question-bank/subjects',
+      transformResponse: (
+        response: { items?: CatalogSubjectItem[] } | CatalogSubjectItem[] | null | undefined,
+      ) => {
+        if (!response) return [];
+        if (Array.isArray(response)) return response;
+        return response.items || [];
+      },
       providesTags: ['BankSubject'],
     }),
     createBankQuestion: builder.mutation<

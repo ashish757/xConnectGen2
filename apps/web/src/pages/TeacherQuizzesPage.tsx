@@ -15,7 +15,8 @@ import { QuizModal } from '../components/quiz/QuizModal';
 import { QuizQuestionsModal } from '../components/quiz/QuizQuestionsModal';
 import { QuizCancelModal } from '../components/quiz/QuizCancelModal';
 import { TeacherQuizResultsModal } from '../components/quiz/TeacherQuizResultsModal';
-import { useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { TeacherQuestionBankSection } from '../components/quiz/TeacherQuestionBankSection';
 import {
   Plus,
   Calendar,
@@ -36,7 +37,16 @@ import {
 } from 'lucide-react';
 
 export function TeacherQuizzesPage() {
-  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab = searchParams.get('tab') === 'bank' ? 'bank' : 'quizzes';
+
+  const handleTabChange = (tab: 'quizzes' | 'bank') => {
+    if (tab === 'bank') {
+      setSearchParams({ tab: 'bank' });
+    } else {
+      setSearchParams({});
+    }
+  };
 
   // Filter and search state
   const [selectedFilter, setSelectedFilter] = React.useState<string>('ALL');
@@ -178,39 +188,85 @@ export function TeacherQuizzesPage() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Banner & Welcome */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6 rounded-2xl border">
-          <div className="space-y-1">
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-              Quiz Authoring & Sessions
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              Create, configure, publish and manage interactive timed assessments for your batches.
-            </p>
-          </div>
+        {/* Primary Sub-Tabs: Quizzes vs Question Bank */}
+        <div className="flex items-center gap-2 border-b border-border/80 pb-3">
+          <button
+            type="button"
+            data-testid="tab-quizzes"
+            onClick={() => handleTabChange('quizzes')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'quizzes'
+                ? 'bg-primary text-primary-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+            }`}
+          >
+            <FileQuestion className="w-4 h-4" />
+            <span>Quiz Sessions & Drafts</span>
+            {quizzes.length > 0 && (
+              <span
+                className={`text-xs px-2 py-0.5 rounded-full font-bold ${
+                  activeTab === 'quizzes'
+                    ? 'bg-primary-foreground/20 text-primary-foreground'
+                    : 'bg-muted text-muted-foreground'
+                }`}
+              >
+                {quizzes.length}
+              </span>
+            )}
+          </button>
 
-          <div className="flex items-center gap-2.5">
-            <Button
-              variant="outline"
-              onClick={() => navigate('/teacher/question-bank')}
-              className="gap-2 font-semibold border-2"
-            >
-              <BookOpen className="w-4 h-4" />
-              <span>Question Bank</span>
-            </Button>
-
-            <Button
-              onClick={() => {
-                setEditingQuiz(null);
-                setIsQuizModalOpen(true);
-              }}
-              className="gap-2 border-2 border-primary font-semibold"
-            >
-              <Plus className="w-4 h-4" />
-              <span>Create New Quiz</span>
-            </Button>
-          </div>
+          <button
+            type="button"
+            data-testid="tab-question-bank"
+            onClick={() => handleTabChange('bank')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-semibold transition-all ${
+              activeTab === 'bank'
+                ? 'bg-primary text-primary-foreground shadow-xs'
+                : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
+            }`}
+          >
+            <BookOpen className="w-4 h-4" />
+            <span>Question Bank</span>
+          </button>
         </div>
+
+        {activeTab === 'bank' ? (
+          <TeacherQuestionBankSection />
+        ) : (
+          <>
+            {/* Banner & Welcome */}
+            <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent p-6 rounded-2xl border">
+              <div className="space-y-1">
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
+                  Quiz Authoring & Sessions
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  Create, configure, publish and manage interactive timed assessments for your batches.
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <Button
+                  variant="outline"
+                  onClick={() => handleTabChange('bank')}
+                  className="gap-2 font-semibold border-2"
+                >
+                  <BookOpen className="w-4 h-4" />
+                  <span>Question Bank</span>
+                </Button>
+
+                <Button
+                  onClick={() => {
+                    setEditingQuiz(null);
+                    setIsQuizModalOpen(true);
+                  }}
+                  className="gap-2 border-2 border-primary font-semibold"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Create New Quiz</span>
+                </Button>
+              </div>
+            </div>
 
         {/* Global Action Alerts */}
         {actionError && (
@@ -550,6 +606,8 @@ export function TeacherQuizzesPage() {
               );
             })}
           </div>
+        )}
+          </>
         )}
       </main>
 

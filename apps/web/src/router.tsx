@@ -12,7 +12,6 @@ import { StudentQuizzesPage } from './pages/StudentQuizzesPage';
 import { StudentProfilePage } from './pages/StudentProfilePage';
 import { TeacherDashboardPage } from './pages/TeacherDashboardPage';
 import { TeacherQuizzesPage } from './pages/TeacherQuizzesPage';
-import { TeacherQuestionBankPage } from './pages/TeacherQuestionBankPage';
 import { AttendanceMarkingPage } from './pages/AttendanceMarkingPage';
 import { TeacherReportsPage } from './pages/TeacherReportsPage';
 import { TeacherTimetablePage } from './pages/TeacherTimetablePage';
@@ -128,11 +127,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'teacher/question-bank',
-        element: (
-          <ProtectedRoute allowedRoles={[Role.TEACHER]}>
-            <TeacherQuestionBankPage />
-          </ProtectedRoute>
-        ),
+        element: <Navigate to="/teacher/quizzes?tab=bank" replace />,
       },
       {
         path: 'teacher/attendance/:lectureId',

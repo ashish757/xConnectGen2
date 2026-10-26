@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   useListBankSubjectsQuery,
   useCreateBankQuestionMutation,
@@ -24,7 +24,7 @@ import {
   Lock,
   Globe,
 } from 'lucide-react';
-import type { BankQuestionDetail } from '@xconnect/contracts';
+import type { BankQuestionDetail, CatalogSubjectItem } from '@xconnect/contracts';
 
 export interface BankQuestionModalProps {
   isOpen: boolean;
@@ -49,8 +49,15 @@ export function BankQuestionModal({
   defaultUnit = 1,
   onQuestionCreated,
 }: BankQuestionModalProps) {
-  const { data: subjects = [], isLoading: isLoadingSubjects } =
+  const { data: rawSubjects, isLoading: isLoadingSubjects } =
     useListBankSubjectsQuery(undefined, { skip: !isOpen });
+  const subjects = useMemo<CatalogSubjectItem[]>(
+    () =>
+      Array.isArray(rawSubjects)
+        ? rawSubjects
+        : (rawSubjects as any)?.items || [],
+    [rawSubjects],
+  );
 
   const [createBankQuestion, { isLoading: isCreating }] =
     useCreateBankQuestionMutation();
@@ -308,7 +315,7 @@ export function BankQuestionModal({
                   <option value="" disabled>
                     Select Subject...
                   </option>
-                  {subjects.map((sub) => (
+                  {(subjects ?? []).map((sub) => (
                     <option key={sub.id} value={sub.code}>
                       {sub.code} — {sub.name} {sub.taughtByMe ? '★ (Taught by me)' : ''}
                     </option>
