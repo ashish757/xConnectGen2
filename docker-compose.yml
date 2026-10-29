@@ -1,0 +1,219 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: xconnect-postgres
+    environment:
+      POSTGRES_USER: ${DB_USER:-xconnect_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-XConnect_Prod_2026_Secure!}
+      POSTGRES_DB: ${DB_NAME:-xconnect}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./docker/postgres/init-schemas.sql:/docker-entrypoint-initdb.d/init-schemas.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U xconnect_user -d xconnect"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - xconnect-net
+
+  migrations:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+      args:
+        APP_NAME: auth-service
+    container_name: xconnect-migrations
+    command: >
+      sh -c "
+        cd /app/apps/auth-service && DATABASE_URL=\"postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=auth\" npx prisma migrate deploy &&
+        cd /app/apps/user-service && DATABASE_URL=\"postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=users\" npx prisma migrate deploy &&
+        cd /app/apps/quiz-service && DATABASE_URL=\"postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=quiz\" npx prisma migrate deploy &&
+        cd /app/apps/academic-service && DATABASE_URL=\"postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=academic\" npx prisma migrate deploy
+      "
+    env_file:
+      - .env.docker
+    environment:
+      DATABASE_URL: "postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - xconnect-net
+    restart: "no"
+
+  auth-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+      args:
+        APP_NAME: auth-service
+    container_name: xconnect-auth-service
+    env_file:
+      - .env.docker
+    environment:
+      PORT: 4001
+      HOST: 0.0.0.0
+      DATABASE_URL: "postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=auth"
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - xconnect-net
+
+  user-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+      args:
+        APP_NAME: user-service
+    container_name: xconnect-user-service
+    env_file:
+      - .env.docker
+    environment:
+      PORT: 4002
+      HOST: 0.0.0.0
+      DATABASE_URL: "postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=users"
+      AUTH_HOST: auth-service
+      AUTH_PORT: 4001
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - xconnect-net
+
+  quiz-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+      args:
+        APP_NAME: quiz-service
+    container_name: xconnect-quiz-service
+    env_file:
+      - .env.docker
+    environment:
+      PORT: 4003
+      HOST: 0.0.0.0
+      DATABASE_URL: "postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=quiz"
+      ACADEMIC_HOST: academic-service
+      ACADEMIC_PORT: 4004
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - xconnect-net
+
+  academic-service:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+      args:
+        APP_NAME: academic-service
+    container_name: xconnect-academic-service
+    env_file:
+      - .env.docker
+    environment:
+      PORT: 4004
+      HOST: 0.0.0.0
+      DATABASE_URL: "postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=academic"
+      QUIZ_HOST: quiz-service
+      QUIZ_PORT: 4003
+    depends_on:
+      migrations:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - xconnect-net
+
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+      args:
+        APP_NAME: gateway
+    container_name: xconnect-gateway
+    env_file:
+      - .env.docker
+    environment:
+      PORT: 3000
+      AUTH_HOST: auth-service
+      AUTH_PORT: 4001
+      USER_HOST: user-service
+      USER_PORT: 4002
+      QUIZ_HOST: quiz-service
+      QUIZ_PORT: 4003
+      ACADEMIC_HOST: academic-service
+      ACADEMIC_PORT: 4004
+    depends_on:
+      auth-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+      quiz-service:
+        condition: service_started
+      academic-service:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - xconnect-net
+
+  admin-gateway:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.backend
+      args:
+        APP_NAME: admin-gateway
+    container_name: xconnect-admin-gateway
+    env_file:
+      - .env.docker
+    environment:
+      PORT: 3100
+      COOKIE_NAME: xc_admin_refresh
+      COOKIE_SAMESITE: strict
+      AUTH_HOST: auth-service
+      AUTH_PORT: 4001
+      USER_HOST: user-service
+      USER_PORT: 4002
+      QUIZ_HOST: quiz-service
+      QUIZ_PORT: 4003
+      ACADEMIC_HOST: academic-service
+      ACADEMIC_PORT: 4004
+    depends_on:
+      auth-service:
+        condition: service_started
+      user-service:
+        condition: service_started
+      quiz-service:
+        condition: service_started
+      academic-service:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - xconnect-net
+
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.nginx
+    container_name: xconnect-nginx
+    ports:
+      - "80:80"
+    depends_on:
+      gateway:
+        condition: service_started
+      admin-gateway:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - xconnect-net
+
+volumes:
+  postgres_data:
+
+networks:
+  xconnect-net:
+    driver: bridge
