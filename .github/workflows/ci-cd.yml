@@ -133,8 +133,8 @@ jobs:
             cd /home/azureuser/xconnect
 
             echo "=== 2. Pulling latest code from origin/main ==="
-            git fetch origin main
-            git reset --hard origin/main
+            git fetch https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git main
+            git reset --hard FETCH_HEAD
 
             echo "=== 3. Running Database Migrations ==="
             sudo docker compose run --rm migrations
