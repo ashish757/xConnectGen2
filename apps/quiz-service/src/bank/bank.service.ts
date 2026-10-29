@@ -122,6 +122,7 @@ export class BankService {
       id: o.id,
       position: o.position,
       text: o.text,
+      imageUrl: o.imageUrl ?? null,
       isCorrect: o.isCorrect,
       createdAt: o.createdAt.toISOString(),
       updatedAt: o.updatedAt.toISOString(),
@@ -130,6 +131,7 @@ export class BankService {
     return {
       id: q.id,
       text: q.text,
+      imageUrl: q.imageUrl ?? null,
       subjectCode: q.subjectCode,
       subjectName: q.subjectName,
       unit: q.unit,
@@ -176,6 +178,7 @@ export class BankService {
     const created = await this.prisma.bankQuestion.create({
       data: {
         text: input.text.trim(),
+        imageUrl: input.imageUrl || null,
         subjectCode: input.subjectCode.trim().toUpperCase(),
         subjectName,
         unit: input.unit,
@@ -186,6 +189,7 @@ export class BankService {
           create: input.options.map((opt, idx) => ({
             position: idx + 1,
             text: opt.text.trim(),
+            imageUrl: opt.imageUrl || null,
             isCorrect: opt.isCorrect,
           })),
         },
@@ -239,6 +243,10 @@ export class BankService {
       data.text = input.text.trim();
     }
 
+    if (input.imageUrl !== undefined) {
+      data.imageUrl = input.imageUrl || null;
+    }
+
     if (input.unit !== undefined) {
       if (input.unit < 1 || input.unit > 5) {
         throw new RpcException({
@@ -273,6 +281,7 @@ export class BankService {
               bankQuestionId: input.id,
               position: idx + 1,
               text: opt.text.trim(),
+              imageUrl: opt.imageUrl || null,
               isCorrect: opt.isCorrect,
             },
           });

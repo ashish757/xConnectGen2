@@ -11,6 +11,8 @@ export const QUIZ_PATTERNS = {
   QUESTIONS: {
     REPLACE: 'quiz.questions.replace',
     ADD_FROM_BANK: 'quiz.questions.add-from-bank',
+    ADD_DIRECT: 'quiz.questions.add-direct',
+    UPDATE_DIRECT: 'quiz.questions.update-direct',
     REMOVE: 'quiz.questions.remove',
     REORDER: 'quiz.questions.reorder',
   },
@@ -116,6 +118,9 @@ export interface CreateQuizDraftInput {
   startsAt?: string | null;
   durationMinutes?: number | null;
   lectureId?: string | null;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  showImmediateResult?: boolean;
 }
 
 export interface UpdateQuizInput {
@@ -127,6 +132,9 @@ export interface UpdateQuizInput {
   startsAt?: string | null;
   durationMinutes?: number | null;
   lectureId?: string | null;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  showImmediateResult?: boolean;
 }
 
 export interface ScheduleQuizInput {
@@ -163,12 +171,38 @@ export interface DeleteQuizInput {
 
 export interface ReplaceOptionInput {
   text: string;
+  imageUrl?: string | null;
   isCorrect: boolean;
 }
 
 export interface ReplaceQuestionInput {
   text: string;
+  imageUrl?: string | null;
   options: ReplaceOptionInput[];
+}
+
+export interface DirectOptionInput {
+  id?: string;
+  text: string;
+  imageUrl?: string | null;
+  isCorrect: boolean;
+}
+
+export interface AddDirectQuestionInput {
+  actor: ActorContext;
+  quizId: string;
+  text: string;
+  imageUrl?: string | null;
+  options: DirectOptionInput[];
+}
+
+export interface UpdateDirectQuestionInput {
+  actor: ActorContext;
+  quizId: string;
+  questionId: string;
+  text?: string;
+  imageUrl?: string | null;
+  options?: DirectOptionInput[];
 }
 
 export interface ReplaceQuizQuestionsInput {
@@ -221,6 +255,9 @@ export interface QuizSummary {
   publishedAt?: string | null;
   cancelledAt?: string | null;
   cancelReason?: string | null;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  showImmediateResult?: boolean;
   questionCount?: number;
   lectureId?: string | null;
   lectureDate?: string | null;
@@ -238,6 +275,7 @@ export interface QuizOptionResponse {
   id: string;
   position: number;
   text: string;
+  imageUrl?: string | null;
   isCorrect: boolean;
   createdAt: string;
   updatedAt: string;
@@ -247,6 +285,7 @@ export interface QuizQuestionResponse {
   id: string;
   position: number;
   text: string;
+  imageUrl?: string | null;
   bankQuestionId?: string | null;
   options: QuizOptionResponse[];
   createdAt: string;
@@ -311,12 +350,14 @@ export interface StudentQuestionOption {
   id: string;
   position: number;
   text: string;
+  imageUrl?: string | null;
 }
 
 export interface StudentQuizQuestion {
   id: string;
   position: number;
   text: string;
+  imageUrl?: string | null;
   options: StudentQuestionOption[];
 }
 
@@ -486,6 +527,7 @@ export interface TeacherStudentAttemptOptionView {
   position: number;
   originalPosition: number;
   text: string;
+  imageUrl?: string | null;
   isCorrect: boolean;
 }
 
@@ -494,6 +536,7 @@ export interface TeacherStudentAttemptQuestionView {
   position: number;
   originalPosition: number;
   text: string;
+  imageUrl?: string | null;
   selectedOptionId: string | null;
   correctOptionId: string;
   options: TeacherStudentAttemptOptionView[];

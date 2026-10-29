@@ -37,6 +37,7 @@ export type BankQuestionSumAggregateOutputType = {
 export type BankQuestionMinAggregateOutputType = {
   id: string | null
   text: string | null
+  imageUrl: string | null
   subjectCode: string | null
   subjectName: string | null
   unit: number | null
@@ -51,6 +52,7 @@ export type BankQuestionMinAggregateOutputType = {
 export type BankQuestionMaxAggregateOutputType = {
   id: string | null
   text: string | null
+  imageUrl: string | null
   subjectCode: string | null
   subjectName: string | null
   unit: number | null
@@ -65,6 +67,7 @@ export type BankQuestionMaxAggregateOutputType = {
 export type BankQuestionCountAggregateOutputType = {
   id: number
   text: number
+  imageUrl: number
   subjectCode: number
   subjectName: number
   unit: number
@@ -89,6 +92,7 @@ export type BankQuestionSumAggregateInputType = {
 export type BankQuestionMinAggregateInputType = {
   id?: true
   text?: true
+  imageUrl?: true
   subjectCode?: true
   subjectName?: true
   unit?: true
@@ -103,6 +107,7 @@ export type BankQuestionMinAggregateInputType = {
 export type BankQuestionMaxAggregateInputType = {
   id?: true
   text?: true
+  imageUrl?: true
   subjectCode?: true
   subjectName?: true
   unit?: true
@@ -117,6 +122,7 @@ export type BankQuestionMaxAggregateInputType = {
 export type BankQuestionCountAggregateInputType = {
   id?: true
   text?: true
+  imageUrl?: true
   subjectCode?: true
   subjectName?: true
   unit?: true
@@ -218,6 +224,7 @@ export type BankQuestionGroupByArgs<ExtArgs extends runtime.Types.Extensions.Int
 export type BankQuestionGroupByOutputType = {
   id: string
   text: string
+  imageUrl: string | null
   subjectCode: string
   subjectName: string
   unit: number
@@ -255,6 +262,7 @@ export type BankQuestionWhereInput = {
   NOT?: Prisma.BankQuestionWhereInput | Prisma.BankQuestionWhereInput[]
   id?: Prisma.StringFilter<"BankQuestion"> | string
   text?: Prisma.StringFilter<"BankQuestion"> | string
+  imageUrl?: Prisma.StringNullableFilter<"BankQuestion"> | string | null
   subjectCode?: Prisma.StringFilter<"BankQuestion"> | string
   subjectName?: Prisma.StringFilter<"BankQuestion"> | string
   unit?: Prisma.IntFilter<"BankQuestion"> | number
@@ -271,6 +279,7 @@ export type BankQuestionWhereInput = {
 export type BankQuestionOrderByWithRelationInput = {
   id?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   unit?: Prisma.SortOrder
@@ -290,6 +299,7 @@ export type BankQuestionWhereUniqueInput = Prisma.AtLeast<{
   OR?: Prisma.BankQuestionWhereInput[]
   NOT?: Prisma.BankQuestionWhereInput | Prisma.BankQuestionWhereInput[]
   text?: Prisma.StringFilter<"BankQuestion"> | string
+  imageUrl?: Prisma.StringNullableFilter<"BankQuestion"> | string | null
   subjectCode?: Prisma.StringFilter<"BankQuestion"> | string
   subjectName?: Prisma.StringFilter<"BankQuestion"> | string
   unit?: Prisma.IntFilter<"BankQuestion"> | number
@@ -306,6 +316,7 @@ export type BankQuestionWhereUniqueInput = Prisma.AtLeast<{
 export type BankQuestionOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   unit?: Prisma.SortOrder
@@ -328,6 +339,7 @@ export type BankQuestionScalarWhereWithAggregatesInput = {
   NOT?: Prisma.BankQuestionScalarWhereWithAggregatesInput | Prisma.BankQuestionScalarWhereWithAggregatesInput[]
   id?: Prisma.StringWithAggregatesFilter<"BankQuestion"> | string
   text?: Prisma.StringWithAggregatesFilter<"BankQuestion"> | string
+  imageUrl?: Prisma.StringNullableWithAggregatesFilter<"BankQuestion"> | string | null
   subjectCode?: Prisma.StringWithAggregatesFilter<"BankQuestion"> | string
   subjectName?: Prisma.StringWithAggregatesFilter<"BankQuestion"> | string
   unit?: Prisma.IntWithAggregatesFilter<"BankQuestion"> | number
@@ -342,6 +354,7 @@ export type BankQuestionScalarWhereWithAggregatesInput = {
 export type BankQuestionCreateInput = {
   id?: string
   text: string
+  imageUrl?: string | null
   subjectCode: string
   subjectName: string
   unit: number
@@ -358,6 +371,7 @@ export type BankQuestionCreateInput = {
 export type BankQuestionUncheckedCreateInput = {
   id?: string
   text: string
+  imageUrl?: string | null
   subjectCode: string
   subjectName: string
   unit: number
@@ -374,6 +388,7 @@ export type BankQuestionUncheckedCreateInput = {
 export type BankQuestionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
@@ -390,6 +405,7 @@ export type BankQuestionUpdateInput = {
 export type BankQuestionUncheckedUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
@@ -406,6 +422,7 @@ export type BankQuestionUncheckedUpdateInput = {
 export type BankQuestionCreateManyInput = {
   id?: string
   text: string
+  imageUrl?: string | null
   subjectCode: string
   subjectName: string
   unit: number
@@ -420,6 +437,7 @@ export type BankQuestionCreateManyInput = {
 export type BankQuestionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
@@ -434,6 +452,7 @@ export type BankQuestionUpdateManyMutationInput = {
 export type BankQuestionUncheckedUpdateManyInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
@@ -453,6 +472,7 @@ export type BankQuestionNullableScalarRelationFilter = {
 export type BankQuestionCountOrderByAggregateInput = {
   id?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   unit?: Prisma.SortOrder
@@ -471,6 +491,7 @@ export type BankQuestionAvgOrderByAggregateInput = {
 export type BankQuestionMaxOrderByAggregateInput = {
   id?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   unit?: Prisma.SortOrder
@@ -485,6 +506,7 @@ export type BankQuestionMaxOrderByAggregateInput = {
 export type BankQuestionMinOrderByAggregateInput = {
   id?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   unit?: Prisma.SortOrder
@@ -538,6 +560,7 @@ export type BankQuestionUpdateOneRequiredWithoutOptionsNestedInput = {
 export type BankQuestionCreateWithoutQuizQuestionsInput = {
   id?: string
   text: string
+  imageUrl?: string | null
   subjectCode: string
   subjectName: string
   unit: number
@@ -553,6 +576,7 @@ export type BankQuestionCreateWithoutQuizQuestionsInput = {
 export type BankQuestionUncheckedCreateWithoutQuizQuestionsInput = {
   id?: string
   text: string
+  imageUrl?: string | null
   subjectCode: string
   subjectName: string
   unit: number
@@ -584,6 +608,7 @@ export type BankQuestionUpdateToOneWithWhereWithoutQuizQuestionsInput = {
 export type BankQuestionUpdateWithoutQuizQuestionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
@@ -599,6 +624,7 @@ export type BankQuestionUpdateWithoutQuizQuestionsInput = {
 export type BankQuestionUncheckedUpdateWithoutQuizQuestionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
@@ -614,6 +640,7 @@ export type BankQuestionUncheckedUpdateWithoutQuizQuestionsInput = {
 export type BankQuestionCreateWithoutOptionsInput = {
   id?: string
   text: string
+  imageUrl?: string | null
   subjectCode: string
   subjectName: string
   unit: number
@@ -629,6 +656,7 @@ export type BankQuestionCreateWithoutOptionsInput = {
 export type BankQuestionUncheckedCreateWithoutOptionsInput = {
   id?: string
   text: string
+  imageUrl?: string | null
   subjectCode: string
   subjectName: string
   unit: number
@@ -660,6 +688,7 @@ export type BankQuestionUpdateToOneWithWhereWithoutOptionsInput = {
 export type BankQuestionUpdateWithoutOptionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
@@ -675,6 +704,7 @@ export type BankQuestionUpdateWithoutOptionsInput = {
 export type BankQuestionUncheckedUpdateWithoutOptionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
@@ -730,6 +760,7 @@ export type BankQuestionCountOutputTypeCountQuizQuestionsArgs<ExtArgs extends ru
 export type BankQuestionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   text?: boolean
+  imageUrl?: boolean
   subjectCode?: boolean
   subjectName?: boolean
   unit?: boolean
@@ -747,6 +778,7 @@ export type BankQuestionSelect<ExtArgs extends runtime.Types.Extensions.Internal
 export type BankQuestionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   text?: boolean
+  imageUrl?: boolean
   subjectCode?: boolean
   subjectName?: boolean
   unit?: boolean
@@ -761,6 +793,7 @@ export type BankQuestionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
 export type BankQuestionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   text?: boolean
+  imageUrl?: boolean
   subjectCode?: boolean
   subjectName?: boolean
   unit?: boolean
@@ -775,6 +808,7 @@ export type BankQuestionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
 export type BankQuestionSelectScalar = {
   id?: boolean
   text?: boolean
+  imageUrl?: boolean
   subjectCode?: boolean
   subjectName?: boolean
   unit?: boolean
@@ -786,7 +820,7 @@ export type BankQuestionSelectScalar = {
   updatedAt?: boolean
 }
 
-export type BankQuestionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "text" | "subjectCode" | "subjectName" | "unit" | "isPrivate" | "authorTeacherId" | "authorName" | "collegeId" | "createdAt" | "updatedAt", ExtArgs["result"]["bankQuestion"]>
+export type BankQuestionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "text" | "imageUrl" | "subjectCode" | "subjectName" | "unit" | "isPrivate" | "authorTeacherId" | "authorName" | "collegeId" | "createdAt" | "updatedAt", ExtArgs["result"]["bankQuestion"]>
 export type BankQuestionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   options?: boolean | Prisma.BankQuestion$optionsArgs<ExtArgs>
   quizQuestions?: boolean | Prisma.BankQuestion$quizQuestionsArgs<ExtArgs>
@@ -804,6 +838,7 @@ export type $BankQuestionPayload<ExtArgs extends runtime.Types.Extensions.Intern
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     text: string
+    imageUrl: string | null
     subjectCode: string
     subjectName: string
     unit: number
@@ -1240,6 +1275,7 @@ export interface Prisma__BankQuestionClient<T, Null = never, ExtArgs extends run
 export interface BankQuestionFieldRefs {
   readonly id: Prisma.FieldRef<"BankQuestion", 'String'>
   readonly text: Prisma.FieldRef<"BankQuestion", 'String'>
+  readonly imageUrl: Prisma.FieldRef<"BankQuestion", 'String'>
   readonly subjectCode: Prisma.FieldRef<"BankQuestion", 'String'>
   readonly subjectName: Prisma.FieldRef<"BankQuestion", 'String'>
   readonly unit: Prisma.FieldRef<"BankQuestion", 'Int'>

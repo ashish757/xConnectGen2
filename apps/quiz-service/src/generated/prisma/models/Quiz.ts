@@ -53,6 +53,9 @@ export type QuizMinAggregateOutputType = {
   publishedAt: Date | null
   cancelledAt: Date | null
   cancelReason: string | null
+  shuffleQuestions: boolean | null
+  shuffleOptions: boolean | null
+  showImmediateResult: boolean | null
   lectureId: string | null
   lectureDate: Date | null
   attendanceRule: $Enums.AttendanceRule | null
@@ -79,6 +82,9 @@ export type QuizMaxAggregateOutputType = {
   publishedAt: Date | null
   cancelledAt: Date | null
   cancelReason: string | null
+  shuffleQuestions: boolean | null
+  shuffleOptions: boolean | null
+  showImmediateResult: boolean | null
   lectureId: string | null
   lectureDate: Date | null
   attendanceRule: $Enums.AttendanceRule | null
@@ -105,6 +111,9 @@ export type QuizCountAggregateOutputType = {
   publishedAt: number
   cancelledAt: number
   cancelReason: number
+  shuffleQuestions: number
+  shuffleOptions: number
+  showImmediateResult: number
   lectureId: number
   lectureDate: number
   attendanceRule: number
@@ -145,6 +154,9 @@ export type QuizMinAggregateInputType = {
   publishedAt?: true
   cancelledAt?: true
   cancelReason?: true
+  shuffleQuestions?: true
+  shuffleOptions?: true
+  showImmediateResult?: true
   lectureId?: true
   lectureDate?: true
   attendanceRule?: true
@@ -171,6 +183,9 @@ export type QuizMaxAggregateInputType = {
   publishedAt?: true
   cancelledAt?: true
   cancelReason?: true
+  shuffleQuestions?: true
+  shuffleOptions?: true
+  showImmediateResult?: true
   lectureId?: true
   lectureDate?: true
   attendanceRule?: true
@@ -197,6 +212,9 @@ export type QuizCountAggregateInputType = {
   publishedAt?: true
   cancelledAt?: true
   cancelReason?: true
+  shuffleQuestions?: true
+  shuffleOptions?: true
+  showImmediateResult?: true
   lectureId?: true
   lectureDate?: true
   attendanceRule?: true
@@ -310,6 +328,9 @@ export type QuizGroupByOutputType = {
   publishedAt: Date | null
   cancelledAt: Date | null
   cancelReason: string | null
+  shuffleQuestions: boolean
+  shuffleOptions: boolean
+  showImmediateResult: boolean
   lectureId: string | null
   lectureDate: Date | null
   attendanceRule: $Enums.AttendanceRule
@@ -359,6 +380,9 @@ export type QuizWhereInput = {
   publishedAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
   cancelReason?: Prisma.StringNullableFilter<"Quiz"> | string | null
+  shuffleQuestions?: Prisma.BoolFilter<"Quiz"> | boolean
+  shuffleOptions?: Prisma.BoolFilter<"Quiz"> | boolean
+  showImmediateResult?: Prisma.BoolFilter<"Quiz"> | boolean
   lectureId?: Prisma.StringNullableFilter<"Quiz"> | string | null
   lectureDate?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFilter<"Quiz"> | $Enums.AttendanceRule
@@ -388,6 +412,9 @@ export type QuizOrderByWithRelationInput = {
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  shuffleQuestions?: Prisma.SortOrder
+  shuffleOptions?: Prisma.SortOrder
+  showImmediateResult?: Prisma.SortOrder
   lectureId?: Prisma.SortOrderInput | Prisma.SortOrder
   lectureDate?: Prisma.SortOrderInput | Prisma.SortOrder
   attendanceRule?: Prisma.SortOrder
@@ -420,6 +447,9 @@ export type QuizWhereUniqueInput = Prisma.AtLeast<{
   publishedAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
   cancelledAt?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
   cancelReason?: Prisma.StringNullableFilter<"Quiz"> | string | null
+  shuffleQuestions?: Prisma.BoolFilter<"Quiz"> | boolean
+  shuffleOptions?: Prisma.BoolFilter<"Quiz"> | boolean
+  showImmediateResult?: Prisma.BoolFilter<"Quiz"> | boolean
   lectureId?: Prisma.StringNullableFilter<"Quiz"> | string | null
   lectureDate?: Prisma.DateTimeNullableFilter<"Quiz"> | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFilter<"Quiz"> | $Enums.AttendanceRule
@@ -449,6 +479,9 @@ export type QuizOrderByWithAggregationInput = {
   publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelledAt?: Prisma.SortOrderInput | Prisma.SortOrder
   cancelReason?: Prisma.SortOrderInput | Prisma.SortOrder
+  shuffleQuestions?: Prisma.SortOrder
+  shuffleOptions?: Prisma.SortOrder
+  showImmediateResult?: Prisma.SortOrder
   lectureId?: Prisma.SortOrderInput | Prisma.SortOrder
   lectureDate?: Prisma.SortOrderInput | Prisma.SortOrder
   attendanceRule?: Prisma.SortOrder
@@ -483,6 +516,9 @@ export type QuizScalarWhereWithAggregatesInput = {
   publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Quiz"> | Date | string | null
   cancelledAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Quiz"> | Date | string | null
   cancelReason?: Prisma.StringNullableWithAggregatesFilter<"Quiz"> | string | null
+  shuffleQuestions?: Prisma.BoolWithAggregatesFilter<"Quiz"> | boolean
+  shuffleOptions?: Prisma.BoolWithAggregatesFilter<"Quiz"> | boolean
+  showImmediateResult?: Prisma.BoolWithAggregatesFilter<"Quiz"> | boolean
   lectureId?: Prisma.StringNullableWithAggregatesFilter<"Quiz"> | string | null
   lectureDate?: Prisma.DateTimeNullableWithAggregatesFilter<"Quiz"> | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleWithAggregatesFilter<"Quiz"> | $Enums.AttendanceRule
@@ -509,6 +545,9 @@ export type QuizCreateInput = {
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: string | null
   lectureDate?: Date | string | null
   attendanceRule?: $Enums.AttendanceRule
@@ -538,6 +577,9 @@ export type QuizUncheckedCreateInput = {
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: string | null
   lectureDate?: Date | string | null
   attendanceRule?: $Enums.AttendanceRule
@@ -567,6 +609,9 @@ export type QuizUpdateInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shuffleQuestions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  shuffleOptions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  showImmediateResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lectureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFieldUpdateOperationsInput | $Enums.AttendanceRule
@@ -596,6 +641,9 @@ export type QuizUncheckedUpdateInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shuffleQuestions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  shuffleOptions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  showImmediateResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lectureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFieldUpdateOperationsInput | $Enums.AttendanceRule
@@ -625,6 +673,9 @@ export type QuizCreateManyInput = {
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: string | null
   lectureDate?: Date | string | null
   attendanceRule?: $Enums.AttendanceRule
@@ -651,6 +702,9 @@ export type QuizUpdateManyMutationInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shuffleQuestions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  shuffleOptions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  showImmediateResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lectureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFieldUpdateOperationsInput | $Enums.AttendanceRule
@@ -677,6 +731,9 @@ export type QuizUncheckedUpdateManyInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shuffleQuestions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  shuffleOptions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  showImmediateResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lectureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFieldUpdateOperationsInput | $Enums.AttendanceRule
@@ -703,6 +760,9 @@ export type QuizCountOrderByAggregateInput = {
   publishedAt?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
+  shuffleQuestions?: Prisma.SortOrder
+  shuffleOptions?: Prisma.SortOrder
+  showImmediateResult?: Prisma.SortOrder
   lectureId?: Prisma.SortOrder
   lectureDate?: Prisma.SortOrder
   attendanceRule?: Prisma.SortOrder
@@ -735,6 +795,9 @@ export type QuizMaxOrderByAggregateInput = {
   publishedAt?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
+  shuffleQuestions?: Prisma.SortOrder
+  shuffleOptions?: Prisma.SortOrder
+  showImmediateResult?: Prisma.SortOrder
   lectureId?: Prisma.SortOrder
   lectureDate?: Prisma.SortOrder
   attendanceRule?: Prisma.SortOrder
@@ -761,6 +824,9 @@ export type QuizMinOrderByAggregateInput = {
   publishedAt?: Prisma.SortOrder
   cancelledAt?: Prisma.SortOrder
   cancelReason?: Prisma.SortOrder
+  shuffleQuestions?: Prisma.SortOrder
+  shuffleOptions?: Prisma.SortOrder
+  showImmediateResult?: Prisma.SortOrder
   lectureId?: Prisma.SortOrder
   lectureDate?: Prisma.SortOrder
   attendanceRule?: Prisma.SortOrder
@@ -817,6 +883,10 @@ export type EnumQuizStatusFieldUpdateOperationsInput = {
 
 export type NullableStringFieldUpdateOperationsInput = {
   set?: string | null
+}
+
+export type BoolFieldUpdateOperationsInput = {
+  set?: boolean
 }
 
 export type EnumAttendanceRuleFieldUpdateOperationsInput = {
@@ -888,6 +958,9 @@ export type QuizCreateWithoutQuestionsInput = {
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: string | null
   lectureDate?: Date | string | null
   attendanceRule?: $Enums.AttendanceRule
@@ -916,6 +989,9 @@ export type QuizUncheckedCreateWithoutQuestionsInput = {
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: string | null
   lectureDate?: Date | string | null
   attendanceRule?: $Enums.AttendanceRule
@@ -960,6 +1036,9 @@ export type QuizUpdateWithoutQuestionsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shuffleQuestions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  shuffleOptions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  showImmediateResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lectureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFieldUpdateOperationsInput | $Enums.AttendanceRule
@@ -988,6 +1067,9 @@ export type QuizUncheckedUpdateWithoutQuestionsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shuffleQuestions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  shuffleOptions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  showImmediateResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lectureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFieldUpdateOperationsInput | $Enums.AttendanceRule
@@ -1016,6 +1098,9 @@ export type QuizCreateWithoutAttemptsInput = {
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: string | null
   lectureDate?: Date | string | null
   attendanceRule?: $Enums.AttendanceRule
@@ -1044,6 +1129,9 @@ export type QuizUncheckedCreateWithoutAttemptsInput = {
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: string | null
   lectureDate?: Date | string | null
   attendanceRule?: $Enums.AttendanceRule
@@ -1088,6 +1176,9 @@ export type QuizUpdateWithoutAttemptsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shuffleQuestions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  shuffleOptions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  showImmediateResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lectureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFieldUpdateOperationsInput | $Enums.AttendanceRule
@@ -1116,6 +1207,9 @@ export type QuizUncheckedUpdateWithoutAttemptsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shuffleQuestions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  shuffleOptions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  showImmediateResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lectureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFieldUpdateOperationsInput | $Enums.AttendanceRule
@@ -1144,6 +1238,9 @@ export type QuizCreateWithoutKeyChangeLogsInput = {
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: string | null
   lectureDate?: Date | string | null
   attendanceRule?: $Enums.AttendanceRule
@@ -1172,6 +1269,9 @@ export type QuizUncheckedCreateWithoutKeyChangeLogsInput = {
   publishedAt?: Date | string | null
   cancelledAt?: Date | string | null
   cancelReason?: string | null
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: string | null
   lectureDate?: Date | string | null
   attendanceRule?: $Enums.AttendanceRule
@@ -1216,6 +1316,9 @@ export type QuizUpdateWithoutKeyChangeLogsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shuffleQuestions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  shuffleOptions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  showImmediateResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lectureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFieldUpdateOperationsInput | $Enums.AttendanceRule
@@ -1244,6 +1347,9 @@ export type QuizUncheckedUpdateWithoutKeyChangeLogsInput = {
   publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelledAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   cancelReason?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  shuffleQuestions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  shuffleOptions?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  showImmediateResult?: Prisma.BoolFieldUpdateOperationsInput | boolean
   lectureId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   lectureDate?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
   attendanceRule?: Prisma.EnumAttendanceRuleFieldUpdateOperationsInput | $Enums.AttendanceRule
@@ -1321,6 +1427,9 @@ export type QuizSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   publishedAt?: boolean
   cancelledAt?: boolean
   cancelReason?: boolean
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: boolean
   lectureDate?: boolean
   attendanceRule?: boolean
@@ -1351,6 +1460,9 @@ export type QuizSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   publishedAt?: boolean
   cancelledAt?: boolean
   cancelReason?: boolean
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: boolean
   lectureDate?: boolean
   attendanceRule?: boolean
@@ -1377,6 +1489,9 @@ export type QuizSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   publishedAt?: boolean
   cancelledAt?: boolean
   cancelReason?: boolean
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: boolean
   lectureDate?: boolean
   attendanceRule?: boolean
@@ -1403,6 +1518,9 @@ export type QuizSelectScalar = {
   publishedAt?: boolean
   cancelledAt?: boolean
   cancelReason?: boolean
+  shuffleQuestions?: boolean
+  shuffleOptions?: boolean
+  showImmediateResult?: boolean
   lectureId?: boolean
   lectureDate?: boolean
   attendanceRule?: boolean
@@ -1414,7 +1532,7 @@ export type QuizSelectScalar = {
   updatedAt?: boolean
 }
 
-export type QuizOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "ownerTeacherId" | "batchId" | "batchCode" | "batchYear" | "subGroup" | "startsAt" | "durationMinutes" | "endsAt" | "status" | "publishedAt" | "cancelledAt" | "cancelReason" | "lectureId" | "lectureDate" | "attendanceRule" | "subjectCode" | "subjectName" | "periodNumber" | "attendanceState" | "createdAt" | "updatedAt", ExtArgs["result"]["quiz"]>
+export type QuizOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "title" | "ownerTeacherId" | "batchId" | "batchCode" | "batchYear" | "subGroup" | "startsAt" | "durationMinutes" | "endsAt" | "status" | "publishedAt" | "cancelledAt" | "cancelReason" | "shuffleQuestions" | "shuffleOptions" | "showImmediateResult" | "lectureId" | "lectureDate" | "attendanceRule" | "subjectCode" | "subjectName" | "periodNumber" | "attendanceState" | "createdAt" | "updatedAt", ExtArgs["result"]["quiz"]>
 export type QuizInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   questions?: boolean | Prisma.Quiz$questionsArgs<ExtArgs>
   attempts?: boolean | Prisma.Quiz$attemptsArgs<ExtArgs>
@@ -1446,6 +1564,9 @@ export type $QuizPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     publishedAt: Date | null
     cancelledAt: Date | null
     cancelReason: string | null
+    shuffleQuestions: boolean
+    shuffleOptions: boolean
+    showImmediateResult: boolean
     lectureId: string | null
     lectureDate: Date | null
     attendanceRule: $Enums.AttendanceRule
@@ -1895,6 +2016,9 @@ export interface QuizFieldRefs {
   readonly publishedAt: Prisma.FieldRef<"Quiz", 'DateTime'>
   readonly cancelledAt: Prisma.FieldRef<"Quiz", 'DateTime'>
   readonly cancelReason: Prisma.FieldRef<"Quiz", 'String'>
+  readonly shuffleQuestions: Prisma.FieldRef<"Quiz", 'Boolean'>
+  readonly shuffleOptions: Prisma.FieldRef<"Quiz", 'Boolean'>
+  readonly showImmediateResult: Prisma.FieldRef<"Quiz", 'Boolean'>
   readonly lectureId: Prisma.FieldRef<"Quiz", 'String'>
   readonly lectureDate: Prisma.FieldRef<"Quiz", 'DateTime'>
   readonly attendanceRule: Prisma.FieldRef<"Quiz", 'AttendanceRule'>

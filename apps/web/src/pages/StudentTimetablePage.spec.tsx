@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -100,6 +100,8 @@ function renderStudentTimetablePage() {
 
 describe('StudentTimetablePage', () => {
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-10-19T10:00:00.000Z'));
     vi.restoreAllMocks();
 
     vi.spyOn(globalThis, 'fetch').mockImplementation((input: RequestInfo | URL) => {
@@ -121,6 +123,10 @@ describe('StudentTimetablePage', () => {
         }),
       );
     });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   it('renders timetable schedule with teacher names, time ranges, and slot kinds', async () => {

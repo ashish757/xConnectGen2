@@ -38,15 +38,31 @@ export function shuffleArray<T>(
  */
 export function generateAttemptOrders(
   questions: Array<{ id: string; options: Array<{ id: string }> }>,
-  rng?: RandomIntFn,
+  rngOrFlags?: RandomIntFn | { shuffleQuestions?: boolean; shuffleOptions?: boolean },
+  flags?: { shuffleQuestions?: boolean; shuffleOptions?: boolean },
 ): AttemptShuffleOrders {
+  let rng: RandomIntFn | undefined;
+  let effectiveFlags = flags;
+  if (typeof rngOrFlags === 'function') {
+    rng = rngOrFlags;
+  } else if (rngOrFlags) {
+    effectiveFlags = rngOrFlags;
+  }
+
+  const shouldShuffleQuestions = effectiveFlags?.shuffleQuestions !== false;
+  const shouldShuffleOptions = effectiveFlags?.shuffleOptions !== false;
+
   const questionIds = questions.map((q) => q.id);
-  const questionOrder = shuffleArray(questionIds, rng);
+  const questionOrder = shouldShuffleQuestions
+    ? shuffleArray(questionIds, rng)
+    : [...questionIds];
 
   const optionOrder: Record<string, string[]> = {};
   for (const q of questions) {
     const optIds = q.options.map((o) => o.id);
-    optionOrder[q.id] = shuffleArray(optIds, rng);
+    optionOrder[q.id] = shouldShuffleOptions
+      ? shuffleArray(optIds, rng)
+      : [...optIds];
   }
 
   return {
@@ -64,8 +80,9 @@ export function applyAttemptOrderToQuestions<
   Q extends {
     id: string;
     text: string;
+    imageUrl?: string | null;
     position: number;
-    options: Array<{ id: string; text: string; position: number }>;
+    options: Array<{ id: string; text: string; imageUrl?: string | null; position: number }>;
   },
 >(
   questions: Q[],
@@ -121,6 +138,7 @@ export function applyAttemptOrderToQuestions<
         id: opt.id,
         position: optIdx + 1, // Student-facing 1-indexed position
         text: opt.text,
+        imageUrl: opt.imageUrl ?? null,
       }),
     );
 
@@ -128,6 +146,7 @@ export function applyAttemptOrderToQuestions<
       id: q.id,
       position: qIdx + 1, // Student-facing 1-indexed position
       text: q.text,
+      imageUrl: q.imageUrl ?? null,
       options: studentOptions,
     };
   });
@@ -142,10 +161,12 @@ export function applyAttemptOrderForTeacherInspection<
   Q extends {
     id: string;
     text: string;
+    imageUrl?: string | null;
     position: number;
     options: Array<{
       id: string;
       text: string;
+      imageUrl?: string | null;
       position: number;
       isCorrect: boolean;
     }>;
@@ -210,6 +231,7 @@ export function applyAttemptOrderForTeacherInspection<
         position: optIdx + 1, // Student-facing 1-indexed position
         originalPosition: opt.position,
         text: opt.text,
+        imageUrl: opt.imageUrl ?? null,
         isCorrect: opt.isCorrect,
       }),
     );
@@ -219,6 +241,7 @@ export function applyAttemptOrderForTeacherInspection<
       position: qIdx + 1, // Student-facing position
       originalPosition: q.position,
       text: q.text,
+      imageUrl: q.imageUrl ?? null,
       selectedOptionId: responseMap.get(q.id) ?? null,
       correctOptionId: correctOpt?.id || '',
       options: teacherOptions,

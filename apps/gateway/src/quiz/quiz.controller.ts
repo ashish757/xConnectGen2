@@ -30,6 +30,8 @@ import { CorrectKeyDto } from './dto/correct-key.dto';
 import { ScheduleQuizDto } from './dto/schedule-quiz.dto';
 import { AddQuestionsFromBankDto } from './dto/add-questions-from-bank.dto';
 import { ReorderQuizQuestionsDto } from './dto/reorder-quiz-questions.dto';
+import { AddDirectQuestionDto } from './dto/add-direct-question.dto';
+import { UpdateDirectQuestionDto } from './dto/update-direct-question.dto';
 
 @Roles(Role.TEACHER)
 @Controller('quizzes')
@@ -99,6 +101,31 @@ export class QuizController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<QuizDetailResponse> {
     return this.quizService.replaceQuestions(id, dto, {
+      userId: user.userId,
+      role: user.role,
+    });
+  }
+
+  @Post(':id/questions')
+  async addDirectQuestion(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: AddDirectQuestionDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<QuizDetailResponse> {
+    return this.quizService.addDirectQuestion(id, dto, {
+      userId: user.userId,
+      role: user.role,
+    });
+  }
+
+  @Patch(':id/questions/:questionId')
+  async updateDirectQuestion(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Param('questionId', new ParseUUIDPipe()) questionId: string,
+    @Body() dto: UpdateDirectQuestionDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<QuizDetailResponse> {
+    return this.quizService.updateDirectQuestion(id, questionId, dto, {
       userId: user.userId,
       role: user.role,
     });

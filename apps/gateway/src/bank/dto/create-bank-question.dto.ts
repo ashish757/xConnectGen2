@@ -21,6 +21,10 @@ export class CreateBankQuestionDto {
   @MaxLength(10000, { message: 'Question text must not exceed 10000 characters' })
   text!: string;
 
+  @IsOptional()
+  @IsString()
+  imageUrl?: string | null;
+
   @IsString()
   @IsNotEmpty({ message: 'Subject code must not be empty' })
   @MaxLength(50, { message: 'Subject code must not exceed 50 characters' })

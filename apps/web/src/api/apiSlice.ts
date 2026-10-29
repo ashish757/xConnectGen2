@@ -174,6 +174,9 @@ export interface CreateQuizRequest {
   startsAt?: string;
   durationMinutes?: number;
   lectureId?: string | null;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  showImmediateResult?: boolean;
 }
 
 export interface UpdateQuizRequest {
@@ -184,6 +187,9 @@ export interface UpdateQuizRequest {
   startsAt?: string;
   durationMinutes?: number;
   lectureId?: string | null;
+  shuffleQuestions?: boolean;
+  shuffleOptions?: boolean;
+  showImmediateResult?: boolean;
 }
 
 export interface ScheduleQuizRequest {
@@ -498,6 +504,55 @@ export const apiSlice = createApi({
         { type: 'Quiz', id: 'LIST' },
       ],
     }),
+    addDirectQuestionToQuiz: builder.mutation<
+      QuizDetailResponse,
+      {
+        quizId: string;
+        text: string;
+        imageUrl?: string | null;
+        options: Array<{ text: string; imageUrl?: string | null; isCorrect: boolean }>;
+      }
+    >({
+      query: ({ quizId, ...body }) => ({
+        url: `/quizzes/${quizId}/questions`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: (_res, _err, { quizId }) => [
+        { type: 'Quiz', id: quizId },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
+    updateDirectQuestionInQuiz: builder.mutation<
+      QuizDetailResponse,
+      {
+        quizId: string;
+        questionId: string;
+        text?: string;
+        imageUrl?: string | null;
+        options?: Array<{ text: string; imageUrl?: string | null; isCorrect: boolean }>;
+      }
+    >({
+      query: ({ quizId, questionId, ...body }) => ({
+        url: `/quizzes/${quizId}/questions/${questionId}`,
+        method: 'PATCH',
+        body,
+      }),
+      invalidatesTags: (_res, _err, { quizId }) => [
+        { type: 'Quiz', id: quizId },
+        { type: 'Quiz', id: 'LIST' },
+      ],
+    }),
+    uploadQuizImage: builder.mutation<
+      { url: string },
+      FormData | { dataUrl?: string; image?: string; filename?: string }
+    >({
+      query: (body) => ({
+        url: '/upload/image',
+        method: 'POST',
+        body,
+      }),
+    }),
 
     // Question Bank Endpoints
     listBankQuestions: builder.query<
@@ -555,10 +610,11 @@ export const apiSlice = createApi({
       BankQuestionDetail,
       {
         text: string;
+        imageUrl?: string | null;
         subjectCode: string;
         unit: number;
         isPrivate?: boolean;
-        options: { text: string; isCorrect: boolean }[];
+        options: { text: string; imageUrl?: string | null; isCorrect: boolean }[];
       }
     >({
       query: (body) => ({
@@ -573,10 +629,11 @@ export const apiSlice = createApi({
       {
         id: string;
         text?: string;
+        imageUrl?: string | null;
         subjectCode?: string;
         unit?: number;
         isPrivate?: boolean;
-        options?: { text: string; isCorrect: boolean }[];
+        options?: { text: string; imageUrl?: string | null; isCorrect: boolean }[];
       }
     >({
       query: ({ id, ...body }) => ({
@@ -876,6 +933,9 @@ export const {
   useGetTeacherProfileQuery,
   useGetStudentProfileQuery,
   useAddQuestionsFromBankToQuizMutation,
+  useAddDirectQuestionToQuizMutation,
+  useUpdateDirectQuestionInQuizMutation,
+  useUploadQuizImageMutation,
   useRemoveQuizQuestionMutation,
   useReorderQuizQuestionsMutation,
   useListBankQuestionsQuery,

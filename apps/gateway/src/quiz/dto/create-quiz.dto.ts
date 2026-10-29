@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsISO8601,
   IsInt,
@@ -41,4 +42,16 @@ export class CreateQuizDto {
   @Min(1, { message: 'durationMinutes must be at least 1' })
   @Max(300, { message: 'durationMinutes must not exceed 300' })
   durationMinutes?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  shuffleQuestions?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  shuffleOptions?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  showImmediateResult?: boolean;
 }

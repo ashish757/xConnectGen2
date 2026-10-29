@@ -14,6 +14,7 @@ export const BANK_MESSAGES = BANK_PATTERNS;
 
 export interface BankOptionInput {
   text: string;
+  imageUrl?: string | null;
   isCorrect: boolean;
 }
 
@@ -21,6 +22,7 @@ export interface BankOptionResponse {
   id: string;
   position: number;
   text: string;
+  imageUrl?: string | null;
   isCorrect: boolean;
   createdAt: string;
   updatedAt: string;
@@ -29,6 +31,7 @@ export interface BankOptionResponse {
 export interface CreateBankQuestionInput {
   actor: ActorContext;
   text: string;
+  imageUrl?: string | null;
   subjectCode: string;
   unit: number;
   isPrivate?: boolean;
@@ -39,6 +42,7 @@ export interface UpdateBankQuestionInput {
   actor: ActorContext;
   id: string;
   text?: string;
+  imageUrl?: string | null;
   subjectCode?: string;
   unit?: number;
   isPrivate?: boolean;
@@ -69,6 +73,7 @@ export interface DeleteBankQuestionInput {
 export interface BankQuestionSummary {
   id: string;
   text: string;
+  imageUrl?: string | null;
   subjectCode: string;
   subjectName: string;
   unit: number;

@@ -39,6 +39,7 @@ export type OptionMinAggregateOutputType = {
   questionId: string | null
   position: number | null
   text: string | null
+  imageUrl: string | null
   isCorrect: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -49,6 +50,7 @@ export type OptionMaxAggregateOutputType = {
   questionId: string | null
   position: number | null
   text: string | null
+  imageUrl: string | null
   isCorrect: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -59,6 +61,7 @@ export type OptionCountAggregateOutputType = {
   questionId: number
   position: number
   text: number
+  imageUrl: number
   isCorrect: number
   createdAt: number
   updatedAt: number
@@ -79,6 +82,7 @@ export type OptionMinAggregateInputType = {
   questionId?: true
   position?: true
   text?: true
+  imageUrl?: true
   isCorrect?: true
   createdAt?: true
   updatedAt?: true
@@ -89,6 +93,7 @@ export type OptionMaxAggregateInputType = {
   questionId?: true
   position?: true
   text?: true
+  imageUrl?: true
   isCorrect?: true
   createdAt?: true
   updatedAt?: true
@@ -99,6 +104,7 @@ export type OptionCountAggregateInputType = {
   questionId?: true
   position?: true
   text?: true
+  imageUrl?: true
   isCorrect?: true
   createdAt?: true
   updatedAt?: true
@@ -196,6 +202,7 @@ export type OptionGroupByOutputType = {
   questionId: string
   position: number
   text: string
+  imageUrl: string | null
   isCorrect: boolean
   createdAt: Date
   updatedAt: Date
@@ -229,6 +236,7 @@ export type OptionWhereInput = {
   questionId?: Prisma.StringFilter<"Option"> | string
   position?: Prisma.IntFilter<"Option"> | number
   text?: Prisma.StringFilter<"Option"> | string
+  imageUrl?: Prisma.StringNullableFilter<"Option"> | string | null
   isCorrect?: Prisma.BoolFilter<"Option"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Option"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Option"> | Date | string
@@ -241,6 +249,7 @@ export type OptionOrderByWithRelationInput = {
   questionId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   isCorrect?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -257,6 +266,7 @@ export type OptionWhereUniqueInput = Prisma.AtLeast<{
   questionId?: Prisma.StringFilter<"Option"> | string
   position?: Prisma.IntFilter<"Option"> | number
   text?: Prisma.StringFilter<"Option"> | string
+  imageUrl?: Prisma.StringNullableFilter<"Option"> | string | null
   isCorrect?: Prisma.BoolFilter<"Option"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Option"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Option"> | Date | string
@@ -269,6 +279,7 @@ export type OptionOrderByWithAggregationInput = {
   questionId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   isCorrect?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -287,6 +298,7 @@ export type OptionScalarWhereWithAggregatesInput = {
   questionId?: Prisma.StringWithAggregatesFilter<"Option"> | string
   position?: Prisma.IntWithAggregatesFilter<"Option"> | number
   text?: Prisma.StringWithAggregatesFilter<"Option"> | string
+  imageUrl?: Prisma.StringNullableWithAggregatesFilter<"Option"> | string | null
   isCorrect?: Prisma.BoolWithAggregatesFilter<"Option"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Option"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Option"> | Date | string
@@ -296,6 +308,7 @@ export type OptionCreateInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -308,6 +321,7 @@ export type OptionUncheckedCreateInput = {
   questionId: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -318,6 +332,7 @@ export type OptionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -330,6 +345,7 @@ export type OptionUncheckedUpdateInput = {
   questionId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -341,6 +357,7 @@ export type OptionCreateManyInput = {
   questionId: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -350,6 +367,7 @@ export type OptionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -360,6 +378,7 @@ export type OptionUncheckedUpdateManyInput = {
   questionId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -385,6 +404,7 @@ export type OptionCountOrderByAggregateInput = {
   questionId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   isCorrect?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -399,6 +419,7 @@ export type OptionMaxOrderByAggregateInput = {
   questionId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   isCorrect?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -409,6 +430,7 @@ export type OptionMinOrderByAggregateInput = {
   questionId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   isCorrect?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -465,10 +487,6 @@ export type OptionUncheckedUpdateManyWithoutQuestionNestedInput = {
   deleteMany?: Prisma.OptionScalarWhereInput | Prisma.OptionScalarWhereInput[]
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type OptionCreateNestedOneWithoutResponsesInput = {
   create?: Prisma.XOR<Prisma.OptionCreateWithoutResponsesInput, Prisma.OptionUncheckedCreateWithoutResponsesInput>
   connectOrCreate?: Prisma.OptionCreateOrConnectWithoutResponsesInput
@@ -489,6 +507,7 @@ export type OptionCreateWithoutQuestionInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -499,6 +518,7 @@ export type OptionUncheckedCreateWithoutQuestionInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -539,6 +559,7 @@ export type OptionScalarWhereInput = {
   questionId?: Prisma.StringFilter<"Option"> | string
   position?: Prisma.IntFilter<"Option"> | number
   text?: Prisma.StringFilter<"Option"> | string
+  imageUrl?: Prisma.StringNullableFilter<"Option"> | string | null
   isCorrect?: Prisma.BoolFilter<"Option"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Option"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Option"> | Date | string
@@ -548,6 +569,7 @@ export type OptionCreateWithoutResponsesInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -559,6 +581,7 @@ export type OptionUncheckedCreateWithoutResponsesInput = {
   questionId: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -584,6 +607,7 @@ export type OptionUpdateWithoutResponsesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -595,6 +619,7 @@ export type OptionUncheckedUpdateWithoutResponsesInput = {
   questionId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -604,6 +629,7 @@ export type OptionCreateManyQuestionInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -613,6 +639,7 @@ export type OptionUpdateWithoutQuestionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -623,6 +650,7 @@ export type OptionUncheckedUpdateWithoutQuestionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -633,6 +661,7 @@ export type OptionUncheckedUpdateManyWithoutQuestionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -674,6 +703,7 @@ export type OptionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   questionId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   isCorrect?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -687,6 +717,7 @@ export type OptionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extens
   questionId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   isCorrect?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -698,6 +729,7 @@ export type OptionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extens
   questionId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   isCorrect?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -709,12 +741,13 @@ export type OptionSelectScalar = {
   questionId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   isCorrect?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type OptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "questionId" | "position" | "text" | "isCorrect" | "createdAt" | "updatedAt", ExtArgs["result"]["option"]>
+export type OptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "questionId" | "position" | "text" | "imageUrl" | "isCorrect" | "createdAt" | "updatedAt", ExtArgs["result"]["option"]>
 export type OptionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   question?: boolean | Prisma.QuestionDefaultArgs<ExtArgs>
   responses?: boolean | Prisma.Option$responsesArgs<ExtArgs>
@@ -738,6 +771,7 @@ export type $OptionPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     questionId: string
     position: number
     text: string
+    imageUrl: string | null
     isCorrect: boolean
     createdAt: Date
     updatedAt: Date
@@ -1170,6 +1204,7 @@ export interface OptionFieldRefs {
   readonly questionId: Prisma.FieldRef<"Option", 'String'>
   readonly position: Prisma.FieldRef<"Option", 'Int'>
   readonly text: Prisma.FieldRef<"Option", 'String'>
+  readonly imageUrl: Prisma.FieldRef<"Option", 'String'>
   readonly isCorrect: Prisma.FieldRef<"Option", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Option", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Option", 'DateTime'>

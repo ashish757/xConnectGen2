@@ -24,6 +24,10 @@ export class UpdateBankQuestionDto {
 
   @IsOptional()
   @IsString()
+  imageUrl?: string | null;
+
+  @IsOptional()
+  @IsString()
   @IsNotEmpty({ message: 'Subject code must not be empty' })
   @MaxLength(50, { message: 'Subject code must not exceed 50 characters' })
   subjectCode?: string;

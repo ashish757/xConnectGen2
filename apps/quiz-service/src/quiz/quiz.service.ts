@@ -2,6 +2,7 @@ import {
   ACADEMIC_ATTENDANCE_PATTERNS,
   ACADEMIC_LECTURE_PATTERNS,
   ActorContext,
+  AddDirectQuestionInput,
   AddQuestionsFromBankInput,
   AttendanceCheckStatus,
   AttendanceRecordStatus,
@@ -51,6 +52,7 @@ import {
   TeacherStudentAttemptView,
   USER_CATALOG_PATTERNS,
   UnscheduleQuizInput,
+  UpdateDirectQuestionInput,
   UpdateQuizInput,
   ValidateLectureForQuizResponse,
   VoidReason,
@@ -230,6 +232,9 @@ export class QuizService {
       periodNumber: quiz.periodNumber ?? null,
       linkedLecture,
       attendanceState: (quiz.attendanceState as QuizAttendanceState) ?? QuizAttendanceState.NOT_APPLICABLE,
+      shuffleQuestions: quiz.shuffleQuestions ?? true,
+      shuffleOptions: quiz.shuffleOptions ?? true,
+      showImmediateResult: quiz.showImmediateResult ?? true,
       createdAt: quiz.createdAt.toISOString(),
       updatedAt: quiz.updatedAt.toISOString(),
     };
@@ -337,6 +342,9 @@ export class QuizService {
         durationMinutes: input.durationMinutes ?? null,
         endsAt,
         status: QuizStatus.DRAFT,
+        shuffleQuestions: input.shuffleQuestions ?? true,
+        shuffleOptions: input.shuffleOptions ?? true,
+        showImmediateResult: input.showImmediateResult ?? true,
         lectureId,
         lectureDate,
         attendanceRule,
@@ -401,6 +409,9 @@ export class QuizService {
     if (input.title !== undefined) data.title = input.title;
     if (input.durationMinutes !== undefined) data.durationMinutes = input.durationMinutes;
     if (startDate) data.startsAt = startDate;
+    if (input.shuffleQuestions !== undefined) data.shuffleQuestions = input.shuffleQuestions;
+    if (input.shuffleOptions !== undefined) data.shuffleOptions = input.shuffleOptions;
+    if (input.showImmediateResult !== undefined) data.showImmediateResult = input.showImmediateResult;
 
     if (input.lectureId !== undefined) {
       if (quiz.status === QuizStatus.PUBLISHED && input.lectureId !== quiz.lectureId) {
@@ -549,11 +560,13 @@ export class QuizService {
         id: q.id,
         position: q.position,
         text: q.text,
+        imageUrl: q.imageUrl ?? null,
         bankQuestionId: q.bankQuestionId ?? null,
         options: q.options.map((o) => ({
           id: o.id,
           position: o.position,
           text: o.text,
+          imageUrl: o.imageUrl ?? null,
           isCorrect: o.isCorrect,
           createdAt: o.createdAt.toISOString(),
           updatedAt: o.updatedAt.toISOString(),
@@ -719,6 +732,7 @@ export class QuizService {
             quizId: input.quizId,
             position: qIdx + 1,
             text: qData.text,
+            imageUrl: qData.imageUrl || null,
           },
         });
 
@@ -729,6 +743,7 @@ export class QuizService {
               questionId: question.id,
               position: oIdx + 1,
               text: oData.text,
+              imageUrl: oData.imageUrl || null,
               isCorrect: oData.isCorrect,
             },
           });
@@ -821,6 +836,7 @@ export class QuizService {
             quizId: input.quizId,
             position: nextPosition++,
             text: bq.text,
+            imageUrl: bq.imageUrl || null,
             bankQuestionId: bq.id,
           },
         });
@@ -831,6 +847,7 @@ export class QuizService {
               questionId: question.id,
               position: opt.position,
               text: opt.text,
+              imageUrl: opt.imageUrl || null,
               isCorrect: opt.isCorrect,
             },
           });
@@ -842,6 +859,193 @@ export class QuizService {
       `Operation: ${QUIZ_PATTERNS.QUESTIONS.ADD_FROM_BANK}, quizId: ${input.quizId}, added: ${orderedBankQuestions.length}`,
     );
 
+    return this.get({ id: input.quizId, actor: input.actor });
+  }
+
+  async addDirectQuestion(input: AddDirectQuestionInput): Promise<QuizDetailResponse> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    if (
+      quiz.ownerTeacherId !== input.actor.userId &&
+      input.actor.role !== Role.SUPER_ADMIN
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    const derivedState = this.computeDerivedState(quiz);
+    const isEditable =
+      quiz.status === QuizStatus.DRAFT ||
+      (quiz.status === QuizStatus.PUBLISHED && derivedState === 'SCHEDULED');
+
+    if (!isEditable) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_EDITABLE,
+        message: 'Cannot add questions to a live, closed, or cancelled quiz',
+      });
+    }
+
+    if (!input.text?.trim()) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Question text is required',
+      });
+    }
+
+    if (!input.options || input.options.length < 2 || input.options.length > 4) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_INVALID_OPTIONS,
+        message: 'Question must have between 2 and 4 options',
+      });
+    }
+
+    const correctCount = input.options.filter((o) => o.isCorrect === true).length;
+    if (correctCount !== 1) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_INVALID_OPTIONS,
+        message: `Question must have exactly one correct option (found ${correctCount})`,
+      });
+    }
+
+    const maxAgg = await this.prisma.question.aggregate({
+      where: { quizId: input.quizId },
+      _max: { position: true },
+    });
+    const position = (maxAgg._max.position || 0) + 1;
+
+    await this.prisma.$transaction(async (tx) => {
+      const createdQuestion = await tx.question.create({
+        data: {
+          quizId: input.quizId,
+          position,
+          text: input.text.trim(),
+          imageUrl: input.imageUrl || null,
+        },
+      });
+
+      for (let i = 0; i < input.options.length; i++) {
+        const opt = input.options[i];
+        await tx.option.create({
+          data: {
+            questionId: createdQuestion.id,
+            position: i + 1,
+            text: opt.text.trim(),
+            imageUrl: opt.imageUrl || null,
+            isCorrect: Boolean(opt.isCorrect),
+          },
+        });
+      }
+    });
+
+    this.logger.log(`Operation: ${QUIZ_PATTERNS.QUESTIONS.ADD_DIRECT}, quizId: ${input.quizId}`);
+    return this.get({ id: input.quizId, actor: input.actor });
+  }
+
+  async updateDirectQuestion(input: UpdateDirectQuestionInput): Promise<QuizDetailResponse> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    if (
+      quiz.ownerTeacherId !== input.actor.userId &&
+      input.actor.role !== Role.SUPER_ADMIN
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not own this quiz',
+      });
+    }
+
+    const derivedState = this.computeDerivedState(quiz);
+    const isEditable =
+      quiz.status === QuizStatus.DRAFT ||
+      (quiz.status === QuizStatus.PUBLISHED && derivedState === 'SCHEDULED');
+
+    if (!isEditable) {
+      throw new RpcException({
+        code: ErrorCode.QUIZ_NOT_EDITABLE,
+        message: 'Cannot edit questions in a live, closed, or cancelled quiz',
+      });
+    }
+
+    const existingQuestion = await this.prisma.question.findFirst({
+      where: { id: input.questionId, quizId: input.quizId },
+    });
+
+    if (!existingQuestion) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Question '${input.questionId}' not found in quiz '${input.quizId}'`,
+      });
+    }
+
+    if (input.options) {
+      if (input.options.length < 2 || input.options.length > 4) {
+        throw new RpcException({
+          code: ErrorCode.QUIZ_INVALID_OPTIONS,
+          message: 'Question must have between 2 and 4 options',
+        });
+      }
+      const correctCount = input.options.filter((o) => o.isCorrect === true).length;
+      if (correctCount !== 1) {
+        throw new RpcException({
+          code: ErrorCode.QUIZ_INVALID_OPTIONS,
+          message: `Question must have exactly one correct option (found ${correctCount})`,
+        });
+      }
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      const qUpdate: any = {};
+      if (input.text !== undefined) qUpdate.text = input.text.trim();
+      if (input.imageUrl !== undefined) qUpdate.imageUrl = input.imageUrl;
+
+      if (Object.keys(qUpdate).length > 0) {
+        await tx.question.update({
+          where: { id: input.questionId },
+          data: qUpdate,
+        });
+      }
+
+      if (input.options) {
+        await tx.option.deleteMany({
+          where: { questionId: input.questionId },
+        });
+
+        for (let i = 0; i < input.options.length; i++) {
+          const opt = input.options[i];
+          await tx.option.create({
+            data: {
+              questionId: input.questionId,
+              position: i + 1,
+              text: opt.text.trim(),
+              imageUrl: opt.imageUrl || null,
+              isCorrect: Boolean(opt.isCorrect),
+            },
+          });
+        }
+      }
+    });
+
+    this.logger.log(`Operation: ${QUIZ_PATTERNS.QUESTIONS.UPDATE_DIRECT}, quizId: ${input.quizId}, questionId: ${input.questionId}`);
     return this.get({ id: input.quizId, actor: input.actor });
   }
 
@@ -1556,7 +1760,10 @@ export class QuizService {
         }
       }
 
-      const orders = generateAttemptOrders(quiz.questions);
+      const orders = generateAttemptOrders(quiz.questions, {
+        shuffleQuestions: quiz.shuffleQuestions,
+        shuffleOptions: quiz.shuffleOptions,
+      });
       try {
         attempt = await this.prisma.attempt.create({
           data: {

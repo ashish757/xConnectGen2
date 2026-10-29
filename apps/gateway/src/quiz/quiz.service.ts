@@ -24,6 +24,8 @@ import { CancelQuizDto } from './dto/cancel-quiz.dto';
 import { ScheduleQuizDto } from './dto/schedule-quiz.dto';
 import { AddQuestionsFromBankDto } from './dto/add-questions-from-bank.dto';
 import { ReorderQuizQuestionsDto } from './dto/reorder-quiz-questions.dto';
+import { AddDirectQuestionDto } from './dto/add-direct-question.dto';
+import { UpdateDirectQuestionDto } from './dto/update-direct-question.dto';
 
 @Injectable()
 export class QuizService {
@@ -116,6 +118,40 @@ export class QuizService {
         .send<QuizDetailResponse>(QUIZ_PATTERNS.QUESTIONS.REPLACE, {
           quizId,
           questions: dto.questions,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async addDirectQuestion(
+    quizId: string,
+    dto: AddDirectQuestionDto,
+    actor: ActorContext,
+  ): Promise<QuizDetailResponse> {
+    return firstValueFrom(
+      this.quizClient
+        .send<QuizDetailResponse>(QUIZ_PATTERNS.QUESTIONS.ADD_DIRECT, {
+          quizId,
+          ...dto,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async updateDirectQuestion(
+    quizId: string,
+    questionId: string,
+    dto: UpdateDirectQuestionDto,
+    actor: ActorContext,
+  ): Promise<QuizDetailResponse> {
+    return firstValueFrom(
+      this.quizClient
+        .send<QuizDetailResponse>(QUIZ_PATTERNS.QUESTIONS.UPDATE_DIRECT, {
+          quizId,
+          questionId,
+          ...dto,
           actor,
         })
         .pipe(timeout(this.defaultTimeoutMs)),

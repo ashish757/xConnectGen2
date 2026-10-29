@@ -347,6 +347,16 @@ export function StudentQuizTakingModal({
                 <div className="text-lg font-semibold text-foreground leading-relaxed">
                   <MathText content={currentQuestion?.text} />
                 </div>
+
+                {currentQuestion?.imageUrl && (
+                  <div className="pt-2">
+                    <img
+                      src={currentQuestion.imageUrl}
+                      alt="Question illustration"
+                      className="max-h-64 rounded-xl border border-border object-contain bg-card/60 p-1"
+                    />
+                  </div>
+                )}
               </div>
 
               {/* Options */}
@@ -383,8 +393,15 @@ export function StudentQuizTakingModal({
                         )}
                       </div>
 
-                      <div className="text-sm font-medium text-foreground flex-1">
+                      <div className="text-sm font-medium text-foreground flex-1 flex flex-col gap-1.5">
                         <MathText content={opt.text} />
+                        {opt.imageUrl && (
+                          <img
+                            src={opt.imageUrl}
+                            alt={`Option ${String.fromCharCode(65 + optIdx)} illustration`}
+                            className="h-16 w-16 rounded-md border border-border object-cover"
+                          />
+                        )}
                       </div>
                     </div>
                   );

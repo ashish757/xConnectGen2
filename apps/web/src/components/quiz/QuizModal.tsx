@@ -6,24 +6,39 @@ import {
   useUnscheduleQuizMutation,
   useListCatalogBatchesQuery,
   useGetTeacherLecturesTodayQuery,
+  useGetQuizQuery,
+  useAddDirectQuestionToQuizMutation,
+  useUpdateDirectQuestionInQuizMutation,
+  useRemoveQuizQuestionMutation,
+  useReorderQuizQuestionsMutation,
 } from '../../api/apiSlice';
 import { SubGroup, QuizStatus, type QuizSummary } from '@xconnect/contracts';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import { Label } from '../ui/label';
 import { Alert, AlertDescription } from '../ui/alert';
+import { MathText } from '@xconnect/ui';
+import { AddQuestionsFromBankModal } from './AddQuestionsFromBankModal';
+import {
+  UnifiedQuestionEditor,
+  type UnifiedQuestionData,
+} from './UnifiedQuestionEditor';
 import {
   X,
-  Calendar,
-  Clock,
-  Layers,
-  Users,
   AlertCircle,
   Loader2,
   BookOpen,
-  Info,
   CalendarCheck,
   FileEdit,
+  Plus,
+  Trash2,
+  Edit2,
+  ArrowUp,
+  ArrowDown,
+  Shuffle,
+  ShieldCheck,
+  Sparkles,
+  CheckCircle2,
 } from 'lucide-react';
 
 interface QuizModalProps {
@@ -33,9 +48,18 @@ interface QuizModalProps {
   onOpenQuestions?: (quizId: string) => void;
 }
 
-export function QuizModal({ isOpen, onClose, quiz, onOpenQuestions }: QuizModalProps) {
+export function QuizModal({
+  isOpen,
+  onClose,
+  quiz,
+  onOpenQuestions: _onOpenQuestions,
+}: QuizModalProps) {
   const isEditing = Boolean(quiz);
+  const [activeQuizId, setActiveQuizId] = React.useState<string | null>(
+    quiz?.id || null,
+  );
 
+  // Form Configuration State
   const [title, setTitle] = React.useState('');
   const [batchId, setBatchId] = React.useState('');
   const [subGroup, setSubGroup] = React.useState<SubGroup | ''>('');
@@ -43,23 +67,80 @@ export function QuizModal({ isOpen, onClose, quiz, onOpenQuestions }: QuizModalP
   const [startsAt, setStartsAt] = React.useState('');
   const [durationMinutes, setDurationMinutes] = React.useState(30);
   const [lectureId, setLectureId] = React.useState<string>('');
-  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
 
-  const { data: batchesData, isLoading: isLoadingBatches } =
-    useListCatalogBatchesQuery({ pageSize: 100 });
+  // Checkboxes
+  const [shuffleQuestions, setShuffleQuestions] = React.useState(true);
+  const [shuffleOptions, setShuffleOptions] = React.useState(true);
+  const [showImmediateResult, setShowImmediateResult] = React.useState(true);
+
+  // Local Authoring Mode inside the Right Area: 'IDLE' | 'CREATING' | 'EDITING'
+  const [authoringMode, setAuthoringMode] = React.useState<
+    'IDLE' | 'CREATING' | 'EDITING'
+  >('IDLE');
+  const [editingQuestionId, setEditingQuestionId] = React.useState<string | null>(
+    null,
+  );
+  const [editingQuestionData, setEditingQuestionData] =
+    React.useState<UnifiedQuestionData>({
+      text: '',
+      imageUrl: null,
+      options: [
+        { id: '1', text: '', imageUrl: null, isCorrect: true },
+        { id: '2', text: '', imageUrl: null, isCorrect: false },
+        { id: '3', text: '', imageUrl: null, isCorrect: false },
+        { id: '4', text: '', imageUrl: null, isCorrect: false },
+      ],
+    });
+
+  // Local draft questions if quiz has not been created on server yet
+  const [localDraftQuestions, setLocalDraftQuestions] = React.useState<
+    UnifiedQuestionData[]
+  >([]);
+
+  // Sub-modal for selecting from question bank
+  const [isBankModalOpen, setIsBankModalOpen] = React.useState(false);
+
+  // Status & Notifications
+  const [errorMsg, setErrorMsg] = React.useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = React.useState<string | null>(null);
+
+  // Queries
+  const { data: batchesData } = useListCatalogBatchesQuery({ pageSize: 100 });
   const { data: todayLectures } = useGetTeacherLecturesTodayQuery();
 
-  const [createQuizDraft, { isLoading: isCreating }] = useCreateQuizDraftMutation();
+  // Full quiz detail if activeQuizId exists
+  const { data: quizDetail, refetch: refetchQuizDetail } = useGetQuizQuery(
+    activeQuizId || '',
+    {
+      skip: !activeQuizId || !isOpen,
+    },
+  );
+
+  // Mutations
+  const [createQuizDraft, { isLoading: isCreating }] =
+    useCreateQuizDraftMutation();
   const [updateQuiz, { isLoading: isUpdating }] = useUpdateQuizMutation();
   const [scheduleQuiz, { isLoading: isScheduling }] = useScheduleQuizMutation();
-  const [unscheduleQuiz, { isLoading: isUnscheduling }] = useUnscheduleQuizMutation();
+  const [unscheduleQuiz, { isLoading: isUnscheduling }] =
+    useUnscheduleQuizMutation();
+  const [addDirectQuestion, { isLoading: isAddingQuestion }] =
+    useAddDirectQuestionToQuizMutation();
+  const [updateDirectQuestion, { isLoading: isUpdatingQuestion }] =
+    useUpdateDirectQuestionInQuizMutation();
+  const [removeQuizQuestion] = useRemoveQuizQuestionMutation();
+  const [reorderQuizQuestions] = useReorderQuizQuestionsMutation();
 
-  const isSaving = isCreating || isUpdating || isScheduling || isUnscheduling;
+  const isSaving =
+    isCreating ||
+    isUpdating ||
+    isScheduling ||
+    isUnscheduling ||
+    isAddingQuestion ||
+    isUpdatingQuestion;
 
   // Convert Date to datetime-local string (YYYY-MM-DDTHH:mm)
   const toDateTimeLocal = (isoString?: string | null) => {
     if (!isoString) {
-      // Default to 1 hour in the future
       const d = new Date(Date.now() + 3600000);
       d.setSeconds(0, 0);
       return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
@@ -72,40 +153,73 @@ export function QuizModal({ isOpen, onClose, quiz, onOpenQuestions }: QuizModalP
       .slice(0, 16);
   };
 
+  // Sync state when opening or switching quiz
   React.useEffect(() => {
-    if (quiz) {
-      setTitle(quiz.title);
-      setBatchId(quiz.batchId);
-      setSubGroup(quiz.subGroup || '');
-      setLectureId(quiz.lectureId || '');
-      setDurationMinutes(quiz.durationMinutes || 30);
-      if (quiz.startsAt) {
+    if (isOpen) {
+      if (quiz) {
+        setActiveQuizId(quiz.id);
+        setTitle(quiz.title);
+        setBatchId(quiz.batchId);
+        setSubGroup(quiz.subGroup || '');
+        setLectureId(quiz.lectureId || '');
+        setDurationMinutes(quiz.durationMinutes || 30);
         setStartsAt(toDateTimeLocal(quiz.startsAt));
+        setWhenMode(
+          quiz.status === QuizStatus.PUBLISHED || quiz.startsAt
+            ? 'SCHEDULE'
+            : 'DRAFT',
+        );
+        setShuffleQuestions((quiz as any).shuffleQuestions ?? true);
+        setShuffleOptions((quiz as any).shuffleOptions ?? true);
+        setShowImmediateResult((quiz as any).showImmediateResult ?? true);
       } else {
+        setActiveQuizId(null);
+        setTitle('');
+        setBatchId(batchesData?.items?.[0]?.id || '');
+        setSubGroup('');
         setStartsAt(toDateTimeLocal());
+        setDurationMinutes(30);
+        setLectureId('');
+        setWhenMode('DRAFT');
+        setShuffleQuestions(true);
+        setShuffleOptions(true);
+        setShowImmediateResult(true);
+        setLocalDraftQuestions([]);
       }
-      setWhenMode(quiz.status === QuizStatus.PUBLISHED || quiz.startsAt ? 'SCHEDULE' : 'DRAFT');
-    } else {
-      setTitle('');
-      setBatchId(batchesData?.items?.[0]?.id || '');
-      setSubGroup('');
-      setStartsAt(toDateTimeLocal());
-      setDurationMinutes(30);
-      setLectureId('');
-      setWhenMode('DRAFT');
+      setAuthoringMode('IDLE');
+      setEditingQuestionId(null);
+      setErrorMsg(null);
+      setSuccessMsg(null);
     }
-    setErrorMsg(null);
   }, [quiz, isOpen, batchesData]);
 
   if (!isOpen) return null;
 
+  const currentQuestions = activeQuizId
+    ? quizDetail?.questions || []
+    : localDraftQuestions.map((q, idx) => ({
+        id: `local-${idx}`,
+        position: idx + 1,
+        text: q.text,
+        imageUrl: q.imageUrl || null,
+        bankQuestionId: null,
+        options: q.options.map((opt, oIdx) => ({
+          id: `local-opt-${idx}-${oIdx}`,
+          position: oIdx + 1,
+          text: opt.text,
+          imageUrl: opt.imageUrl || null,
+          isCorrect: opt.isCorrect,
+        })),
+      }));
+
+  // Handle Lecture Selection
   const handleLectureChange = (selectedLectureId: string) => {
     setLectureId(selectedLectureId);
     if (selectedLectureId && Array.isArray(todayLectures)) {
       const selected = todayLectures.find((l) => l.id === selectedLectureId);
       if (selected) {
         setBatchId(selected.batchId);
-        if (selected.subGroupKey) {
+        if (selected.subGroupKey && selected.subGroupKey !== 'ALL') {
           setSubGroup(selected.subGroupKey as SubGroup);
         } else {
           setSubGroup('');
@@ -114,443 +228,875 @@ export function QuizModal({ isOpen, onClose, quiz, onOpenQuestions }: QuizModalP
     }
   };
 
-  const handleSaveDraft = async () => {
-    setErrorMsg(null);
+  // Ensure Quiz Draft Exists on Backend (returns backend quiz id)
+  const ensureBackendQuiz = async (): Promise<string> => {
+    if (activeQuizId) return activeQuizId;
 
     if (!title.trim()) {
-      setErrorMsg('Quiz title is required.');
-      return;
+      throw new Error('Please enter a Quiz Title before adding questions.');
     }
-
     if (!batchId) {
-      setErrorMsg('Please select a student batch.');
-      return;
+      throw new Error('Please select a Target Batch for this quiz.');
     }
 
-    try {
-      const subGroupValue = subGroup ? (subGroup as SubGroup) : null;
-      const lectureIdValue = lectureId ? lectureId : null;
-      const isoStartsAt = whenMode === 'SCHEDULE' && startsAt ? new Date(startsAt).toISOString() : undefined;
-      const durationValue = whenMode === 'SCHEDULE' ? durationMinutes : undefined;
+    const payload: any = {
+      title: title.trim(),
+      batchId,
+      subGroup: subGroup || null,
+      lectureId: lectureId || null,
+      durationMinutes,
+      shuffleQuestions,
+      shuffleOptions,
+      showImmediateResult,
+    };
 
-      if (isEditing && quiz) {
-        // If it was published and we are in draft mode, return to draft
-        if (quiz.status === QuizStatus.PUBLISHED && whenMode === 'DRAFT') {
-          await unscheduleQuiz(quiz.id).unwrap();
-        }
+    const res = await createQuizDraft(payload).unwrap();
+    setActiveQuizId(res.id);
 
-        await updateQuiz({
-          id: quiz.id,
-          title: title.trim(),
-          batchId,
-          subGroup: subGroupValue,
-          startsAt: isoStartsAt,
-          durationMinutes: durationValue,
-          lectureId: lectureIdValue,
+    // If there were any local questions, persist them now
+    if (localDraftQuestions.length > 0) {
+      for (const q of localDraftQuestions) {
+        await addDirectQuestion({
+          quizId: res.id,
+          text: q.text,
+          imageUrl: q.imageUrl || null,
+          options: q.options.map((o) => ({
+            text: o.text,
+            imageUrl: o.imageUrl || null,
+            isCorrect: o.isCorrect,
+          })),
         }).unwrap();
-      } else {
-        const created = await createQuizDraft({
-          title: title.trim(),
-          batchId,
-          subGroup: subGroupValue,
-          startsAt: isoStartsAt,
-          durationMinutes: durationValue,
-          lectureId: lectureIdValue,
-        }).unwrap();
-
-        if (onOpenQuestions && created.id) {
-          onClose();
-          onOpenQuestions(created.id);
-          return;
-        }
       }
-
-      onClose();
-    } catch (err: any) {
-      const msg =
-        err?.data?.message ||
-        err?.message ||
-        'Failed to save quiz. Please verify the details.';
-      setErrorMsg(msg);
+      setLocalDraftQuestions([]);
     }
+
+    return res.id;
   };
 
-  const handleScheduleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Save Quiz Settings / Publish
+  const handleSaveQuizSettings = async () => {
     setErrorMsg(null);
+    setSuccessMsg(null);
 
     if (!title.trim()) {
       setErrorMsg('Quiz title is required.');
       return;
     }
-
     if (!batchId) {
-      setErrorMsg('Please select a student batch.');
+      setErrorMsg('Please select a batch.');
       return;
     }
-
-    const startDate = new Date(startsAt);
-    if (isNaN(startDate.getTime())) {
-      setErrorMsg('Please enter a valid start date and time.');
-      return;
-    }
-
-    const minLeadTimeMs = 2 * 60 * 1000;
-    if (startDate.getTime() < Date.now() + minLeadTimeMs) {
-      setErrorMsg('Quiz start time must be at least 2 minutes in the future.');
-      return;
-    }
-
     if (durationMinutes < 1 || durationMinutes > 300) {
       setErrorMsg('Duration must be between 1 and 300 minutes.');
       return;
     }
 
-    const isoStartsAt = startDate.toISOString();
-    const subGroupValue = subGroup ? (subGroup as SubGroup) : null;
-    const lectureIdValue = lectureId ? lectureId : null;
+    let parsedStartsAt: string | undefined = undefined;
+    if (whenMode === 'SCHEDULE') {
+      if (!startsAt) {
+        setErrorMsg('Please select a start date and time for the scheduled quiz.');
+        return;
+      }
+      const d = new Date(startsAt);
+      if (isNaN(d.getTime())) {
+        setErrorMsg('Invalid start date/time format.');
+        return;
+      }
+      if (d.getTime() <= Date.now()) {
+        setErrorMsg('Start time must be in the future.');
+        return;
+      }
+      parsedStartsAt = d.toISOString();
+    }
 
     try {
-      let targetQuizId = quiz?.id;
+      let currentId = activeQuizId;
 
-      if (isEditing && quiz) {
-        await updateQuiz({
-          id: quiz.id,
-          title: title.trim(),
-          batchId,
-          subGroup: subGroupValue,
-          startsAt: isoStartsAt,
-          durationMinutes,
-          lectureId: lectureIdValue,
-        }).unwrap();
-      } else {
+      if (!currentId) {
         const created = await createQuizDraft({
           title: title.trim(),
           batchId,
-          subGroup: subGroupValue,
-          startsAt: isoStartsAt,
+          subGroup: subGroup || null,
+          lectureId: lectureId || null,
+          startsAt: parsedStartsAt,
           durationMinutes,
-          lectureId: lectureIdValue,
+          shuffleQuestions,
+          shuffleOptions,
+          showImmediateResult,
         }).unwrap();
-        targetQuizId = created.id;
+        currentId = created.id;
+        setActiveQuizId(created.id);
+      } else {
+        await updateQuiz({
+          id: currentId,
+          title: title.trim(),
+          batchId,
+          subGroup: subGroup || null,
+          lectureId: lectureId || null,
+          startsAt: parsedStartsAt,
+          durationMinutes,
+          shuffleQuestions,
+          shuffleOptions,
+          showImmediateResult,
+        }).unwrap();
       }
 
-      // Schedule quiz if it has at least 1 question
-      const questionCount = quiz?.questionCount || 0;
-      if (questionCount >= 1 && targetQuizId) {
+      if (whenMode === 'SCHEDULE') {
+        const questionsCount = currentQuestions.length;
+        if (questionsCount === 0) {
+          setErrorMsg(
+            'Cannot schedule quiz: Please add at least 1 question to the quiz.',
+          );
+          return;
+        }
         await scheduleQuiz({
-          id: targetQuizId,
-          startsAt: isoStartsAt,
+          id: currentId,
+          startsAt: parsedStartsAt!,
           durationMinutes,
         }).unwrap();
+        setSuccessMsg('Quiz has been scheduled successfully!');
+      } else {
+        if (quizDetail?.status === QuizStatus.PUBLISHED) {
+          await unscheduleQuiz(currentId).unwrap();
+        }
+        setSuccessMsg('Quiz draft saved successfully.');
       }
-
-      onClose();
     } catch (err: any) {
-      const msg =
-        err?.data?.message ||
-        err?.message ||
-        'Failed to schedule quiz. Please verify the details.';
-      setErrorMsg(msg);
+      setErrorMsg(err?.data?.message || err?.message || 'Failed to save quiz.');
     }
   };
 
-  const questionCount = quiz?.questionCount || 0;
-  const canDirectlySchedule = isEditing && questionCount >= 1;
+  // Start Adding a Blank Question
+  const handleStartAddBlankQuestion = () => {
+    setAuthoringMode('CREATING');
+    setEditingQuestionId(null);
+    setEditingQuestionData({
+      text: '',
+      imageUrl: null,
+      options: [
+        { id: '1', text: '', imageUrl: null, isCorrect: true },
+        { id: '2', text: '', imageUrl: null, isCorrect: false },
+        { id: '3', text: '', imageUrl: null, isCorrect: false },
+        { id: '4', text: '', imageUrl: null, isCorrect: false },
+      ],
+    });
+    setErrorMsg(null);
+  };
+
+  // Start Editing an Existing Question
+  const handleStartEditQuestion = (q: any) => {
+    setAuthoringMode('EDITING');
+    setEditingQuestionId(q.id);
+    setEditingQuestionData({
+      text: q.text,
+      imageUrl: q.imageUrl || null,
+      options: q.options.map((opt: any, idx: number) => ({
+        id: opt.id || String(idx + 1),
+        text: opt.text,
+        imageUrl: opt.imageUrl || null,
+        isCorrect: opt.isCorrect,
+      })),
+    });
+    setErrorMsg(null);
+  };
+
+  // Save the Direct Question from UnifiedQuestionEditor
+  const handleSaveDirectQuestion = async () => {
+    if (!editingQuestionData.text.trim()) {
+      setErrorMsg('Question statement cannot be empty.');
+      return;
+    }
+    const correctCount = editingQuestionData.options.filter(
+      (o) => o.isCorrect,
+    ).length;
+    if (correctCount !== 1) {
+      setErrorMsg('Exactly one option must be marked as correct.');
+      return;
+    }
+    if (
+      editingQuestionData.options.some((o) => !o.text.trim() && !o.imageUrl)
+    ) {
+      setErrorMsg('Every option must have either text or an attached image.');
+      return;
+    }
+
+    try {
+      const qId = await ensureBackendQuiz();
+
+      if (authoringMode === 'EDITING' && editingQuestionId) {
+        await updateDirectQuestion({
+          quizId: qId,
+          questionId: editingQuestionId,
+          text: editingQuestionData.text.trim(),
+          imageUrl: editingQuestionData.imageUrl || null,
+          options: editingQuestionData.options.map((o) => ({
+            text: o.text.trim(),
+            imageUrl: o.imageUrl || null,
+            isCorrect: o.isCorrect,
+          })),
+        }).unwrap();
+        setSuccessMsg('Question updated successfully.');
+      } else {
+        await addDirectQuestion({
+          quizId: qId,
+          text: editingQuestionData.text.trim(),
+          imageUrl: editingQuestionData.imageUrl || null,
+          options: editingQuestionData.options.map((o) => ({
+            text: o.text.trim(),
+            imageUrl: o.imageUrl || null,
+            isCorrect: o.isCorrect,
+          })),
+        }).unwrap();
+        setSuccessMsg('Question added to quiz.');
+      }
+
+      setAuthoringMode('IDLE');
+      setEditingQuestionId(null);
+    } catch (err: any) {
+      setErrorMsg(
+        err?.data?.message || err?.message || 'Failed to save question.',
+      );
+    }
+  };
+
+  // Remove Question
+  const handleRemoveQuestion = async (qId: string) => {
+    if (!window.confirm('Are you sure you want to remove this question?')) {
+      return;
+    }
+    try {
+      if (activeQuizId) {
+        await removeQuizQuestion({ quizId: activeQuizId, questionId: qId }).unwrap();
+      } else {
+        const idx = parseInt(qId.replace('local-', ''), 10);
+        setLocalDraftQuestions((prev) => prev.filter((_, i) => i !== idx));
+      }
+      setSuccessMsg('Question removed.');
+    } catch (err: any) {
+      setErrorMsg(
+        err?.data?.message || err?.message || 'Failed to remove question.',
+      );
+    }
+  };
+
+  // Move Question Up/Down
+  const handleMoveQuestion = async (index: number, direction: 'UP' | 'DOWN') => {
+    const targetIdx = direction === 'UP' ? index - 1 : index + 1;
+    if (targetIdx < 0 || targetIdx >= currentQuestions.length) return;
+
+    if (activeQuizId) {
+      const newOrder = currentQuestions.map((q) => q.id);
+      const temp = newOrder[index];
+      newOrder[index] = newOrder[targetIdx];
+      newOrder[targetIdx] = temp;
+      try {
+        await reorderQuizQuestions({
+          quizId: activeQuizId,
+          questionIds: newOrder,
+        }).unwrap();
+      } catch (err: any) {
+        setErrorMsg('Failed to reorder questions.');
+      }
+    } else {
+      setLocalDraftQuestions((prev) => {
+        const next = [...prev];
+        const temp = next[index];
+        next[index] = next[targetIdx];
+        next[targetIdx] = temp;
+        return next;
+      });
+    }
+  };
+
+  // Open Question Bank Modal
+  const handleOpenBankModal = async () => {
+    try {
+      await ensureBackendQuiz();
+      setIsBankModalOpen(true);
+    } catch (err: any) {
+      setErrorMsg(
+        err?.message ||
+          'Please enter a title and select a batch to save the quiz draft first.',
+      );
+    }
+  };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-background/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="relative w-full max-w-lg bg-card border rounded-2xl shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-4 border-b">
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-foreground flex items-center gap-2">
-              {isEditing ? 'Edit Quiz' : 'Create New Quiz Draft'}
-            </h2>
-            <p className="text-xs text-muted-foreground mt-0.5">
-              {isEditing
-                ? 'Update quiz details, batch assignment, and schedule timing'
-                : 'Configure basic details and schedule or save as draft'}
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="rounded-full p-1.5 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {errorMsg && (
-          <Alert variant="destructive" className="py-2.5">
-            <AlertCircle className="w-4 h-4" />
-            <AlertDescription className="text-xs">{errorMsg}</AlertDescription>
-          </Alert>
-        )}
-
-        <form onSubmit={handleScheduleSubmit} className="space-y-5">
-          <div className="space-y-2">
-            <Label htmlFor="quiz-title" className="text-sm font-medium">
-              Quiz Title <span className="text-destructive">*</span>
-            </Label>
-            <Input
-              id="quiz-title"
-              placeholder="e.g. CS101 Unit 2 Assessment"
-              value={title}
-              maxLength={200}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-            />
-            <div className="text-right text-[11px] text-muted-foreground">
-              {title.length}/200
+    <>
+      <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+        <div className="relative w-full h-full max-w-7xl max-h-[96vh] rounded-2xl bg-card border border-border shadow-2xl flex flex-col md:flex-row overflow-hidden">
+          
+          {/* ======================================================== */}
+          {/* LEFT SIDEBAR: Quiz Controls & Configuration (360px-380px) */}
+          {/* ======================================================== */}
+          <div className="w-full md:w-[360px] lg:w-[380px] shrink-0 border-b md:border-b-0 md:border-r border-border bg-muted/20 flex flex-col max-h-[45vh] md:max-h-full overflow-hidden">
+            
+            {/* Sidebar Header */}
+            <div className="p-4 sm:p-5 border-b border-border/70 bg-card/60 shrink-0">
+              <div className="flex items-center gap-2">
+                <div className="p-2 rounded-xl bg-primary/10 text-primary">
+                  <FileEdit className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-bold text-foreground">
+                    {isEditing ? 'Edit Quiz' : 'Create New Quiz Draft'}
+                  </h2>
+                  <p className="text-xs text-muted-foreground">
+                    Configuration & Security Controls
+                  </p>
+                </div>
+              </div>
             </div>
-          </div>
 
-          {/* Target Batch & Subgroup */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="quiz-batch" className="text-sm font-medium flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-muted-foreground" />
-                Target Batch <span className="text-destructive">*</span>
-              </Label>
-              <select
-                id="quiz-batch"
-                value={batchId}
-                onChange={(e) => setBatchId(e.target.value)}
-                disabled={isLoadingBatches}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-                required
-              >
-                <option value="" disabled>
-                  {isLoadingBatches ? 'Loading batches...' : 'Select batch'}
-                </option>
-                {batchesData?.items?.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {(b.branch?.code || b.department?.code) ? `${b.branch?.code || b.department?.code} • ` : ''}{b.code} ({b.year})
+            {/* Sidebar Scrollable Settings Body */}
+            <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1 text-xs">
+              
+              {/* Quiz Title */}
+              <div className="space-y-1.5">
+                <Label htmlFor="quiz-title-input" className="text-xs font-semibold">
+                  Quiz Title *
+                </Label>
+                <Input
+                  id="quiz-title-input"
+                  type="text"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Midterm Physics Quiz Unit 1"
+                  className="h-9 text-xs"
+                />
+              </div>
+
+              {/* Batch Selector */}
+              <div className="space-y-1.5">
+                <Label htmlFor="quiz-batch-select" className="text-xs font-semibold">
+                  Class / Batch *
+                </Label>
+                <select
+                  id="quiz-batch-select"
+                  value={batchId}
+                  onChange={(e) => setBatchId(e.target.value)}
+                  disabled={Boolean(lectureId)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="" disabled>
+                    Select Batch...
                   </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="quiz-subgroup" className="text-sm font-medium flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5 text-muted-foreground" />
-                Sub-Group (Optional)
-              </Label>
-              <select
-                id="quiz-subgroup"
-                value={subGroup}
-                onChange={(e) => setSubGroup(e.target.value as SubGroup | '')}
-                className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-              >
-                <option value="">Entire Batch (All)</option>
-                <option value={SubGroup.G1}>Group 1 (G1)</option>
-                <option value={SubGroup.G2}>Group 2 (G2)</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Optional Lecture Link Selector */}
-          <div className="space-y-2">
-            <Label htmlFor="quiz-lecture" className="text-sm font-medium flex items-center gap-1.5">
-              <BookOpen className="w-3.5 h-3.5 text-muted-foreground" />
-              Link to Lecture Session (Optional)
-            </Label>
-            <select
-              id="quiz-lecture"
-              value={lectureId}
-              onChange={(e) => handleLectureChange(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-1 focus:ring-ring"
-            >
-              <option value="">None (Standalone Quiz - No attendance rule)</option>
-              {Array.isArray(todayLectures) && todayLectures.map((lec) => (
-                <option key={lec.id} value={lec.id}>
-                  P{lec.periodNumber}: {lec.subjectCode} - {lec.batchCode}
-                  {lec.subGroupKey ? ` (${lec.subGroupKey})` : ''} [{lec.room || 'TBA'}]
-                </option>
-              ))}
-            </select>
-            {lectureId ? (
-              <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-800 dark:text-amber-200 text-xs">
-                <Info className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
-                <span>
-                  <strong>Attendance Rule Active:</strong> Students marked <em>Absent</em> or <em>Leave</em> in this lecture will have their quiz score voided upon attendance submission or lock.
-                </span>
+                  {(batchesData?.items ?? []).map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.code} ({b.year})
+                    </option>
+                  ))}
+                </select>
               </div>
-            ) : (
-              <p className="text-[11px] text-muted-foreground">
-                Select today's lecture to auto-fill the batch and enforce attendance requirements.
-              </p>
-            )}
-          </div>
 
-          {/* When Section: Draft vs Schedule */}
-          <div className="space-y-3 p-4 rounded-xl border bg-muted/30">
-            <div className="flex items-center justify-between">
-              <Label className="text-sm font-semibold flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-primary" />
-                When will this quiz run?
-              </Label>
-              <div className="inline-flex rounded-lg border bg-background p-1 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setWhenMode('DRAFT')}
-                  className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                    whenMode === 'DRAFT'
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
+              {/* Subgroup Selector */}
+              <div className="space-y-1.5">
+                <Label htmlFor="quiz-subgroup-select" className="text-xs font-semibold">
+                  Subgroup
+                </Label>
+                <select
+                  id="quiz-subgroup-select"
+                  value={subGroup}
+                  onChange={(e) => setSubGroup(e.target.value as SubGroup | '')}
+                  disabled={Boolean(lectureId)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  Draft
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setWhenMode('SCHEDULE')}
-                  className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                    whenMode === 'SCHEDULE'
-                      ? 'bg-primary text-primary-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  Schedule (IST)
-                </button>
+                  <option value="">Entire Batch (All Students)</option>
+                  <option value={SubGroup.G1}>G1 Group Only</option>
+                  <option value={SubGroup.G2}>G2 Group Only</option>
+                </select>
               </div>
-            </div>
 
-            {whenMode === 'DRAFT' ? (
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                Draft mode keeps the quiz safely in preparation. No start date or duration is required right now. You can add questions from the question bank and schedule it whenever you are ready.
-              </p>
-            ) : (
-              <div className="space-y-4 pt-1">
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Set the start time in Indian Standard Time (IST) and test duration. The quiz will automatically open for enrolled students at the scheduled time.
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="quiz-startsAt" className="text-xs font-medium flex items-center gap-1">
-                      <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
-                      Start Time (IST) <span className="text-destructive">*</span>
-                    </Label>
-                    <Input
-                      id="quiz-startsAt"
-                      type="datetime-local"
-                      value={startsAt}
-                      onChange={(e) => setStartsAt(e.target.value)}
-                      required={whenMode === 'SCHEDULE'}
-                    />
-                  </div>
+              {/* Linked Lecture (optional) */}
+              <div className="space-y-1.5">
+                <Label htmlFor="quiz-lecture-select" className="text-xs font-semibold">
+                  Link with Today's Lecture (Optional)
+                </Label>
+                <select
+                  id="quiz-lecture-select"
+                  value={lectureId}
+                  onChange={(e) => handleLectureChange(e.target.value)}
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <option value="">None (Independent Quiz)</option>
+                  {(todayLectures ?? []).map((l) => (
+                    <option key={l.id} value={l.id}>
+                      Period {l.periodNumber}: {l.subjectCode} ({l.batchCode}
+                      {l.subGroupKey && l.subGroupKey !== 'ALL'
+                        ? ` - ${l.subGroupKey}`
+                        : ''}
+                      )
+                    </option>
+                  ))}
+                </select>
+              </div>
 
-                  <div className="space-y-1.5">
-                    <Label htmlFor="quiz-duration" className="text-xs font-medium flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                      Duration (Minutes) <span className="text-destructive">*</span>
-                    </Label>
-                    <Input
-                      id="quiz-duration"
-                      type="number"
-                      min={1}
-                      max={300}
-                      value={durationMinutes}
-                      onChange={(e) => setDurationMinutes(parseInt(e.target.value, 10) || 1)}
-                      required={whenMode === 'SCHEDULE'}
-                    />
-                  </div>
+              {/* When Mode: Draft vs Schedule */}
+              <div className="space-y-2 pt-2 border-t border-border/60">
+                <Label className="text-xs font-semibold">Schedule Status</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setWhenMode('DRAFT')}
+                    className={`py-2 px-3 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
+                      whenMode === 'DRAFT'
+                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                        : 'bg-background hover:bg-muted text-muted-foreground border-border'
+                    }`}
+                  >
+                    <FileEdit className="w-3.5 h-3.5" />
+                    <span>Save as Draft</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWhenMode('SCHEDULE')}
+                    className={`py-2 px-3 rounded-lg border text-xs font-medium flex items-center justify-center gap-1.5 transition-all ${
+                      whenMode === 'SCHEDULE'
+                        ? 'bg-primary text-primary-foreground border-primary shadow-xs'
+                        : 'bg-background hover:bg-muted text-muted-foreground border-border'
+                    }`}
+                  >
+                    <CalendarCheck className="w-3.5 h-3.5" />
+                    <span>Schedule Online</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Start Time & Duration */}
+              {whenMode === 'SCHEDULE' && (
+                <div className="space-y-1.5 animate-in fade-in duration-150">
+                  <Label htmlFor="quiz-starts-at" className="text-xs font-semibold">
+                    Go Online At *
+                  </Label>
+                  <Input
+                    id="quiz-starts-at"
+                    type="datetime-local"
+                    value={startsAt}
+                    onChange={(e) => setStartsAt(e.target.value)}
+                    className="h-9 text-xs"
+                  />
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="quiz-duration" className="text-xs font-semibold">
+                  Duration (Minutes) *
+                </Label>
+                <Input
+                  id="quiz-duration"
+                  type="number"
+                  min={1}
+                  max={300}
+                  value={durationMinutes}
+                  onChange={(e) => setDurationMinutes(parseInt(e.target.value, 10) || 1)}
+                  className="h-9 text-xs"
+                />
+              </div>
+
+              {/* CONFIGURATION CHECKBOXES */}
+              <div className="space-y-2.5 pt-3 border-t border-border/60">
+                <div className="flex items-center gap-1.5 font-semibold text-foreground">
+                  <Shuffle className="w-3.5 h-3.5 text-primary" />
+                  <span>Randomization & Result Settings</span>
                 </div>
 
-                {!canDirectlySchedule && (
-                  <div className="flex items-start gap-2 p-2.5 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-800 dark:text-blue-200 text-xs">
-                    <Info className="w-4 h-4 shrink-0 mt-0.5 text-blue-600 dark:text-blue-400" />
-                    <span>
-                      A quiz must have at least one question before it can be scheduled. Saving will create the draft and timing so you can add questions next.
+                {/* Checkbox 1: Shuffle Questions */}
+                <label className="flex items-start gap-2.5 p-2 rounded-lg border border-border/80 bg-background/60 cursor-pointer hover:bg-muted/40 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={shuffleQuestions}
+                    onChange={(e) => setShuffleQuestions(e.target.checked)}
+                    className="accent-primary mt-0.5 h-4 w-4 rounded"
+                  />
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-foreground">
+                      Shuffle Questions
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Presents questions in random order for each student attempt
                     </span>
                   </div>
-                )}
+                </label>
+
+                {/* Checkbox 2: Shuffle Options */}
+                <label className="flex items-start gap-2.5 p-2 rounded-lg border border-border/80 bg-background/60 cursor-pointer hover:bg-muted/40 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={shuffleOptions}
+                    onChange={(e) => setShuffleOptions(e.target.checked)}
+                    className="accent-primary mt-0.5 h-4 w-4 rounded"
+                  />
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-foreground">
+                      Shuffle Options
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Randomizes A, B, C, D order for each question per student
+                    </span>
+                  </div>
+                </label>
+
+                {/* Checkbox 3: Show Immediate Result */}
+                <label className="flex items-start gap-2.5 p-2 rounded-lg border border-border/80 bg-background/60 cursor-pointer hover:bg-muted/40 transition-colors">
+                  <input
+                    type="checkbox"
+                    checked={showImmediateResult}
+                    onChange={(e) => setShowImmediateResult(e.target.checked)}
+                    className="accent-primary mt-0.5 h-4 w-4 rounded"
+                  />
+                  <div className="flex flex-col">
+                    <span className="font-semibold text-foreground">
+                      Show Result Upon Submission
+                    </span>
+                    <span className="text-[11px] text-muted-foreground">
+                      Allows students to see their score immediately on submission
+                    </span>
+                  </div>
+                </label>
               </div>
-            )}
-          </div>
 
-          <div className="flex flex-col sm:flex-row items-center justify-end gap-3 pt-4 border-t">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={onClose}
-              disabled={isSaving}
-              className="w-full sm:w-auto"
-            >
-              Cancel
-            </Button>
+              {/* SECURITY & POLICY CALLOUT */}
+              <div className="p-3 rounded-xl border border-primary/20 bg-primary/5 text-foreground space-y-1">
+                <div className="flex items-center gap-1.5 font-bold text-primary text-[11px] uppercase tracking-wider">
+                  <ShieldCheck className="w-3.5 h-3.5" />
+                  <span>Answer Key Protection Policy</span>
+                </div>
+                <p className="text-[11px] text-muted-foreground leading-relaxed">
+                  Per security protocol, students see their score and attempt summary upon submission.
+                  Correct answer keys remain confidential to prevent leakage.
+                </p>
+              </div>
+            </div>
 
-            {whenMode === 'DRAFT' ? (
+            {/* Sidebar Bottom Save Buttons */}
+            <div className="p-4 border-t border-border bg-card/80 shrink-0 flex items-center gap-2">
               <Button
                 type="button"
-                onClick={handleSaveDraft}
-                disabled={isSaving}
-                className="w-full sm:w-auto min-w-32 gap-1.5 font-semibold"
+                variant="outline"
+                size="sm"
+                className="flex-1"
+                onClick={onClose}
               >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <FileEdit className="w-4 h-4" />
-                    Save Draft
-                  </>
-                )}
+                Close
               </Button>
-            ) : canDirectlySchedule ? (
-              <div className="flex items-center gap-2 w-full sm:w-auto">
-                <Button
+              <Button
+                type="button"
+                size="sm"
+                disabled={isSaving}
+                onClick={handleSaveQuizSettings}
+                className="flex-1 gap-1.5"
+              >
+                {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                <span>
+                  {whenMode === 'SCHEDULE' ? 'Schedule Quiz' : 'Save Draft'}
+                </span>
+              </Button>
+            </div>
+          </div>
+
+          {/* ======================================================== */}
+          {/* RIGHT MAIN AREA: Question Cards, Inline Editor, Actions  */}
+          {/* ======================================================== */}
+          <div className="flex-1 flex flex-col bg-background/50 overflow-hidden">
+            
+            {/* Right Header Bar */}
+            <div className="flex items-center justify-between border-b border-border px-5 py-3.5 bg-card/60 shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-bold text-sm text-foreground">
+                    Questions in Quiz
+                  </span>
+                  <span className="px-2 py-0.5 rounded-full text-xs font-bold bg-primary/10 text-primary">
+                    {currentQuestions.length}
+                  </span>
+                </div>
+                {activeQuizId && (
+                  <span className="text-xs text-muted-foreground hidden sm:inline">
+                    • ID: {activeQuizId.slice(0, 8)}...
+                  </span>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
                   type="button"
-                  variant="outline"
-                  onClick={handleSaveDraft}
-                  disabled={isSaving}
-                  className="w-full sm:w-auto"
+                  onClick={onClose}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                 >
-                  Save as Draft
-                </Button>
-                <Button
-                  type="submit"
-                  disabled={isSaving}
-                  className="w-full sm:w-auto min-w-36 gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-                >
-                  {isSaving ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                      Scheduling...
-                    </>
-                  ) : (
-                    <>
-                      <CalendarCheck className="w-4 h-4" />
-                      Schedule Quiz
-                    </>
-                  )}
-                </Button>
+                  <X className="w-5 h-5" />
+                </button>
               </div>
-            ) : (
-              <Button
-                type="button"
-                onClick={handleSaveDraft}
-                disabled={isSaving}
-                className="w-full sm:w-auto min-w-36 gap-1.5 font-semibold"
-              >
-                {isSaving ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Layers className="w-4 h-4" />
-                    Save Draft & Add Questions
-                  </>
-                )}
-              </Button>
+            </div>
+
+            {/* Messages */}
+            {errorMsg && (
+              <div className="p-4 pb-0 shrink-0">
+                <Alert variant="destructive" className="py-2.5">
+                  <AlertCircle className="w-4 h-4" />
+                  <AlertDescription className="text-xs">{errorMsg}</AlertDescription>
+                </Alert>
+              </div>
             )}
+            {successMsg && (
+              <div className="p-4 pb-0 shrink-0">
+                <Alert className="py-2.5 border-emerald-500/40 bg-emerald-500/10 text-emerald-800 dark:text-emerald-300">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <AlertDescription className="text-xs font-medium">
+                    {successMsg}
+                  </AlertDescription>
+                </Alert>
+              </div>
+            )}
+
+            {/* Scrollable Questions Area */}
+            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+              
+              {/* If Currently in Unified Authoring Mode (Creating or Editing Question) */}
+              {authoringMode !== 'IDLE' ? (
+                <div className="animate-in fade-in-50 duration-200">
+                  <div className="flex items-center justify-between mb-3 pb-2 border-b border-border/80">
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
+                        <Sparkles className="w-4 h-4" />
+                      </div>
+                      <h3 className="text-sm font-bold text-foreground">
+                        {authoringMode === 'EDITING'
+                          ? 'Edit Question'
+                          : 'Add Blank Question Directly to Quiz'}
+                      </h3>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setAuthoringMode('IDLE')}
+                    >
+                      Cancel Editing
+                    </Button>
+                  </div>
+
+                  <UnifiedQuestionEditor
+                    value={editingQuestionData}
+                    onChange={setEditingQuestionData}
+                    onSave={handleSaveDirectQuestion}
+                    onCancel={() => setAuthoringMode('IDLE')}
+                    isSaving={isSaving}
+                    saveLabel={
+                      authoringMode === 'EDITING'
+                        ? 'Update Question'
+                        : 'Save Question to Quiz'
+                    }
+                  />
+                </div>
+              ) : (
+                /* Displaying List of Existing Questions in the Quiz */
+                <>
+                  {currentQuestions.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center p-8 sm:p-12 text-center rounded-2xl border-2 border-dashed border-border/80 bg-card/40 my-4">
+                      <div className="p-4 rounded-2xl bg-primary/10 text-primary mb-3">
+                        <BookOpen className="w-8 h-8" />
+                      </div>
+                      <h4 className="text-base font-bold text-foreground mb-1">
+                        No Questions Added Yet
+                      </h4>
+                      <p className="text-xs text-muted-foreground max-w-sm mb-6">
+                        Start building your quiz by typing a blank question directly or importing ready-made questions from the question bank.
+                      </p>
+                      
+                      {/* Empty State Quick Actions */}
+                      <div className="flex flex-wrap items-center justify-center gap-3">
+                        <Button
+                          type="button"
+                          onClick={handleStartAddBlankQuestion}
+                          className="gap-2 shadow-sm"
+                        >
+                          <Plus className="w-4 h-4" />
+                          <span>Add a Blank Question</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={handleOpenBankModal}
+                          className="gap-2 border-primary/30 text-primary hover:bg-primary/10"
+                        >
+                          <BookOpen className="w-4 h-4" />
+                          <span>Select from Question Bank</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {currentQuestions.map((q, qIdx) => (
+                        <div
+                          key={q.id}
+                          className="rounded-xl border border-border bg-card p-4 sm:p-5 shadow-xs transition-all hover:border-border/80"
+                        >
+                          {/* Question Card Header */}
+                          <div className="flex items-start justify-between gap-3 pb-3 border-b border-border/60">
+                            <div className="flex items-center gap-2.5">
+                              <span className="flex items-center justify-center h-7 w-7 rounded-lg bg-primary/15 text-primary font-bold text-xs">
+                                Q{qIdx + 1}
+                              </span>
+                              <span className="text-xs font-semibold text-muted-foreground">
+                                {q.options.length} Options
+                              </span>
+                            </div>
+
+                            <div className="flex items-center gap-1">
+                              <button
+                                type="button"
+                                disabled={qIdx === 0}
+                                onClick={() => handleMoveQuestion(qIdx, 'UP')}
+                                className="p-1 rounded-md text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
+                                title="Move up"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                disabled={qIdx === currentQuestions.length - 1}
+                                onClick={() => handleMoveQuestion(qIdx, 'DOWN')}
+                                className="p-1 rounded-md text-muted-foreground hover:text-foreground disabled:opacity-30 transition-colors"
+                                title="Move down"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleStartEditQuestion(q)}
+                                className="p-1.5 rounded-md text-primary hover:bg-primary/10 transition-colors ml-1"
+                                title="Edit question"
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveQuestion(q.id)}
+                                className="p-1.5 rounded-md text-destructive hover:bg-destructive/10 transition-colors"
+                                title="Delete question"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+
+                          {/* Question Statement Text */}
+                          <div className="py-3 text-sm text-foreground font-medium leading-relaxed">
+                            <MathText content={q.text} />
+                          </div>
+
+                          {/* Question Image if present */}
+                          {q.imageUrl && (
+                            <div className="pb-3">
+                              <img
+                                src={q.imageUrl}
+                                alt={`Question ${qIdx + 1} illustration`}
+                                className="h-28 max-w-full object-contain rounded-lg border border-border bg-muted/20 p-1"
+                              />
+                            </div>
+                          )}
+
+                          {/* Options Grid */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                            {q.options.map((opt: any, optIdx: number) => {
+                              const letter = ['A', 'B', 'C', 'D'][optIdx] || String(optIdx + 1);
+                              const isCorrect = Boolean(opt.isCorrect);
+
+                              return (
+                                <div
+                                  key={opt.id || optIdx}
+                                  className={`flex items-start gap-2.5 p-2.5 rounded-lg border text-xs transition-all ${
+                                    isCorrect
+                                      ? 'border-emerald-500/60 bg-emerald-500/10 text-emerald-950 dark:text-emerald-200'
+                                      : 'border-border/70 bg-background/60 text-foreground/90'
+                                  }`}
+                                >
+                                  <span
+                                    className={`flex items-center justify-center h-5 w-5 rounded-md font-bold text-[11px] shrink-0 mt-0.5 ${
+                                      isCorrect
+                                        ? 'bg-emerald-600 text-white'
+                                        : 'bg-muted text-muted-foreground'
+                                    }`}
+                                  >
+                                    {letter}
+                                  </span>
+                                  <div className="flex-1 min-w-0">
+                                    <div className="leading-snug">
+                                      <MathText content={opt.text} />
+                                    </div>
+                                    {opt.imageUrl && (
+                                      <img
+                                        src={opt.imageUrl}
+                                        alt={`Option ${letter}`}
+                                        className="mt-1.5 h-12 w-12 object-cover rounded border border-border"
+                                      />
+                                    )}
+                                  </div>
+                                  {isCorrect && (
+                                    <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+                                      ✓ Correct
+                                    </span>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* ======================================================== */}
+                  {/* PERSISTENT ACTION BUTTONS: Never Go Away!                 */}
+                  {/* "Add Blank Question" and "Select from Question Bank"     */}
+                  {/* ======================================================== */}
+                  <div className="pt-4 border-t border-border/80">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <Button
+                        type="button"
+                        onClick={handleStartAddBlankQuestion}
+                        className="h-11 gap-2 bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
+                      >
+                        <Plus className="w-4 h-4" />
+                        <span className="font-semibold">Add a Blank Question</span>
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleOpenBankModal}
+                        className="h-11 gap-2 border-primary/40 text-primary hover:bg-primary/10 shadow-2xs font-semibold"
+                      >
+                        <BookOpen className="w-4 h-4" />
+                        <span>Select Questions from Question Bank</span>
+                      </Button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-        </form>
+        </div>
       </div>
-    </div>
+
+      {/* Sub-modal: Select Questions from Question Bank */}
+      {isBankModalOpen && activeQuizId && (
+        <AddQuestionsFromBankModal
+          isOpen={isBankModalOpen}
+          onClose={() => setIsBankModalOpen(false)}
+          quizId={activeQuizId}
+          quizTitle={title || 'Quiz'}
+          existingQuestionsCount={currentQuestions.length}
+          existingBankQuestionIds={currentQuestions
+            .map((q) => q.bankQuestionId)
+            .filter((id): id is string => Boolean(id))}
+          onQuestionsAdded={() => {
+            setIsBankModalOpen(false);
+            refetchQuizDetail();
+            setSuccessMsg('Questions successfully imported from Question Bank.');
+          }}
+        />
+      )}
+    </>
   );
 }

@@ -39,6 +39,7 @@ export type BankOptionMinAggregateOutputType = {
   bankQuestionId: string | null
   position: number | null
   text: string | null
+  imageUrl: string | null
   isCorrect: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -49,6 +50,7 @@ export type BankOptionMaxAggregateOutputType = {
   bankQuestionId: string | null
   position: number | null
   text: string | null
+  imageUrl: string | null
   isCorrect: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -59,6 +61,7 @@ export type BankOptionCountAggregateOutputType = {
   bankQuestionId: number
   position: number
   text: number
+  imageUrl: number
   isCorrect: number
   createdAt: number
   updatedAt: number
@@ -79,6 +82,7 @@ export type BankOptionMinAggregateInputType = {
   bankQuestionId?: true
   position?: true
   text?: true
+  imageUrl?: true
   isCorrect?: true
   createdAt?: true
   updatedAt?: true
@@ -89,6 +93,7 @@ export type BankOptionMaxAggregateInputType = {
   bankQuestionId?: true
   position?: true
   text?: true
+  imageUrl?: true
   isCorrect?: true
   createdAt?: true
   updatedAt?: true
@@ -99,6 +104,7 @@ export type BankOptionCountAggregateInputType = {
   bankQuestionId?: true
   position?: true
   text?: true
+  imageUrl?: true
   isCorrect?: true
   createdAt?: true
   updatedAt?: true
@@ -196,6 +202,7 @@ export type BankOptionGroupByOutputType = {
   bankQuestionId: string
   position: number
   text: string
+  imageUrl: string | null
   isCorrect: boolean
   createdAt: Date
   updatedAt: Date
@@ -229,6 +236,7 @@ export type BankOptionWhereInput = {
   bankQuestionId?: Prisma.StringFilter<"BankOption"> | string
   position?: Prisma.IntFilter<"BankOption"> | number
   text?: Prisma.StringFilter<"BankOption"> | string
+  imageUrl?: Prisma.StringNullableFilter<"BankOption"> | string | null
   isCorrect?: Prisma.BoolFilter<"BankOption"> | boolean
   createdAt?: Prisma.DateTimeFilter<"BankOption"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BankOption"> | Date | string
@@ -240,6 +248,7 @@ export type BankOptionOrderByWithRelationInput = {
   bankQuestionId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   isCorrect?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -255,6 +264,7 @@ export type BankOptionWhereUniqueInput = Prisma.AtLeast<{
   bankQuestionId?: Prisma.StringFilter<"BankOption"> | string
   position?: Prisma.IntFilter<"BankOption"> | number
   text?: Prisma.StringFilter<"BankOption"> | string
+  imageUrl?: Prisma.StringNullableFilter<"BankOption"> | string | null
   isCorrect?: Prisma.BoolFilter<"BankOption"> | boolean
   createdAt?: Prisma.DateTimeFilter<"BankOption"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BankOption"> | Date | string
@@ -266,6 +276,7 @@ export type BankOptionOrderByWithAggregationInput = {
   bankQuestionId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   isCorrect?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -284,6 +295,7 @@ export type BankOptionScalarWhereWithAggregatesInput = {
   bankQuestionId?: Prisma.StringWithAggregatesFilter<"BankOption"> | string
   position?: Prisma.IntWithAggregatesFilter<"BankOption"> | number
   text?: Prisma.StringWithAggregatesFilter<"BankOption"> | string
+  imageUrl?: Prisma.StringNullableWithAggregatesFilter<"BankOption"> | string | null
   isCorrect?: Prisma.BoolWithAggregatesFilter<"BankOption"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"BankOption"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"BankOption"> | Date | string
@@ -293,6 +305,7 @@ export type BankOptionCreateInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -304,6 +317,7 @@ export type BankOptionUncheckedCreateInput = {
   bankQuestionId: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -313,6 +327,7 @@ export type BankOptionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -324,6 +339,7 @@ export type BankOptionUncheckedUpdateInput = {
   bankQuestionId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -334,6 +350,7 @@ export type BankOptionCreateManyInput = {
   bankQuestionId: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -343,6 +360,7 @@ export type BankOptionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -353,6 +371,7 @@ export type BankOptionUncheckedUpdateManyInput = {
   bankQuestionId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -378,6 +397,7 @@ export type BankOptionCountOrderByAggregateInput = {
   bankQuestionId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   isCorrect?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -392,6 +412,7 @@ export type BankOptionMaxOrderByAggregateInput = {
   bankQuestionId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   isCorrect?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -402,6 +423,7 @@ export type BankOptionMinOrderByAggregateInput = {
   bankQuestionId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   isCorrect?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -457,6 +479,7 @@ export type BankOptionCreateWithoutQuestionInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -466,6 +489,7 @@ export type BankOptionUncheckedCreateWithoutQuestionInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -505,6 +529,7 @@ export type BankOptionScalarWhereInput = {
   bankQuestionId?: Prisma.StringFilter<"BankOption"> | string
   position?: Prisma.IntFilter<"BankOption"> | number
   text?: Prisma.StringFilter<"BankOption"> | string
+  imageUrl?: Prisma.StringNullableFilter<"BankOption"> | string | null
   isCorrect?: Prisma.BoolFilter<"BankOption"> | boolean
   createdAt?: Prisma.DateTimeFilter<"BankOption"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"BankOption"> | Date | string
@@ -514,6 +539,7 @@ export type BankOptionCreateManyQuestionInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   isCorrect: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -523,6 +549,7 @@ export type BankOptionUpdateWithoutQuestionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -532,6 +559,7 @@ export type BankOptionUncheckedUpdateWithoutQuestionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -541,6 +569,7 @@ export type BankOptionUncheckedUpdateManyWithoutQuestionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isCorrect?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -553,6 +582,7 @@ export type BankOptionSelect<ExtArgs extends runtime.Types.Extensions.InternalAr
   bankQuestionId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   isCorrect?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -564,6 +594,7 @@ export type BankOptionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Ex
   bankQuestionId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   isCorrect?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -575,6 +606,7 @@ export type BankOptionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Ex
   bankQuestionId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   isCorrect?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -586,12 +618,13 @@ export type BankOptionSelectScalar = {
   bankQuestionId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   isCorrect?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BankOptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "bankQuestionId" | "position" | "text" | "isCorrect" | "createdAt" | "updatedAt", ExtArgs["result"]["bankOption"]>
+export type BankOptionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "bankQuestionId" | "position" | "text" | "imageUrl" | "isCorrect" | "createdAt" | "updatedAt", ExtArgs["result"]["bankOption"]>
 export type BankOptionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   question?: boolean | Prisma.BankQuestionDefaultArgs<ExtArgs>
 }
@@ -612,6 +645,7 @@ export type $BankOptionPayload<ExtArgs extends runtime.Types.Extensions.Internal
     bankQuestionId: string
     position: number
     text: string
+    imageUrl: string | null
     isCorrect: boolean
     createdAt: Date
     updatedAt: Date
@@ -1043,6 +1077,7 @@ export interface BankOptionFieldRefs {
   readonly bankQuestionId: Prisma.FieldRef<"BankOption", 'String'>
   readonly position: Prisma.FieldRef<"BankOption", 'Int'>
   readonly text: Prisma.FieldRef<"BankOption", 'String'>
+  readonly imageUrl: Prisma.FieldRef<"BankOption", 'String'>
   readonly isCorrect: Prisma.FieldRef<"BankOption", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"BankOption", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"BankOption", 'DateTime'>

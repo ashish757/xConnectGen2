@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import {
+  IsBoolean,
   IsEnum,
   IsISO8601,
   IsInt,
@@ -45,4 +46,16 @@ export class UpdateQuizDto implements Omit<UpdateQuizInput, 'actor'> {
   @IsOptional()
   @IsUUID('4', { message: 'lectureId must be a valid UUID' })
   lectureId?: string | null;
+
+  @IsOptional()
+  @IsBoolean()
+  shuffleQuestions?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  shuffleOptions?: boolean;
+
+  @IsOptional()
+  @IsBoolean()
+  showImmediateResult?: boolean;
 }

@@ -61,6 +61,9 @@ model Quiz {
   publishedAt     DateTime?      @db.Timestamptz
   cancelledAt     DateTime?      @db.Timestamptz
   cancelReason    String?        @db.VarChar(500)
+  shuffleQuestions Boolean       @default(true)
+  shuffleOptions   Boolean       @default(true)
+  showImmediateResult Boolean    @default(true)
   lectureId       String?
   lectureDate     DateTime?      @db.Date
   attendanceRule  AttendanceRule @default(NONE)
@@ -87,6 +90,7 @@ model Question {
   quiz           Quiz           @relation(fields: [quizId], references: [id], onDelete: Cascade)
   position       Int
   text           String         @db.Text
+  imageUrl       String?
   bankQuestionId String?
   bankQuestion   BankQuestion?  @relation(fields: [bankQuestionId], references: [id], onDelete: SetNull)
   options        Option[]
@@ -105,6 +109,7 @@ model Option {
   question   Question   @relation(fields: [questionId], references: [id], onDelete: Cascade)
   position   Int
   text       String     @db.Text
+  imageUrl   String?
   isCorrect  Boolean
   responses  Response[]
   createdAt  DateTime   @default(now()) @db.Timestamptz
@@ -171,6 +176,7 @@ model KeyChangeLog {
 model BankQuestion {
   id              String       @id @default(uuid())
   text            String       @db.Text
+  imageUrl        String?
   subjectCode     String       @db.VarChar(50)
   subjectName     String       @db.VarChar(100)
   unit            Int          // 1 to 5
@@ -194,6 +200,7 @@ model BankOption {
   question       BankQuestion @relation(fields: [bankQuestionId], references: [id], onDelete: Cascade)
   position       Int
   text           String       @db.Text
+  imageUrl       String?
   isCorrect      Boolean
   createdAt      DateTime     @default(now()) @db.Timestamptz
   updatedAt      DateTime     @updatedAt @db.Timestamptz

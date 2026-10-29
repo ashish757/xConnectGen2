@@ -39,6 +39,7 @@ export type QuestionMinAggregateOutputType = {
   quizId: string | null
   position: number | null
   text: string | null
+  imageUrl: string | null
   bankQuestionId: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -49,6 +50,7 @@ export type QuestionMaxAggregateOutputType = {
   quizId: string | null
   position: number | null
   text: string | null
+  imageUrl: string | null
   bankQuestionId: string | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -59,6 +61,7 @@ export type QuestionCountAggregateOutputType = {
   quizId: number
   position: number
   text: number
+  imageUrl: number
   bankQuestionId: number
   createdAt: number
   updatedAt: number
@@ -79,6 +82,7 @@ export type QuestionMinAggregateInputType = {
   quizId?: true
   position?: true
   text?: true
+  imageUrl?: true
   bankQuestionId?: true
   createdAt?: true
   updatedAt?: true
@@ -89,6 +93,7 @@ export type QuestionMaxAggregateInputType = {
   quizId?: true
   position?: true
   text?: true
+  imageUrl?: true
   bankQuestionId?: true
   createdAt?: true
   updatedAt?: true
@@ -99,6 +104,7 @@ export type QuestionCountAggregateInputType = {
   quizId?: true
   position?: true
   text?: true
+  imageUrl?: true
   bankQuestionId?: true
   createdAt?: true
   updatedAt?: true
@@ -196,6 +202,7 @@ export type QuestionGroupByOutputType = {
   quizId: string
   position: number
   text: string
+  imageUrl: string | null
   bankQuestionId: string | null
   createdAt: Date
   updatedAt: Date
@@ -229,6 +236,7 @@ export type QuestionWhereInput = {
   quizId?: Prisma.StringFilter<"Question"> | string
   position?: Prisma.IntFilter<"Question"> | number
   text?: Prisma.StringFilter<"Question"> | string
+  imageUrl?: Prisma.StringNullableFilter<"Question"> | string | null
   bankQuestionId?: Prisma.StringNullableFilter<"Question"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Question"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Question"> | Date | string
@@ -244,6 +252,7 @@ export type QuestionOrderByWithRelationInput = {
   quizId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   bankQuestionId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -263,6 +272,7 @@ export type QuestionWhereUniqueInput = Prisma.AtLeast<{
   quizId?: Prisma.StringFilter<"Question"> | string
   position?: Prisma.IntFilter<"Question"> | number
   text?: Prisma.StringFilter<"Question"> | string
+  imageUrl?: Prisma.StringNullableFilter<"Question"> | string | null
   bankQuestionId?: Prisma.StringNullableFilter<"Question"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Question"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Question"> | Date | string
@@ -278,6 +288,7 @@ export type QuestionOrderByWithAggregationInput = {
   quizId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrderInput | Prisma.SortOrder
   bankQuestionId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -296,6 +307,7 @@ export type QuestionScalarWhereWithAggregatesInput = {
   quizId?: Prisma.StringWithAggregatesFilter<"Question"> | string
   position?: Prisma.IntWithAggregatesFilter<"Question"> | number
   text?: Prisma.StringWithAggregatesFilter<"Question"> | string
+  imageUrl?: Prisma.StringNullableWithAggregatesFilter<"Question"> | string | null
   bankQuestionId?: Prisma.StringNullableWithAggregatesFilter<"Question"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Question"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Question"> | Date | string
@@ -305,6 +317,7 @@ export type QuestionCreateInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   quiz: Prisma.QuizCreateNestedOneWithoutQuestionsInput
@@ -319,6 +332,7 @@ export type QuestionUncheckedCreateInput = {
   quizId: string
   position: number
   text: string
+  imageUrl?: string | null
   bankQuestionId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -331,6 +345,7 @@ export type QuestionUpdateInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quiz?: Prisma.QuizUpdateOneRequiredWithoutQuestionsNestedInput
@@ -345,6 +360,7 @@ export type QuestionUncheckedUpdateInput = {
   quizId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankQuestionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -358,6 +374,7 @@ export type QuestionCreateManyInput = {
   quizId: string
   position: number
   text: string
+  imageUrl?: string | null
   bankQuestionId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -367,6 +384,7 @@ export type QuestionUpdateManyMutationInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -376,6 +394,7 @@ export type QuestionUncheckedUpdateManyInput = {
   quizId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankQuestionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -401,6 +420,7 @@ export type QuestionCountOrderByAggregateInput = {
   quizId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   bankQuestionId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -415,6 +435,7 @@ export type QuestionMaxOrderByAggregateInput = {
   quizId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   bankQuestionId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -425,6 +446,7 @@ export type QuestionMinOrderByAggregateInput = {
   quizId?: Prisma.SortOrder
   position?: Prisma.SortOrder
   text?: Prisma.SortOrder
+  imageUrl?: Prisma.SortOrder
   bankQuestionId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -569,6 +591,7 @@ export type QuestionCreateWithoutQuizInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   bankQuestion?: Prisma.BankQuestionCreateNestedOneWithoutQuizQuestionsInput
@@ -581,6 +604,7 @@ export type QuestionUncheckedCreateWithoutQuizInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   bankQuestionId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -623,6 +647,7 @@ export type QuestionScalarWhereInput = {
   quizId?: Prisma.StringFilter<"Question"> | string
   position?: Prisma.IntFilter<"Question"> | number
   text?: Prisma.StringFilter<"Question"> | string
+  imageUrl?: Prisma.StringNullableFilter<"Question"> | string | null
   bankQuestionId?: Prisma.StringNullableFilter<"Question"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Question"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Question"> | Date | string
@@ -632,6 +657,7 @@ export type QuestionCreateWithoutOptionsInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   quiz: Prisma.QuizCreateNestedOneWithoutQuestionsInput
@@ -645,6 +671,7 @@ export type QuestionUncheckedCreateWithoutOptionsInput = {
   quizId: string
   position: number
   text: string
+  imageUrl?: string | null
   bankQuestionId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -672,6 +699,7 @@ export type QuestionUpdateWithoutOptionsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quiz?: Prisma.QuizUpdateOneRequiredWithoutQuestionsNestedInput
@@ -685,6 +713,7 @@ export type QuestionUncheckedUpdateWithoutOptionsInput = {
   quizId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankQuestionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -696,6 +725,7 @@ export type QuestionCreateWithoutResponsesInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   quiz: Prisma.QuizCreateNestedOneWithoutQuestionsInput
@@ -709,6 +739,7 @@ export type QuestionUncheckedCreateWithoutResponsesInput = {
   quizId: string
   position: number
   text: string
+  imageUrl?: string | null
   bankQuestionId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -736,6 +767,7 @@ export type QuestionUpdateWithoutResponsesInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quiz?: Prisma.QuizUpdateOneRequiredWithoutQuestionsNestedInput
@@ -749,6 +781,7 @@ export type QuestionUncheckedUpdateWithoutResponsesInput = {
   quizId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankQuestionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -760,6 +793,7 @@ export type QuestionCreateWithoutKeyChangeLogsInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   quiz: Prisma.QuizCreateNestedOneWithoutQuestionsInput
@@ -773,6 +807,7 @@ export type QuestionUncheckedCreateWithoutKeyChangeLogsInput = {
   quizId: string
   position: number
   text: string
+  imageUrl?: string | null
   bankQuestionId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -800,6 +835,7 @@ export type QuestionUpdateWithoutKeyChangeLogsInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quiz?: Prisma.QuizUpdateOneRequiredWithoutQuestionsNestedInput
@@ -813,6 +849,7 @@ export type QuestionUncheckedUpdateWithoutKeyChangeLogsInput = {
   quizId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankQuestionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -824,6 +861,7 @@ export type QuestionCreateWithoutBankQuestionInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   quiz: Prisma.QuizCreateNestedOneWithoutQuestionsInput
@@ -837,6 +875,7 @@ export type QuestionUncheckedCreateWithoutBankQuestionInput = {
   quizId: string
   position: number
   text: string
+  imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
   options?: Prisma.OptionUncheckedCreateNestedManyWithoutQuestionInput
@@ -874,6 +913,7 @@ export type QuestionCreateManyQuizInput = {
   id?: string
   position: number
   text: string
+  imageUrl?: string | null
   bankQuestionId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -883,6 +923,7 @@ export type QuestionUpdateWithoutQuizInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   bankQuestion?: Prisma.BankQuestionUpdateOneWithoutQuizQuestionsNestedInput
@@ -895,6 +936,7 @@ export type QuestionUncheckedUpdateWithoutQuizInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankQuestionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -907,6 +949,7 @@ export type QuestionUncheckedUpdateManyWithoutQuizInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   bankQuestionId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -917,6 +960,7 @@ export type QuestionCreateManyBankQuestionInput = {
   quizId: string
   position: number
   text: string
+  imageUrl?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -925,6 +969,7 @@ export type QuestionUpdateWithoutBankQuestionInput = {
   id?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   quiz?: Prisma.QuizUpdateOneRequiredWithoutQuestionsNestedInput
@@ -938,6 +983,7 @@ export type QuestionUncheckedUpdateWithoutBankQuestionInput = {
   quizId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   options?: Prisma.OptionUncheckedUpdateManyWithoutQuestionNestedInput
@@ -950,6 +996,7 @@ export type QuestionUncheckedUpdateManyWithoutBankQuestionInput = {
   quizId?: Prisma.StringFieldUpdateOperationsInput | string
   position?: Prisma.IntFieldUpdateOperationsInput | number
   text?: Prisma.StringFieldUpdateOperationsInput | string
+  imageUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -1008,6 +1055,7 @@ export type QuestionSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   quizId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   bankQuestionId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1024,6 +1072,7 @@ export type QuestionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Exte
   quizId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   bankQuestionId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1036,6 +1085,7 @@ export type QuestionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Exte
   quizId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   bankQuestionId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -1048,12 +1098,13 @@ export type QuestionSelectScalar = {
   quizId?: boolean
   position?: boolean
   text?: boolean
+  imageUrl?: boolean
   bankQuestionId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type QuestionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "quizId" | "position" | "text" | "bankQuestionId" | "createdAt" | "updatedAt", ExtArgs["result"]["question"]>
+export type QuestionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "quizId" | "position" | "text" | "imageUrl" | "bankQuestionId" | "createdAt" | "updatedAt", ExtArgs["result"]["question"]>
 export type QuestionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   quiz?: boolean | Prisma.QuizDefaultArgs<ExtArgs>
   bankQuestion?: boolean | Prisma.Question$bankQuestionArgs<ExtArgs>
@@ -1085,6 +1136,7 @@ export type $QuestionPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     quizId: string
     position: number
     text: string
+    imageUrl: string | null
     bankQuestionId: string | null
     createdAt: Date
     updatedAt: Date
@@ -1520,6 +1572,7 @@ export interface QuestionFieldRefs {
   readonly quizId: Prisma.FieldRef<"Question", 'String'>
   readonly position: Prisma.FieldRef<"Question", 'Int'>
   readonly text: Prisma.FieldRef<"Question", 'String'>
+  readonly imageUrl: Prisma.FieldRef<"Question", 'String'>
   readonly bankQuestionId: Prisma.FieldRef<"Question", 'String'>
   readonly createdAt: Prisma.FieldRef<"Question", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Question", 'DateTime'>

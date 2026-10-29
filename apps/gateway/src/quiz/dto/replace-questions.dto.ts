@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsOptional,
   IsString,
   MinLength,
   ValidateNested,
@@ -18,6 +19,10 @@ export class ReplaceOptionDto implements ReplaceOptionInput {
   @MinLength(1, { message: 'Option text must not be empty' })
   text!: string;
 
+  @IsOptional()
+  @IsString()
+  imageUrl?: string | null;
+
   @IsBoolean()
   isCorrect!: boolean;
 }
@@ -26,6 +31,10 @@ export class ReplaceQuestionDto implements ReplaceQuestionInput {
   @IsString()
   @MinLength(1, { message: 'Question text must not be empty' })
   text!: string;
+
+  @IsOptional()
+  @IsString()
+  imageUrl?: string | null;
 
   @IsArray()
   @ArrayMinSize(2, { message: 'Question must have at least 2 options' })

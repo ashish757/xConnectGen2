@@ -217,13 +217,10 @@ describe('TeacherQuestionBankPage', () => {
       expect(screen.getByText(/add question to bank/i)).toBeInTheDocument();
     });
 
-    // Check that math toolbar structure tab and visual editor are present
-    const structureTab = screen.getByRole('button', { name: /structure/i });
-    expect(structureTab).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /visual editor/i })).toBeInTheDocument();
-
-    // Expand the structure symbols palette by clicking Structure tab
-    await user.click(structureTab);
+    // Toggle on-screen symbol keyboard
+    const symbolsBtn = screen.getByRole('button', { name: /^symbols$/i });
+    expect(symbolsBtn).toBeInTheDocument();
+    await user.click(symbolsBtn);
 
     // Click sqrt symbol button
     const sqrtBtn = screen.getByRole('button', { name: '√x' });
@@ -231,7 +228,7 @@ describe('TeacherQuestionBankPage', () => {
     await user.click(sqrtBtn);
 
     // Textarea should now contain $\sqrt{x}$
-    const textarea = screen.getByPlaceholderText(/type your question statement/i) as HTMLTextAreaElement;
+    const textarea = screen.getByPlaceholderText(/type or paste the question statement/i) as HTMLTextAreaElement;
     expect(textarea.value).toContain('$\\sqrt{x}$');
   });
 

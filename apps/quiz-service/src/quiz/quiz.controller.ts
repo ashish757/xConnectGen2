@@ -22,6 +22,8 @@ import { GetQuizDto } from './dto/get-quiz.dto';
 import { ListQuizzesDto } from './dto/list-quizzes.dto';
 import { DeleteQuizDto } from './dto/delete-quiz.dto';
 import { ReplaceQuizQuestionsDto } from './dto/replace-quiz-questions.dto';
+import { AddDirectQuestionDto } from './dto/add-direct-question.dto';
+import { UpdateDirectQuestionDto } from './dto/update-direct-question.dto';
 import { AddQuestionsFromBankDto } from './dto/add-questions-from-bank.dto';
 import { RemoveQuizQuestionDto } from './dto/remove-quiz-question.dto';
 import { ReorderQuizQuestionsDto } from './dto/reorder-quiz-questions.dto';
@@ -94,6 +96,28 @@ export class QuizController {
     return this.quizService.replaceQuestions({
       quizId: dto.quizId,
       questions: dto.questions,
+      actor,
+    });
+  }
+
+  @MessagePattern(QUIZ_PATTERNS.QUESTIONS.ADD_DIRECT)
+  async addDirectQuestion(
+    @Payload() dto: AddDirectQuestionDto,
+    @Actor() actor: ActorContext,
+  ): Promise<QuizDetailResponse> {
+    return this.quizService.addDirectQuestion({
+      ...dto,
+      actor,
+    });
+  }
+
+  @MessagePattern(QUIZ_PATTERNS.QUESTIONS.UPDATE_DIRECT)
+  async updateDirectQuestion(
+    @Payload() dto: UpdateDirectQuestionDto,
+    @Actor() actor: ActorContext,
+  ): Promise<QuizDetailResponse> {
+    return this.quizService.updateDirectQuestion({
+      ...dto,
       actor,
     });
   }

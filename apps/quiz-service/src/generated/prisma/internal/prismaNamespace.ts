@@ -1070,6 +1070,9 @@ export const QuizScalarFieldEnum = {
   publishedAt: 'publishedAt',
   cancelledAt: 'cancelledAt',
   cancelReason: 'cancelReason',
+  shuffleQuestions: 'shuffleQuestions',
+  shuffleOptions: 'shuffleOptions',
+  showImmediateResult: 'showImmediateResult',
   lectureId: 'lectureId',
   lectureDate: 'lectureDate',
   attendanceRule: 'attendanceRule',
@@ -1089,6 +1092,7 @@ export const QuestionScalarFieldEnum = {
   quizId: 'quizId',
   position: 'position',
   text: 'text',
+  imageUrl: 'imageUrl',
   bankQuestionId: 'bankQuestionId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1102,6 +1106,7 @@ export const OptionScalarFieldEnum = {
   questionId: 'questionId',
   position: 'position',
   text: 'text',
+  imageUrl: 'imageUrl',
   isCorrect: 'isCorrect',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1160,6 +1165,7 @@ export type KeyChangeLogScalarFieldEnum = (typeof KeyChangeLogScalarFieldEnum)[k
 export const BankQuestionScalarFieldEnum = {
   id: 'id',
   text: 'text',
+  imageUrl: 'imageUrl',
   subjectCode: 'subjectCode',
   subjectName: 'subjectName',
   unit: 'unit',
@@ -1179,6 +1185,7 @@ export const BankOptionScalarFieldEnum = {
   bankQuestionId: 'bankQuestionId',
   position: 'position',
   text: 'text',
+  imageUrl: 'imageUrl',
   isCorrect: 'isCorrect',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -1305,6 +1312,13 @@ export type ListEnumQuizStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$P
 
 
 /**
+ * Reference to a field of type 'Boolean'
+ */
+export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
  * Reference to a field of type 'AttendanceRule'
  */
 export type EnumAttendanceRuleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AttendanceRule'>
@@ -1329,13 +1343,6 @@ export type EnumQuizAttendanceStateFieldRefInput<$PrismaModel> = FieldRefInputTy
  * Reference to a field of type 'QuizAttendanceState[]'
  */
 export type ListEnumQuizAttendanceStateFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QuizAttendanceState[]'>
-    
-
-
-/**
- * Reference to a field of type 'Boolean'
- */
-export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
     
 
 

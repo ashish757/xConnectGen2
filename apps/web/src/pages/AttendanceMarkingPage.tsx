@@ -1,7 +1,9 @@
 import * as React from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
+  apiSlice,
   useGetTeacherLectureRosterQuery,
+  useGetTeacherLecturesTodayQuery,
   useMarkTeacherAttendanceMutation,
   useEditTeacherAttendanceMutation,
   AttendanceRecordStatus,
@@ -24,6 +26,7 @@ import {
   Calendar,
   GraduationCap,
   MapPin,
+  Copy,
 } from 'lucide-react';
 
 export function AttendanceMarkingPage() {
@@ -42,6 +45,10 @@ export function AttendanceMarkingPage() {
 
   const [markAttendance, { isLoading: isMarking }] = useMarkTeacherAttendanceMutation();
   const [editAttendance, { isLoading: isEditing }] = useEditTeacherAttendanceMutation();
+
+  const { data: todayLectures } = useGetTeacherLecturesTodayQuery();
+  const [fetchRoster, { isLoading: isCopyingLecture }] =
+    apiSlice.endpoints.getTeacherLectureRoster.useLazyQuery();
 
   const isSaving = isMarking || isEditing;
 
@@ -200,6 +207,50 @@ export function AttendanceMarkingPage() {
     }
     setStatusMap(initialMap);
     setHasUnsavedChanges(false);
+  };
+
+  // Find earlier lecture today for this same teacher in this same batch
+  const earlierLectureToday = React.useMemo(() => {
+    if (!lecture || !Array.isArray(todayLectures)) return null;
+
+    const candidates = todayLectures
+      .filter(
+        (l) =>
+          l.id !== lecture.id &&
+          l.batchId === lecture.batchId &&
+          (l.periodNumber < lecture.periodNumber ||
+            new Date(l.startsAt).getTime() <
+              new Date(lecture.startsAt).getTime()) &&
+          l.attendanceState !== AttendanceState.UNMARKED,
+      )
+      .sort((a, b) => b.periodNumber - a.periodNumber);
+
+    return candidates[0] || null;
+  }, [lecture, todayLectures]);
+
+  const handleCopyFromEarlierLecture = async () => {
+    if (!earlierLectureToday || isLocked) return;
+    try {
+      const res = await fetchRoster(earlierLectureToday.id).unwrap();
+      if (res?.roster) {
+        const copiedMap: Record<string, AttendanceRecordStatus> = {};
+        for (const student of res.roster) {
+          if (student.status) {
+            copiedMap[student.id] = student.status;
+          }
+        }
+        setStatusMap((prev) => ({
+          ...prev,
+          ...copiedMap,
+        }));
+        setHasUnsavedChanges(true);
+        setSaveSuccessMessage(
+          `Attendance successfully copied from Period ${earlierLectureToday.periodNumber} (${earlierLectureToday.subjectCode}). Review and save changes.`,
+        );
+      }
+    } catch (err: any) {
+      setSaveErrorMessage('Failed to load previous lecture attendance.');
+    }
   };
 
   // Save Submission
@@ -535,6 +586,25 @@ export function AttendanceMarkingPage() {
                   className="h-7 text-xs text-muted-foreground hover:text-foreground"
                 >
                   Fill Remaining Present ({unmarkedCount})
+                </Button>
+              )}
+              {earlierLectureToday && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={isCopyingLecture}
+                  onClick={handleCopyFromEarlierLecture}
+                  className="h-7 text-xs border-indigo-500/40 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 gap-1.5 font-medium shadow-2xs"
+                  title={`Copy attendance from Period ${earlierLectureToday.periodNumber} (${earlierLectureToday.subjectCode}) marked earlier today`}
+                >
+                  {isCopyingLecture ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <Copy className="w-3.5 h-3.5" />
+                  )}
+                  <span>
+                    Copy from Period {earlierLectureToday.periodNumber} (earlier today)
+                  </span>
                 </Button>
               )}
             </div>
