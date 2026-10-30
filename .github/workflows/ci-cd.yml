@@ -141,7 +141,7 @@ jobs:
 
             echo "=== 4. Rebuilding & Starting Containers ==="
             sudo docker compose build
-            sudo docker compose up -d --remove-orphans
+            sudo docker compose up -d --remove-orphans --force-recreate
 
             echo "=== 5. Health Check Verification ==="
             sleep 8
