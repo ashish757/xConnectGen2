@@ -1,14 +1,19 @@
 -- CreateEnum
-CREATE TYPE "users"."BatchGroup_old" AS ENUM ('GROUP_1', 'GROUP_2');
-
--- CreateEnum
-CREATE TYPE "users"."DepartmentStatus" AS ENUM ('ACTIVE', 'INACTIVE');
-
--- CreateEnum
-CREATE TYPE "users"."ClusterStatus" AS ENUM ('ACTIVE', 'INACTIVE');
-
--- CreateEnum
-CREATE TYPE "users"."BatchGroupStatus" AS ENUM ('ACTIVE', 'INACTIVE');
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'users' AND t.typname = 'BatchGroup_old') THEN
+        CREATE TYPE "users"."BatchGroup_old" AS ENUM ('GROUP_1', 'GROUP_2');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'users' AND t.typname = 'DepartmentStatus') THEN
+        CREATE TYPE "users"."DepartmentStatus" AS ENUM ('ACTIVE', 'INACTIVE');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'users' AND t.typname = 'ClusterStatus') THEN
+        CREATE TYPE "users"."ClusterStatus" AS ENUM ('ACTIVE', 'INACTIVE');
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'users' AND t.typname = 'BatchGroupStatus') THEN
+        CREATE TYPE "users"."BatchGroupStatus" AS ENUM ('ACTIVE', 'INACTIVE');
+    END IF;
+END $$;
 
 -- CreateTable
 CREATE TABLE IF NOT EXISTS "users"."BatchGroup" (
