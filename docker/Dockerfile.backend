@@ -24,7 +24,7 @@ RUN npm run build
 
 FROM node:20-bookworm-slim AS runner
 WORKDIR /app
-RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y openssl ca-certificates dumb-init && rm -rf /var/lib/apt/lists/*
 ARG APP_NAME
 ENV APP_NAME=${APP_NAME}
 ENV NODE_ENV=production
@@ -34,4 +34,6 @@ COPY --from=builder /app /app
 
 WORKDIR /app/apps/${APP_NAME}
 
+# Use dumb-init as PID 1 for proper signal forwarding and graceful shutdown
+ENTRYPOINT ["/usr/bin/dumb-init", "--"]
 CMD ["node", "dist/main.js"]

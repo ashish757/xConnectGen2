@@ -1,5 +1,23 @@
+x-logging: &default-logging
+  logging:
+    driver: "json-file"
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+x-node-service: &node-service
+  <<: *default-logging
+  restart: unless-stopped
+  deploy:
+    resources:
+      limits:
+        memory: 512M
+      reservations:
+        memory: 128M
+
 services:
   postgres:
+    <<: *default-logging
     image: postgres:16-alpine
     container_name: xconnect-postgres
     environment:
@@ -10,15 +28,22 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./docker/postgres/init-schemas.sql:/docker-entrypoint-initdb.d/init-schemas.sql:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U xconnect_user -d xconnect"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-xconnect_user} -d ${DB_NAME:-xconnect}"]
       interval: 3s
       timeout: 3s
       retries: 10
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 1024M
+        reservations:
+          memory: 256M
     networks:
       - xconnect-net
 
   migrations:
+    <<: *default-logging
     image: xconnect-migrations:latest
     build:
       context: .
@@ -28,15 +53,15 @@ services:
     container_name: xconnect-migrations
     command: >
       sh -c "
-        cd /app/apps/auth-service && DATABASE_URL=\"postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=auth\" npx prisma migrate deploy &&
-        cd /app/apps/user-service && DATABASE_URL=\"postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=users\" npx prisma migrate deploy &&
-        cd /app/apps/quiz-service && DATABASE_URL=\"postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=quiz\" npx prisma migrate deploy &&
-        cd /app/apps/academic-service && DATABASE_URL=\"postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=academic\" npx prisma migrate deploy
+        cd /app/apps/auth-service && DATABASE_URL=\"postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=auth\" npx prisma migrate deploy &&
+        cd /app/apps/user-service && DATABASE_URL=\"postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=users\" npx prisma migrate deploy &&
+        cd /app/apps/quiz-service && DATABASE_URL=\"postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=quiz\" npx prisma migrate deploy &&
+        cd /app/apps/academic-service && DATABASE_URL=\"postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=academic\" npx prisma migrate deploy
       "
     env_file:
       - .env.docker
     environment:
-      DATABASE_URL: "postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect"
+      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}"
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,6 +70,7 @@ services:
     restart: "no"
 
   auth-service:
+    <<: *node-service
     image: xconnect-auth-service:latest
     build:
       context: .
@@ -57,15 +83,21 @@ services:
     environment:
       PORT: 4001
       HOST: 0.0.0.0
-      DATABASE_URL: "postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=auth"
+      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=auth"
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s = require('net').connect(4001, '127.0.0.1', () => { s.destroy(); process.exit(0); }); s.on('error', () => process.exit(1));"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
     depends_on:
       migrations:
         condition: service_completed_successfully
-    restart: unless-stopped
     networks:
       - xconnect-net
 
   user-service:
+    <<: *node-service
     image: xconnect-user-service:latest
     build:
       context: .
@@ -78,17 +110,25 @@ services:
     environment:
       PORT: 4002
       HOST: 0.0.0.0
-      DATABASE_URL: "postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=users"
+      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=users"
       AUTH_HOST: auth-service
       AUTH_PORT: 4001
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s = require('net').connect(4002, '127.0.0.1', () => { s.destroy(); process.exit(0); }); s.on('error', () => process.exit(1));"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
     depends_on:
       migrations:
         condition: service_completed_successfully
-    restart: unless-stopped
+      auth-service:
+        condition: service_healthy
     networks:
       - xconnect-net
 
   quiz-service:
+    <<: *node-service
     image: xconnect-quiz-service:latest
     build:
       context: .
@@ -101,17 +141,23 @@ services:
     environment:
       PORT: 4003
       HOST: 0.0.0.0
-      DATABASE_URL: "postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=quiz"
+      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=quiz"
       ACADEMIC_HOST: academic-service
       ACADEMIC_PORT: 4004
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s = require('net').connect(4003, '127.0.0.1', () => { s.destroy(); process.exit(0); }); s.on('error', () => process.exit(1));"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
     depends_on:
       migrations:
         condition: service_completed_successfully
-    restart: unless-stopped
     networks:
       - xconnect-net
 
   academic-service:
+    <<: *node-service
     image: xconnect-academic-service:latest
     build:
       context: .
@@ -124,17 +170,23 @@ services:
     environment:
       PORT: 4004
       HOST: 0.0.0.0
-      DATABASE_URL: "postgresql://xconnect_user:XConnect_Prod_2026_Secure!@postgres:5432/xconnect?schema=academic"
+      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=academic"
       QUIZ_HOST: quiz-service
       QUIZ_PORT: 4003
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s = require('net').connect(4004, '127.0.0.1', () => { s.destroy(); process.exit(0); }); s.on('error', () => process.exit(1));"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
     depends_on:
       migrations:
         condition: service_completed_successfully
-    restart: unless-stopped
     networks:
       - xconnect-net
 
   gateway:
+    <<: *node-service
     image: xconnect-gateway:latest
     build:
       context: .
@@ -154,20 +206,26 @@ services:
       QUIZ_PORT: 4003
       ACADEMIC_HOST: academic-service
       ACADEMIC_PORT: 4004
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1));"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
     depends_on:
       auth-service:
-        condition: service_started
+        condition: service_healthy
       user-service:
-        condition: service_started
+        condition: service_healthy
       quiz-service:
-        condition: service_started
+        condition: service_healthy
       academic-service:
-        condition: service_started
-    restart: unless-stopped
+        condition: service_healthy
     networks:
       - xconnect-net
 
   admin-gateway:
+    <<: *node-service
     image: xconnect-admin-gateway:latest
     build:
       context: .
@@ -189,20 +247,26 @@ services:
       QUIZ_PORT: 4003
       ACADEMIC_HOST: academic-service
       ACADEMIC_PORT: 4004
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3100/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1));"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
     depends_on:
       auth-service:
-        condition: service_started
+        condition: service_healthy
       user-service:
-        condition: service_started
+        condition: service_healthy
       quiz-service:
-        condition: service_started
+        condition: service_healthy
       academic-service:
-        condition: service_started
-    restart: unless-stopped
+        condition: service_healthy
     networks:
       - xconnect-net
 
   nginx:
+    <<: *default-logging
     image: xconnect-nginx:latest
     build:
       context: .
@@ -210,12 +274,24 @@ services:
     container_name: xconnect-nginx
     ports:
       - "80:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/api/health || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
     depends_on:
       gateway:
-        condition: service_started
+        condition: service_healthy
       admin-gateway:
-        condition: service_started
+        condition: service_healthy
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 256M
+        reservations:
+          memory: 64M
     networks:
       - xconnect-net
 
