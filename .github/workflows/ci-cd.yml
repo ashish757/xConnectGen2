@@ -148,4 +148,8 @@ jobs:
             curl -sf http://localhost/api/health > /dev/null || (echo "ERROR: Public Gateway Unhealthy!" && exit 1)
             curl -sf http://localhost/admin-api/health > /dev/null || (echo "ERROR: Admin Gateway Unhealthy!" && exit 1)
 
+            echo "=== 6. Automated Maintenance (Prune Build Cache & Old Images) ==="
+            sudo docker builder prune -af --filter "until=24h" || true
+            sudo docker image prune -f || true
+
             echo "=== DEPLOYMENT SUCCESSFUL ==="
