@@ -36,7 +36,7 @@ ALTER TABLE "academic"."timetables" ALTER COLUMN "batchGroup" DROP NOT NULL;
 CREATE INDEX IF NOT EXISTS "timetables_batchGroupId_idx" ON "academic"."timetables"("batchGroupId");
 
 -- Drop deprecated bell schedule tables
-ALTER TABLE "academic"."bell_periods" DROP CONSTRAINT IF EXISTS "bell_periods_scheduleId_fkey";
+ALTER TABLE IF EXISTS "academic"."bell_periods" DROP CONSTRAINT IF EXISTS "bell_periods_scheduleId_fkey";
 DROP TABLE IF EXISTS "academic"."bell_periods";
 DROP TABLE IF EXISTS "academic"."bell_schedules";
 
