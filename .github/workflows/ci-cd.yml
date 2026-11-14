@@ -121,19 +121,22 @@ jobs:
     steps:
       - name: Trigger Remote Deployment over SSH
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          DEPLOY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.AZURE_VM_HOST }}
           username: ${{ secrets.AZURE_VM_USER }}
           key: ${{ secrets.AZURE_SSH_PRIVATE_KEY }}
           timeout: 120s
           command_timeout: 15m
+          envs: DEPLOY_TOKEN
           script: |
             set -e
             echo "=== 1. Navigating to project directory ==="
             cd /home/azureuser/xconnect
 
             echo "=== 2. Pulling latest code from origin/main ==="
-            git fetch https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git main
+            git fetch https://x-access-token:${DEPLOY_TOKEN}@github.com/${{ github.repository }}.git main
             git reset --hard FETCH_HEAD
 
             echo "=== 3. Running Database Migrations ==="
