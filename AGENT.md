@@ -4,16 +4,18 @@
 A web platform for a single college: timed quizzes, timetables and attendance across many batches, growing into a college management system. Teachers create quizzes and mark attendance; students attempt quizzes and view attendance; super admins (the developers) manage accounts, batches and timetables until a management role exists.
 
 Read these before any task:
+- `docs/ARCHITECTURE.md`: end-to-end internal workings, domain glossary (business + technical terms), triggers, crons, and cross-service flows
+- `docs/API_AND_CONTRACTS.md`: HTTP gateway routes, TCP message patterns, frontend routes, and `ErrorCode` mappings
 - `docs/PRD.md`: product requirements (source of truth for behaviour; Part C covers timetable, attendance and the quiz link)
 - `docs/DECISIONS.md`: architecture decisions already made
 
-If a task conflicts with either file, stop and ask instead of choosing silently.
+If a task conflicts with `docs/PRD.md` or `docs/DECISIONS.md`, stop and ask instead of choosing silently.
 
 ## Tech stack
 - Monorepo: npm workspaces + Turborepo. Package scope: `@xconnect`.
 - Backend: NestJS (TypeScript), not Next.js. Nest microservices over TCP for now.
-- Database: PostgreSQL with Prisma, one Postgres schema per service.
-- Frontend: React + TypeScript + Vite, Redux Toolkit (RTK Query), shadcn/ui on Tailwind.
+- Database: PostgreSQL with Prisma, one Postgres schema per service (`auth`, `users`, `quiz`, `academic`).
+- Frontend: React + TypeScript + Vite, Redux Toolkit (RTK Query), shadcn/ui on Tailwind, KaTeX (`@xconnect/ui`).
 
 ## Repo layout and ports
 - `apps/gateway` (3000): public HTTP gateway for students and teachers
@@ -24,7 +26,8 @@ If a task conflicts with either file, stop and ask instead of choosing silently.
 - `packages/config`: shared TypeScript base config
 - `packages/contracts`: service names, message names, payload types, error codes
 - `packages/common`: shared guards, decorators, exception filter, CSRF guard, cookie helper, logging
-- `packages/ui`, `packages/api-client`: shared by both web apps (when created)
+- `packages/ui`: shared shadcn/Tailwind components plus `MathText` (KaTeX + `mhchem` renderer)
+- `packages/api-client`: shared `createSessionManager` (in-memory token, single-flight refresh) used by both web apps
 
 ## Architecture rules (do not break)
 1. Every Nest app is a standalone package. Do NOT use Nest's own monorepo mode.
@@ -92,7 +95,13 @@ If a task conflicts with either file, stop and ask instead of choosing silently.
     - Task F5: Teacher Question Bank management page, "Add questions from bank" dialog with multi-unit filter, and quiz question list management.
     - Task F6: Full documentation sync across PRD, DECISIONS, and AGENT instructions.
   - Task G1 (Stored per-attempt shuffle: migration adding nullable `questionOrder` and `optionOrder` JSONB to `Attempt`; pure Fisher-Yates shuffle with `crypto.randomInt` and uniformity tests; deterministic order generation and atomic persistence on attempt creation with P2002 concurrency race condition handling; student payload built with student-safe 1..N / 1..M positions stripping `isCorrect` and `originalPosition`; backward compatibility for legacy null-order attempts; teacher read-only inspection endpoint `quiz.teacher.get-student-attempt-view` via `/quizzes/:id/students/:studentId/attempt-view` preserving original authoring analysis while revealing student-specific presented order and responses; 100% test pass with 90 tests in quiz-service, 27 tests in gateway; full monorepo turbo build; and live curl walkthrough script `apps/gateway/scripts/walkthrough-g1.sh` verifying distinct per-student orders, reload stability, grading by option id, and security boundaries) is complete.
+  - **Implemented enhancements beyond original task specs (verified in codebase):**
+    - Generalized `DaySettings.shortBreaks` (`ShortBreakConfig[]`) alongside deprecated `breakAfterPeriod`/`breakMinutes`.
+    - Arbitrary student section partitioning (`users.student_sections` `partition` + `code`) integrated into timetables (`subGroupKey`: `ALL`, `LAB:G1`, `LAB:G2`, `<PARTITION>:<CODE>`), lecture generation, attendance rosters, and `admin-web` (`BatchSectionsPage`).
+    - Multi-period block lectures (`blockId`, `blockIndex`, `blockSize`) and room labels (`room`/`roomLabel`).
+    - Quiz image uploads (`apps/gateway/src/upload`, Cloudinary with local disk fallback `/uploads/quiz-images/:filename`), `Quiz` toggles (`shuffleQuestions`, `shuffleOptions`, `showImmediateResult`), and retained direct question authoring (`add-direct`, `update-direct`, `replace`) alongside Question Bank import (`from-bank`).
+    - Docker Compose + Nginx reverse proxy (`docker-compose.yml`, `docker/`) and k6/Node load-test suite (`load-tests/`).
 - Next: Task G2 (Quiz content cache, compression and load check).
 
 ## Out of scope for now
-Redis, WebSockets, file uploads and image storage, anti-cheating measures, the management role, draft and substitute attendance, announcements, mobile client.
+Redis, WebSockets, anti-cheating measures, the management role, draft and substitute attendance, announcements, mobile client.

@@ -15,7 +15,7 @@
 - One local PostgreSQL database (`xconnect`), one Postgres schema per service: `auth`, `users`, `quiz`, `academic`. Each service connects with `DATABASE_URL=...?schema=<name>` and keeps its own Prisma schema, client and migrations. Migrations only, never `db push`. Ids are UUIDs.
 - No foreign keys across services. Other services' ids are stored as plain values with display snapshots (batch code, subject code, and so on).
 - Batches, departments, clusters, students and teachers live in the User Service.
-- Local development uses an installed PostgreSQL (no Docker for now). Secrets stay in git-ignored `.env` files; only `.env.example` is committed.
+- Local development uses an installed PostgreSQL; production/containerized deployment definitions also exist in `docker-compose.yml` + `docker/` (Nginx reverse proxy, multi-stage backend Dockerfiles, schema init SQL). Secrets stay in git-ignored `.env` files; only `.env.example` is committed.
 
 ## Time
 - All calendar-day logic (lecture dates, attendance edit windows, quiz dates) uses Asia/Kolkata (IST). Instants are stored in UTC. The server clock is the authority. Tests must cover midnight boundaries.
@@ -42,8 +42,10 @@
 
 ## Timetable
 - A weekly Timetable per batch (versioned by effective dates) with TimetableSlots, plus generated dated Lectures. Attendance and quizzes refer to Lectures, never to weekly slots.
-- Global institutional DaySettings (`firstLectureStart`, `lectureMinutes`, `breakAfterPeriod`, `breakMinutes`, `lunchMinutes`, `lecturesPerDay`) define college schedule parameters.
+- Global institutional DaySettings (`firstLectureStart`, `lectureMinutes`, `lunchMinutes`, `lecturesPerDay`, `shortBreaks: ShortBreakConfig[]`, plus deprecated fallback fields `breakAfterPeriod`, `breakMinutes`) define college schedule parameters.
 - Each timetable specifies its own `lunchAfterPeriod` (1 to lecturesPerDay - 1). Period times are computed dynamically via `calculateAllPeriodTimes(daySettings, lunchAfterPeriod)`.
+- **Student Section Partitions:** Beyond legacy `G1`/`G2` (`Student.subGroup`), batches support arbitrary named partitions in `users.student_sections` (`partition`, `code`, e.g., `LAB:G1`, `ELECTIVE:DV1`). Timetable slots and generated lectures index this via `subGroupKey` (`ALL`, `LAB:G1`, `<PARTITION>:<CODE>`), and attendance rosters filter accordingly.
+- **Multi-Period Block Lectures:** Slots with `durationPeriods` (1 to 4) generate linked `Lecture` rows sharing `blockId`, `blockIndex` (1..N), and `blockSize`.
 - Teacher clashes are detected by clock-time overlap, not period number, backed by a PostgreSQL exclusion constraint.
 - Weekly pattern changes apply from a chosen date and never alter the past. Holidays, shortened days and one-day overrides edit lectures for specific dates only and are audited.
 
@@ -184,14 +186,14 @@
 - Author identity (`authorTeacherId`, `authorName`) is snapshotted to attribute contribution.
 - Deletions are soft-archived (`status = 'ARCHIVED'`) to ensure historical references remain discoverable.
 
-### 2. Standalone Copy Integrity for Quizzes
-- Adding a bank question to a quiz copies the question text and all options into the quiz's `Question` and `Option` tables in one atomic transaction.
+### 2. Standalone Copy Integrity & Dual Authoring Compatibility
+- Adding a bank question to a quiz copies the question text, `imageUrl`, and all options into the quiz's `Question` and `Option` tables in one atomic transaction.
 - `Question.bankQuestionId` is a nullable foreign key pointing to `BankQuestion(id)` with `ON DELETE SET NULL`.
 - Edits or archival of bank questions NEVER mutate existing quizzes, historical attempts, or student scorecards.
-- Direct question typing inside quizzes (`quiz.questions.replace` and `PUT /quizzes/:id/questions`) is removed.
 - Quizzes support adding questions from bank (`POST /quizzes/:id/questions/from-bank`), removing questions (`DELETE /quizzes/:id/questions/:questionId`), and reordering (`POST /quizzes/:id/questions/reorder`).
+- **Implementation Note:** For backwards compatibility and inline authoring flexibility, direct quiz question endpoints (`POST /quizzes/:id/questions`, `PATCH /quizzes/:id/questions/:questionId`, `PUT /quizzes/:id/questions`) remain active in `quiz-service`, `gateway`, and `QuizModal.tsx` alongside the Question Bank workflow.
 
-### 3. Draft vs. Schedule Lifecycle
+### 3. Draft vs. Schedule Lifecycle & Quiz Options
 - `Quiz.startsAt`, `Quiz.durationMinutes`, and `Quiz.endsAt` are nullable in the database.
 - A database CHECK constraint guarantees that any quiz whose status is not `DRAFT` must have all three scheduling columns populated:
   `CHECK ("status" = 'DRAFT' OR ("startsAt" IS NOT NULL AND "durationMinutes" IS NOT NULL AND "endsAt" IS NOT NULL))`
@@ -202,14 +204,23 @@
   3. At least 1 question assigned to the quiz (`NO_QUESTIONS`).
   4. Matching calendar date if linked to a lecture (`QUIZ_LECTURE_MISMATCH`).
 - A scheduled quiz can be returned to draft before it starts (`POST /quizzes/:id/unschedule`).
+- `Quiz` includes `shuffleQuestions` (default `true`), `shuffleOptions` (default `true`), and `showImmediateResult` (default `true`).
 
-### 4. Math Authoring Tools & KaTeX Rendering
+### 4. Quiz Delivery: Stored Per-Attempt Shuffle & Content Cache (Task G1 Complete, G2 Pending)
+- **Stored Per-Attempt Shuffle (`shuffle.util.ts`):** On attempt creation (`quiz.student.start`), `generateAttemptOrders` executes an unbiased Fisher-Yates shuffle using Node's `crypto.randomInt` (respecting `shuffleQuestions` and `shuffleOptions`), storing `questionOrder` and `optionOrder` (JSONB) on `Attempt` in the same transaction. Concurrent starts collide on `@@unique([quizId, studentId])` (`P2002`) and return the persisted attempt & order unchanged.
+- **Student-Safe Projection & Teacher Inspection:** Student payloads renumber questions/options `1..N` / `1..M` and strip `isCorrect` and original positions. Grading and key correction operate by question/option UUIDs, unaffected by presentation order. Teachers view aggregate analytics in original authoring order and can inspect a student's exact presented order read-only via `GET /quizzes/:id/students/:studentId/attempt-view`.
+- **Quiz Content Cache (Task G2 — Designed, Not Yet Implemented):** Per `docs/QUIZ_DELIVERY.md`, a single-flight in-memory `QuizContentCache` (abstracted behind an interface so Redis can replace it later) and response compression remain pending for Task G2.
+
+### 5. Media Uploads (Quiz & Question Images)
+- Image uploads are implemented via `UploadModule` in `apps/gateway` (`POST /upload/image`, max 10 MB, `TEACHER` / `SUPER_ADMIN`). Images upload to Cloudinary when `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` are configured, falling back to local server disk (`uploads/quiz-images/`) served publicly at `GET /uploads/quiz-images/:filename`.
+
+### 6. Math Authoring Tools & KaTeX Rendering
 - Math is stored as Markdown with LaTeX (inline `$...$`, block `$$...$$`).
-- Formula authoring tools (symbol palette with Greek, operators, calculus, relations, arrows, subscripts/superscripts, and visual LaTeX insertion) are provided in the Question Bank modal.
-- Formulas are rendered safely across all views (Question Bank, Add to Quiz selector, Quiz Preview, Student Attempt screen, and Results) via `MathText` using bundled KaTeX with `trust: false`, strict limits, and inline fallback handling.
+- Formula authoring tools (symbol palette in `UnifiedQuestionEditor.tsx` covering algebra, Greek letters, calculus, relations/sets, chemistry, plus LaTeX paste auto-wrapping) and live preview are provided in the question editor.
+- Formulas are rendered safely across all views (Question Bank, Add to Quiz selector, Quiz Preview, Student Attempt screen, and Results) via `MathText` using bundled KaTeX + `mhchem` with `trust: false`, `maxSize: 50`, `maxExpand: 100`, `output: 'htmlAndMathml'`, and inline error fallback handling.
 - Raw HTML in questions and options remains forbidden.
 
-### 5. Subject Catalog & Timetable Prioritization
+### 7. Subject Catalog & Timetable Prioritization
 - Academic catalog subject listing (`academic.catalog.subjects.list`) accepts `teacherId`.
 - Active timetable slots are checked to tag `taughtByMe: true`.
 - Subjects taught by the teacher are sorted first, followed alphabetically by code.

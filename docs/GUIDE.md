@@ -24,7 +24,7 @@ npx turbo dev
 
 ## 2. System Architecture & Topology
 
-The project is structured as a Turborepo monorepo with 8 independent applications (2 frontends, 2 gateways, 4 microservices), 3 shared packages, and 1 local PostgreSQL database (`xconnect`) divided into dedicated schemas.
+The project is structured as a Turborepo monorepo with 8 independent applications (2 frontends, 2 gateways, 4 microservices), 5 shared packages (`contracts`, `common`, `api-client`, `ui`, `config`), and 1 PostgreSQL database (`xconnect`) divided into 4 dedicated schemas.
 
 ```
                     ┌───────────────────────────────┐     ┌───────────────────────────────┐
@@ -123,6 +123,8 @@ Each application has an `.env.example` file. Ensure `.env` is populated for each
   AUTH_PORT=4001
   USER_HOST=127.0.0.1
   USER_PORT=4002
+  QUIZ_HOST=127.0.0.1
+  QUIZ_PORT=4003
   ```
 
 - **`apps/gateway/.env`**:
@@ -491,4 +493,4 @@ npx tsx scripts/benchmark-concurrency.ts
 | `403 Forbidden` on `/catalog/batches` | Calling endpoint with a Student token or missing token | Log in as a Teacher (`Role.TEACHER`) or Admin to access catalog lookup |
 
 ---
-*Happy testing! For questions on requirements, consult [`docs/College Quiz Platform PRD (v1).md`](file:///Users/ashish/Developer/xConnectGen2/docs/College%20Quiz%20Platform%20PRD%20%28v1%29.md) and [`docs/DESCISIONS.md`](file:///Users/ashish/Developer/xConnectGen2/docs/DESCISIONS.md).*
+*For full architectural context, consult [`docs/ARCHITECTURE.md`](file:///Users/ashish/Developer/xConnectGen2/docs/ARCHITECTURE.md), [`docs/API_AND_CONTRACTS.md`](file:///Users/ashish/Developer/xConnectGen2/docs/API_AND_CONTRACTS.md), [`docs/PRD.md`](file:///Users/ashish/Developer/xConnectGen2/docs/PRD.md), and [`docs/DECISIONS.md`](file:///Users/ashish/Developer/xConnectGen2/docs/DECISIONS.md).*

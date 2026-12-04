@@ -207,9 +207,10 @@ Creating a student account triggers creation of the matching credential in the A
   - Authoring includes rich math formula tools: visual editor, categorized symbol palette, direct LaTeX typing, and live rendering with KaTeX.
   - Soft deletion / archiving preserves integrity for historical references.
 - **Quiz Construction**:
-  - Raw question typing inside the quiz editor is eliminated (`quiz.questions.replace` removed).
-  - Questions are added from the bank via `POST /quizzes/:id/questions/from-bank`. Adding questions creates a full standalone copy of the text, options, and correctness flag with `bankQuestionId` tracked with `onDelete: SetNull`.
+  - Primary workflow adds questions from the bank via `POST /quizzes/:id/questions/from-bank`. Adding questions creates a full standalone copy of the text, `imageUrl`, options, and correctness flag with `bankQuestionId` tracked with `onDelete: SetNull`.
   - Existing questions in a quiz can be removed (`DELETE /quizzes/:id/questions/:questionId`) or reordered (`POST /quizzes/:id/questions/reorder`).
+  - Direct quiz question authoring/editing endpoints (`POST /quizzes/:id/questions`, `PATCH /quizzes/:id/questions/:questionId`, `PUT /quizzes/:id/questions`) remain supported in the backend and `QuizModal` for inline compatibility.
+  - Quiz options include `shuffleQuestions`, `shuffleOptions`, and `showImmediateResult` (all default `true`), plus stored per-attempt Fisher-Yates shuffling (`crypto.randomInt`) on `Attempt`.
   - Maximum 100 questions per quiz.
 - **Draft vs. Schedule**:
   - Saving a draft does not require `startsAt` or `durationMinutes`.
@@ -234,7 +235,7 @@ Creating a student account triggers creation of the matching credential in the A
 
 ### 9.8 File storage (for question images)
 
-Hosting (Azure or AWS) is undecided, so file storage is built behind a small interface: store a file, get a time-limited URL, delete a file. In development it uses local disk. A provider adapter (S3 or Azure Blob) is added once hosting is chosen, with no change to the rest of the code. Rules once enabled: authenticated teachers only, allowed types JPEG, PNG and WebP, size cap of a few megabytes, files re-encoded to strip metadata, random file names, and no direct execution paths. Image upload is therefore a gated feature in v1: the Markdown already accepts image URLs, but the upload endpoint ships once storage is decided.
+Image uploads for questions and options are implemented in `apps/gateway` (`POST /upload/image`, max 10 MB, restricted to `TEACHER` and `SUPER_ADMIN`). When `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` are configured, images upload to Cloudinary; otherwise `UploadService` falls back to local disk (`uploads/quiz-images/`) served publicly at `GET /uploads/quiz-images/:filename`.
 
 ## 10. Non-functional requirements
 
@@ -387,10 +388,10 @@ This part adds the academic side of the college to the platform: a weekly timeta
 ## 14. College facts the system must model
 
 - Classes run Monday to Friday. Saturday and Sunday are off.
-- **Institutional Day Timings:** The college defines a single global day timing configuration (`DaySettings`): first lecture start time (e.g. 08:50), lecture duration (e.g. 50 mins), morning break period & duration (e.g. 10 mins after period 2), lunch break duration (e.g. 50 mins), and total lectures per day (e.g. 8). All period clock times across the institution are dynamically calculated from this institutional configuration plus each timetable's individual lunch break position.
+- **Institutional Day Timings:** The college defines a single global day timing configuration (`DaySettings`): first lecture start time (e.g. 08:50), lecture duration (e.g. 50 mins), generalized short breaks (`shortBreaks: ShortBreakConfig[]`, e.g. 10 mins after period 2, plus deprecated fallback fields `breakAfterPeriod`/`breakMinutes`), lunch break duration (e.g. 50 mins), and total lectures per day (e.g. 8). All period clock times across the institution are dynamically calculated from this institutional configuration plus each timetable's individual lunch break position.
 - **Per-Timetable Lunch Break:** Each weekly timetable specifies its own lunch break position via `lunchAfterPeriod` (typically after period 4 or period 5, but configurable to any period 1 to N-1). Batches from the same or different subgroups can have distinct lunch positions.
 - Every batch has its own timetable (CSE15, CSE16 and so on each have one).
-- A lecture is either a normal lecture for the whole batch, or a lab for one sub-group (G1 or G2) of the batch. In a lab period, G1 and G2 can have different teachers and different subjects at the same time.
+- A lecture is either a normal lecture for the whole batch (`subGroupKey = 'ALL'`), a lab for one sub-group (`G1` or `G2`), or a split across arbitrary named student section partitions (`users.student_sections` `partition` + `code`, encoded in `subGroupKey` as `<PARTITION>:<CODE>`). In a partitioned period, non-overlapping splits can have different teachers, subjects, and rooms at the same time.
 - Each lecture has a subject (name and code), a teacher, a period number, and start and end times.
 
 Batch groups are dynamic records created optionally per branch by super admins, not hardcoded enums.

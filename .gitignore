@@ -9,3 +9,5 @@ backups/
 
 !.env.example
 evidence/
+
+*.pem
