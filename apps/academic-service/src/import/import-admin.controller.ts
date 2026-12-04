@@ -4,12 +4,17 @@ import {
   ACADEMIC_ADMIN_PATTERNS,
   ActorContext,
   ImportJobResponse,
+  ImportJobSummary,
   ImportJobType,
+  ImportPreviewResponse,
   ImportRowResponse,
   PaginatedResult,
 } from '@xconnect/contracts';
 import { ImportService } from './import.service';
 import { StageImportDto } from './dto/stage-import.dto';
+import { PreviewImportDto } from './dto/preview-import.dto';
+import { GetImportSummaryDto } from './dto/get-import-summary.dto';
+import { RemoveErrorRowsDto } from './dto/remove-error-rows.dto';
 import { ListImportJobsDto } from './dto/list-import-jobs.dto';
 import { GetImportJobDto } from './dto/get-import-job.dto';
 import { ListImportRowsDto } from './dto/list-import-rows.dto';
@@ -24,6 +29,18 @@ import { AdminOnly, Actor } from '../common/decorators';
 @Controller()
 export class ImportAdminController {
   constructor(private readonly importService: ImportService) {}
+
+  @MessagePattern(ACADEMIC_ADMIN_PATTERNS.IMPORT.PREVIEW)
+  async preview(
+    @Payload() dto: PreviewImportDto,
+    @Actor() actor: ActorContext,
+  ): Promise<ImportPreviewResponse> {
+    return this.importService.preview({
+      ...dto,
+      type: dto.type || ImportJobType.TIMETABLES,
+      actor,
+    });
+  }
 
   @MessagePattern(ACADEMIC_ADMIN_PATTERNS.IMPORT.STAGE)
   async stage(
@@ -52,6 +69,13 @@ export class ImportAdminController {
     return this.importService.getJob(dto.id);
   }
 
+  @MessagePattern(ACADEMIC_ADMIN_PATTERNS.IMPORT.SUMMARY)
+  async getSummary(
+    @Payload() dto: GetImportSummaryDto,
+  ): Promise<ImportJobSummary> {
+    return this.importService.getSummary(dto.jobId);
+  }
+
   @MessagePattern(ACADEMIC_ADMIN_PATTERNS.IMPORT.LIST_ROWS)
   async listRows(
     @Payload() dto: ListImportRowsDto,
@@ -74,6 +98,14 @@ export class ImportAdminController {
     @Actor() actor: ActorContext,
   ): Promise<ImportRowResponse> {
     return this.importService.removeRow(actor, dto.jobId, dto.rowId);
+  }
+
+  @MessagePattern(ACADEMIC_ADMIN_PATTERNS.IMPORT.REMOVE_ERROR_ROWS)
+  async removeErrorRows(
+    @Payload() dto: RemoveErrorRowsDto,
+    @Actor() actor: ActorContext,
+  ): Promise<{ removedCount: number; job: ImportJobResponse }> {
+    return this.importService.removeErrorRows({ ...dto, actor });
   }
 
   @MessagePattern(ACADEMIC_ADMIN_PATTERNS.IMPORT.COMMIT)

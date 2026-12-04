@@ -24,6 +24,8 @@ import {
   type ResetTeacherCredentialsResponse,
   type StudentResponse,
   type ImportJobResponse,
+  type ImportJobSummary,
+  type ImportPreviewResponse,
   type ImportRowResponse,
   type RetrieveImportCredentialsResponse,
   type AuditEntryItem,
@@ -38,6 +40,7 @@ import {
   type SubGroup,
   type ImportJobType,
   type ImportJobStatus,
+  type ImportPlannedAction,
   type ImportRowStatus,
   type SubjectResponse,
   SubjectType,
@@ -718,13 +721,35 @@ export const apiSlice = createApi({
     }),
 
     // Bulk Imports
-    stageImport: builder.mutation<
-      ImportJobResponse,
-      { type: 'students' | 'teachers'; file: File }
+    previewImport: builder.mutation<
+      ImportPreviewResponse,
+      { type: 'students' | 'teachers'; file: File; sheetName?: string }
     >({
-      query: ({ type, file }) => {
+      query: ({ type, file, sheetName }) => {
         const formData = new FormData();
         formData.append('file', file);
+        if (sheetName) formData.append('sheetName', sheetName);
+        return {
+          url: `/admin/imports/${type}/preview`,
+          method: 'POST',
+          body: formData,
+        };
+      },
+    }),
+    stageImport: builder.mutation<
+      ImportJobResponse,
+      {
+        type: 'students' | 'teachers';
+        file: File;
+        sheetName?: string;
+        columnMapping?: Record<string, string>;
+      }
+    >({
+      query: ({ type, file, sheetName, columnMapping }) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        if (sheetName) formData.append('sheetName', sheetName);
+        if (columnMapping) formData.append('columnMapping', JSON.stringify(columnMapping));
         return {
           url: `/admin/imports/${type}`,
           method: 'POST',
@@ -752,13 +777,48 @@ export const apiSlice = createApi({
       query: (id) => `/admin/imports/${id}`,
       providesTags: (_res, _err, id) => [{ type: 'Imports', id }],
     }),
+    getImportSummary: builder.query<ImportJobSummary, string>({
+      query: (jobId) => `/admin/imports/${jobId}/summary`,
+      providesTags: (_res, _err, jobId) => [
+        { type: 'Imports', id: jobId },
+        'ImportRows',
+      ],
+    }),
     getImportRows: builder.query<
       PaginatedResult<ImportRowResponse>,
-      { jobId: string; status?: ImportRowStatus; page?: number; pageSize?: number }
+      {
+        jobId: string;
+        status?: ImportRowStatus;
+        plannedAction?: ImportPlannedAction;
+        errorCode?: string;
+        errorField?: string;
+        search?: string;
+        sortBy?: 'rowNumber' | 'status' | 'plannedAction';
+        sortOrder?: 'asc' | 'desc';
+        page?: number;
+        pageSize?: number;
+      }
     >({
-      query: ({ jobId, status, page, pageSize }) => {
+      query: ({
+        jobId,
+        status,
+        plannedAction,
+        errorCode,
+        errorField,
+        search,
+        sortBy,
+        sortOrder,
+        page,
+        pageSize,
+      }) => {
         const searchParams = new URLSearchParams();
         if (status) searchParams.append('status', status);
+        if (plannedAction) searchParams.append('plannedAction', plannedAction);
+        if (errorCode) searchParams.append('errorCode', errorCode);
+        if (errorField) searchParams.append('errorField', errorField);
+        if (search && search.trim()) searchParams.append('search', search.trim());
+        if (sortBy) searchParams.append('sortBy', sortBy);
+        if (sortOrder) searchParams.append('sortOrder', sortOrder);
         if (page) searchParams.append('page', page.toString());
         if (pageSize) searchParams.append('pageSize', pageSize.toString());
         const qs = searchParams.toString();
@@ -783,6 +843,16 @@ export const apiSlice = createApi({
     >({
       query: ({ jobId, rowId }) => ({
         url: `/admin/imports/${jobId}/rows/${rowId}/remove`,
+        method: 'POST',
+      }),
+      invalidatesTags: ['ImportRows', 'Imports'],
+    }),
+    removeImportErrorRows: builder.mutation<
+      { removedCount: number; job: ImportJobResponse },
+      { jobId: string }
+    >({
+      query: ({ jobId }) => ({
+        url: `/admin/imports/${jobId}/rows/remove-errors`,
         method: 'POST',
       }),
       invalidatesTags: ['ImportRows', 'Imports'],
@@ -1384,6 +1454,21 @@ export const apiSlice = createApi({
     }),
 
     // --- Academic Timetable Imports ---
+    previewAcademicImport: builder.mutation<
+      ImportPreviewResponse,
+      { file: File; sheetName?: string }
+    >({
+      query: ({ file, sheetName }) => {
+        const formData = new FormData();
+        formData.append('file', file);
+        if (sheetName) formData.append('sheetName', sheetName);
+        return {
+          url: '/admin/academic-imports/timetables/preview',
+          method: 'POST',
+          body: formData,
+        };
+      },
+    }),
     uploadAcademicImport: builder.mutation<ImportJobResponse, FormData>({
       query: (formData) => ({
         url: '/admin/academic-imports/timetables',
@@ -1411,13 +1496,48 @@ export const apiSlice = createApi({
       query: (id) => `/admin/academic-imports/${id}`,
       providesTags: (_res, _err, id) => [{ type: 'AcademicImports', id }],
     }),
+    getAcademicImportSummary: builder.query<ImportJobSummary, string>({
+      query: (jobId) => `/admin/academic-imports/${jobId}/summary`,
+      providesTags: (_res, _err, jobId) => [
+        { type: 'AcademicImports', id: jobId },
+        'AcademicImportRows',
+      ],
+    }),
     getAcademicImportRows: builder.query<
       PaginatedResult<ImportRowResponse>,
-      { jobId: string; status?: ImportRowStatus; page?: number; pageSize?: number }
+      {
+        jobId: string;
+        status?: ImportRowStatus;
+        plannedAction?: ImportPlannedAction;
+        errorCode?: string;
+        errorField?: string;
+        search?: string;
+        sortBy?: 'rowNumber' | 'status' | 'plannedAction';
+        sortOrder?: 'asc' | 'desc';
+        page?: number;
+        pageSize?: number;
+      }
     >({
-      query: ({ jobId, status, page, pageSize }) => {
+      query: ({
+        jobId,
+        status,
+        plannedAction,
+        errorCode,
+        errorField,
+        search,
+        sortBy,
+        sortOrder,
+        page,
+        pageSize,
+      }) => {
         const searchParams = new URLSearchParams();
         if (status) searchParams.append('status', status);
+        if (plannedAction) searchParams.append('plannedAction', plannedAction);
+        if (errorCode) searchParams.append('errorCode', errorCode);
+        if (errorField) searchParams.append('errorField', errorField);
+        if (search && search.trim()) searchParams.append('search', search.trim());
+        if (sortBy) searchParams.append('sortBy', sortBy);
+        if (sortOrder) searchParams.append('sortOrder', sortOrder);
         if (page) searchParams.append('page', page.toString());
         if (pageSize) searchParams.append('pageSize', pageSize.toString());
         const qs = searchParams.toString();
@@ -1427,12 +1547,12 @@ export const apiSlice = createApi({
     }),
     updateAcademicImportRow: builder.mutation<
       ImportRowResponse,
-      { jobId: string; rowId: string; rawData: Record<string, any> }
+      { jobId: string; rowId: string; fields: Record<string, any> }
     >({
-      query: ({ jobId, rowId, rawData }) => ({
+      query: ({ jobId, rowId, fields }) => ({
         url: `/admin/academic-imports/${jobId}/rows/${rowId}`,
         method: 'PATCH',
-        body: { rawData },
+        body: { fields },
       }),
       invalidatesTags: ['AcademicImportRows', 'AcademicImports'],
     }),
@@ -1443,6 +1563,16 @@ export const apiSlice = createApi({
       query: ({ jobId, rowId }) => ({
         url: `/admin/academic-imports/${jobId}/rows/${rowId}`,
         method: 'DELETE',
+      }),
+      invalidatesTags: ['AcademicImportRows', 'AcademicImports'],
+    }),
+    removeAcademicImportErrorRows: builder.mutation<
+      { removedCount: number; job: ImportJobResponse },
+      { jobId: string }
+    >({
+      query: ({ jobId }) => ({
+        url: `/admin/academic-imports/${jobId}/rows/remove-errors`,
+        method: 'POST',
       }),
       invalidatesTags: ['AcademicImportRows', 'AcademicImports'],
     }),
@@ -1510,12 +1640,15 @@ export const {
   useSetStudentStatusMutation,
   useProvisionStudentMutation,
   useResetStudentCredentialsMutation,
+  usePreviewImportMutation,
   useStageImportMutation,
   useGetImportJobsQuery,
   useGetImportJobQuery,
+  useGetImportSummaryQuery,
   useGetImportRowsQuery,
   useUpdateImportRowMutation,
   useRemoveImportRowMutation,
+  useRemoveImportErrorRowsMutation,
   useCommitImportMutation,
   useCancelImportMutation,
   useRetrieveImportCredentialsMutation,
@@ -1578,12 +1711,15 @@ export const {
   useCreateCalendarDayMutation,
   useDeleteCalendarDayMutation,
   // Academic Imports
+  usePreviewAcademicImportMutation,
   useUploadAcademicImportMutation,
   useGetAcademicImportJobsQuery,
   useGetAcademicImportJobQuery,
+  useGetAcademicImportSummaryQuery,
   useGetAcademicImportRowsQuery,
   useUpdateAcademicImportRowMutation,
   useRemoveAcademicImportRowMutation,
+  useRemoveAcademicImportErrorRowsMutation,
   useCommitAcademicImportMutation,
   useCancelAcademicImportMutation,
   useRevalidateAcademicImportMutation,

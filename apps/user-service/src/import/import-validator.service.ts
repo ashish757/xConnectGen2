@@ -618,8 +618,48 @@ export class ImportValidatorService {
   }> {
 
 
-    // Merge current normalized fields with updated fields
     const currentNorm = (currentRow.normalized as any) || {};
+
+    // Preserve & merge sections
+    const existingSections: Array<{ partition: string; code: string }> = Array.isArray(
+      currentNorm.sections,
+    )
+      ? currentNorm.sections
+      : [];
+    const sectionsMap = new Map<string, string>();
+    for (const s of existingSections) {
+      if (s?.partition && s?.code) {
+        sectionsMap.set(String(s.partition).toUpperCase(), String(s.code).toUpperCase());
+      }
+    }
+    if (Array.isArray(updatedFields.sections)) {
+      sectionsMap.clear();
+      for (const s of updatedFields.sections) {
+        const part = (s?.partition || '').trim().toUpperCase();
+        const code = (s?.code || '').trim().toUpperCase();
+        if (part && code) {
+          sectionsMap.set(part, code);
+        }
+      }
+    }
+
+    const nextSubGroup =
+      updatedFields.subGroup !== undefined
+        ? (updatedFields.subGroup as SubGroup | null)
+        : currentNorm.subGroup || null;
+
+    if (nextSubGroup) {
+      sectionsMap.set('LAB', String(nextSubGroup).toUpperCase());
+    } else if (updatedFields.subGroup === null) {
+      sectionsMap.delete('LAB');
+    }
+
+    const mergedSections = Array.from(sectionsMap.entries()).map(([partition, code]) => ({
+      partition,
+      code,
+    }));
+
+    // Merge current normalized fields with updated fields
     const merged: StudentImportRowFields = {
       admissionNumber: (updatedFields.admissionNumber !== undefined
         ? updatedFields.admissionNumber
@@ -647,10 +687,8 @@ export class ImportValidatorService {
         ? updatedFields.batchCode
         : currentNorm.batchCode || ''
       ).trim(),
-      subGroup:
-        updatedFields.subGroup !== undefined
-          ? (updatedFields.subGroup as SubGroup | null)
-          : currentNorm.subGroup || null,
+      subGroup: nextSubGroup,
+      sections: mergedSections,
     };
 
     const errors: ImportRowError[] = [];

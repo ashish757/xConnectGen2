@@ -172,7 +172,7 @@ export class ImportValidatorService {
       // 5. Kind
       const kindRaw = (raw['kind'] || '').trim().toUpperCase();
       let kind: SlotKind | null = null;
-      if (kindRaw === 'LECTURE') {
+      if (kindRaw === 'LECTURE' || kindRaw === 'THEORY') {
         kind = SlotKind.LECTURE;
       } else if (kindRaw === 'LAB') {
         kind = SlotKind.LAB;
@@ -180,7 +180,7 @@ export class ImportValidatorService {
         errors.push({
           field: 'kind',
           code: 'INVALID_KIND',
-          message: `kind '${kindRaw}' must be LECTURE or LAB`,
+          message: `kind '${kindRaw}' must be LECTURE (or THEORY) or LAB`,
         });
       }
 

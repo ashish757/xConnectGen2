@@ -702,4 +702,137 @@ describe('ImportService', () => {
       ).rejects.toThrow(RpcException);
     });
   });
+
+  describe('getSummary, advanced listRows & removeErrorRows', () => {
+    const sampleRows = [
+      {
+        id: 'r1',
+        jobId: 'job-s-1',
+        rowNumber: 2,
+        raw: { admission_number: '', name: 'Aarav', phone: '9876543210' },
+        normalized: null,
+        status: ImportRowStatus.ERROR,
+        plannedAction: null,
+        errors: [
+          {
+            field: 'admission_number',
+            code: 'REQUIRED',
+            message: 'admission_number is required',
+          },
+        ],
+        outcome: ImportRowOutcome.PENDING,
+        outcomeMessage: null,
+      },
+      {
+        id: 'r2',
+        jobId: 'job-s-1',
+        rowNumber: 3,
+        raw: { admission_number: 'ADM2', name: 'Diya', phone: 'bad' },
+        normalized: null,
+        status: ImportRowStatus.ERROR,
+        plannedAction: null,
+        errors: [
+          {
+            field: 'phone',
+            code: 'INVALID_FORMAT',
+            message: 'phone must be 10 digits',
+          },
+        ],
+        outcome: ImportRowOutcome.PENDING,
+        outcomeMessage: null,
+      },
+      {
+        id: 'r3',
+        jobId: 'job-s-1',
+        rowNumber: 4,
+        raw: { admission_number: 'ADM3', name: 'Karan', phone: '9876543212' },
+        normalized: { admissionNumber: 'ADM3', name: 'Karan', phone: '9876543212' },
+        status: ImportRowStatus.VALID,
+        plannedAction: ImportPlannedAction.INSERT,
+        errors: [],
+        outcome: ImportRowOutcome.PENDING,
+        outcomeMessage: null,
+      },
+    ];
+
+    it('computes short validation summary with missing field counts and planned action counts', async () => {
+      mockPrisma.importJob.findUnique.mockResolvedValue({
+        id: 'job-s-1',
+        type: ImportJobType.STUDENTS,
+        status: ImportJobStatus.STAGED,
+        totalRows: 3,
+        validRows: 1,
+        errorRows: 2,
+        removedRows: 0,
+      });
+      mockPrisma.importRow.findMany.mockResolvedValue(sampleRows);
+
+      const summary = await service.getSummary('job-s-1');
+
+      expect(summary.insertCount).toBe(1);
+      expect(summary.updateCount).toBe(0);
+      expect(summary.missingFieldCounts['admission_number']).toBe(1);
+      expect(summary.badFormatCounts['phone']).toBe(1);
+      expect(summary.issues.some((i) => i.label.includes('admission_number'))).toBe(true);
+      expect(summary.availableErrorFields).toEqual(['admission_number', 'phone']);
+    });
+
+    it('filters rows by errorField and search query', async () => {
+      mockPrisma.importJob.findUnique.mockResolvedValue({
+        id: 'job-s-1',
+        type: ImportJobType.STUDENTS,
+        status: ImportJobStatus.STAGED,
+      });
+      mockPrisma.importRow.findMany.mockResolvedValue(sampleRows);
+
+      const filtered = await service.listRows({
+        actor: sampleActor,
+        jobId: 'job-s-1',
+        errorField: 'phone',
+        search: 'Diya',
+      });
+
+      expect(filtered.total).toBe(1);
+      expect(filtered.items[0].id).toBe('r2');
+    });
+
+    it('marks all ERROR rows as REMOVED and recounts job stats', async () => {
+      mockPrisma.importJob.findUnique.mockResolvedValue({
+        id: 'job-s-1',
+        type: ImportJobType.STUDENTS,
+        status: ImportJobStatus.STAGED,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+      mockPrisma.importRow.updateMany.mockResolvedValue({ count: 2 });
+      mockPrisma.importRow.count
+        .mockResolvedValueOnce(1) // validRows
+        .mockResolvedValueOnce(0) // errorRows
+        .mockResolvedValueOnce(2); // removedRows
+      mockPrisma.importJob.update.mockResolvedValue({
+        id: 'job-s-1',
+        type: ImportJobType.STUDENTS,
+        status: ImportJobStatus.STAGED,
+        totalRows: 3,
+        validRows: 1,
+        errorRows: 0,
+        removedRows: 2,
+        insertedRows: 0,
+        updatedRows: 0,
+        failedRows: 0,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      });
+
+      const result = await service.removeErrorRows({
+        actor: sampleActor,
+        jobId: 'job-s-1',
+      });
+
+      expect(result.removedCount).toBe(2);
+      expect(result.job.validRows).toBe(1);
+      expect(result.job.errorRows).toBe(0);
+      expect(result.job.removedRows).toBe(2);
+    });
+  });
 });

@@ -24,7 +24,9 @@ import {
   ActorContext,
   ErrorCode,
   ImportJobResponse,
+  ImportJobSummary,
   ImportJobType,
+  ImportPreviewResponse,
   ImportRowResponse,
   PaginatedResult,
   SERVICES,
@@ -108,6 +110,40 @@ export class AcademicImportController {
       : 30000;
   }
 
+  @Post(['preview', 'timetables/preview'])
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: {
+        fileSize: defaultMaxFileSize,
+      },
+    }),
+  )
+  async preview(
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() file: Express.Multer.File,
+    @Body() body?: any,
+  ): Promise<ImportPreviewResponse> {
+    validateImportFile(file);
+
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    const sheetName =
+      body?.sheetName && typeof body.sheetName === 'string'
+        ? body.sheetName.trim() || undefined
+        : undefined;
+
+    return firstValueFrom(
+      this.academicClient
+        .send<ImportPreviewResponse>(ACADEMIC_ADMIN_PATTERNS.IMPORT.PREVIEW, {
+          actor,
+          type: ImportJobType.TIMETABLES,
+          fileName: file.originalname,
+          fileContentBase64: file.buffer.toString('base64'),
+          ...(sheetName ? { sheetName } : {}),
+        })
+        .pipe(timeout(this.stageTimeoutMs)),
+    );
+  }
+
   @Post(['', 'timetables'])
   @UseInterceptors(
     FileInterceptor('file', {
@@ -126,9 +162,31 @@ export class AcademicImportController {
     const actor: ActorContext = { userId: user.userId, role: user.role };
     const fileContentBase64 = file.buffer.toString('base64');
 
+    let sheetName: string | undefined;
+    let columnMapping: Record<string, string> | undefined;
     let metadata: any = undefined;
     if (body) {
-      metadata = {
+      if (body.sheetName && typeof body.sheetName === 'string') {
+        sheetName = body.sheetName.trim() || undefined;
+      }
+      if (body.columnMapping) {
+        try {
+          const parsedMap =
+            typeof body.columnMapping === 'string'
+              ? JSON.parse(body.columnMapping)
+              : body.columnMapping;
+          if (parsedMap && typeof parsedMap === 'object' && !Array.isArray(parsedMap)) {
+            columnMapping = parsedMap;
+          }
+        } catch {
+          throw new BadRequestException({
+            code: ErrorCode.VALIDATION_FAILED,
+            message: 'Invalid columnMapping JSON payload',
+          });
+        }
+      }
+
+      const rawMeta: Record<string, any> = {
         name: body.name || undefined,
         notes: body.notes || undefined,
         effectiveFrom: body.effectiveFrom || body.effective_from || undefined,
@@ -143,8 +201,12 @@ export class AcademicImportController {
         try {
           const parsedMeta =
             typeof body.metadata === 'string' ? JSON.parse(body.metadata) : body.metadata;
-          metadata = { ...metadata, ...parsedMeta };
+          Object.assign(rawMeta, parsedMeta);
         } catch {}
+      }
+      const hasMeta = Object.values(rawMeta).some((v) => v !== undefined);
+      if (hasMeta) {
+        metadata = rawMeta;
       }
     }
 
@@ -155,7 +217,9 @@ export class AcademicImportController {
           type: ImportJobType.TIMETABLES,
           fileName: file.originalname,
           fileContentBase64,
-          metadata,
+          ...(sheetName ? { sheetName } : {}),
+          ...(columnMapping ? { columnMapping } : {}),
+          ...(metadata ? { metadata } : {}),
         })
         .pipe(timeout(this.stageTimeoutMs)),
     );
@@ -190,6 +254,22 @@ export class AcademicImportController {
       this.academicClient
         .send<ImportJobResponse>(ACADEMIC_ADMIN_PATTERNS.IMPORT.GET_JOB, {
           id,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  @Get(':id/summary')
+  async getSummary(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<ImportJobSummary> {
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    return firstValueFrom(
+      this.academicClient
+        .send<ImportJobSummary>(ACADEMIC_ADMIN_PATTERNS.IMPORT.SUMMARY, {
+          jobId: id,
           actor,
         })
         .pipe(timeout(this.defaultTimeoutMs)),
@@ -264,6 +344,25 @@ export class AcademicImportController {
     return this.deleteRow(user, id, rowId);
   }
 
+  @Post(':id/rows/remove-errors')
+  async removeErrorRows(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<{ removedCount: number; job: ImportJobResponse }> {
+    const actor: ActorContext = { userId: user.userId, role: user.role };
+    return firstValueFrom(
+      this.academicClient
+        .send<{ removedCount: number; job: ImportJobResponse }>(
+          ACADEMIC_ADMIN_PATTERNS.IMPORT.REMOVE_ERROR_ROWS,
+          {
+            jobId: id,
+            actor,
+          },
+        )
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
   @Post(':id/commit')
   async commit(
     @CurrentUser() user: AuthenticatedUser,
@@ -276,7 +375,7 @@ export class AcademicImportController {
           id,
           actor,
         })
-        .pipe(timeout(this.defaultTimeoutMs)),
+        .pipe(timeout(this.stageTimeoutMs)),
     );
   }
 

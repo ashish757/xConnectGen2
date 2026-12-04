@@ -31,6 +31,7 @@ describe('ImportWizardPage', () => {
     expect(screen.getByText('Bulk Roster Import Wizard')).toBeInTheDocument();
     expect(screen.getByText('Students Roster')).toBeInTheDocument();
     expect(screen.getByText('Faculty Members')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Download Student Template/i })).toBeInTheDocument();
     expect(screen.getByText(/Click to select or drag and drop file/i)).toBeInTheDocument();
   });
 

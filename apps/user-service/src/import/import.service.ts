@@ -6,16 +6,22 @@ import {
   CancelImportInput,
   CommitImportInput,
   ErrorCode,
+  GetImportJobQuery,
   ImportJobResponse,
   ImportJobStatus,
+  ImportJobSummary,
   ImportJobType,
   ImportPlannedAction,
+  ImportPreviewInput,
+  ImportPreviewResponse,
   ImportRowOutcome,
   ImportRowResponse,
   ImportRowStatus,
+  ImportSummaryIssue,
   ListImportJobsQuery,
   ListImportRowsQuery,
   PaginatedResult,
+  RemoveErrorRowsInput,
   RemoveImportRowInput,
   RetrieveImportCredentialsInput,
   RetrieveImportCredentialsResponse,
@@ -125,13 +131,27 @@ export class ImportService {
     };
   }
 
+  async preview(dto: ImportPreviewInput): Promise<ImportPreviewResponse> {
+    const buffer = Buffer.from(dto.fileContentBase64, 'base64');
+    return this.parser.previewFile(dto.type, dto.fileName, buffer, dto.sheetName);
+  }
+
   async stage(dto: StageImportInput): Promise<ImportJobResponse> {
     if (dto.type === ImportJobType.TEACHERS) {
       this.cryptoService.validateKey();
     }
 
     const buffer = Buffer.from(dto.fileContentBase64, 'base64');
-    const parsed = await this.parser.parseFile(dto.type, dto.fileName, buffer);
+    const sheetName = dto.sheetName || (dto.metadata?.sheetName as string | undefined);
+    const columnMapping =
+      dto.columnMapping || (dto.metadata?.columnMapping as Record<string, string> | undefined);
+    const parsed =
+      sheetName || columnMapping
+        ? await this.parser.parseFile(dto.type, dto.fileName, buffer, {
+            sheetName,
+            columnMapping,
+          })
+        : await this.parser.parseFile(dto.type, dto.fileName, buffer);
     const validatedRows =
       dto.type === ImportJobType.STUDENTS
         ? await this.validator.validateStudentRows(parsed.rows)
@@ -251,6 +271,118 @@ export class ImportService {
     return this.mapJobResponse(job);
   }
 
+  async getSummary(jobId: string): Promise<ImportJobSummary> {
+    const job = await this.prisma.importJob.findUnique({
+      where: { id: jobId },
+    });
+
+    if (!job) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import job '${jobId}' not found`,
+      });
+    }
+
+    const rows = await this.prisma.importRow.findMany({
+      where: { jobId },
+      select: {
+        status: true,
+        plannedAction: true,
+        errors: true,
+      },
+    });
+
+    let insertCount = 0;
+    let updateCount = 0;
+    const missingFieldCounts: Record<string, number> = {};
+    const badFormatCounts: Record<string, number> = {};
+    const duplicateCounts: Record<string, number> = {};
+    const issueMap = new Map<string, { field: string; code: string; count: number }>();
+    const errorCodesSet = new Set<string>();
+    const errorFieldsSet = new Set<string>();
+
+    for (const r of rows) {
+      if (r.status === ImportRowStatus.VALID) {
+        if (r.plannedAction === ImportPlannedAction.INSERT) insertCount++;
+        else if (r.plannedAction === ImportPlannedAction.UPDATE) updateCount++;
+      }
+
+      if (r.status !== ImportRowStatus.REMOVED && Array.isArray(r.errors)) {
+        const seenInRow = new Set<string>();
+        for (const err of r.errors as any[]) {
+          const field = String(err?.field || 'unknown');
+          const code = String(err?.code || 'ERROR');
+          errorCodesSet.add(code);
+          errorFieldsSet.add(field);
+
+          const key = `${code}::${field}`;
+          if (seenInRow.has(key)) continue;
+          seenInRow.add(key);
+
+          if (code === 'MISSING_FIELD' || code === 'REQUIRED') {
+            missingFieldCounts[field] = (missingFieldCounts[field] || 0) + 1;
+          } else if (code === 'BAD_FORMAT' || code.startsWith('INVALID_')) {
+            badFormatCounts[field] = (badFormatCounts[field] || 0) + 1;
+          } else if (code === 'DUPLICATE_IN_FILE' || code.endsWith('_EXISTS')) {
+            duplicateCounts[field] = (duplicateCounts[field] || 0) + 1;
+          }
+
+          const existing = issueMap.get(key);
+          if (existing) existing.count++;
+          else issueMap.set(key, { field, code, count: 1 });
+        }
+      }
+    }
+
+    const formatIssueLabel = (field: string, code: string, count: number): string => {
+      const noun = count === 1 ? 'row has' : 'rows have';
+      switch (code) {
+        case 'MISSING_FIELD':
+        case 'REQUIRED':
+          return `${count} ${noun} no ${field}`;
+        case 'BAD_FORMAT':
+          return `${count} ${noun} invalid ${field} format`;
+        case 'DUPLICATE_IN_FILE':
+          return `${count} ${noun} duplicate ${field} in file`;
+        case 'UNKNOWN_BATCH':
+          return `${count} ${noun} unknown or inactive batch`;
+        case 'EMAIL_EXISTS':
+        case 'EMPLOYEE_ID_EXISTS':
+        case 'SHORT_CODE_EXISTS':
+          return `${count} ${noun} ${field} already used in DB`;
+        case 'DEPARTMENT_NOT_FOUND':
+        case 'DEPARTMENT_INACTIVE':
+          return `${count} ${noun} unknown or inactive department`;
+        default:
+          return `${count} ${noun} ${code.toLowerCase().replace(/_/g, ' ')} (${field})`;
+      }
+    };
+
+    const issues: ImportSummaryIssue[] = Array.from(issueMap.values())
+      .sort((a, b) => b.count - a.count)
+      .map((item) => ({
+        field: item.field,
+        code: item.code,
+        count: item.count,
+        label: formatIssueLabel(item.field, item.code, item.count),
+      }));
+
+    return {
+      totalRows: job.totalRows,
+      validRows: job.validRows,
+      errorRows: job.errorRows,
+      removedRows: job.removedRows,
+      insertCount,
+      updateCount,
+      missingFieldCounts,
+      badFormatCounts,
+      duplicateCounts,
+      issues,
+      availableErrorCodes: Array.from(errorCodesSet).sort(),
+      availableErrorFields: Array.from(errorFieldsSet).sort(),
+    };
+  }
+
   async listRows(
     query: ListImportRowsQuery,
   ): Promise<PaginatedResult<ImportRowResponse>> {
@@ -267,28 +399,114 @@ export class ImportService {
     }
 
     const page = Math.max(1, query.page || 1);
-    const pageSize = Math.min(100, Math.max(1, query.pageSize || 20));
+    const pageSize = Math.min(200, Math.max(1, query.pageSize || 20));
     const skip = (page - 1) * pageSize;
+
+    const hasAdvancedFilters = Boolean(
+      query.plannedAction ||
+        query.errorCode ||
+        query.errorField ||
+        (query.search && query.search.trim() !== '') ||
+        (query.sortBy && query.sortBy !== 'rowNumber') ||
+        (query.sortOrder && query.sortOrder !== 'asc'),
+    );
+
+    if (!hasAdvancedFilters) {
+      const where: Prisma.ImportRowWhereInput = {
+        jobId: query.jobId,
+      };
+      if (query.status) {
+        where.status = query.status;
+      }
+
+      const [total, rows] = await Promise.all([
+        this.prisma.importRow.count({ where }),
+        this.prisma.importRow.findMany({
+          where,
+          skip,
+          take: pageSize,
+          orderBy: { rowNumber: 'asc' },
+        }),
+      ]);
+
+      return {
+        items: rows.map((r) => this.mapRowResponse(r)),
+        total,
+        page,
+        pageSize,
+      };
+    }
 
     const where: Prisma.ImportRowWhereInput = {
       jobId: query.jobId,
     };
-    if (query.status) {
-      where.status = query.status;
-    }
+    if (query.status) where.status = query.status;
+    if (query.plannedAction) where.plannedAction = query.plannedAction;
 
-    const [total, rows] = await Promise.all([
-      this.prisma.importRow.count({ where }),
-      this.prisma.importRow.findMany({
-        where,
-        skip,
-        take: pageSize,
-        orderBy: { rowNumber: 'asc' },
-      }),
-    ]);
+    const allRows = await this.prisma.importRow.findMany({
+      where,
+      orderBy: { rowNumber: 'asc' },
+    });
+
+    const searchLower = query.search ? query.search.trim().toLowerCase() : '';
+    const errCodeFilter = query.errorCode ? query.errorCode.trim().toUpperCase() : '';
+    const errFieldFilter = query.errorField ? query.errorField.trim().toLowerCase() : '';
+
+    let filtered = allRows.filter((row) => {
+      const errs = Array.isArray(row.errors) ? (row.errors as any[]) : [];
+
+      if (errCodeFilter) {
+        const hasCode = errs.some((e) => String(e?.code || '').toUpperCase() === errCodeFilter);
+        if (!hasCode) return false;
+      }
+
+      if (errFieldFilter) {
+        const hasField = errs.some(
+          (e) => String(e?.field || '').toLowerCase() === errFieldFilter,
+        );
+        if (!hasField) return false;
+      }
+
+      if (searchLower) {
+        const norm = (row.normalized as Record<string, any>) || {};
+        const raw = (row.raw as Record<string, any>) || {};
+        const inNorm = Object.values(norm).some((v) =>
+          (typeof v === 'object' ? JSON.stringify(v) : String(v ?? ''))
+            .toLowerCase()
+            .includes(searchLower),
+        );
+        const inRaw = Object.values(raw).some((v) =>
+          String(v ?? '').toLowerCase().includes(searchLower),
+        );
+        const inErrs = errs.some(
+          (e) =>
+            String(e?.message || '').toLowerCase().includes(searchLower) ||
+            String(e?.field || '').toLowerCase().includes(searchLower),
+        );
+        const inRowNum = String(row.rowNumber).includes(searchLower);
+        if (!inNorm && !inRaw && !inErrs && !inRowNum) return false;
+      }
+
+      return true;
+    });
+
+    const sortBy = query.sortBy || 'rowNumber';
+    const sortDir = query.sortOrder === 'desc' ? -1 : 1;
+    filtered = filtered.sort((a, b) => {
+      if (sortBy === 'status') {
+        return String(a.status).localeCompare(String(b.status)) * sortDir;
+      }
+      if (sortBy === 'plannedAction') {
+        return String(a.plannedAction || '').localeCompare(String(b.plannedAction || '')) * sortDir;
+      }
+      return (a.rowNumber - b.rowNumber) * sortDir;
+    });
+
+    const total = filtered.length;
+    const paged = filtered.slice(skip, skip + pageSize);
 
     return {
-      items: rows.map((r) => this.mapRowResponse(r)),
+      items: paged.map((r) => this.mapRowResponse(r)),
       total,
       page,
       pageSize,
@@ -426,6 +644,61 @@ export class ImportService {
     });
 
     return this.mapRowResponse(updatedRow);
+  }
+
+  async removeErrorRows(dto: RemoveErrorRowsInput): Promise<{ removedCount: number; job: ImportJobResponse }> {
+    const job = await this.prisma.importJob.findUnique({
+      where: { id: dto.jobId },
+    });
+
+    if (!job) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Import job '${dto.jobId}' not found`,
+      });
+    }
+
+    if (job.status !== ImportJobStatus.STAGED) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Bulk row removal is only allowed when the job is in STAGED status',
+      });
+    }
+
+    const res = await this.prisma.importRow.updateMany({
+      where: {
+        jobId: dto.jobId,
+        status: ImportRowStatus.ERROR,
+      },
+      data: {
+        status: ImportRowStatus.REMOVED,
+        plannedAction: null,
+        outcome: ImportRowOutcome.SKIPPED,
+        outcomeMessage: 'Bulk removed error row by administrator',
+      },
+    });
+
+    const [validRows, errorRows, removedRows] = await Promise.all([
+      this.prisma.importRow.count({
+        where: { jobId: dto.jobId, status: ImportRowStatus.VALID },
+      }),
+      this.prisma.importRow.count({
+        where: { jobId: dto.jobId, status: ImportRowStatus.ERROR },
+      }),
+      this.prisma.importRow.count({
+        where: { jobId: dto.jobId, status: ImportRowStatus.REMOVED },
+      }),
+    ]);
+
+    const updatedJob = await this.prisma.importJob.update({
+      where: { id: dto.jobId },
+      data: { validRows, errorRows, removedRows },
+    });
+
+    return {
+      removedCount: res.count,
+      job: this.mapJobResponse(updatedJob),
+    };
   }
 
   async cancel(dto: CancelImportInput): Promise<ImportJobResponse> {

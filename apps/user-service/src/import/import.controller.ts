@@ -3,6 +3,8 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   ActorContext,
   ImportJobResponse,
+  ImportJobSummary,
+  ImportPreviewResponse,
   ImportRowResponse,
   PaginatedResult,
   RetrieveImportCredentialsResponse,
@@ -12,8 +14,11 @@ import { Actor, AdminOnly } from '../common/decorators';
 import { CancelImportDto } from './dto/cancel-import.dto';
 import { CommitImportDto } from './dto/commit-import.dto';
 import { GetImportJobDto } from './dto/get-import-job.dto';
+import { GetImportSummaryDto } from './dto/get-import-summary.dto';
 import { ListImportJobsDto } from './dto/list-import-jobs.dto';
 import { ListImportRowsDto } from './dto/list-import-rows.dto';
+import { PreviewImportDto } from './dto/preview-import.dto';
+import { RemoveErrorRowsDto } from './dto/remove-error-rows.dto';
 import { RemoveImportRowDto } from './dto/remove-import-row.dto';
 import { RetrieveImportCredentialsDto } from './dto/retrieve-import-credentials.dto';
 import { StageImportDto } from './dto/stage-import.dto';
@@ -24,6 +29,14 @@ import { ImportService } from './import.service';
 @Controller()
 export class ImportController {
   constructor(private readonly importService: ImportService) {}
+
+  @MessagePattern(USER_ADMIN_PATTERNS.IMPORT.PREVIEW)
+  async preview(
+    @Payload() dto: PreviewImportDto,
+    @Actor() actor: ActorContext,
+  ): Promise<ImportPreviewResponse> {
+    return this.importService.preview({ ...dto, actor });
+  }
 
   @MessagePattern(USER_ADMIN_PATTERNS.IMPORT.STAGE)
   async stage(
@@ -49,6 +62,14 @@ export class ImportController {
     return this.importService.getJob(dto.id);
   }
 
+  @MessagePattern(USER_ADMIN_PATTERNS.IMPORT.SUMMARY)
+  async getSummary(
+    @Payload() dto: GetImportSummaryDto,
+    @Actor() actor: ActorContext,
+  ): Promise<ImportJobSummary> {
+    return this.importService.getSummary(dto.jobId);
+  }
+
   @MessagePattern(USER_ADMIN_PATTERNS.IMPORT.LIST_ROWS)
   async listRows(
     @Payload() dto: ListImportRowsDto,
@@ -71,6 +92,14 @@ export class ImportController {
     @Actor() actor: ActorContext,
   ): Promise<ImportRowResponse> {
     return this.importService.removeRow({ ...dto, actor });
+  }
+
+  @MessagePattern(USER_ADMIN_PATTERNS.IMPORT.REMOVE_ERROR_ROWS)
+  async removeErrorRows(
+    @Payload() dto: RemoveErrorRowsDto,
+    @Actor() actor: ActorContext,
+  ): Promise<{ removedCount: number; job: ImportJobResponse }> {
+    return this.importService.removeErrorRows({ ...dto, actor });
   }
 
   @MessagePattern(USER_ADMIN_PATTERNS.IMPORT.COMMIT)

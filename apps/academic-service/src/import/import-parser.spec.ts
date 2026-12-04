@@ -108,4 +108,48 @@ describe('ImportParserService', () => {
       ).rejects.toThrow(RpcException);
     });
   });
+
+  describe('previewFile and columnMapping', () => {
+    it('returns sheet metadata and suggested timetable column mappings', async () => {
+      const workbook = new ExcelJS.Workbook();
+      const sheet = workbook.addWorksheet('CSE14_Schedule');
+      sheet.addRow(['Class Code', 'Weekday', 'Slot', 'Course', 'Faculty', 'Type']);
+      sheet.addRow(['CSE14', 'MON', '1', 'BCS301', 'SR', 'THEORY']);
+
+      const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+      const preview = await parser.previewFile('tt.xlsx', buffer, 'CSE14_Schedule');
+
+      expect(preview.sheets).toHaveLength(1);
+      expect(preview.selectedSheet).toBe('CSE14_Schedule');
+      expect(preview.suggestedMapping['Weekday']).toBe('day');
+      expect(preview.suggestedMapping['Faculty']).toBe('teacher');
+      expect(preview.suggestedMapping['Type']).toBe('kind');
+      expect(preview.sampleRows).toHaveLength(1);
+    });
+
+    it('remaps custom columns using explicit columnMapping', async () => {
+      const csv =
+        'grp,weekday,slot,course,faculty,mode\n' +
+        'CSE14,MON,1,BCS301,SR,THEORY\n';
+      const buffer = Buffer.from(csv, 'utf-8');
+
+      const parsed = await parser.parseFile('tt.csv', buffer, {
+        columnMapping: {
+          grp: 'batch_code',
+          weekday: 'day',
+          slot: 'period',
+          course: 'subject_code',
+          faculty: 'teacher',
+          mode: 'kind',
+        },
+      });
+
+      expect(parsed.rawRows).toHaveLength(1);
+      expect(parsed.rawRows[0].raw['batch_code']).toBe('CSE14');
+      expect(parsed.rawRows[0].raw['day']).toBe('MON');
+      expect(parsed.rawRows[0].raw['subject_code']).toBe('BCS301');
+      expect(parsed.rawRows[0].raw['teacher']).toBe('SR');
+      expect(parsed.rawRows[0].raw['kind']).toBe('THEORY');
+    });
+  });
 });

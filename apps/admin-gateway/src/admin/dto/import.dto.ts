@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import {
   IsBoolean,
   IsEnum,
+  IsIn,
   IsInt,
   IsObject,
   IsOptional,
@@ -13,6 +14,7 @@ import {
 import {
   ImportJobStatus,
   ImportJobType,
+  ImportPlannedAction,
   ImportRowStatus,
   StudentImportRowFields,
   SubGroup,
@@ -52,12 +54,36 @@ export class ListImportRowsQueryDto {
   @Type(() => Number)
   @IsInt()
   @Min(1)
-  @Max(100)
+  @Max(200)
   pageSize?: number = 20;
 
   @IsOptional()
   @IsEnum(ImportRowStatus)
   status?: ImportRowStatus;
+
+  @IsOptional()
+  @IsEnum(ImportPlannedAction)
+  plannedAction?: ImportPlannedAction;
+
+  @IsOptional()
+  @IsString()
+  errorCode?: string;
+
+  @IsOptional()
+  @IsString()
+  errorField?: string;
+
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @IsOptional()
+  @IsIn(['rowNumber', 'status', 'plannedAction'])
+  sortBy?: 'rowNumber' | 'status' | 'plannedAction';
+
+  @IsOptional()
+  @IsIn(['asc', 'desc'])
+  sortOrder?: 'asc' | 'desc';
 }
 
 export class UpdateStudentImportRowFieldsDto

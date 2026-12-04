@@ -546,6 +546,7 @@ export class CatalogService {
           in: cleanCodes,
           mode: 'insensitive',
         },
+        status: UserStatus.ACTIVE,
       },
       select: {
         id: true,

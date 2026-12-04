@@ -243,4 +243,61 @@ describe('ImportParserService', () => {
       ).rejects.toThrow(RpcException);
     });
   });
+
+  describe('previewFile and custom columnMapping', () => {
+    it('lists multiple sheets and returns suggested mappings for selected XLSX sheet', async () => {
+      const workbook = new ExcelJS.Workbook();
+      const s1 = workbook.addWorksheet('Meta');
+      s1.addRow(['Notes', 'Owner']);
+      s1.addRow(['Demo', 'Admin']);
+      const s2 = workbook.addWorksheet('Roster');
+      s2.addRow(['Roll No', 'Full Name', 'Mobile', 'Email ID', 'Batch']);
+      s2.addRow(['ADM100', 'Riya Sen', '9876543210', 'riya@college.edu', 'CSE14']);
+
+      const buffer = Buffer.from(await workbook.xlsx.writeBuffer());
+      const preview = await parser.previewFile(
+        ImportJobType.STUDENTS,
+        'roster.xlsx',
+        buffer,
+        'Roster',
+      );
+
+      expect(preview.sheets.map((s) => s.name)).toEqual(['Meta', 'Roster']);
+      expect(preview.selectedSheet).toBe('Roster');
+      expect(preview.suggestedMapping['Roll No']).toBe('admission_number');
+      expect(preview.suggestedMapping['Full Name']).toBe('name');
+      expect(preview.suggestedMapping['Mobile']).toBe('phone');
+      expect(preview.suggestedMapping['Email ID']).toBe('college_email');
+      expect(preview.suggestedMapping['Batch']).toBe('batch_code');
+      expect(preview.sampleRows).toHaveLength(1);
+    });
+
+    it('applies user-supplied columnMapping and detects scientific notation on mapped phone column', async () => {
+      const csv =
+        'custom_adm,student_title,contact,mail,cohort\n' +
+        'ADM999,Kabir Das,9.87654E+09,kabir@college.edu,ME202\n';
+      const buffer = Buffer.from(csv, 'utf-8');
+
+      const parsed = await parser.parseFile(
+        ImportJobType.STUDENTS,
+        'custom.csv',
+        buffer,
+        {
+          columnMapping: {
+            custom_adm: 'admission_number',
+            student_title: 'name',
+            contact: 'phone',
+            mail: 'college_email',
+            cohort: 'batch_code',
+          },
+        },
+      );
+
+      expect(parsed.rows).toHaveLength(1);
+      expect(parsed.rows[0].raw['admission_number']).toBe('ADM999');
+      expect(parsed.rows[0].raw['name']).toBe('Kabir Das');
+      expect(parsed.rows[0].raw['batch_code']).toBe('ME202');
+      expect(parsed.rows[0].hasScientificPhone).toBe(true);
+    });
+  });
 });

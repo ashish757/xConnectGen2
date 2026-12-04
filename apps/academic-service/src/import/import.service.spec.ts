@@ -268,4 +268,74 @@ describe('ImportService', () => {
       );
     });
   });
+
+  describe('getSummary, revalidate metadata preservation & removeErrorRows', () => {
+    it('passes persisted job metadata to validator during revalidate', async () => {
+      const metadata = {
+        name: 'CSE 14',
+        effectiveFrom: '2026-07-27',
+        lunchAfterPeriod: 4,
+      };
+      mockPrisma.importJob.findUnique.mockResolvedValue({
+        ...sampleJob,
+        metadata,
+      });
+
+      await service.revalidate(adminActor, 'job-1');
+
+      expect(mockValidator.validateRows).toHaveBeenCalledWith(
+        adminActor,
+        expect.any(Array),
+        metadata,
+      );
+    });
+
+    it('computes summary counts and issue breakdown for timetable jobs', async () => {
+      mockPrisma.importJob.findUnique.mockResolvedValue({
+        ...sampleJob,
+        totalRows: 2,
+        validRows: 1,
+        errorRows: 1,
+        removedRows: 0,
+      });
+      mockPrisma.importRow.findMany.mockResolvedValue([
+        sampleRow1,
+        {
+          ...sampleRow1,
+          id: 'row-2',
+          rowNumber: 3,
+          status: ImportRowStatus.ERROR,
+          plannedAction: null,
+          errors: [
+            { field: 'teacher', code: 'NOT_FOUND', message: 'Teacher not found' },
+          ],
+        },
+      ]);
+
+      const summary = await service.getSummary('job-1');
+
+      expect(summary.insertCount).toBe(1);
+      expect(summary.errorRows).toBe(1);
+      expect(summary.availableErrorFields).toEqual(['teacher']);
+      expect(summary.issues[0].code).toBe('NOT_FOUND');
+    });
+
+    it('removes all ERROR rows cleanly', async () => {
+      mockPrisma.importRow.updateMany.mockResolvedValue({ count: 1 });
+      mockPrisma.importRow.count
+        .mockResolvedValueOnce(1)
+        .mockResolvedValueOnce(0)
+        .mockResolvedValueOnce(1);
+
+      const res = await service.removeErrorRows({
+        actor: adminActor,
+        jobId: 'job-1',
+      });
+
+      expect(res.removedCount).toBe(1);
+      expect(res.job.validRows).toBe(1);
+      expect(res.job.errorRows).toBe(0);
+      expect(res.job.removedRows).toBe(1);
+    });
+  });
 });

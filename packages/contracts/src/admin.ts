@@ -58,12 +58,15 @@ export const USER_ADMIN_PATTERNS = {
     RESET_CREDENTIALS: 'user.admin.teacher.reset-credentials',
   },
   IMPORT: {
+    PREVIEW: 'user.admin.import.preview',
     STAGE: 'user.admin.import.stage',
     LIST_JOBS: 'user.admin.import.list-jobs',
     GET_JOB: 'user.admin.import.get-job',
+    SUMMARY: 'user.admin.import.summary',
     LIST_ROWS: 'user.admin.import.list-rows',
     UPDATE_ROW: 'user.admin.import.update-row',
     REMOVE_ROW: 'user.admin.import.remove-row',
+    REMOVE_ERROR_ROWS: 'user.admin.import.remove-error-rows',
     COMMIT: 'user.admin.import.commit',
     CANCEL: 'user.admin.import.cancel',
     RETRIEVE_CREDENTIALS: 'user.admin.import.retrieve-credentials',
@@ -683,12 +686,67 @@ export interface ImportRowResponse {
   outcomeMessage?: string | null;
 }
 
+export interface ImportPreviewSheetInfo {
+  name: string;
+  rowCount: number;
+}
+
+export interface ImportTargetColumnDef {
+  key: string;
+  label: string;
+  required: boolean;
+  description?: string;
+}
+
+export interface ImportPreviewInput {
+  actor: ActorContext;
+  type: ImportJobType;
+  fileName: string;
+  fileContentBase64: string;
+  sheetName?: string;
+}
+
+export interface ImportPreviewResponse {
+  fileName: string;
+  sheets: ImportPreviewSheetInfo[];
+  selectedSheet: string;
+  headers: string[];
+  totalRows: number;
+  sampleRows: Array<{ rowNumber: number; cells: Record<string, string> }>;
+  suggestedMapping: Record<string, string>;
+  targetColumns: ImportTargetColumnDef[];
+}
+
+export interface ImportSummaryIssue {
+  field: string;
+  code: string;
+  count: number;
+  label: string;
+}
+
+export interface ImportJobSummary {
+  totalRows: number;
+  validRows: number;
+  errorRows: number;
+  removedRows: number;
+  insertCount: number;
+  updateCount: number;
+  missingFieldCounts: Record<string, number>;
+  badFormatCounts: Record<string, number>;
+  duplicateCounts: Record<string, number>;
+  issues: ImportSummaryIssue[];
+  availableErrorCodes: string[];
+  availableErrorFields: string[];
+}
+
 // Import Message Inputs & Queries
 export interface StageImportInput {
   actor: ActorContext;
   type: ImportJobType;
   fileName: string;
   fileContentBase64: string;
+  sheetName?: string;
+  columnMapping?: Record<string, string>;
   metadata?: {
     name?: string;
     notes?: string;
@@ -696,6 +754,8 @@ export interface StageImportInput {
     effectiveTo?: string | null;
     lunchAfterPeriod?: number;
     activateOnCommit?: boolean;
+    sheetName?: string;
+    columnMapping?: Record<string, string>;
     [key: string]: unknown;
   };
 }
@@ -711,10 +771,21 @@ export interface GetImportJobQuery {
   id: string;
 }
 
+export interface GetImportSummaryQuery {
+  actor: ActorContext;
+  jobId: string;
+}
+
 export interface ListImportRowsQuery extends PaginationQuery {
   actor: ActorContext;
   jobId: string;
   status?: ImportRowStatus;
+  plannedAction?: ImportPlannedAction;
+  errorCode?: string;
+  errorField?: string;
+  search?: string;
+  sortBy?: 'rowNumber' | 'status' | 'plannedAction';
+  sortOrder?: 'asc' | 'desc';
 }
 
 export interface UpdateImportRowInput {
@@ -728,6 +799,11 @@ export interface RemoveImportRowInput {
   actor: ActorContext;
   jobId: string;
   rowId: string;
+}
+
+export interface RemoveErrorRowsInput {
+  actor: ActorContext;
+  jobId: string;
 }
 
 export interface CommitImportInput {
