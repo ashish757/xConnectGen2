@@ -197,8 +197,14 @@ jobs:
       - name: Push verified image to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          docker push "${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.sha }}"
-          docker push "${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:latest"
+          for tag in "${{ github.sha }}" "latest"; do
+            for attempt in 1 2 3; do
+              docker push "${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${tag}" && break
+              [ "$attempt" -eq 3 ] && exit 1
+              echo "docker push failed (attempt $attempt/3), retrying in 10s..."
+              sleep 10
+            done
+          done
 
   # -------------------------------------------------------------
   # Job 5: Deploy to the Azure VM (main only). The VM never compiles
@@ -221,13 +227,14 @@ jobs:
           DEPLOY_ACTOR: ${{ github.actor }}
           DEPLOY_TAG: ${{ github.sha }}
           IMAGE_PREFIX: ${{ env.IMAGE_PREFIX }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
         with:
           host: ${{ secrets.AZURE_VM_HOST }}
           username: ${{ secrets.AZURE_VM_USER }}
           key: ${{ secrets.AZURE_SSH_PRIVATE_KEY }}
           timeout: 120s
           command_timeout: 20m
-          envs: DEPLOY_TOKEN,DEPLOY_ACTOR,DEPLOY_TAG,IMAGE_PREFIX
+          envs: DEPLOY_TOKEN,DEPLOY_ACTOR,DEPLOY_TAG,IMAGE_PREFIX,DB_PASSWORD
           script: |
             set -euo pipefail
             cd /home/azureuser/xconnect
@@ -239,8 +246,13 @@ jobs:
             echo "=== Registry login ==="
             echo "${DEPLOY_TOKEN}" | sudo docker login ghcr.io -u "${DEPLOY_ACTOR}" --password-stdin
 
-            # IMAGE_PREFIX is persisted so manual `docker compose` commands on the VM use the same images.
+            # Persist IMAGE_PREFIX and seed DB_PASSWORD on first hardened deploy if missing on the VM.
+            touch .env
             grep -q '^IMAGE_PREFIX=' .env 2>/dev/null || echo "IMAGE_PREFIX=${IMAGE_PREFIX}" >> .env
+            if ! grep -q '^DB_PASSWORD=' .env 2>/dev/null && [ -n "${DB_PASSWORD:-}" ]; then
+              printf 'DB_PASSWORD=%s\n' "${DB_PASSWORD}" >> .env
+            fi
+            chmod 600 .env
 
             chmod +x scripts/*.sh
             ./scripts/deploy.sh "${DEPLOY_TAG}"
