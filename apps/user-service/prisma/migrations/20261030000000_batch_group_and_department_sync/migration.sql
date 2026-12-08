@@ -1,7 +1,10 @@
 -- CreateEnum
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'users' AND t.typname = 'BatchGroup_old') THEN
+    IF EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'users' AND t.typname = 'BatchGroup' AND t.typtype = 'e')
+       AND NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'users' AND t.typname = 'BatchGroup_old') THEN
+        ALTER TYPE "users"."BatchGroup" RENAME TO "BatchGroup_old";
+    ELSIF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'users' AND t.typname = 'BatchGroup_old') THEN
         CREATE TYPE "users"."BatchGroup_old" AS ENUM ('GROUP_1', 'GROUP_2');
     END IF;
     IF NOT EXISTS (SELECT 1 FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace WHERE n.nspname = 'users' AND t.typname = 'DepartmentStatus') THEN
