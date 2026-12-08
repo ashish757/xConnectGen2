@@ -2,7 +2,7 @@
 #
 # Dedicated, tiny migrator image: Prisma CLI + each service's schema and migration files only.
 # No application code. Migrations shipped here are always the ones from the same git SHA as the services.
-ARG NODE_IMAGE=node:20.19-bookworm-slim
+ARG NODE_IMAGE=node:20-bookworm-slim
 FROM ${NODE_IMAGE}
 ARG GIT_SHA=unknown
 LABEL org.opencontainers.image.title="xconnect-migrations" \
@@ -10,13 +10,15 @@ LABEL org.opencontainers.image.title="xconnect-migrations" \
       org.opencontainers.image.revision="${GIT_SHA}"
 
 RUN apt-get update \
+ && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends openssl ca-certificates dumb-init \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /migrate
 RUN echo '{"name":"migrator","private":true}' > package.json \
  && npm install --no-audit --no-fund --save-exact prisma@7.10.1 dotenv@17.4.2 \
- && npm cache clean --force
+ && npm cache clean --force \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn*
 
 COPY apps/auth-service/prisma     ./auth/prisma
 COPY apps/auth-service/prisma.config.ts ./auth/prisma.config.ts

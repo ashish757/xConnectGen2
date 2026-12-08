@@ -2,7 +2,7 @@
 #
 # One Dockerfile for every NestJS service. Select the service with --build-arg APP_NAME.
 # Stages: build (full toolchain) -> proddeps (production deps only) -> runtime (small, non-root).
-ARG NODE_IMAGE=node:20.19-bookworm-slim
+ARG NODE_IMAGE=node:20-bookworm-slim
 
 # ---------------------------------------------------------------- build
 FROM ${NODE_IMAGE} AS build
@@ -46,8 +46,10 @@ LABEL org.opencontainers.image.title="xconnect-${APP_NAME}" \
       org.opencontainers.image.revision="${GIT_SHA}"
 
 RUN apt-get update \
+ && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends openssl ca-certificates dumb-init \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn*
 
 ENV NODE_ENV=production \
     APP_NAME=${APP_NAME}
