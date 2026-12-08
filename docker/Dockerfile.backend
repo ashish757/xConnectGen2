@@ -18,7 +18,8 @@ COPY apps/ ./apps/
 
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 # `npm run build` of each service already runs `prisma generate`; build only what this service needs.
-RUN npx turbo run build --filter=@xconnect/${APP_NAME}...
+RUN npx turbo run build --filter=@xconnect/${APP_NAME}... \
+ && mkdir -p /app/packages/common/dist /app/packages/contracts/dist
 
 # ---------------------------------------------------------------- proddeps
 FROM ${NODE_IMAGE} AS proddeps
@@ -57,7 +58,10 @@ WORKDIR /app
 
 # Production dependencies, then only the compiled output needed at runtime.
 COPY --from=proddeps --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/packages ./packages
+COPY --from=build --chown=node:node /app/packages/common/package.json ./packages/common/package.json
+COPY --from=build --chown=node:node /app/packages/common/dist ./packages/common/dist
+COPY --from=build --chown=node:node /app/packages/contracts/package.json ./packages/contracts/package.json
+COPY --from=build --chown=node:node /app/packages/contracts/dist ./packages/contracts/dist
 COPY --from=build --chown=node:node /app/apps/${APP_NAME}/package.json ./apps/${APP_NAME}/package.json
 COPY --from=build --chown=node:node /app/apps/${APP_NAME}/dist ./apps/${APP_NAME}/dist
 
