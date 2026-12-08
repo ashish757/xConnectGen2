@@ -1,3 +1,9 @@
+# Production stack. Images are built once in CI and pulled on the VM:
+#   IMAGE_PREFIX=ghcr.io/ashish757/xconnectgen2  TAG=<git sha>   docker compose pull && docker compose up -d
+# For local development `docker compose build` also works (defaults: IMAGE_PREFIX=xconnect, TAG=latest).
+#
+# Required in ./.env (never committed): DB_PASSWORD   Optional: DB_USER DB_NAME IMAGE_PREFIX TAG
+
 x-logging: &default-logging
   logging:
     driver: "json-file"
@@ -5,34 +11,65 @@ x-logging: &default-logging
       max-size: "10m"
       max-file: "3"
 
+# Least-privilege runtime shared by every application container.
 x-node-service: &node-service
   <<: *default-logging
   restart: unless-stopped
+  read_only: true
+  tmpfs:
+    - /tmp
+  cap_drop:
+    - ALL
+  security_opt:
+    - no-new-privileges:true
+  stop_grace_period: 20s
   deploy:
     resources:
       limits:
         memory: 512M
+        cpus: "1.0"
+        pids: 256
       reservations:
         memory: 128M
+
+x-build-args: &build-args
+  GIT_SHA: ${GIT_SHA:-local}
 
 services:
   postgres:
     <<: *default-logging
-    image: postgres:16-alpine
+    image: postgres:16.6-alpine
     container_name: xconnect-postgres
     environment:
       POSTGRES_USER: ${DB_USER:-xconnect_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-XConnect_Prod_2026_Secure!}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
       POSTGRES_DB: ${DB_NAME:-xconnect}
+    # Tuned for a 4 GB host shared with the app containers.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=768MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - max_connections=100
+      - -c
+      - log_min_duration_statement=1000
     volumes:
       - postgres_data:/var/lib/postgresql/data
-      - ./docker/postgres/init-schemas.sql:/docker-entrypoint-initdb.d/init-schemas.sql:ro
+      - ./docker/postgres/init-schemas.sh:/docker-entrypoint-initdb.d/init-schemas.sh:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-xconnect_user} -d ${DB_NAME:-xconnect}"]
-      interval: 3s
+      interval: 5s
       timeout: 3s
       retries: 10
+      start_period: 10s
     restart: unless-stopped
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
     deploy:
       resources:
         limits:
@@ -44,46 +81,44 @@ services:
 
   migrations:
     <<: *default-logging
-    image: xconnect-migrations:latest
+    profiles: ["migrate"]
+    image: ${IMAGE_PREFIX:-xconnect}-migrations:${TAG:-latest}
     build:
       context: .
-      dockerfile: docker/Dockerfile.backend
-      args:
-        APP_NAME: auth-service
+      dockerfile: docker/Dockerfile.migrate
     container_name: xconnect-migrations
-    command: >
-      sh -c "
-        cd /app/apps/auth-service && DATABASE_URL=\"postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=auth\" npx prisma migrate deploy &&
-        cd /app/apps/user-service && DATABASE_URL=\"postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=users\" npx prisma migrate deploy &&
-        cd /app/apps/quiz-service && DATABASE_URL=\"postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=quiz\" npx prisma migrate deploy &&
-        cd /app/apps/academic-service && DATABASE_URL=\"postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=academic\" npx prisma migrate deploy
-      "
-    env_file:
-      - .env.docker
     environment:
-      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}"
+      DB_HOST: postgres
+      DB_USER: ${DB_USER:-xconnect_user}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD must be set in .env}
+      DB_NAME: ${DB_NAME:-xconnect}
     depends_on:
       postgres:
         condition: service_healthy
     networks:
       - xconnect-net
     restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
 
   auth-service:
     <<: *node-service
-    image: xconnect-auth-service:latest
+    image: ${IMAGE_PREFIX:-xconnect}-auth-service:${TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile.backend
       args:
         APP_NAME: auth-service
+        <<: *build-args
     container_name: xconnect-auth-service
     env_file:
       - .env.docker
     environment:
       PORT: 4001
       HOST: 0.0.0.0
-      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=auth"
+      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD_ENC:-${DB_PASSWORD:?DB_PASSWORD must be set in .env}}@postgres:5432/${DB_NAME:-xconnect}?schema=auth"
     healthcheck:
       test: ["CMD", "node", "-e", "const s = require('net').connect(4001, '127.0.0.1', () => { s.destroy(); process.exit(0); }); s.on('error', () => process.exit(1));"]
       interval: 10s
@@ -91,26 +126,27 @@ services:
       retries: 3
       start_period: 10s
     depends_on:
-      migrations:
-        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
     networks:
       - xconnect-net
 
   user-service:
     <<: *node-service
-    image: xconnect-user-service:latest
+    image: ${IMAGE_PREFIX:-xconnect}-user-service:${TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile.backend
       args:
         APP_NAME: user-service
+        <<: *build-args
     container_name: xconnect-user-service
     env_file:
       - .env.docker
     environment:
       PORT: 4002
       HOST: 0.0.0.0
-      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=users"
+      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD_ENC:-${DB_PASSWORD:?DB_PASSWORD must be set in .env}}@postgres:5432/${DB_NAME:-xconnect}?schema=users"
       AUTH_HOST: auth-service
       AUTH_PORT: 4001
     healthcheck:
@@ -120,8 +156,8 @@ services:
       retries: 3
       start_period: 10s
     depends_on:
-      migrations:
-        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
       auth-service:
         condition: service_healthy
     networks:
@@ -129,19 +165,20 @@ services:
 
   quiz-service:
     <<: *node-service
-    image: xconnect-quiz-service:latest
+    image: ${IMAGE_PREFIX:-xconnect}-quiz-service:${TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile.backend
       args:
         APP_NAME: quiz-service
+        <<: *build-args
     container_name: xconnect-quiz-service
     env_file:
       - .env.docker
     environment:
       PORT: 4003
       HOST: 0.0.0.0
-      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=quiz"
+      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD_ENC:-${DB_PASSWORD:?DB_PASSWORD must be set in .env}}@postgres:5432/${DB_NAME:-xconnect}?schema=quiz"
       USER_HOST: user-service
       USER_PORT: 4002
       ACADEMIC_HOST: academic-service
@@ -153,8 +190,8 @@ services:
       retries: 3
       start_period: 10s
     depends_on:
-      migrations:
-        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
       user-service:
         condition: service_healthy
     networks:
@@ -162,19 +199,20 @@ services:
 
   academic-service:
     <<: *node-service
-    image: xconnect-academic-service:latest
+    image: ${IMAGE_PREFIX:-xconnect}-academic-service:${TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile.backend
       args:
         APP_NAME: academic-service
+        <<: *build-args
     container_name: xconnect-academic-service
     env_file:
       - .env.docker
     environment:
       PORT: 4004
       HOST: 0.0.0.0
-      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD:-XConnect_Prod_2026_Secure!}@postgres:5432/${DB_NAME:-xconnect}?schema=academic"
+      DATABASE_URL: "postgresql://${DB_USER:-xconnect_user}:${DB_PASSWORD_ENC:-${DB_PASSWORD:?DB_PASSWORD must be set in .env}}@postgres:5432/${DB_NAME:-xconnect}?schema=academic"
       USER_HOST: user-service
       USER_PORT: 4002
       QUIZ_HOST: quiz-service
@@ -186,8 +224,8 @@ services:
       retries: 3
       start_period: 10s
     depends_on:
-      migrations:
-        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
       user-service:
         condition: service_healthy
     networks:
@@ -195,12 +233,13 @@ services:
 
   gateway:
     <<: *node-service
-    image: xconnect-gateway:latest
+    image: ${IMAGE_PREFIX:-xconnect}-gateway:${TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile.backend
       args:
         APP_NAME: gateway
+        <<: *build-args
     container_name: xconnect-gateway
     env_file:
       - .env.docker
@@ -214,6 +253,9 @@ services:
       QUIZ_PORT: 4003
       ACADEMIC_HOST: academic-service
       ACADEMIC_PORT: 4004
+    # Quiz images uploaded by teachers; a volume so they survive redeploys.
+    volumes:
+      - uploads_data:/app/apps/gateway/uploads
     healthcheck:
       test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3000/health', (r) => process.exit(r.statusCode === 200 ? 0 : 1)).on('error', () => process.exit(1));"]
       interval: 10s
@@ -234,12 +276,13 @@ services:
 
   admin-gateway:
     <<: *node-service
-    image: xconnect-admin-gateway:latest
+    image: ${IMAGE_PREFIX:-xconnect}-admin-gateway:${TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile.backend
       args:
         APP_NAME: admin-gateway
+        <<: *build-args
     container_name: xconnect-admin-gateway
     env_file:
       - .env.docker
@@ -275,15 +318,26 @@ services:
 
   nginx:
     <<: *default-logging
-    image: xconnect-nginx:latest
+    image: ${IMAGE_PREFIX:-xconnect}-nginx:${TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile.nginx
+      args:
+        <<: *build-args
     container_name: xconnect-nginx
     ports:
-      - "80:80"
+      - "80:8080"
+    # Unprivileged nginx needs writable cache/run dirs; everything else is read-only.
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /var/cache/nginx
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1/api/health || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/healthz || exit 1"]
       interval: 10s
       timeout: 3s
       retries: 3
@@ -305,6 +359,7 @@ services:
 
 volumes:
   postgres_data:
+  uploads_data:
 
 networks:
   xconnect-net:

@@ -10,16 +10,26 @@ PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
 
 cd "$PROJECT_ROOT"
 
+if [ -f .env ]; then
+  # shellcheck disable=SC1091
+  set -a; . ./.env; set +a
+fi
+
+DB_USER="${DB_USER:-xconnect_user}"
+DB_NAME="${DB_NAME:-xconnect}"
+
 usage() {
-  echo "Usage: $0 {status|health|logs|restart|clean|migrate}"
+  echo "Usage: $0 {status|health|logs|restart|migrate|backup|rollback|clean}"
   echo ""
   echo "Commands:"
-  echo "  status         Show detailed status of containers, health, memory and CPU"
-  echo "  health         Run synthetic API health checks on all gateways and microservices"
-  echo "  logs [svc]     Stream logs for all services or a specific service (e.g. gateway, auth-service)"
-  echo "  restart [svc]  Restart all containers or a specific service gracefully"
-  echo "  migrate        Run Prisma database migrations inside isolated container"
-  echo "  clean          Prune dangling Docker images and build cache to free disk space"
+  echo "  status           Show detailed status of containers, health, memory and CPU"
+  echo "  health           Run synthetic API health checks on all gateways and microservices"
+  echo "  logs [svc]       Stream logs for all services or a specific service (e.g. gateway, auth-service)"
+  echo "  restart [svc]    Restart all containers or a specific service gracefully"
+  echo "  migrate          Run Prisma database migrations inside isolated container"
+  echo "  backup           Create a verified logical database backup in ./backups"
+  echo "  rollback <tag>   Deploy a previously published image tag (git SHA)"
+  echo "  clean            Prune dangling Docker images and build cache to free disk space"
   echo ""
   exit 1
 }
@@ -41,6 +51,13 @@ case "$COMMAND" in
 
   health)
     echo "==================== SYNTHETIC HEALTH CHECKS =============="
+    echo -n "Checking Nginx Liveness...        "
+    if curl -sf http://localhost/healthz > /dev/null; then
+      echo "✅ OK"
+    else
+      echo "❌ UNHEALTHY"
+    fi
+
     echo -n "Checking Public Gateway Health... "
     if curl -sf http://localhost/api/health > /dev/null; then
       echo "✅ OK"
@@ -56,7 +73,7 @@ case "$COMMAND" in
     fi
 
     echo -n "Checking PostgreSQL Service...    "
-    if sudo docker exec xconnect-postgres pg_isready -U xconnect_user -d xconnect > /dev/null 2>&1; then
+    if sudo docker exec xconnect-postgres pg_isready -U "$DB_USER" -d "$DB_NAME" > /dev/null 2>&1; then
       echo "✅ OK"
     else
       echo "❌ UNHEALTHY"
@@ -83,7 +100,20 @@ case "$COMMAND" in
 
   migrate)
     echo "Running database migrations..."
-    sudo docker compose run --rm migrations
+    sudo docker compose --profile migrate run --rm migrations
+    ;;
+
+  backup)
+    export DC="sudo docker compose"
+    ./scripts/backup.sh
+    ;;
+
+  rollback)
+    if [ -z "$TARGET" ]; then
+      echo "ERROR: specify a tag to roll back to (e.g. $0 rollback <git-sha>)" >&2
+      exit 1
+    fi
+    ./scripts/deploy.sh "$TARGET"
     ;;
 
   clean)

@@ -8,6 +8,7 @@ backups/
 *.dump
 
 !.env.example
+!.env.docker.example
 evidence/
 
 *.pem

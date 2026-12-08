@@ -46,11 +46,15 @@ const mockAttendanceSummary: StudentAttendanceSummaryResponse = {
   ],
 };
 
+const today = new Date();
+const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+const sampleDate = `${currentMonth}-15`;
+
 const mockCalendarData: StudentAttendanceCalendarResponse = {
-  month: '2026-10',
+  month: currentMonth,
   days: [
     {
-      date: '2026-10-15',
+      date: sampleDate,
       lectures: [
         {
           lectureId: 'lec-1',
@@ -78,7 +82,7 @@ const mockRecordsData: StudentAttendanceListResponse = {
   items: [
     {
       lectureId: 'lec-1',
-      date: '2026-10-15',
+      date: sampleDate,
       periodNumber: 1,
       subjectCode: 'CS101',
       subjectName: 'Introduction to Computer Science',
@@ -87,7 +91,7 @@ const mockRecordsData: StudentAttendanceListResponse = {
     },
     {
       lectureId: 'lec-2',
-      date: '2026-10-15',
+      date: sampleDate,
       periodNumber: 2,
       subjectCode: 'CS102',
       subjectName: 'Discrete Mathematics',
