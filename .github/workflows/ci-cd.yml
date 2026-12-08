@@ -8,8 +8,12 @@ on:
 
 permissions:
   contents: read
-  security-events: write
   actions: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ghcr.io/ashish757/xconnectgen2
 
 jobs:
   # -------------------------------------------------------------
@@ -20,10 +24,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Node.js 20
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           node-version: 20
           cache: 'npm'
@@ -55,26 +59,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Run Trivy Vulnerability Scanner (SCA & CVEs)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.30.0
         with:
           scan-type: 'fs'
-          format: 'sarif'
-          output: 'trivy-results.sarif'
+          format: 'table'
           severity: 'CRITICAL,HIGH'
-          hide-progress: false
-
-      - name: Upload Trivy SARIF Report to GitHub Security
-        uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        continue-on-error: true
-        with:
-          sarif_file: 'trivy-results.sarif'
+          ignore-unfixed: true
+          exit-code: '0'
 
       - name: Run Trivy Secret Scanner
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@0.30.0
         with:
           scan-type: 'fs'
           scanners: 'secret'
@@ -82,77 +79,168 @@ jobs:
           exit-code: '1'
 
   # -------------------------------------------------------------
-  # Job 3: Docker Container Build & Image Security Verification
+  # Job 3: Schema drift guard. Fails a PR that changes schema.prisma
+  # without a matching migration (the cause of the earlier P2022 outage).
   # -------------------------------------------------------------
-  container-verification:
-    name: Docker Image Verification
+  schema-drift:
+    name: Migration Drift Check
     runs-on: ubuntu-latest
-    needs: [quality-and-tests]
+    services:
+      postgres:
+        image: postgres:16.6-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U ci -d ci"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     steps:
       - name: Checkout Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v5
+        with:
+          node-version: 20
+          cache: 'npm'
+
+      - name: Install Workspace Dependencies
+        run: npm ci
+
+      - name: Apply all migrations from scratch and diff against schema.prisma
+        run: |
+          set -e
+          for entry in auth-service:auth user-service:users quiz-service:quiz academic-service:academic; do
+            svc="${entry%%:*}"; schema="${entry##*:}"
+            export DATABASE_URL="postgresql://ci:ci@localhost:5432/ci?schema=${schema}"
+            echo "=== $svc ($schema) ==="
+            cd "apps/$svc"
+            npx prisma migrate deploy
+            # Non-zero exit if schema.prisma has changes that no migration produces.
+            npx prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+            cd ../..
+          done
+
+  # -------------------------------------------------------------
+  # Job 4: Build every image once, scan locally BEFORE pushing, and
+  # on pushes to main publish immutable git-SHA tags to GHCR.
+  # -------------------------------------------------------------
+  build-images:
+    name: Build ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    needs: [quality-and-tests, schema-drift]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { image: auth-service,     dockerfile: docker/Dockerfile.backend, app: auth-service }
+          - { image: user-service,     dockerfile: docker/Dockerfile.backend, app: user-service }
+          - { image: quiz-service,     dockerfile: docker/Dockerfile.backend, app: quiz-service }
+          - { image: academic-service, dockerfile: docker/Dockerfile.backend, app: academic-service }
+          - { image: gateway,          dockerfile: docker/Dockerfile.backend, app: gateway }
+          - { image: admin-gateway,    dockerfile: docker/Dockerfile.backend, app: admin-gateway }
+          - { image: nginx,            dockerfile: docker/Dockerfile.nginx,   app: '' }
+          - { image: migrations,       dockerfile: docker/Dockerfile.migrate, app: '' }
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v5
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build Backend Container
-        run: |
-          docker build \
-            -f docker/Dockerfile.backend \
-            --build-arg APP_NAME=auth-service \
-            -t xconnect-backend:test .
-
-      - name: Run Trivy Image Security Scan
-        uses: aquasecurity/trivy-action@master
+      - name: Build image locally
+        uses: docker/build-push-action@v6
         with:
-          image-ref: 'xconnect-backend:test'
-          format: 'table'
-          severity: 'CRITICAL'
-          exit-code: '0'
+          context: .
+          file: ${{ matrix.dockerfile }}
+          build-args: |
+            APP_NAME=${{ matrix.app }}
+            GIT_SHA=${{ github.sha }}
+          load: true
+          push: false
+          tags: |
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.sha }}
+            ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:latest
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+      - name: Smoke test built image
+        run: |
+          IMAGE="${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.sha }}"
+          if [ "${{ matrix.image }}" = "nginx" ]; then
+            docker run --rm "$IMAGE" nginx -t
+          elif [ "${{ matrix.image }}" = "migrations" ]; then
+            docker run --rm --entrypoint /bin/sh "$IMAGE" -c "cd /migrate/auth && /migrate/node_modules/.bin/prisma --version"
+          else
+            docker run --rm "$IMAGE" node -e "require('./dist/app.module.js')"
+          fi
+
+      - name: Trivy image scan (fail on fixable CRITICAL before push)
+        uses: aquasecurity/trivy-action@0.30.0
+        with:
+          image-ref: ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.sha }}
+          format: table
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: Log in to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push verified image to GHCR
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          docker push "${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.sha }}"
+          docker push "${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:latest"
 
   # -------------------------------------------------------------
-  # Job 4: Continuous Deployment to Azure VM
+  # Job 5: Deploy to the Azure VM (main only). The VM never compiles
+  # anything: it pulls the exact images built above, backs up the DB,
+  # migrates, replaces containers, verifies, and rolls back on failure.
   # -------------------------------------------------------------
   deploy:
     name: Deploy to Azure VM
     runs-on: ubuntu-latest
-    needs: [quality-and-tests, security-scan, container-verification]
+    needs: [security-scan, build-images]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    concurrency:
+      group: production-deploy
+      cancel-in-progress: false
     steps:
       - name: Trigger Remote Deployment over SSH
         uses: appleboy/ssh-action@v1.0.3
         env:
           DEPLOY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DEPLOY_ACTOR: ${{ github.actor }}
+          DEPLOY_TAG: ${{ github.sha }}
+          IMAGE_PREFIX: ${{ env.IMAGE_PREFIX }}
         with:
           host: ${{ secrets.AZURE_VM_HOST }}
           username: ${{ secrets.AZURE_VM_USER }}
           key: ${{ secrets.AZURE_SSH_PRIVATE_KEY }}
           timeout: 120s
-          command_timeout: 15m
-          envs: DEPLOY_TOKEN
+          command_timeout: 20m
+          envs: DEPLOY_TOKEN,DEPLOY_ACTOR,DEPLOY_TAG,IMAGE_PREFIX
           script: |
-            set -e
-            echo "=== 1. Navigating to project directory ==="
+            set -euo pipefail
             cd /home/azureuser/xconnect
 
-            echo "=== 2. Pulling latest code from origin/main ==="
-            git fetch https://x-access-token:${DEPLOY_TOKEN}@github.com/${{ github.repository }}.git main
+            echo "=== Sync compose file and scripts from main ==="
+            git fetch "https://x-access-token:${DEPLOY_TOKEN}@github.com/${{ github.repository }}.git" main
             git reset --hard FETCH_HEAD
 
-            echo "=== 3. Running Database Migrations ==="
-            sudo docker compose run --rm migrations
+            echo "=== Registry login ==="
+            echo "${DEPLOY_TOKEN}" | sudo docker login ghcr.io -u "${DEPLOY_ACTOR}" --password-stdin
 
-            echo "=== 4. Rebuilding & Starting Containers ==="
-            sudo docker compose build
-            sudo docker compose up -d --remove-orphans --force-recreate
+            # IMAGE_PREFIX is persisted so manual `docker compose` commands on the VM use the same images.
+            grep -q '^IMAGE_PREFIX=' .env 2>/dev/null || echo "IMAGE_PREFIX=${IMAGE_PREFIX}" >> .env
 
-            echo "=== 5. Health Check Verification ==="
-            sleep 8
-            curl -sf http://localhost/api/health > /dev/null || (echo "ERROR: Public Gateway Unhealthy!" && exit 1)
-            curl -sf http://localhost/admin-api/health > /dev/null || (echo "ERROR: Admin Gateway Unhealthy!" && exit 1)
-
-            echo "=== 6. Automated Maintenance (Prune Build Cache & Old Images) ==="
-            sudo docker builder prune -af --filter "until=24h" || true
-            sudo docker image prune -f || true
-
-            echo "=== DEPLOYMENT SUCCESSFUL ==="
+            chmod +x scripts/*.sh
+            ./scripts/deploy.sh "${DEPLOY_TAG}"

@@ -1736,19 +1736,29 @@ describe('QuizService', () => {
   describe('Quiz Lecture Linking (A14)', () => {
     let academicClient: any;
 
+    const futureBase = new Date(Date.now() + 7 * 86400000);
+    const futureLectureDate = futureBase.toISOString().slice(0, 10);
+    const futureNextDate = new Date(futureBase.getTime() + 86400000)
+      .toISOString()
+      .slice(0, 10);
+    // 10:00 IST is 04:30 UTC on the same calendar date
+    const futureStartsAt = `${futureLectureDate}T04:30:00.000Z`;
+    const futureEndsAt = `${futureLectureDate}T05:20:00.000Z`;
+    const futureNextDayStartsAt = `${futureNextDate}T04:30:00.000Z`;
+
     const mockLectureValidation = {
       lectureId: 'lec-101',
       batchId: 'batch-1',
       batchCode: 'CS-2024-A',
       subGroupKey: 'ALL',
       subGroup: null,
-      lectureDate: '2026-11-25',
+      lectureDate: futureLectureDate,
       subjectId: 'sub-1',
       subjectCode: 'CS101',
       subjectName: 'Data Structures',
       periodNumber: 2,
-      startsAt: '2026-11-25T04:30:00.000Z',
-      endsAt: '2026-11-25T05:20:00.000Z',
+      startsAt: futureStartsAt,
+      endsAt: futureEndsAt,
       teacherId: teacherActor.userId,
       teacherName: 'Prof. Davis',
       status: 'SCHEDULED',
@@ -1771,11 +1781,10 @@ describe('QuizService', () => {
           }),
         );
 
-        // 2026-11-25 10:00 IST is 2026-11-25T04:30:00.000Z
         const res = await service.createDraft({
           actor: teacherActor,
           title: 'Linked Quiz',
-          startsAt: '2026-11-25T04:30:00.000Z',
+          startsAt: futureStartsAt,
           durationMinutes: 45,
           lectureId: 'lec-101',
         });
@@ -1823,12 +1832,11 @@ describe('QuizService', () => {
       it('rejects if startsAt IST date does not match lecture date', async () => {
         academicClient.send.mockReturnValue(of(mockLectureValidation));
 
-        // 2026-11-26 is a day after lecture date 2026-11-25
         await expect(
           service.createDraft({
             actor: teacherActor,
             title: 'Mismatched Date Quiz',
-            startsAt: '2026-11-26T04:30:00.000Z',
+            startsAt: futureNextDayStartsAt,
             durationMinutes: 30,
             lectureId: 'lec-101',
           }),
@@ -1850,7 +1858,7 @@ describe('QuizService', () => {
           service.createDraft({
             actor: otherTeacherActor,
             title: 'Unauthorized Quiz Link',
-            startsAt: '2026-11-25T04:30:00.000Z',
+            startsAt: futureStartsAt,
             durationMinutes: 30,
             lectureId: 'lec-101',
           }),
@@ -1872,7 +1880,7 @@ describe('QuizService', () => {
           service.createDraft({
             actor: teacherActor,
             title: 'Cancelled Lecture Quiz',
-            startsAt: '2026-11-25T04:30:00.000Z',
+            startsAt: futureStartsAt,
             durationMinutes: 30,
             lectureId: 'lec-101',
           }),
@@ -1887,7 +1895,7 @@ describe('QuizService', () => {
             actor: teacherActor,
             title: 'Wrong Batch Quiz',
             batchId: 'wrong-batch',
-            startsAt: '2026-11-25T04:30:00.000Z',
+            startsAt: futureStartsAt,
             durationMinutes: 30,
             lectureId: 'lec-101',
           }),
@@ -1908,7 +1916,7 @@ describe('QuizService', () => {
             actor: teacherActor,
             title: 'Wrong Subgroup Quiz',
             subGroup: SubGroup.G2,
-            startsAt: '2026-11-25T04:30:00.000Z',
+            startsAt: futureStartsAt,
             durationMinutes: 30,
             lectureId: 'lec-101',
           }),
@@ -1927,7 +1935,7 @@ describe('QuizService', () => {
           batchCode: 'CS-2024-A',
           batchYear: 2024,
           subGroup: null,
-          startsAt: new Date('2026-11-25T04:30:00.000Z'),
+          startsAt: new Date(futureStartsAt),
           durationMinutes: 45,
           status: QuizStatus.DRAFT,
           lectureId: null,
@@ -1967,11 +1975,11 @@ describe('QuizService', () => {
           batchCode: 'CS-2024-A',
           batchYear: 2024,
           subGroup: null,
-          startsAt: new Date('2026-11-25T04:30:00.000Z'),
+          startsAt: new Date(futureStartsAt),
           durationMinutes: 45,
           status: QuizStatus.DRAFT,
           lectureId: 'lec-101',
-          lectureDate: new Date('2026-11-25T00:00:00.000Z'),
+          lectureDate: new Date(`${futureLectureDate}T00:00:00.000Z`),
           attendanceRule: AttendanceRule.ENFORCED,
           subjectCode: 'CS101',
           subjectName: 'Data Structures',
@@ -2013,7 +2021,7 @@ describe('QuizService', () => {
           durationMinutes: 45,
           status: QuizStatus.PUBLISHED,
           lectureId: 'lec-101',
-          lectureDate: new Date('2026-11-25T00:00:00.000Z'),
+          lectureDate: new Date(`${futureLectureDate}T00:00:00.000Z`),
           attendanceRule: AttendanceRule.ENFORCED,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -2039,11 +2047,11 @@ describe('QuizService', () => {
           batchCode: 'CS-2024-A',
           batchYear: 2024,
           subGroup: null,
-          startsAt: new Date('2026-11-25T04:30:00.000Z'),
+          startsAt: new Date(futureStartsAt),
           durationMinutes: 45,
           status: QuizStatus.DRAFT,
           lectureId: 'lec-101',
-          lectureDate: new Date('2026-11-25T00:00:00.000Z'),
+          lectureDate: new Date(`${futureLectureDate}T00:00:00.000Z`),
           attendanceRule: AttendanceRule.ENFORCED,
           createdAt: new Date(),
           updatedAt: new Date(),
@@ -2051,12 +2059,11 @@ describe('QuizService', () => {
 
         prisma.quiz.findUnique.mockResolvedValue(existingLinked);
 
-        // Try updating startsAt to 2026-11-26 (different date)
         await expect(
           service.update({
             id: 'quiz-draft-linked',
             actor: teacherActor,
-            startsAt: '2026-11-26T04:30:00.000Z',
+            startsAt: futureNextDayStartsAt,
           }),
         ).rejects.toThrow(RpcException);
       });
