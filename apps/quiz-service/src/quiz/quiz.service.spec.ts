@@ -2069,4 +2069,169 @@ describe('QuizService', () => {
       });
     });
   });
+
+  describe('Quiz Marks Normalization', () => {
+    const futureStartsAt = new Date(Date.now() + 86400_000).toISOString();
+    it('persists normalizedMaxMarks on a CLOSED quiz and allows resetting to null', async () => {
+      const closedQuiz = {
+        id: 'quiz-closed-1',
+        title: 'Closed Quiz',
+        ownerTeacherId: teacherActor.userId,
+        batchId: 'batch-1',
+        batchCode: 'CS-2024-A',
+        batchYear: 2024,
+        subGroup: null,
+        startsAt: new Date(Date.now() - 3600_000),
+        durationMinutes: 30,
+        status: QuizStatus.PUBLISHED,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        _count: { questions: 15 },
+      };
+
+      prisma.quiz.findUnique.mockResolvedValue(closedQuiz);
+      prisma.quiz.update.mockResolvedValue({ ...closedQuiz, normalizedMaxMarks: 10 });
+
+      const updated = await service.updateQuizNormalization({
+        quizId: 'quiz-closed-1',
+        actor: teacherActor,
+        normalizedMaxMarks: 10,
+      });
+      expect(updated.normalizedMaxMarks).toBe(10);
+
+      prisma.quiz.update.mockResolvedValue({ ...closedQuiz, normalizedMaxMarks: null });
+      const reset = await service.updateQuizNormalization({
+        quizId: 'quiz-closed-1',
+        actor: teacherActor,
+        normalizedMaxMarks: null,
+      });
+      expect(reset.normalizedMaxMarks).toBeNull();
+    });
+
+    it('rejects normalization on non-closed quizzes', async () => {
+      prisma.quiz.findUnique.mockResolvedValue({
+        id: 'quiz-sched-1',
+        ownerTeacherId: teacherActor.userId,
+        startsAt: new Date(futureStartsAt),
+        durationMinutes: 30,
+        status: QuizStatus.PUBLISHED,
+      });
+
+      await expect(
+        service.updateQuizNormalization({
+          quizId: 'quiz-sched-1',
+          actor: teacherActor,
+          normalizedMaxMarks: 10,
+        }),
+      ).rejects.toThrow(RpcException);
+    });
+  });
+
+  describe('Rescheduling Past Quizzes & Student Eligibility', () => {
+    const futureStartsAt = new Date(Date.now() + 86400_000).toISOString();
+    it('creates a linked PUBLISHED follow-up quiz with eligibleStudentIds without mutating source', async () => {
+      const closedQuiz = {
+        id: 'quiz-closed-2',
+        title: 'Midterm Quiz',
+        ownerTeacherId: teacherActor.userId,
+        batchId: 'batch-1',
+        batchCode: 'CS-2024-A',
+        batchYear: 2024,
+        subGroup: null,
+        startsAt: new Date(Date.now() - 7200_000),
+        durationMinutes: 30,
+        status: QuizStatus.PUBLISHED,
+        shuffleQuestions: true,
+        shuffleOptions: true,
+        showImmediateResult: true,
+        subjectCode: 'CS101',
+        subjectName: 'DS',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        questions: [
+          {
+            id: 'q1',
+            position: 1,
+            text: 'Q1',
+            imageUrl: null,
+            bankQuestionId: null,
+            options: [
+              { id: 'o1', position: 1, text: 'A', imageUrl: null, isCorrect: true },
+              { id: 'o2', position: 2, text: 'B', imageUrl: null, isCorrect: false },
+            ],
+          },
+        ],
+      };
+
+      prisma.quiz.findUnique.mockResolvedValue(closedQuiz);
+      prisma.quiz.create.mockResolvedValue({
+        ...closedQuiz,
+        id: 'quiz-resched-1',
+        title: 'Midterm Quiz (Rescheduled)',
+        parentQuizId: 'quiz-closed-2',
+        eligibleStudentIds: ['stu-1', 'stu-2'],
+        startsAt: new Date(futureStartsAt),
+        _count: { questions: 1 },
+      });
+
+      const res = await service.reschedulePastQuiz({
+        sourceQuizId: 'quiz-closed-2',
+        actor: teacherActor,
+        startsAt: futureStartsAt,
+        durationMinutes: 30,
+        eligibleStudentIds: ['stu-1', 'stu-2'],
+      });
+
+      expect(res.parentQuizId).toBe('quiz-closed-2');
+      expect(res.eligibleStudentIds).toEqual(['stu-1', 'stu-2']);
+      expect(prisma.quiz.update).not.toHaveBeenCalled();
+    });
+
+    it('filters rescheduled quizzes by eligibleStudentIds for students', async () => {
+      userClient.send.mockReturnValue(
+        of({
+          id: 'stu-99',
+          batchId: 'batch-1',
+          subGroup: null,
+        }),
+      );
+      prisma.quiz.findMany.mockResolvedValue([
+        {
+          id: 'q-restricted',
+          title: 'Rescheduled Only For stu-1',
+          batchId: 'batch-1',
+          batchCode: 'CS-2024-A',
+          batchYear: 2024,
+          subGroup: null,
+          startsAt: new Date(futureStartsAt),
+          durationMinutes: 30,
+          status: QuizStatus.PUBLISHED,
+          eligibleStudentIds: ['stu-1'],
+          _count: { questions: 1 },
+          attempts: [],
+        },
+        {
+          id: 'q-open',
+          title: 'Open Quiz',
+          batchId: 'batch-1',
+          batchCode: 'CS-2024-A',
+          batchYear: 2024,
+          subGroup: null,
+          startsAt: new Date(futureStartsAt),
+          durationMinutes: 30,
+          status: QuizStatus.PUBLISHED,
+          eligibleStudentIds: [],
+          _count: { questions: 1 },
+          attempts: [],
+        },
+      ]);
+
+      const visible = await service.listStudentQuizzes({
+        userId: 'stu-99',
+        role: Role.STUDENT,
+      });
+
+      expect(visible.map((q) => q.id)).toEqual(['q-open']);
+    });
+  });
 });

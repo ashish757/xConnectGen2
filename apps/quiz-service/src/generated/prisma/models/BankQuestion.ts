@@ -41,6 +41,7 @@ export type BankQuestionMinAggregateOutputType = {
   subjectCode: string | null
   subjectName: string | null
   unit: number | null
+  difficulty: $Enums.BankDifficulty | null
   isPrivate: boolean | null
   authorTeacherId: string | null
   authorName: string | null
@@ -56,6 +57,7 @@ export type BankQuestionMaxAggregateOutputType = {
   subjectCode: string | null
   subjectName: string | null
   unit: number | null
+  difficulty: $Enums.BankDifficulty | null
   isPrivate: boolean | null
   authorTeacherId: string | null
   authorName: string | null
@@ -71,6 +73,7 @@ export type BankQuestionCountAggregateOutputType = {
   subjectCode: number
   subjectName: number
   unit: number
+  difficulty: number
   isPrivate: number
   authorTeacherId: number
   authorName: number
@@ -96,6 +99,7 @@ export type BankQuestionMinAggregateInputType = {
   subjectCode?: true
   subjectName?: true
   unit?: true
+  difficulty?: true
   isPrivate?: true
   authorTeacherId?: true
   authorName?: true
@@ -111,6 +115,7 @@ export type BankQuestionMaxAggregateInputType = {
   subjectCode?: true
   subjectName?: true
   unit?: true
+  difficulty?: true
   isPrivate?: true
   authorTeacherId?: true
   authorName?: true
@@ -126,6 +131,7 @@ export type BankQuestionCountAggregateInputType = {
   subjectCode?: true
   subjectName?: true
   unit?: true
+  difficulty?: true
   isPrivate?: true
   authorTeacherId?: true
   authorName?: true
@@ -228,6 +234,7 @@ export type BankQuestionGroupByOutputType = {
   subjectCode: string
   subjectName: string
   unit: number
+  difficulty: $Enums.BankDifficulty
   isPrivate: boolean
   authorTeacherId: string
   authorName: string
@@ -266,6 +273,7 @@ export type BankQuestionWhereInput = {
   subjectCode?: Prisma.StringFilter<"BankQuestion"> | string
   subjectName?: Prisma.StringFilter<"BankQuestion"> | string
   unit?: Prisma.IntFilter<"BankQuestion"> | number
+  difficulty?: Prisma.EnumBankDifficultyFilter<"BankQuestion"> | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolFilter<"BankQuestion"> | boolean
   authorTeacherId?: Prisma.StringFilter<"BankQuestion"> | string
   authorName?: Prisma.StringFilter<"BankQuestion"> | string
@@ -283,6 +291,7 @@ export type BankQuestionOrderByWithRelationInput = {
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   unit?: Prisma.SortOrder
+  difficulty?: Prisma.SortOrder
   isPrivate?: Prisma.SortOrder
   authorTeacherId?: Prisma.SortOrder
   authorName?: Prisma.SortOrder
@@ -303,6 +312,7 @@ export type BankQuestionWhereUniqueInput = Prisma.AtLeast<{
   subjectCode?: Prisma.StringFilter<"BankQuestion"> | string
   subjectName?: Prisma.StringFilter<"BankQuestion"> | string
   unit?: Prisma.IntFilter<"BankQuestion"> | number
+  difficulty?: Prisma.EnumBankDifficultyFilter<"BankQuestion"> | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolFilter<"BankQuestion"> | boolean
   authorTeacherId?: Prisma.StringFilter<"BankQuestion"> | string
   authorName?: Prisma.StringFilter<"BankQuestion"> | string
@@ -320,6 +330,7 @@ export type BankQuestionOrderByWithAggregationInput = {
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   unit?: Prisma.SortOrder
+  difficulty?: Prisma.SortOrder
   isPrivate?: Prisma.SortOrder
   authorTeacherId?: Prisma.SortOrder
   authorName?: Prisma.SortOrder
@@ -343,6 +354,7 @@ export type BankQuestionScalarWhereWithAggregatesInput = {
   subjectCode?: Prisma.StringWithAggregatesFilter<"BankQuestion"> | string
   subjectName?: Prisma.StringWithAggregatesFilter<"BankQuestion"> | string
   unit?: Prisma.IntWithAggregatesFilter<"BankQuestion"> | number
+  difficulty?: Prisma.EnumBankDifficultyWithAggregatesFilter<"BankQuestion"> | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolWithAggregatesFilter<"BankQuestion"> | boolean
   authorTeacherId?: Prisma.StringWithAggregatesFilter<"BankQuestion"> | string
   authorName?: Prisma.StringWithAggregatesFilter<"BankQuestion"> | string
@@ -358,6 +370,7 @@ export type BankQuestionCreateInput = {
   subjectCode: string
   subjectName: string
   unit: number
+  difficulty?: $Enums.BankDifficulty
   isPrivate?: boolean
   authorTeacherId: string
   authorName: string
@@ -375,6 +388,7 @@ export type BankQuestionUncheckedCreateInput = {
   subjectCode: string
   subjectName: string
   unit: number
+  difficulty?: $Enums.BankDifficulty
   isPrivate?: boolean
   authorTeacherId: string
   authorName: string
@@ -392,6 +406,7 @@ export type BankQuestionUpdateInput = {
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
+  difficulty?: Prisma.EnumBankDifficultyFieldUpdateOperationsInput | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolFieldUpdateOperationsInput | boolean
   authorTeacherId?: Prisma.StringFieldUpdateOperationsInput | string
   authorName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -409,6 +424,7 @@ export type BankQuestionUncheckedUpdateInput = {
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
+  difficulty?: Prisma.EnumBankDifficultyFieldUpdateOperationsInput | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolFieldUpdateOperationsInput | boolean
   authorTeacherId?: Prisma.StringFieldUpdateOperationsInput | string
   authorName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -426,6 +442,7 @@ export type BankQuestionCreateManyInput = {
   subjectCode: string
   subjectName: string
   unit: number
+  difficulty?: $Enums.BankDifficulty
   isPrivate?: boolean
   authorTeacherId: string
   authorName: string
@@ -441,6 +458,7 @@ export type BankQuestionUpdateManyMutationInput = {
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
+  difficulty?: Prisma.EnumBankDifficultyFieldUpdateOperationsInput | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolFieldUpdateOperationsInput | boolean
   authorTeacherId?: Prisma.StringFieldUpdateOperationsInput | string
   authorName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -456,6 +474,7 @@ export type BankQuestionUncheckedUpdateManyInput = {
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
+  difficulty?: Prisma.EnumBankDifficultyFieldUpdateOperationsInput | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolFieldUpdateOperationsInput | boolean
   authorTeacherId?: Prisma.StringFieldUpdateOperationsInput | string
   authorName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -476,6 +495,7 @@ export type BankQuestionCountOrderByAggregateInput = {
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   unit?: Prisma.SortOrder
+  difficulty?: Prisma.SortOrder
   isPrivate?: Prisma.SortOrder
   authorTeacherId?: Prisma.SortOrder
   authorName?: Prisma.SortOrder
@@ -495,6 +515,7 @@ export type BankQuestionMaxOrderByAggregateInput = {
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   unit?: Prisma.SortOrder
+  difficulty?: Prisma.SortOrder
   isPrivate?: Prisma.SortOrder
   authorTeacherId?: Prisma.SortOrder
   authorName?: Prisma.SortOrder
@@ -510,6 +531,7 @@ export type BankQuestionMinOrderByAggregateInput = {
   subjectCode?: Prisma.SortOrder
   subjectName?: Prisma.SortOrder
   unit?: Prisma.SortOrder
+  difficulty?: Prisma.SortOrder
   isPrivate?: Prisma.SortOrder
   authorTeacherId?: Prisma.SortOrder
   authorName?: Prisma.SortOrder
@@ -543,6 +565,10 @@ export type BankQuestionUpdateOneWithoutQuizQuestionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.BankQuestionUpdateToOneWithWhereWithoutQuizQuestionsInput, Prisma.BankQuestionUpdateWithoutQuizQuestionsInput>, Prisma.BankQuestionUncheckedUpdateWithoutQuizQuestionsInput>
 }
 
+export type EnumBankDifficultyFieldUpdateOperationsInput = {
+  set?: $Enums.BankDifficulty
+}
+
 export type BankQuestionCreateNestedOneWithoutOptionsInput = {
   create?: Prisma.XOR<Prisma.BankQuestionCreateWithoutOptionsInput, Prisma.BankQuestionUncheckedCreateWithoutOptionsInput>
   connectOrCreate?: Prisma.BankQuestionCreateOrConnectWithoutOptionsInput
@@ -564,6 +590,7 @@ export type BankQuestionCreateWithoutQuizQuestionsInput = {
   subjectCode: string
   subjectName: string
   unit: number
+  difficulty?: $Enums.BankDifficulty
   isPrivate?: boolean
   authorTeacherId: string
   authorName: string
@@ -580,6 +607,7 @@ export type BankQuestionUncheckedCreateWithoutQuizQuestionsInput = {
   subjectCode: string
   subjectName: string
   unit: number
+  difficulty?: $Enums.BankDifficulty
   isPrivate?: boolean
   authorTeacherId: string
   authorName: string
@@ -612,6 +640,7 @@ export type BankQuestionUpdateWithoutQuizQuestionsInput = {
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
+  difficulty?: Prisma.EnumBankDifficultyFieldUpdateOperationsInput | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolFieldUpdateOperationsInput | boolean
   authorTeacherId?: Prisma.StringFieldUpdateOperationsInput | string
   authorName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -628,6 +657,7 @@ export type BankQuestionUncheckedUpdateWithoutQuizQuestionsInput = {
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
+  difficulty?: Prisma.EnumBankDifficultyFieldUpdateOperationsInput | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolFieldUpdateOperationsInput | boolean
   authorTeacherId?: Prisma.StringFieldUpdateOperationsInput | string
   authorName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -644,6 +674,7 @@ export type BankQuestionCreateWithoutOptionsInput = {
   subjectCode: string
   subjectName: string
   unit: number
+  difficulty?: $Enums.BankDifficulty
   isPrivate?: boolean
   authorTeacherId: string
   authorName: string
@@ -660,6 +691,7 @@ export type BankQuestionUncheckedCreateWithoutOptionsInput = {
   subjectCode: string
   subjectName: string
   unit: number
+  difficulty?: $Enums.BankDifficulty
   isPrivate?: boolean
   authorTeacherId: string
   authorName: string
@@ -692,6 +724,7 @@ export type BankQuestionUpdateWithoutOptionsInput = {
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
+  difficulty?: Prisma.EnumBankDifficultyFieldUpdateOperationsInput | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolFieldUpdateOperationsInput | boolean
   authorTeacherId?: Prisma.StringFieldUpdateOperationsInput | string
   authorName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -708,6 +741,7 @@ export type BankQuestionUncheckedUpdateWithoutOptionsInput = {
   subjectCode?: Prisma.StringFieldUpdateOperationsInput | string
   subjectName?: Prisma.StringFieldUpdateOperationsInput | string
   unit?: Prisma.IntFieldUpdateOperationsInput | number
+  difficulty?: Prisma.EnumBankDifficultyFieldUpdateOperationsInput | $Enums.BankDifficulty
   isPrivate?: Prisma.BoolFieldUpdateOperationsInput | boolean
   authorTeacherId?: Prisma.StringFieldUpdateOperationsInput | string
   authorName?: Prisma.StringFieldUpdateOperationsInput | string
@@ -764,6 +798,7 @@ export type BankQuestionSelect<ExtArgs extends runtime.Types.Extensions.Internal
   subjectCode?: boolean
   subjectName?: boolean
   unit?: boolean
+  difficulty?: boolean
   isPrivate?: boolean
   authorTeacherId?: boolean
   authorName?: boolean
@@ -782,6 +817,7 @@ export type BankQuestionSelectCreateManyAndReturn<ExtArgs extends runtime.Types.
   subjectCode?: boolean
   subjectName?: boolean
   unit?: boolean
+  difficulty?: boolean
   isPrivate?: boolean
   authorTeacherId?: boolean
   authorName?: boolean
@@ -797,6 +833,7 @@ export type BankQuestionSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.
   subjectCode?: boolean
   subjectName?: boolean
   unit?: boolean
+  difficulty?: boolean
   isPrivate?: boolean
   authorTeacherId?: boolean
   authorName?: boolean
@@ -812,6 +849,7 @@ export type BankQuestionSelectScalar = {
   subjectCode?: boolean
   subjectName?: boolean
   unit?: boolean
+  difficulty?: boolean
   isPrivate?: boolean
   authorTeacherId?: boolean
   authorName?: boolean
@@ -820,7 +858,7 @@ export type BankQuestionSelectScalar = {
   updatedAt?: boolean
 }
 
-export type BankQuestionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "text" | "imageUrl" | "subjectCode" | "subjectName" | "unit" | "isPrivate" | "authorTeacherId" | "authorName" | "collegeId" | "createdAt" | "updatedAt", ExtArgs["result"]["bankQuestion"]>
+export type BankQuestionOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "text" | "imageUrl" | "subjectCode" | "subjectName" | "unit" | "difficulty" | "isPrivate" | "authorTeacherId" | "authorName" | "collegeId" | "createdAt" | "updatedAt", ExtArgs["result"]["bankQuestion"]>
 export type BankQuestionInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   options?: boolean | Prisma.BankQuestion$optionsArgs<ExtArgs>
   quizQuestions?: boolean | Prisma.BankQuestion$quizQuestionsArgs<ExtArgs>
@@ -842,6 +880,7 @@ export type $BankQuestionPayload<ExtArgs extends runtime.Types.Extensions.Intern
     subjectCode: string
     subjectName: string
     unit: number
+    difficulty: $Enums.BankDifficulty
     isPrivate: boolean
     authorTeacherId: string
     authorName: string
@@ -1279,6 +1318,7 @@ export interface BankQuestionFieldRefs {
   readonly subjectCode: Prisma.FieldRef<"BankQuestion", 'String'>
   readonly subjectName: Prisma.FieldRef<"BankQuestion", 'String'>
   readonly unit: Prisma.FieldRef<"BankQuestion", 'Int'>
+  readonly difficulty: Prisma.FieldRef<"BankQuestion", 'BankDifficulty'>
   readonly isPrivate: Prisma.FieldRef<"BankQuestion", 'Boolean'>
   readonly authorTeacherId: Prisma.FieldRef<"BankQuestion", 'String'>
   readonly authorName: Prisma.FieldRef<"BankQuestion", 'String'>

@@ -20,10 +20,12 @@ export const QUIZ_PATTERNS = {
   SCHEDULE: 'quiz.schedule',
   UNSCHEDULE: 'quiz.unschedule',
   CANCEL: 'quiz.cancel',
+  RESCHEDULE_PAST: 'quiz.reschedule-past',
   TEACHER: {
     CORRECT_KEY: 'quiz.teacher.correct-key',
     GET_RESULTS: 'quiz.teacher.get-results',
     GET_STUDENT_ATTEMPT_VIEW: 'quiz.teacher.get-student-attempt-view',
+    UPDATE_NORMALIZATION: 'quiz.teacher.update-normalization',
   },
   STUDENT: {
     LIST: 'quiz.student.list',
@@ -144,6 +146,16 @@ export interface ScheduleQuizInput {
   durationMinutes: number;
 }
 
+export interface ReschedulePastQuizInput {
+  sourceQuizId: string;
+  actor: ActorContext;
+  title?: string;
+  startsAt: string;
+  durationMinutes: number;
+  lectureId?: string | null;
+  eligibleStudentIds: string[];
+}
+
 export interface UnscheduleQuizInput {
   actor: ActorContext;
   id: string;
@@ -258,6 +270,9 @@ export interface QuizSummary {
   shuffleQuestions?: boolean;
   shuffleOptions?: boolean;
   showImmediateResult?: boolean;
+  normalizedMaxMarks?: number | null;
+  parentQuizId?: string | null;
+  eligibleStudentIds?: string[];
   questionCount?: number;
   lectureId?: string | null;
   lectureDate?: string | null;
@@ -433,6 +448,12 @@ export interface KeyCorrectionResult {
   oldOptionId: string;
   newOptionId: string;
   attemptsUpdated: number;
+}
+
+export interface UpdateQuizNormalizationInput {
+  quizId: string;
+  actor: ActorContext;
+  normalizedMaxMarks: number | null;
 }
 
 export interface TeacherQuestionOptionStats {

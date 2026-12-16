@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsEnum,
   IsInt,
   IsNotEmpty,
   IsOptional,
@@ -14,6 +15,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { BankDifficulty } from '@xconnect/contracts';
 import { BankOptionDto } from './bank-option.dto';
 
 export class UpdateBankQuestionDto {
@@ -42,6 +44,10 @@ export class UpdateBankQuestionDto {
   @Min(1, { message: 'Unit must be between 1 and 5' })
   @Max(5, { message: 'Unit must be between 1 and 5' })
   unit?: number;
+
+  @IsOptional()
+  @IsEnum(BankDifficulty, { message: 'difficulty must be EASY, MEDIUM, or HARD' })
+  difficulty?: BankDifficulty;
 
   @IsOptional()
   @IsBoolean({ message: 'isPrivate must be a boolean' })

@@ -1073,6 +1073,9 @@ export const QuizScalarFieldEnum = {
   shuffleQuestions: 'shuffleQuestions',
   shuffleOptions: 'shuffleOptions',
   showImmediateResult: 'showImmediateResult',
+  normalizedMaxMarks: 'normalizedMaxMarks',
+  parentQuizId: 'parentQuizId',
+  eligibleStudentIds: 'eligibleStudentIds',
   lectureId: 'lectureId',
   lectureDate: 'lectureDate',
   attendanceRule: 'attendanceRule',
@@ -1169,6 +1172,7 @@ export const BankQuestionScalarFieldEnum = {
   subjectCode: 'subjectCode',
   subjectName: 'subjectName',
   unit: 'unit',
+  difficulty: 'difficulty',
   isPrivate: 'isPrivate',
   authorTeacherId: 'authorTeacherId',
   authorName: 'authorName',
@@ -1319,6 +1323,20 @@ export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel,
 
 
 /**
+ * Reference to a field of type 'Float'
+ */
+export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
+    
+
+
+/**
+ * Reference to a field of type 'Float[]'
+ */
+export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
+    
+
+
+/**
  * Reference to a field of type 'AttendanceRule'
  */
 export type EnumAttendanceRuleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AttendanceRule'>
@@ -1403,16 +1421,16 @@ export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$Prisma
 
 
 /**
- * Reference to a field of type 'Float'
+ * Reference to a field of type 'BankDifficulty'
  */
-export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
+export type EnumBankDifficultyFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BankDifficulty'>
     
 
 
 /**
- * Reference to a field of type 'Float[]'
+ * Reference to a field of type 'BankDifficulty[]'
  */
-export type ListFloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float[]'>
+export type ListEnumBankDifficultyFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BankDifficulty[]'>
     
 
 /**

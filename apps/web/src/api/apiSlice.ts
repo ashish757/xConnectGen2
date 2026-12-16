@@ -561,6 +561,7 @@ export const apiSlice = createApi({
         subjectCode?: string;
         unit?: number;
         units?: number[];
+        difficulty?: string;
         search?: string;
         onlyMine?: boolean;
         page?: number;
@@ -573,6 +574,7 @@ export const apiSlice = createApi({
           if (params.subjectCode) queryParams.subjectCode = params.subjectCode;
           if (params.unit) queryParams.unit = params.unit;
           if (params.units && params.units.length > 0) queryParams.units = params.units.join(',');
+          if (params.difficulty) queryParams.difficulty = params.difficulty;
           if (params.search) queryParams.search = params.search;
           if (params.onlyMine !== undefined) queryParams.onlyMine = params.onlyMine;
           if (params.page) queryParams.page = params.page;
@@ -606,6 +608,32 @@ export const apiSlice = createApi({
       },
       providesTags: ['BankSubject'],
     }),
+    getBankDifficultyCounts: builder.query<
+      { subjectCode: string; EASY: number; MEDIUM: number; HARD: number; total: number },
+      string
+    >({
+      query: (subjectCode) => ({
+        url: '/question-bank/counts',
+        params: { subjectCode },
+      }),
+      providesTags: [{ type: 'BankQuestion', id: 'LIST' }],
+    }),
+    sampleBankQuestions: builder.mutation<
+      BankQuestionDetail[],
+      {
+        subjectCode: string;
+        easyCount: number;
+        mediumCount: number;
+        hardCount: number;
+        excludeIds?: string[];
+      }
+    >({
+      query: (body) => ({
+        url: '/question-bank/sample',
+        method: 'POST',
+        body,
+      }),
+    }),
     createBankQuestion: builder.mutation<
       BankQuestionDetail,
       {
@@ -613,6 +641,7 @@ export const apiSlice = createApi({
         imageUrl?: string | null;
         subjectCode: string;
         unit: number;
+        difficulty: string;
         isPrivate?: boolean;
         options: { text: string; imageUrl?: string | null; isCorrect: boolean }[];
       }
@@ -632,6 +661,7 @@ export const apiSlice = createApi({
         imageUrl?: string | null;
         subjectCode?: string;
         unit?: number;
+        difficulty?: string;
         isPrivate?: boolean;
         options?: { text: string; imageUrl?: string | null; isCorrect: boolean }[];
       }
@@ -751,6 +781,38 @@ export const apiSlice = createApi({
     getTeacherQuizResults: builder.query<TeacherQuizResults, string>({
       query: (id) => `/quizzes/${id}/results`,
       providesTags: (_res, _err, id) => [{ type: 'QuizResults', id }],
+    }),
+    reschedulePastQuiz: builder.mutation<
+      QuizSummary,
+      {
+        sourceQuizId: string;
+        title?: string;
+        startsAt: string;
+        durationMinutes: number;
+        lectureId?: string | null;
+        eligibleStudentIds: string[];
+      }
+    >({
+      query: ({ sourceQuizId, ...body }) => ({
+        url: `/quizzes/${sourceQuizId}/reschedule`,
+        method: 'POST',
+        body,
+      }),
+      invalidatesTags: ['Quiz'],
+    }),
+    updateQuizNormalization: builder.mutation<
+      QuizSummary,
+      { quizId: string; normalizedMaxMarks: number | null }
+    >({
+      query: ({ quizId, normalizedMaxMarks }) => ({
+        url: `/quizzes/${quizId}/normalization`,
+        method: 'PATCH',
+        body: { normalizedMaxMarks },
+      }),
+      invalidatesTags: (_res, _err, { quizId }) => [
+        { type: 'QuizResults', id: quizId },
+        { type: 'Quiz', id: quizId },
+      ],
     }),
     correctKey: builder.mutation<
       KeyCorrectionResult,
@@ -944,4 +1006,8 @@ export const {
   useCreateBankQuestionMutation,
   useUpdateBankQuestionMutation,
   useDeleteBankQuestionMutation,
+  useGetBankDifficultyCountsQuery,
+  useSampleBankQuestionsMutation,
+  useUpdateQuizNormalizationMutation,
+  useReschedulePastQuizMutation,
 } = apiSlice;

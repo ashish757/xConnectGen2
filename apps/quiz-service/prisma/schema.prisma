@@ -46,6 +46,12 @@ enum VoidReason {
   ATTENDANCE
 }
 
+enum BankDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
 model Quiz {
   id              String         @id @default(uuid())
   title           String         @db.VarChar(200)
@@ -64,6 +70,9 @@ model Quiz {
   shuffleQuestions Boolean       @default(true)
   shuffleOptions   Boolean       @default(true)
   showImmediateResult Boolean    @default(true)
+  normalizedMaxMarks Float?
+  parentQuizId    String?
+  eligibleStudentIds String[]    @default([])
   lectureId       String?
   lectureDate     DateTime?      @db.Date
   attendanceRule  AttendanceRule @default(NONE)
@@ -81,6 +90,7 @@ model Quiz {
   @@index([batchId, startsAt])
   @@index([status])
   @@index([lectureId])
+  @@index([parentQuizId])
   @@index([attendanceRule, attendanceState])
 }
 
@@ -177,10 +187,11 @@ model BankQuestion {
   id              String       @id @default(uuid())
   text            String       @db.Text
   imageUrl        String?
-  subjectCode     String       @db.VarChar(50)
-  subjectName     String       @db.VarChar(100)
-  unit            Int          // 1 to 5
-  isPrivate       Boolean      @default(false)
+  subjectCode     String         @db.VarChar(50)
+  subjectName     String         @db.VarChar(100)
+  unit            Int            // 1 to 5
+  difficulty      BankDifficulty @default(MEDIUM)
+  isPrivate       Boolean        @default(false)
   authorTeacherId String
   authorName      String       @db.VarChar(100)
   collegeId       String       @default("default") @db.VarChar(100)
@@ -190,6 +201,7 @@ model BankQuestion {
   updatedAt       DateTime     @updatedAt @db.Timestamptz
 
   @@index([collegeId, subjectCode, unit, isPrivate])
+  @@index([collegeId, subjectCode, difficulty, isPrivate])
   @@index([authorTeacherId])
   @@map("bank_questions")
 }

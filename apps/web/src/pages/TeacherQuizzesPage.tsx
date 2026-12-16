@@ -12,6 +12,7 @@ import { Input } from '../components/ui/input';
 import { Badge } from '../components/ui/badge';
 import { Alert, AlertDescription } from '../components/ui/alert';
 import { QuizModal } from '../components/quiz/QuizModal';
+import { AutoQuizCreatorModal } from '../components/quiz/AutoQuizCreatorModal';
 import { QuizQuestionsModal } from '../components/quiz/QuizQuestionsModal';
 import { QuizCancelModal } from '../components/quiz/QuizCancelModal';
 import { TeacherQuizResultsModal } from '../components/quiz/TeacherQuizResultsModal';
@@ -34,6 +35,7 @@ import {
   Award,
   CalendarCheck,
   BookOpen,
+  Sparkles,
 } from 'lucide-react';
 
 export function TeacherQuizzesPage() {
@@ -56,7 +58,10 @@ export function TeacherQuizzesPage() {
 
   // Modals state
   const [isQuizModalOpen, setIsQuizModalOpen] = React.useState(false);
+  const [isAutoCreatorOpen, setIsAutoCreatorOpen] = React.useState(false);
   const [editingQuiz, setEditingQuiz] = React.useState<QuizSummary | null>(null);
+  const [reschedulingPastQuiz, setReschedulingPastQuiz] =
+    React.useState<QuizSummary | null>(null);
   const [questionsModalQuizId, setQuestionsModalQuizId] = React.useState<string | null>(null);
   const [cancelModalQuiz, setCancelModalQuiz] = React.useState<QuizSummary | null>(null);
   const [resultsModalQuizId, setResultsModalQuizId] = React.useState<string | null>(null);
@@ -256,8 +261,18 @@ export function TeacherQuizzesPage() {
                 </Button>
 
                 <Button
+                  variant="outline"
+                  onClick={() => setIsAutoCreatorOpen(true)}
+                  className="gap-2 font-semibold border-2 border-primary/40 text-primary hover:bg-primary/10"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  <span>Auto Quiz Creator</span>
+                </Button>
+
+                <Button
                   onClick={() => {
                     setEditingQuiz(null);
+                    setReschedulingPastQuiz(null);
                     setIsQuizModalOpen(true);
                   }}
                   className="gap-2 border-2 border-primary font-semibold"
@@ -512,10 +527,29 @@ export function TeacherQuizzesPage() {
                         size="sm"
                         onClick={() => {
                           setEditingQuiz(quiz);
+                          setReschedulingPastQuiz(null);
                           setIsQuizModalOpen(true);
                         }}
                         className="text-xs gap-1 border-primary/30 text-primary hover:bg-primary/10"
                         title="Reschedule Quiz"
+                      >
+                        <Clock className="w-3.5 h-3.5" />
+                        <span>Reschedule</span>
+                      </Button>
+                    )}
+
+                    {/* Reschedule Button (completed / closed quizzes) */}
+                    {isClosed && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setEditingQuiz(null);
+                          setReschedulingPastQuiz(quiz);
+                          setIsQuizModalOpen(true);
+                        }}
+                        className="text-xs gap-1 border-primary/30 text-primary hover:bg-primary/10"
+                        title="Reschedule Past Quiz for Absent or Selected Students"
                       >
                         <Clock className="w-3.5 h-3.5" />
                         <span>Reschedule</span>
@@ -617,9 +651,16 @@ export function TeacherQuizzesPage() {
         onClose={() => {
           setIsQuizModalOpen(false);
           setEditingQuiz(null);
+          setReschedulingPastQuiz(null);
         }}
         quiz={editingQuiz}
+        reschedulePastQuiz={reschedulingPastQuiz}
         onOpenQuestions={(id) => setQuestionsModalQuizId(id)}
+      />
+
+      <AutoQuizCreatorModal
+        isOpen={isAutoCreatorOpen}
+        onClose={() => setIsAutoCreatorOpen(false)}
       />
 
       {questionsModalQuizId && (

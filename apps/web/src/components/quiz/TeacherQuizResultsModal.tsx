@@ -2,6 +2,7 @@ import * as React from 'react';
 import {
   useGetTeacherQuizResultsQuery,
   useCorrectKeyMutation,
+  useUpdateQuizNormalizationMutation,
 } from '../../api/apiSlice';
 import { Button } from '../ui/button';
 import { Badge } from '../ui/badge';
@@ -39,9 +40,13 @@ export function TeacherQuizResultsModal({
   });
 
   const [correctKey, { isLoading: isCorrectingKey }] = useCorrectKeyMutation();
+  const [updateNormalization, { isLoading: isSavingNormalization }] =
+    useUpdateQuizNormalizationMutation();
 
   const [activeTab, setActiveTab] = React.useState<'questions' | 'students'>('questions');
   const [searchStudent, setSearchStudent] = React.useState('');
+  const [customMaxInput, setCustomMaxInput] = React.useState<string>('');
+  const [normalizationError, setNormalizationError] = React.useState<string | null>(null);
   const [selectedQuestionForCorrection, setSelectedQuestionForCorrection] = React.useState<{
     questionId: string;
     questionText: string;
@@ -54,6 +59,32 @@ export function TeacherQuizResultsModal({
 
   if (!isOpen) return null;
 
+  const originalMaxMarks = results?.quiz.questionCount || results?.questions.length || 0;
+  const activeTargetMaxMarks = results?.quiz.normalizedMaxMarks ?? null;
+  const displayMaxMarks = activeTargetMaxMarks ?? originalMaxMarks;
+
+  const scaleScore = (raw: number | null | undefined): number | null => {
+    if (raw == null) return null;
+    if (!activeTargetMaxMarks || originalMaxMarks <= 0) return raw;
+    return Math.round((raw / originalMaxMarks) * activeTargetMaxMarks * 100) / 100;
+  };
+
+  const handleApplyNormalization = async (target: number | null) => {
+    setNormalizationError(null);
+    if (target !== null && (isNaN(target) || target < 0.5)) {
+      setNormalizationError('Target max marks must be at least 0.5.');
+      return;
+    }
+    try {
+      await updateNormalization({ quizId, normalizedMaxMarks: target }).unwrap();
+      if (target === null) setCustomMaxInput('');
+    } catch (err: any) {
+      setNormalizationError(
+        err?.data?.message || err?.message || 'Failed to update marks normalization.',
+      );
+    }
+  };
+
   const handleExportCsv = () => {
     if (!results) return;
     const headers = [
@@ -64,27 +95,34 @@ export function TeacherQuizResultsModal({
       'Status',
       'Attendance',
       'Raw Score',
-      'Counted Score',
-      'Total Questions',
+      'Original Total Marks',
+      activeTargetMaxMarks ? 'Normalized Score' : 'Counted Score',
+      'Target Max Marks',
       'Percentage (%)',
       'Void Reason',
       'Submitted At',
     ];
 
-    const rows = results.attempts.map((att) => [
-      `"${att.admissionNumber || ''}"`,
-      `"${att.studentName || ''}"`,
-      `"${att.collegeEmail || ''}"`,
-      `"${att.subGroup || 'All'}"`,
-      `"${att.status}"`,
-      `"${att.attendanceStatus || 'N/A'}"`,
-      att.rawScore != null ? att.rawScore : att.score != null ? att.score : '',
-      att.countedScore != null ? att.countedScore : att.score != null ? att.score : '',
-      att.totalQuestions != null ? att.totalQuestions : '',
-      att.percentage != null ? `${att.percentage}%` : '',
-      `"${att.voidReason || ''}"`,
-      att.submittedAt ? `"${new Date(att.submittedAt).toLocaleString()}"` : 'N/A',
-    ]);
+    const rows = results.attempts.map((att) => {
+      const baseScore =
+        att.countedScore != null ? att.countedScore : att.score != null ? att.score : null;
+      const scaled = scaleScore(baseScore);
+      return [
+        `"${att.admissionNumber || ''}"`,
+        `"${att.studentName || ''}"`,
+        `"${att.collegeEmail || ''}"`,
+        `"${att.subGroup || 'All'}"`,
+        `"${att.status}"`,
+        `"${att.attendanceStatus || 'N/A'}"`,
+        att.rawScore != null ? att.rawScore : att.score != null ? att.score : '',
+        att.totalQuestions != null ? att.totalQuestions : originalMaxMarks,
+        scaled != null ? scaled : '',
+        displayMaxMarks,
+        att.percentage != null ? `${att.percentage}%` : '',
+        `"${att.voidReason || ''}"`,
+        att.submittedAt ? `"${new Date(att.submittedAt).toLocaleString()}"` : 'N/A',
+      ];
+    });
 
     const csvContent =
       'data:text/csv;charset=utf-8,' +
@@ -99,6 +137,47 @@ export function TeacherQuizResultsModal({
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+  };
+
+  const handleExportPdf = () => {
+    if (!results) return;
+    const win = window.open('', '_blank', 'width=960,height=720');
+    if (!win) return;
+    const rowsHtml = results.attempts
+      .map((att) => {
+        const baseScore =
+          att.countedScore != null ? att.countedScore : att.score != null ? att.score : null;
+        const scaled = scaleScore(baseScore);
+        const scoreCell =
+          scaled != null ? `${scaled} / ${displayMaxMarks}` : '—';
+        return `<tr>
+          <td>${att.admissionNumber || ''}</td>
+          <td>${att.studentName || ''}</td>
+          <td>${att.subGroup || 'All'}</td>
+          <td>${att.status}</td>
+          <td>${scoreCell}</td>
+          <td>${att.percentage != null ? `${att.percentage}%` : '—'}</td>
+        </tr>`;
+      })
+      .join('');
+    win.document.write(`<!doctype html><html><head><title>${results.quiz.title} - Report</title>
+      <style>
+        body { font-family: system-ui, sans-serif; padding: 24px; color: #111; }
+        h1 { font-size: 18px; margin: 0 0 4px; }
+        p { font-size: 12px; color: #555; margin: 0 0 16px; }
+        table { width: 100%; border-collapse: collapse; font-size: 12px; }
+        th, td { border: 1px solid #ddd; padding: 6px 8px; text-align: left; }
+        th { background: #f4f4f5; }
+      </style></head><body>
+      <h1>${results.quiz.title} (${results.quiz.batchCode})</h1>
+      <p>Max Marks: ${displayMaxMarks}${activeTargetMaxMarks ? ` (Normalized from ${originalMaxMarks})` : ''} • Average: ${scaleScore(results.summary.averageScore) ?? 0} / ${displayMaxMarks}</p>
+      <table><thead><tr>
+        <th>Admission No</th><th>Student Name</th><th>Sub Group</th><th>Status</th><th>Score</th><th>%</th>
+      </tr></thead><tbody>${rowsHtml}</tbody></table>
+      </body></html>`);
+    win.document.close();
+    win.focus();
+    win.print();
   };
 
   const handleOpenKeyCorrection = (q: TeacherQuestionAnalysis) => {
@@ -193,17 +272,28 @@ export function TeacherQuizResultsModal({
             )}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             {results && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={handleExportCsv}
-                className="gap-1.5 text-xs"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Export CSV</span>
-              </Button>
+              <>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportCsv}
+                  className="gap-1.5 text-xs"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export CSV</span>
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleExportPdf}
+                  className="gap-1.5 text-xs"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export PDF</span>
+                </Button>
+              </>
             )}
             <button
               onClick={onClose}
@@ -252,14 +342,14 @@ export function TeacherQuizResultsModal({
                   <span>Average Score</span>
                 </div>
                 <div className="text-xl font-bold text-foreground">
-                  {results.summary.averageScore}
+                  {scaleScore(results.summary.averageScore) ?? 0}
                   <span className="text-xs text-muted-foreground font-normal ml-1">
-                    / {results.quiz.questionCount || 0}
+                    / {displayMaxMarks}
                   </span>
                 </div>
                 <div className="text-[10px] text-emerald-600 dark:text-emerald-400">
-                  {results.quiz.questionCount && results.quiz.questionCount > 0
-                    ? `${Math.round((results.summary.averageScore / results.quiz.questionCount) * 100)}% average`
+                  {originalMaxMarks > 0
+                    ? `${Math.round((results.summary.averageScore / originalMaxMarks) * 100)}% average`
                     : ''}
                 </div>
               </div>
@@ -270,9 +360,9 @@ export function TeacherQuizResultsModal({
                   <span>Highest Score</span>
                 </div>
                 <div className="text-xl font-bold text-foreground">
-                  {results.summary.highestScore}
+                  {scaleScore(results.summary.highestScore) ?? 0}
                   <span className="text-xs text-muted-foreground font-normal ml-1">
-                    / {results.quiz.questionCount || 0}
+                    / {displayMaxMarks}
                   </span>
                 </div>
                 <div className="text-[10px] text-muted-foreground">Top batch mark</div>
@@ -284,14 +374,80 @@ export function TeacherQuizResultsModal({
                   <span>Lowest Score</span>
                 </div>
                 <div className="text-xl font-bold text-foreground">
-                  {results.summary.lowestScore}
+                  {scaleScore(results.summary.lowestScore) ?? 0}
                   <span className="text-xs text-muted-foreground font-normal ml-1">
-                    / {results.quiz.questionCount || 0}
+                    / {displayMaxMarks}
                   </span>
                 </div>
                 <div className="text-[10px] text-muted-foreground">Minimum batch mark</div>
               </div>
             </div>
+
+            {/* Marks Normalization Bar (only for completed quizzes) */}
+            {results.quiz.derivedState === 'CLOSED' && originalMaxMarks > 0 && (
+              <div className="px-6 py-2.5 border-b bg-muted/10 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="font-semibold text-foreground">Normalize Marks:</span>
+                  <span className="text-muted-foreground">
+                    Original {originalMaxMarks} marks
+                  </span>
+                  {activeTargetMaxMarks && (
+                    <Badge variant="secondary" className="text-[10px]">
+                      Scaled to {activeTargetMaxMarks}
+                    </Badge>
+                  )}
+                </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={activeTargetMaxMarks === null ? 'default' : 'outline'}
+                    className="h-7 px-2.5 text-xs"
+                    disabled={isSavingNormalization}
+                    onClick={() => handleApplyNormalization(null)}
+                  >
+                    Original ({originalMaxMarks})
+                  </Button>
+                  {[5, 10, 20].map((preset) => (
+                    <Button
+                      key={preset}
+                      type="button"
+                      size="sm"
+                      variant={activeTargetMaxMarks === preset ? 'default' : 'outline'}
+                      className="h-7 px-2.5 text-xs"
+                      disabled={isSavingNormalization}
+                      onClick={() => handleApplyNormalization(preset)}
+                    >
+                      {preset}
+                    </Button>
+                  ))}
+                  <div className="flex items-center gap-1 ml-1">
+                    <input
+                      type="number"
+                      min={0.5}
+                      step="0.5"
+                      placeholder="Custom"
+                      value={customMaxInput}
+                      onChange={(e) => setCustomMaxInput(e.target.value)}
+                      className="w-20 h-7 px-2 text-xs rounded-lg border bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      className="h-7 px-2.5 text-xs"
+                      disabled={isSavingNormalization || !customMaxInput}
+                      onClick={() => handleApplyNormalization(Number(customMaxInput))}
+                    >
+                      Apply
+                    </Button>
+                  </div>
+                </div>
+                {normalizationError && (
+                  <p className="w-full text-[11px] text-destructive">{normalizationError}</p>
+                )}
+              </div>
+            )}
 
             {/* Navigation Tabs */}
             <div className="px-6 py-2.5 border-b bg-muted/20 flex items-center justify-between shrink-0">
@@ -476,7 +632,7 @@ export function TeacherQuizResultsModal({
                               {att.voidReason ? (
                                 <div className="space-y-0.5">
                                   <div className="text-rose-600 dark:text-rose-400">
-                                    0 / {att.totalQuestions}{' '}
+                                    0 / {displayMaxMarks}{' '}
                                     <span className="text-[10px] font-semibold uppercase px-1.5 py-0.2 rounded bg-rose-500/10">
                                       Voided
                                     </span>
@@ -491,12 +647,23 @@ export function TeacherQuizResultsModal({
                                   )}
                                 </div>
                               ) : att.score != null ? (
-                                <span>
-                                  {att.countedScore != null ? att.countedScore : att.score} / {att.totalQuestions}
-                                  <span className="text-[11px] font-normal text-muted-foreground ml-1">
-                                    ({att.percentage}%)
+                                <div>
+                                  <span>
+                                    {scaleScore(
+                                      att.countedScore != null ? att.countedScore : att.score,
+                                    )}{' '}
+                                    / {displayMaxMarks}
+                                    <span className="text-[11px] font-normal text-muted-foreground ml-1">
+                                      ({att.percentage}%)
+                                    </span>
                                   </span>
-                                </span>
+                                  {activeTargetMaxMarks != null && (
+                                    <div className="text-[10px] text-muted-foreground font-normal">
+                                      Raw: {att.countedScore != null ? att.countedScore : att.score} /{' '}
+                                      {att.totalQuestions ?? originalMaxMarks}
+                                    </div>
+                                  )}
+                                </div>
                               ) : (
                                 <span className="text-muted-foreground font-normal">—</span>
                               )}

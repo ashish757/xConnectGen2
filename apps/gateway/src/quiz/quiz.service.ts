@@ -260,6 +260,44 @@ export class QuizService {
     );
   }
 
+  async updateNormalization(
+    quizId: string,
+    normalizedMaxMarks: number | null,
+    actor: ActorContext,
+  ): Promise<QuizSummary> {
+    return firstValueFrom(
+      this.quizClient
+        .send<QuizSummary>(QUIZ_PATTERNS.TEACHER.UPDATE_NORMALIZATION, {
+          quizId,
+          normalizedMaxMarks,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async reschedulePast(
+    sourceQuizId: string,
+    dto: {
+      title?: string;
+      startsAt: string;
+      durationMinutes: number;
+      lectureId?: string | null;
+      eligibleStudentIds: string[];
+    },
+    actor: ActorContext,
+  ): Promise<QuizSummary> {
+    return firstValueFrom(
+      this.quizClient
+        .send<QuizSummary>(QUIZ_PATTERNS.RESCHEDULE_PAST, {
+          sourceQuizId,
+          ...dto,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
   // ---------------- Student Methods ----------------
 
   async listStudentQuizzes(actor: ActorContext): Promise<StudentQuizSummary[]> {

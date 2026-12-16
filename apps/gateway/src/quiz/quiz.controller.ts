@@ -32,6 +32,8 @@ import { AddQuestionsFromBankDto } from './dto/add-questions-from-bank.dto';
 import { ReorderQuizQuestionsDto } from './dto/reorder-quiz-questions.dto';
 import { AddDirectQuestionDto } from './dto/add-direct-question.dto';
 import { UpdateDirectQuestionDto } from './dto/update-direct-question.dto';
+import { UpdateQuizNormalizationDto } from './dto/update-normalization.dto';
+import { ReschedulePastQuizDto } from './dto/reschedule-past-quiz.dto';
 
 @Roles(Role.TEACHER)
 @Controller('quizzes')
@@ -232,6 +234,34 @@ export class QuizController {
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<TeacherQuizResults> {
     return this.quizService.getTeacherResults(id, {
+      userId: user.userId,
+      role: user.role,
+    });
+  }
+
+  @Patch(':id/normalization')
+  async updateNormalization(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: UpdateQuizNormalizationDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<QuizSummary> {
+    return this.quizService.updateNormalization(
+      id,
+      dto.normalizedMaxMarks ?? null,
+      {
+        userId: user.userId,
+        role: user.role,
+      },
+    );
+  }
+
+  @Post(':id/reschedule')
+  async reschedulePast(
+    @Param('id', new ParseUUIDPipe()) id: string,
+    @Body() dto: ReschedulePastQuizDto,
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<QuizSummary> {
+    return this.quizService.reschedulePast(id, dto, {
       userId: user.userId,
       role: user.role,
     });

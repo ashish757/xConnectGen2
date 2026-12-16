@@ -148,6 +148,7 @@ describe('Gateway Question Bank Endpoints', () => {
           text: 'What is O(log n)?',
           subjectCode: 'CS101',
           unit: 1,
+          difficulty: 'MEDIUM',
           isPrivate: false,
           options: [
             { text: 'Binary search', isCorrect: true },

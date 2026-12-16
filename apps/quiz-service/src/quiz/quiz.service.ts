@@ -33,6 +33,7 @@ import {
   RemoveQuizQuestionInput,
   ReorderQuizQuestionsInput,
   ReplaceQuizQuestionsInput,
+  ReschedulePastQuizInput,
   Role,
   ScheduleQuizInput,
   SERVICES,
@@ -54,6 +55,7 @@ import {
   UnscheduleQuizInput,
   UpdateDirectQuestionInput,
   UpdateQuizInput,
+  UpdateQuizNormalizationInput,
   ValidateLectureForQuizResponse,
   VoidReason,
 } from '@xconnect/contracts';
@@ -235,6 +237,11 @@ export class QuizService {
       shuffleQuestions: quiz.shuffleQuestions ?? true,
       shuffleOptions: quiz.shuffleOptions ?? true,
       showImmediateResult: quiz.showImmediateResult ?? true,
+      normalizedMaxMarks: quiz.normalizedMaxMarks ?? null,
+      parentQuizId: quiz.parentQuizId ?? null,
+      eligibleStudentIds: Array.isArray(quiz.eligibleStudentIds)
+        ? quiz.eligibleStudentIds
+        : [],
       createdAt: quiz.createdAt.toISOString(),
       updatedAt: quiz.updatedAt.toISOString(),
     };
@@ -1457,6 +1464,152 @@ export class QuizService {
     }
   }
 
+  async reschedulePastQuiz(
+    input: ReschedulePastQuizInput,
+  ): Promise<QuizSummary> {
+    const source = await this.prisma.quiz.findUnique({
+      where: { id: input.sourceQuizId },
+      include: {
+        questions: {
+          orderBy: { position: 'asc' },
+          include: { options: { orderBy: { position: 'asc' } } },
+        },
+      },
+    });
+
+    if (!source) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Quiz with ID '${input.sourceQuizId}' not found`,
+      });
+    }
+
+    if (
+      source.ownerTeacherId !== input.actor.userId &&
+      input.actor.role !== Role.SUPER_ADMIN
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not have permission to reschedule this quiz',
+      });
+    }
+
+    if (this.computeDerivedState(source) !== 'CLOSED') {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Only completed quizzes can be rescheduled as a follow-up session',
+      });
+    }
+
+    if (!source.questions.length) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Cannot reschedule a quiz with no questions',
+      });
+    }
+
+    const startDate = new Date(input.startsAt);
+    if (isNaN(startDate.getTime()) || startDate.getTime() <= Date.now()) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Rescheduled start time must be in the future',
+      });
+    }
+
+    if (input.durationMinutes < 1 || input.durationMinutes > 180) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Duration must be between 1 and 180 minutes',
+      });
+    }
+
+    const eligibleIds = Array.from(new Set(input.eligibleStudentIds || []));
+    if (eligibleIds.length === 0) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Select at least one eligible student for the rescheduled quiz',
+      });
+    }
+
+    let lectureData: Partial<{
+      lectureId: string | null;
+      lectureDate: Date | null;
+      attendanceRule: AttendanceRule;
+      subjectCode: string | null;
+      subjectName: string | null;
+      periodNumber: number | null;
+      attendanceState: QuizAttendanceState;
+    }> = {
+      lectureId: null,
+      lectureDate: null,
+      attendanceRule: AttendanceRule.NONE,
+      subjectCode: source.subjectCode ?? null,
+      subjectName: source.subjectName ?? null,
+      periodNumber: null,
+      attendanceState: QuizAttendanceState.NOT_APPLICABLE,
+    };
+
+    if (input.lectureId) {
+      const lecture = await this.validateLecture(input.lectureId, input.actor);
+      lectureData = {
+        lectureId: lecture.lectureId,
+        lectureDate: new Date(`${lecture.lectureDate}T00:00:00.000Z`),
+        attendanceRule: AttendanceRule.ENFORCED,
+        subjectCode: lecture.subjectCode,
+        subjectName: lecture.subjectName,
+        periodNumber: lecture.periodNumber,
+        attendanceState: QuizAttendanceState.UNMARKED,
+      };
+    }
+
+    const endsAt = new Date(startDate.getTime() + input.durationMinutes * 60_000);
+    const title = (input.title?.trim() || `${source.title} (Rescheduled)`).slice(
+      0,
+      200,
+    );
+
+    const created = await this.prisma.quiz.create({
+      data: {
+        title,
+        ownerTeacherId: source.ownerTeacherId,
+        batchId: source.batchId,
+        batchCode: source.batchCode,
+        batchYear: source.batchYear,
+        subGroup: source.subGroup,
+        startsAt: startDate,
+        durationMinutes: input.durationMinutes,
+        endsAt,
+        status: QuizStatus.PUBLISHED,
+        publishedAt: new Date(),
+        shuffleQuestions: source.shuffleQuestions,
+        shuffleOptions: source.shuffleOptions,
+        showImmediateResult: source.showImmediateResult,
+        parentQuizId: source.id,
+        eligibleStudentIds: eligibleIds,
+        ...lectureData,
+        questions: {
+          create: source.questions.map((q) => ({
+            position: q.position,
+            text: q.text,
+            imageUrl: q.imageUrl,
+            bankQuestionId: q.bankQuestionId,
+            options: {
+              create: q.options.map((opt) => ({
+                position: opt.position,
+                text: opt.text,
+                imageUrl: opt.imageUrl,
+                isCorrect: opt.isCorrect,
+              })),
+            },
+          })),
+        },
+      },
+      include: { _count: { select: { questions: true } } },
+    });
+
+    return this.mapSummary(created);
+  }
+
   async listStudentQuizzes(actor: ActorContext): Promise<StudentQuizSummary[]> {
     const student = await this.getStudentProfile(actor.userId, actor);
 
@@ -1479,7 +1632,14 @@ export class QuizService {
       orderBy: { startsAt: 'asc' },
     });
 
-    return quizzes.map((quiz) => {
+    const eligibleQuizzes = quizzes.filter(
+      (quiz) =>
+        !quiz.eligibleStudentIds ||
+        quiz.eligibleStudentIds.length === 0 ||
+        quiz.eligibleStudentIds.includes(actor.userId),
+    );
+
+    return eligibleQuizzes.map((quiz) => {
       const derivedState = this.computeDerivedState(quiz) || 'SCHEDULED';
       const attempt = quiz.attempts[0];
 
@@ -1571,6 +1731,17 @@ export class QuizService {
       throw new RpcException({
         code: ErrorCode.FORBIDDEN,
         message: 'This quiz is not assigned to your batch',
+      });
+    }
+
+    if (
+      quiz.eligibleStudentIds &&
+      quiz.eligibleStudentIds.length > 0 &&
+      !quiz.eligibleStudentIds.includes(actor.userId)
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You are not eligible for this rescheduled quiz',
       });
     }
 
@@ -1688,6 +1859,17 @@ export class QuizService {
       throw new RpcException({
         code: ErrorCode.FORBIDDEN,
         message: 'This quiz is not assigned to your batch',
+      });
+    }
+
+    if (
+      quiz.eligibleStudentIds &&
+      quiz.eligibleStudentIds.length > 0 &&
+      !quiz.eligibleStudentIds.includes(actor.userId)
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You are not eligible for this rescheduled quiz',
       });
     }
 
@@ -2348,6 +2530,10 @@ export class QuizService {
         (s) => !s.subGroup || s.subGroup === quiz.subGroup,
       );
     }
+    if (quiz.eligibleStudentIds && quiz.eligibleStudentIds.length > 0) {
+      const allowedSet = new Set(quiz.eligibleStudentIds);
+      eligibleStudents = eligibleStudents.filter((s) => allowedSet.has(s.id));
+    }
 
     const attemptsMap = new Map(currentAttempts.map((a) => [a.studentId, a]));
 
@@ -2483,6 +2669,49 @@ export class QuizService {
       questions: questionAnalysis,
       attempts: attemptDetails,
     };
+  }
+
+  async updateQuizNormalization(
+    input: UpdateQuizNormalizationInput,
+  ): Promise<QuizSummary> {
+    const quiz = await this.prisma.quiz.findUnique({
+      where: { id: input.quizId },
+      include: { _count: { select: { questions: true } } },
+    });
+
+    if (!quiz) {
+      throw new RpcException({
+        code: ErrorCode.NOT_FOUND,
+        message: `Quiz with ID '${input.quizId}' not found`,
+      });
+    }
+
+    if (
+      quiz.ownerTeacherId !== input.actor.userId &&
+      input.actor.role !== Role.SUPER_ADMIN
+    ) {
+      throw new RpcException({
+        code: ErrorCode.FORBIDDEN,
+        message: 'You do not have permission to update normalization for this quiz',
+      });
+    }
+
+    if (this.computeDerivedState(quiz) !== 'CLOSED') {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Marks normalization can only be updated after a quiz has ended',
+      });
+    }
+
+    const updated = await this.prisma.quiz.update({
+      where: { id: quiz.id },
+      data: {
+        normalizedMaxMarks: input.normalizedMaxMarks ?? null,
+      },
+      include: { _count: { select: { questions: true } } },
+    });
+
+    return this.mapSummary(updated);
   }
 
   async getStudentQuizResult(

@@ -3,6 +3,7 @@ import { MessagePattern, Payload } from '@nestjs/microservices';
 import {
   ActorContext,
   BANK_PATTERNS,
+  BankDifficultyCounts,
   BankQuestionDetail,
   PaginatedBankQuestionsResponse,
   Role,
@@ -13,6 +14,7 @@ import { UpdateBankQuestionDto } from './dto/update-bank-question.dto';
 import { GetBankQuestionDto } from './dto/get-bank-question.dto';
 import { ListBankQuestionsDto } from './dto/list-bank-questions.dto';
 import { DeleteBankQuestionDto } from './dto/delete-bank-question.dto';
+import { SampleBankQuestionsDto } from './dto/sample-bank-questions.dto';
 import { Actor, AllowedRoles } from '../common/decorators';
 
 @AllowedRoles(Role.TEACHER, Role.SUPER_ADMIN)
@@ -58,5 +60,21 @@ export class BankController {
     @Actor() actor: ActorContext,
   ): Promise<{ success: boolean; id: string }> {
     return this.bankService.delete({ id: dto.id, actor });
+  }
+
+  @MessagePattern(BANK_PATTERNS.COUNTS_BY_SUBJECT)
+  async countsBySubject(
+    @Payload() payload: { subjectCode: string },
+    @Actor() actor: ActorContext,
+  ): Promise<BankDifficultyCounts> {
+    return this.bankService.getCountsBySubject(payload.subjectCode, actor);
+  }
+
+  @MessagePattern(BANK_PATTERNS.SAMPLE)
+  async sample(
+    @Payload() dto: SampleBankQuestionsDto,
+    @Actor() actor: ActorContext,
+  ): Promise<BankQuestionDetail[]> {
+    return this.bankService.sampleQuestions({ ...dto, actor });
   }
 }

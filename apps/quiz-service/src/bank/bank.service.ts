@@ -5,6 +5,8 @@ import {
   ACADEMIC_CATALOG_PATTERNS,
   ActorContext,
   BANK_PATTERNS,
+  BankDifficulty,
+  BankDifficultyCounts,
   BankOptionResponse,
   BankQuestionDetail,
   CatalogListSubjectsResponse,
@@ -17,6 +19,7 @@ import {
   PaginatedBankQuestionsResponse,
   Role,
   SERVICES,
+  SampleBankQuestionsInput,
   USER_CATALOG_PATTERNS,
   UpdateBankQuestionInput,
 } from '@xconnect/contracts';
@@ -135,6 +138,7 @@ export class BankService {
       subjectCode: q.subjectCode,
       subjectName: q.subjectName,
       unit: q.unit,
+      difficulty: (q.difficulty as BankDifficulty) ?? BankDifficulty.MEDIUM,
       isPrivate: q.isPrivate,
       authorTeacherId: q.authorTeacherId,
       authorName: q.authorName,
@@ -182,6 +186,7 @@ export class BankService {
         subjectCode: input.subjectCode.trim().toUpperCase(),
         subjectName,
         unit: input.unit,
+        difficulty: input.difficulty ?? BankDifficulty.MEDIUM,
         isPrivate: input.isPrivate ?? false,
         authorTeacherId: input.actor.userId,
         authorName,
@@ -259,6 +264,10 @@ export class BankService {
 
     if (input.isPrivate !== undefined) {
       data.isPrivate = input.isPrivate;
+    }
+
+    if (input.difficulty !== undefined) {
+      data.difficulty = input.difficulty;
     }
 
     if (input.subjectCode !== undefined && input.subjectCode.trim() !== existing.subjectCode) {
@@ -381,6 +390,11 @@ export class BankService {
       where.unit = Number(query.unit);
     }
 
+    // Difficulty filter
+    if (query.difficulty) {
+      where.difficulty = query.difficulty;
+    }
+
     // Text search filter
     if (query.search && query.search.trim()) {
       where.text = {
@@ -450,5 +464,126 @@ export class BankService {
       success: true,
       id: input.id,
     };
+  }
+
+  private buildVisibilityWhere(actor: ActorContext): Record<string, any> {
+    if (actor.role === Role.SUPER_ADMIN) {
+      return {};
+    }
+    return {
+      OR: [{ isPrivate: false }, { authorTeacherId: actor.userId }],
+    };
+  }
+
+  async getCountsBySubject(
+    subjectCode: string,
+    actor: ActorContext,
+  ): Promise<BankDifficultyCounts> {
+    const normalizedSubject = (subjectCode || '').trim().toUpperCase();
+    if (!normalizedSubject) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'subjectCode is required',
+      });
+    }
+
+    const grouped = await this.prisma.bankQuestion.groupBy({
+      by: ['difficulty'],
+      where: {
+        ...this.buildVisibilityWhere(actor),
+        subjectCode: normalizedSubject,
+      },
+      _count: { _all: true },
+    });
+
+    const counts: BankDifficultyCounts = {
+      subjectCode: normalizedSubject,
+      EASY: 0,
+      MEDIUM: 0,
+      HARD: 0,
+      total: 0,
+    };
+
+    for (const row of grouped) {
+      const diff = row.difficulty as BankDifficulty;
+      const c = row._count._all;
+      if (diff === BankDifficulty.EASY) counts.EASY = c;
+      else if (diff === BankDifficulty.MEDIUM) counts.MEDIUM = c;
+      else if (diff === BankDifficulty.HARD) counts.HARD = c;
+      counts.total += c;
+    }
+
+    return counts;
+  }
+
+  async sampleQuestions(
+    input: SampleBankQuestionsInput,
+  ): Promise<BankQuestionDetail[]> {
+    const normalizedSubject = (input.subjectCode || '').trim().toUpperCase();
+    if (!normalizedSubject) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'subjectCode is required',
+      });
+    }
+
+    const requestedTotal =
+      (input.easyCount || 0) + (input.mediumCount || 0) + (input.hardCount || 0);
+    if (requestedTotal <= 0) {
+      throw new RpcException({
+        code: ErrorCode.VALIDATION_FAILED,
+        message: 'Total requested questions must be at least 1',
+      });
+    }
+
+    const tiers: Array<{ difficulty: BankDifficulty; count: number; label: string }> = [
+      { difficulty: BankDifficulty.EASY, count: input.easyCount || 0, label: 'Easy' },
+      { difficulty: BankDifficulty.MEDIUM, count: input.mediumCount || 0, label: 'Medium' },
+      { difficulty: BankDifficulty.HARD, count: input.hardCount || 0, label: 'Hard' },
+    ];
+
+    const excludeSet = input.excludeIds?.length ? input.excludeIds : undefined;
+    const pickedIds: string[] = [];
+
+    for (const tier of tiers) {
+      if (tier.count <= 0) continue;
+
+      const candidates = await this.prisma.bankQuestion.findMany({
+        where: {
+          ...this.buildVisibilityWhere(input.actor),
+          subjectCode: normalizedSubject,
+          difficulty: tier.difficulty,
+          ...(excludeSet ? { id: { notIn: excludeSet } } : {}),
+        },
+        select: { id: true },
+      });
+
+      if (candidates.length < tier.count) {
+        throw new RpcException({
+          code: ErrorCode.VALIDATION_FAILED,
+          message: `Requested ${tier.count} ${tier.label} question(s), but only ${candidates.length} available in ${normalizedSubject}`,
+        });
+      }
+
+      // Fisher-Yates shuffle
+      const pool = candidates.map((c) => c.id);
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      pickedIds.push(...pool.slice(0, tier.count));
+    }
+
+    const rows = await this.prisma.bankQuestion.findMany({
+      where: { id: { in: pickedIds } },
+      include: {
+        options: { orderBy: { position: 'asc' } },
+      },
+    });
+
+    const rowMap = new Map(rows.map((r) => [r.id, this.mapQuestionDetail(r)]));
+    return pickedIds
+      .map((id) => rowMap.get(id))
+      .filter((item): item is BankQuestionDetail => Boolean(item));
   }
 }

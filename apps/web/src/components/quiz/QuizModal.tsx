@@ -11,6 +11,8 @@ import {
   useUpdateDirectQuestionInQuizMutation,
   useRemoveQuizQuestionMutation,
   useReorderQuizQuestionsMutation,
+  useGetTeacherQuizResultsQuery,
+  useReschedulePastQuizMutation,
 } from '../../api/apiSlice';
 import { SubGroup, QuizStatus, type QuizSummary } from '@xconnect/contracts';
 import { Button } from '../ui/button';
@@ -39,12 +41,14 @@ import {
   ShieldCheck,
   Sparkles,
   CheckCircle2,
+  Users,
 } from 'lucide-react';
 
 interface QuizModalProps {
   isOpen: boolean;
   onClose: () => void;
   quiz?: QuizSummary | null;
+  reschedulePastQuiz?: QuizSummary | null;
   onOpenQuestions?: (quizId: string) => void;
 }
 
@@ -52,12 +56,15 @@ export function QuizModal({
   isOpen,
   onClose,
   quiz,
+  reschedulePastQuiz,
   onOpenQuestions: _onOpenQuestions,
 }: QuizModalProps) {
+  const isReschedulingPast = Boolean(reschedulePastQuiz);
   const isEditing = Boolean(quiz);
   const [activeQuizId, setActiveQuizId] = React.useState<string | null>(
-    quiz?.id || null,
+    quiz?.id || reschedulePastQuiz?.id || null,
   );
+  const [selectedStudentIds, setSelectedStudentIds] = React.useState<string[]>([]);
 
   // Form Configuration State
   const [title, setTitle] = React.useState('');
@@ -116,6 +123,12 @@ export function QuizModal({
     },
   );
 
+  // Original quiz results when rescheduling a past quiz (for student eligibility list)
+  const { data: pastQuizResults, isLoading: isLoadingPastResults } =
+    useGetTeacherQuizResultsQuery(reschedulePastQuiz?.id || '', {
+      skip: !isOpen || !reschedulePastQuiz?.id,
+    });
+
   // Mutations
   const [createQuizDraft, { isLoading: isCreating }] =
     useCreateQuizDraftMutation();
@@ -123,6 +136,8 @@ export function QuizModal({
   const [scheduleQuiz, { isLoading: isScheduling }] = useScheduleQuizMutation();
   const [unscheduleQuiz, { isLoading: isUnscheduling }] =
     useUnscheduleQuizMutation();
+  const [reschedulePastQuizMutation, { isLoading: isReschedulingPastLoading }] =
+    useReschedulePastQuizMutation();
   const [addDirectQuestion, { isLoading: isAddingQuestion }] =
     useAddDirectQuestionToQuizMutation();
   const [updateDirectQuestion, { isLoading: isUpdatingQuestion }] =
@@ -135,6 +150,7 @@ export function QuizModal({
     isUpdating ||
     isScheduling ||
     isUnscheduling ||
+    isReschedulingPastLoading ||
     isAddingQuestion ||
     isUpdatingQuestion;
 
@@ -156,7 +172,20 @@ export function QuizModal({
   // Sync state when opening or switching quiz
   React.useEffect(() => {
     if (isOpen) {
-      if (quiz) {
+      if (reschedulePastQuiz) {
+        setActiveQuizId(reschedulePastQuiz.id);
+        setTitle(`${reschedulePastQuiz.title} (Rescheduled)`);
+        setBatchId(reschedulePastQuiz.batchId);
+        setSubGroup(reschedulePastQuiz.subGroup || '');
+        setLectureId('');
+        setDurationMinutes(reschedulePastQuiz.durationMinutes || 30);
+        setStartsAt(toDateTimeLocal());
+        setWhenMode('SCHEDULE');
+        setShuffleQuestions(reschedulePastQuiz.shuffleQuestions ?? true);
+        setShuffleOptions(reschedulePastQuiz.shuffleOptions ?? true);
+        setShowImmediateResult(reschedulePastQuiz.showImmediateResult ?? true);
+        setSelectedStudentIds([]);
+      } else if (quiz) {
         setActiveQuizId(quiz.id);
         setTitle(quiz.title);
         setBatchId(quiz.batchId);
@@ -191,7 +220,17 @@ export function QuizModal({
       setErrorMsg(null);
       setSuccessMsg(null);
     }
-  }, [quiz, isOpen, batchesData]);
+  }, [quiz, reschedulePastQuiz, isOpen, batchesData]);
+
+  // Pre-select only students who did not attempt the original quiz
+  React.useEffect(() => {
+    if (isOpen && reschedulePastQuiz && pastQuizResults?.attempts) {
+      const absentIds = pastQuizResults.attempts
+        .filter((att) => att.status === 'NOT_ATTEMPTED')
+        .map((att) => att.studentId);
+      setSelectedStudentIds(absentIds);
+    }
+  }, [isOpen, reschedulePastQuiz, pastQuizResults]);
 
   if (!isOpen) return null;
 
@@ -310,6 +349,24 @@ export function QuizModal({
     }
 
     try {
+      if (isReschedulingPast && reschedulePastQuiz) {
+        if (selectedStudentIds.length === 0) {
+          setErrorMsg('Please select at least one eligible student.');
+          return;
+        }
+        await reschedulePastQuizMutation({
+          sourceQuizId: reschedulePastQuiz.id,
+          title: title.trim(),
+          startsAt: parsedStartsAt!,
+          durationMinutes,
+          lectureId: lectureId || null,
+          eligibleStudentIds: selectedStudentIds,
+        }).unwrap();
+        setSuccessMsg('Past quiz rescheduled for selected students!');
+        setTimeout(() => onClose(), 800);
+        return;
+      }
+
       let currentId = activeQuizId;
 
       if (!currentId) {
@@ -788,7 +845,11 @@ export function QuizModal({
               >
                 {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                 <span>
-                  {whenMode === 'SCHEDULE' ? 'Schedule Quiz' : 'Save Draft'}
+                  {isReschedulingPast
+                    ? 'Reschedule Quiz'
+                    : whenMode === 'SCHEDULE'
+                    ? 'Schedule Quiz'
+                    : 'Save Draft'}
                 </span>
               </Button>
             </div>
@@ -850,7 +911,127 @@ export function QuizModal({
 
             {/* Scrollable Questions Area */}
             <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
-              
+              {isReschedulingPast && (
+                <div className="rounded-2xl border border-border bg-card p-4 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 rounded-lg bg-primary/10 text-primary">
+                        <Users className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-bold text-foreground">
+                          Eligible Students ({selectedStudentIds.length} selected)
+                        </h3>
+                        <p className="text-[11px] text-muted-foreground">
+                          Students who did not attempt the original quiz are pre-selected. You can check or uncheck any student.
+                        </p>
+                      </div>
+                    </div>
+                    {pastQuizResults?.attempts && (
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-[11px]"
+                          onClick={() =>
+                            setSelectedStudentIds(
+                              pastQuizResults.attempts
+                                .filter((a) => a.status === 'NOT_ATTEMPTED')
+                                .map((a) => a.studentId),
+                            )
+                          }
+                        >
+                          Absent Only
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          className="h-7 text-[11px]"
+                          onClick={() =>
+                            setSelectedStudentIds(
+                              pastQuizResults.attempts.map((a) => a.studentId),
+                            )
+                          }
+                        >
+                          Select All
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 text-[11px]"
+                          onClick={() => setSelectedStudentIds([])}
+                        >
+                          Clear
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+
+                  {isLoadingPastResults ? (
+                    <div className="flex items-center gap-2 py-4 text-xs text-muted-foreground">
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Loading class student list...</span>
+                    </div>
+                  ) : (
+                    <div className="max-h-56 overflow-y-auto divide-y divide-border/60 border rounded-xl">
+                      {(pastQuizResults?.attempts || []).map((att) => {
+                        const checked = selectedStudentIds.includes(att.studentId);
+                        return (
+                          <label
+                            key={att.studentId}
+                            className="flex items-center justify-between px-3 py-2 text-xs hover:bg-muted/40 cursor-pointer"
+                          >
+                            <div className="flex items-center gap-2.5">
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={(e) => {
+                                  if (e.target.checked) {
+                                    setSelectedStudentIds((prev) => [
+                                      ...prev,
+                                      att.studentId,
+                                    ]);
+                                  } else {
+                                    setSelectedStudentIds((prev) =>
+                                      prev.filter((id) => id !== att.studentId),
+                                    );
+                                  }
+                                }}
+                                className="rounded border-border text-primary focus:ring-primary"
+                              />
+                              <div>
+                                <span className="font-medium text-foreground">
+                                  {att.studentName}
+                                </span>
+                                <span className="text-muted-foreground font-mono ml-2 text-[11px]">
+                                  {att.admissionNumber}
+                                </span>
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                                att.status === 'NOT_ATTEMPTED'
+                                  ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                  : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                              }`}
+                            >
+                              {att.status === 'NOT_ATTEMPTED'
+                                ? 'Not Attempted'
+                                : att.status === 'TIMED_OUT'
+                                ? 'Timed Out'
+                                : 'Attempted'}
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* If Currently in Unified Authoring Mode (Creating or Editing Question) */}
               {authoringMode !== 'IDLE' ? (
                 <div className="animate-in fade-in-50 duration-200">

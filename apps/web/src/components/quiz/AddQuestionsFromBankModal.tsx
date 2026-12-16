@@ -52,6 +52,7 @@ export function AddQuestionsFromBankModal({
     defaultSubjectCode || '',
   );
   const [selectedUnits, setSelectedUnits] = useState<number[]>([]);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [scope, setScope] = useState<'ALL' | 'MINE' | 'SHARED'>('ALL');
   const [page, setPage] = useState<number>(1);
@@ -80,12 +81,13 @@ export function AddQuestionsFromBankModal({
     return {
       subjectCode: selectedSubject || undefined,
       units: selectedUnits.length > 0 ? selectedUnits : undefined,
+      difficulty: selectedDifficulty || undefined,
       search: searchQuery.trim() || undefined,
       onlyMine: scope === 'MINE' ? true : undefined,
       page,
       pageSize,
     };
-  }, [selectedSubject, selectedUnits, searchQuery, scope, page, pageSize]);
+  }, [selectedSubject, selectedUnits, selectedDifficulty, searchQuery, scope, page, pageSize]);
 
   const { data: bankData, isLoading, isFetching } = useListBankQuestionsQuery(
     queryParams,
@@ -323,6 +325,31 @@ export function AddQuestionsFromBankModal({
                   Clear units
                 </button>
               )}
+              <span className="text-muted-foreground font-semibold shrink-0 ml-3">
+                Difficulty:
+              </span>
+              {[
+                { value: '', label: 'All' },
+                { value: 'EASY', label: 'Easy' },
+                { value: 'MEDIUM', label: 'Medium' },
+                { value: 'HARD', label: 'Hard' },
+              ].map((d) => (
+                <button
+                  key={d.value || 'ALL'}
+                  type="button"
+                  onClick={() => {
+                    setSelectedDifficulty(d.value);
+                    setPage(1);
+                  }}
+                  className={`px-2.5 py-0.5 rounded-full border text-xs font-semibold transition-all ${
+                    selectedDifficulty === d.value
+                      ? 'border-primary bg-primary text-primary-foreground shadow-xs'
+                      : 'border-border bg-background hover:bg-muted text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {d.label}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -411,6 +438,22 @@ export function AddQuestionsFromBankModal({
                         </Badge>
                         <Badge variant="secondary" className="text-[11px]">
                           Unit {q.unit}
+                        </Badge>
+                        <Badge
+                          variant="outline"
+                          className={`text-[10px] font-semibold ${
+                            q.difficulty === 'EASY'
+                              ? 'text-emerald-600 border-emerald-300'
+                              : q.difficulty === 'HARD'
+                              ? 'text-rose-600 border-rose-300'
+                              : 'text-amber-600 border-amber-300'
+                          }`}
+                        >
+                          {q.difficulty === 'EASY'
+                            ? 'Easy'
+                            : q.difficulty === 'HARD'
+                            ? 'Hard'
+                            : 'Medium'}
                         </Badge>
                         {q.isPrivate ? (
                           <Badge variant="outline" className="text-[10px] gap-1 text-amber-600 border-amber-300">

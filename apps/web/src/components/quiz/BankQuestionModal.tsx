@@ -13,7 +13,11 @@ import {
   Lock,
   Globe,
 } from 'lucide-react';
-import type { BankQuestionDetail, CatalogSubjectItem } from '@xconnect/contracts';
+import {
+  BankDifficulty,
+  type BankQuestionDetail,
+  type CatalogSubjectItem,
+} from '@xconnect/contracts';
 import {
   UnifiedQuestionEditor,
   type UnifiedQuestionData,
@@ -53,6 +57,9 @@ export function BankQuestionModal({
 
   const [subjectCode, setSubjectCode] = useState<string>('');
   const [unit, setUnit] = useState<number>(defaultUnit);
+  const [difficulty, setDifficulty] = useState<BankDifficulty>(
+    BankDifficulty.MEDIUM,
+  );
   const [isPrivate, setIsPrivate] = useState<boolean>(false);
 
   const [questionData, setQuestionData] = useState<UnifiedQuestionData>({
@@ -74,6 +81,7 @@ export function BankQuestionModal({
       if (questionToEdit) {
         setSubjectCode(questionToEdit.subjectCode);
         setUnit(questionToEdit.unit || 1);
+        setDifficulty(questionToEdit.difficulty || BankDifficulty.MEDIUM);
         setIsPrivate(Boolean(questionToEdit.isPrivate));
         setQuestionData({
           text: questionToEdit.text,
@@ -98,6 +106,7 @@ export function BankQuestionModal({
           defaultSubjectCode || (subjects.length > 0 ? subjects[0].code : ''),
         );
         setUnit(defaultUnit || 1);
+        setDifficulty(BankDifficulty.MEDIUM);
         setIsPrivate(false);
         setQuestionData({
           text: '',
@@ -148,6 +157,7 @@ export function BankQuestionModal({
           id: questionToEdit.id,
           subjectCode,
           unit,
+          difficulty,
           isPrivate,
           text: questionData.text.trim(),
           imageUrl: questionData.imageUrl || null,
@@ -163,6 +173,7 @@ export function BankQuestionModal({
         const created = await createBankQuestion({
           subjectCode,
           unit,
+          difficulty,
           isPrivate,
           text: questionData.text.trim(),
           imageUrl: questionData.imageUrl || null,
@@ -236,7 +247,7 @@ export function BankQuestionModal({
               questionToEdit ? 'Update Bank Question' : 'Save to Question Bank'
             }
             extraHeader={
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pb-3 border-b border-border/60">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pb-3 border-b border-border/60">
                 {/* Subject Select */}
                 <div className="space-y-1.5">
                   <Label htmlFor="bank-subject-select" className="text-xs font-semibold">
@@ -278,6 +289,24 @@ export function BankQuestionModal({
                         Unit {u}
                       </option>
                     ))}
+                  </select>
+                </div>
+
+                {/* Difficulty Dropdown */}
+                <div className="space-y-1.5">
+                  <Label htmlFor="bank-difficulty-select" className="text-xs font-semibold">
+                    Difficulty *
+                  </Label>
+                  <select
+                    id="bank-difficulty-select"
+                    value={difficulty}
+                    onChange={(e) => setDifficulty(e.target.value as BankDifficulty)}
+                    disabled={isSaving}
+                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value={BankDifficulty.EASY}>Easy</option>
+                    <option value={BankDifficulty.MEDIUM}>Medium</option>
+                    <option value={BankDifficulty.HARD}>Hard</option>
                   </select>
                 </div>
 

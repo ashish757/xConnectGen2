@@ -8,9 +8,17 @@ export const BANK_PATTERNS = {
   GET: 'bank.get',
   LIST: 'bank.list',
   DELETE: 'bank.delete',
+  COUNTS_BY_SUBJECT: 'bank.counts-by-subject',
+  SAMPLE: 'bank.sample',
 } as const;
 
 export const BANK_MESSAGES = BANK_PATTERNS;
+
+export enum BankDifficulty {
+  EASY = 'EASY',
+  MEDIUM = 'MEDIUM',
+  HARD = 'HARD',
+}
 
 export interface BankOptionInput {
   text: string;
@@ -34,6 +42,7 @@ export interface CreateBankQuestionInput {
   imageUrl?: string | null;
   subjectCode: string;
   unit: number;
+  difficulty: BankDifficulty;
   isPrivate?: boolean;
   options: BankOptionInput[];
 }
@@ -45,6 +54,7 @@ export interface UpdateBankQuestionInput {
   imageUrl?: string | null;
   subjectCode?: string;
   unit?: number;
+  difficulty?: BankDifficulty;
   isPrivate?: boolean;
   options?: BankOptionInput[];
 }
@@ -59,6 +69,7 @@ export interface ListBankQuestionsQuery {
   subjectCode?: string;
   unit?: number;
   units?: number[];
+  difficulty?: BankDifficulty;
   search?: string;
   onlyMine?: boolean;
   page?: number;
@@ -77,6 +88,7 @@ export interface BankQuestionSummary {
   subjectCode: string;
   subjectName: string;
   unit: number;
+  difficulty: BankDifficulty;
   isPrivate: boolean;
   authorTeacherId: string;
   authorName: string;
@@ -91,3 +103,20 @@ export interface BankQuestionDetail extends BankQuestionSummary {
 }
 
 export type PaginatedBankQuestionsResponse = PaginatedResult<BankQuestionDetail>;
+
+export interface BankDifficultyCounts {
+  subjectCode: string;
+  EASY: number;
+  MEDIUM: number;
+  HARD: number;
+  total: number;
+}
+
+export interface SampleBankQuestionsInput {
+  actor: ActorContext;
+  subjectCode: string;
+  easyCount: number;
+  mediumCount: number;
+  hardCount: number;
+  excludeIds?: string[];
+}

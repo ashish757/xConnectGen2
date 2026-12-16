@@ -1,5 +1,6 @@
 import { Transform, Type } from 'class-transformer';
-import { IsArray, IsBoolean, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { IsArray, IsBoolean, IsEnum, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
+import { BankDifficulty } from '@xconnect/contracts';
 
 export class ListBankQuestionsQueryDto {
   @IsOptional()
@@ -21,6 +22,10 @@ export class ListBankQuestionsQueryDto {
   })
   @IsArray()
   units?: number[];
+
+  @IsOptional()
+  @IsEnum(BankDifficulty)
+  difficulty?: BankDifficulty;
 
   @IsOptional()
   @IsString()

@@ -1,6 +1,7 @@
 import { of } from 'rxjs';
 import {
   ActorContext,
+  BankDifficulty,
   ErrorCode,
   Role,
 } from '@xconnect/contracts';
@@ -41,6 +42,7 @@ describe('BankService', () => {
         findUnique: jest.fn(),
         findMany: jest.fn(),
         count: jest.fn(),
+        groupBy: jest.fn(),
         update: jest.fn(),
         delete: jest.fn(),
       },
@@ -103,6 +105,7 @@ describe('BankService', () => {
         text: 'What is O(1)?',
         subjectCode: 'CS101',
         unit: 1,
+        difficulty: BankDifficulty.MEDIUM,
         isPrivate: false,
         options: [
           { text: 'Option A', isCorrect: true },
@@ -124,6 +127,7 @@ describe('BankService', () => {
           text: '',
           subjectCode: 'CS101',
           unit: 1,
+          difficulty: BankDifficulty.MEDIUM,
           options: mockOptions,
         }),
       ).rejects.toMatchObject({
@@ -138,6 +142,7 @@ describe('BankService', () => {
           text: 'Sample',
           subjectCode: 'CS101',
           unit: 6,
+          difficulty: BankDifficulty.MEDIUM,
           options: mockOptions,
         }),
       ).rejects.toMatchObject({
@@ -152,6 +157,7 @@ describe('BankService', () => {
           text: 'Sample',
           subjectCode: 'CS101',
           unit: 2,
+          difficulty: BankDifficulty.MEDIUM,
           options: [{ text: 'Single option', isCorrect: true }],
         }),
       ).rejects.toMatchObject({
@@ -166,6 +172,7 @@ describe('BankService', () => {
           text: 'Sample',
           subjectCode: 'CS101',
           unit: 2,
+          difficulty: BankDifficulty.MEDIUM,
           options: [
             { text: 'A', isCorrect: false },
             { text: 'B', isCorrect: false },
@@ -181,6 +188,7 @@ describe('BankService', () => {
           text: 'Sample',
           subjectCode: 'CS101',
           unit: 2,
+          difficulty: BankDifficulty.MEDIUM,
           options: [
             { text: 'A', isCorrect: true },
             { text: 'B', isCorrect: true },
@@ -402,6 +410,118 @@ describe('BankService', () => {
         service.delete({ id: 'bq-1', actor: otherTeacherActor }),
       ).rejects.toMatchObject({
         error: expect.objectContaining({ code: ErrorCode.FORBIDDEN }),
+      });
+    });
+  });
+
+  describe('difficulty filter, counts, and sampling', () => {
+    it('passes difficulty filter to prisma.bankQuestion.findMany in list', async () => {
+      prisma.bankQuestion.count.mockResolvedValue(0);
+      prisma.bankQuestion.findMany.mockResolvedValue([]);
+
+      await service.list({
+        actor: teacherActor,
+        subjectCode: 'CS101',
+        difficulty: BankDifficulty.HARD,
+      });
+
+      expect(prisma.bankQuestion.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            subjectCode: 'CS101',
+            difficulty: BankDifficulty.HARD,
+          }),
+        }),
+      );
+    });
+
+    it('returns difficulty counts per subject', async () => {
+      prisma.bankQuestion.groupBy.mockResolvedValue([
+        { difficulty: 'EASY', _count: { _all: 5 } },
+        { difficulty: 'MEDIUM', _count: { _all: 3 } },
+        { difficulty: 'HARD', _count: { _all: 2 } },
+      ]);
+
+      const counts = await service.getCountsBySubject('cs101', teacherActor);
+      expect(counts).toEqual({
+        subjectCode: 'CS101',
+        EASY: 5,
+        MEDIUM: 3,
+        HARD: 2,
+        total: 10,
+      });
+    });
+
+    it('samples non-duplicate questions matching requested difficulty counts and excludeIds', async () => {
+      const now = new Date();
+      prisma.bankQuestion.findMany
+        .mockResolvedValueOnce([{ id: 'e1' }])
+        .mockResolvedValueOnce([{ id: 'h1' }])
+        .mockResolvedValueOnce([
+          {
+            id: 'e1',
+            text: 'Easy Q',
+            subjectCode: 'CS101',
+            subjectName: 'DS',
+            unit: 1,
+            difficulty: 'EASY',
+            isPrivate: false,
+            authorTeacherId: teacherActor.userId,
+            authorName: 'Dr. Turing',
+            collegeId: 'default',
+            createdAt: now,
+            updatedAt: now,
+            options: [
+              { id: 'o1', position: 1, text: 'A', isCorrect: true, createdAt: now, updatedAt: now },
+              { id: 'o2', position: 2, text: 'B', isCorrect: false, createdAt: now, updatedAt: now },
+            ],
+          },
+          {
+            id: 'h1',
+            text: 'Hard Q',
+            subjectCode: 'CS101',
+            subjectName: 'DS',
+            unit: 2,
+            difficulty: 'HARD',
+            isPrivate: false,
+            authorTeacherId: teacherActor.userId,
+            authorName: 'Dr. Turing',
+            collegeId: 'default',
+            createdAt: now,
+            updatedAt: now,
+            options: [
+              { id: 'o3', position: 1, text: 'C', isCorrect: true, createdAt: now, updatedAt: now },
+              { id: 'o4', position: 2, text: 'D', isCorrect: false, createdAt: now, updatedAt: now },
+            ],
+          },
+        ]);
+
+      const sampled = await service.sampleQuestions({
+        actor: teacherActor,
+        subjectCode: 'CS101',
+        easyCount: 1,
+        mediumCount: 0,
+        hardCount: 1,
+        excludeIds: ['e3'],
+      });
+
+      expect(sampled.length).toBe(2);
+      expect(sampled.some((q) => q.difficulty === BankDifficulty.HARD)).toBe(true);
+    });
+
+    it('rejects sampling when requested count exceeds available pool', async () => {
+      prisma.bankQuestion.findMany.mockResolvedValueOnce([{ id: 'e1' }]);
+
+      await expect(
+        service.sampleQuestions({
+          actor: teacherActor,
+          subjectCode: 'CS101',
+          easyCount: 3,
+          mediumCount: 0,
+          hardCount: 0,
+        }),
+      ).rejects.toMatchObject({
+        error: expect.objectContaining({ code: ErrorCode.VALIDATION_FAILED }),
       });
     });
   });

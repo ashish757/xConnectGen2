@@ -66,3 +66,12 @@ export const VoidReason = {
 } as const
 
 export type VoidReason = (typeof VoidReason)[keyof typeof VoidReason]
+
+
+export const BankDifficulty = {
+  EASY: 'EASY',
+  MEDIUM: 'MEDIUM',
+  HARD: 'HARD'
+} as const
+
+export type BankDifficulty = (typeof BankDifficulty)[keyof typeof BankDifficulty]

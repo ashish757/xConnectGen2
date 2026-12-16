@@ -5,6 +5,7 @@ import {
   ACADEMIC_CATALOG_PATTERNS,
   ActorContext,
   BANK_PATTERNS,
+  BankDifficultyCounts,
   BankQuestionDetail,
   CatalogListSubjectsResponse,
   PaginatedBankQuestionsResponse,
@@ -13,6 +14,7 @@ import {
 import { CreateBankQuestionDto } from './dto/create-bank-question.dto';
 import { UpdateBankQuestionDto } from './dto/update-bank-question.dto';
 import { ListBankQuestionsQueryDto } from './dto/list-bank-questions-query.dto';
+import { SampleBankQuestionsDto } from './dto/sample-bank-questions.dto';
 
 @Injectable()
 export class BankGatewayService {
@@ -103,6 +105,34 @@ export class BankGatewayService {
           ACADEMIC_CATALOG_PATTERNS.SUBJECTS.LIST,
           { actor },
         )
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async getCountsBySubject(
+    subjectCode: string,
+    actor: ActorContext,
+  ): Promise<BankDifficultyCounts> {
+    return firstValueFrom(
+      this.quizClient
+        .send<BankDifficultyCounts>(BANK_PATTERNS.COUNTS_BY_SUBJECT, {
+          subjectCode,
+          actor,
+        })
+        .pipe(timeout(this.defaultTimeoutMs)),
+    );
+  }
+
+  async sample(
+    dto: SampleBankQuestionsDto,
+    actor: ActorContext,
+  ): Promise<BankQuestionDetail[]> {
+    return firstValueFrom(
+      this.quizClient
+        .send<BankQuestionDetail[]>(BANK_PATTERNS.SAMPLE, {
+          ...dto,
+          actor,
+        })
         .pipe(timeout(this.defaultTimeoutMs)),
     );
   }

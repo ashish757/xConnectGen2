@@ -48,6 +48,7 @@ export function TeacherQuestionBankSection({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedSubject, setSelectedSubject] = useState<string>(initialSubjectCode);
   const [selectedUnits, setSelectedUnits] = useState<number[]>([]);
+  const [selectedDifficulty, setSelectedDifficulty] = useState<string>('');
   const [scope, setScope] = useState<'ALL' | 'MINE' | 'SHARED'>('ALL');
   const [page, setPage] = useState<number>(1);
   const pageSize = 12;
@@ -77,12 +78,13 @@ export function TeacherQuestionBankSection({
     return {
       subjectCode: selectedSubject || undefined,
       units: selectedUnits.length > 0 ? selectedUnits : undefined,
+      difficulty: selectedDifficulty || undefined,
       search: searchQuery.trim() || undefined,
       onlyMine: scope === 'MINE' ? true : undefined,
       page,
       pageSize,
     };
-  }, [selectedSubject, selectedUnits, searchQuery, scope, page, pageSize]);
+  }, [selectedSubject, selectedUnits, selectedDifficulty, searchQuery, scope, page, pageSize]);
 
   const {
     data: bankData,
@@ -290,6 +292,31 @@ export function TeacherQuestionBankSection({
               Clear units
             </button>
           )}
+          <span className="text-muted-foreground font-semibold shrink-0 ml-4">
+            Difficulty:
+          </span>
+          {[
+            { value: '', label: 'All' },
+            { value: 'EASY', label: 'Easy' },
+            { value: 'MEDIUM', label: 'Medium' },
+            { value: 'HARD', label: 'Hard' },
+          ].map((d) => (
+            <button
+              key={d.value || 'ALL'}
+              type="button"
+              onClick={() => {
+                setSelectedDifficulty(d.value);
+                setPage(1);
+              }}
+              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-all ${
+                selectedDifficulty === d.value
+                  ? 'bg-primary text-primary-foreground border-primary'
+                  : 'bg-background hover:bg-muted text-muted-foreground border-border'
+              }`}
+            >
+              {d.label}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -340,6 +367,22 @@ export function TeacherQuestionBankSection({
                       </Badge>
                       <Badge variant="secondary" className="text-xs">
                         Unit {q.unit}
+                      </Badge>
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-semibold ${
+                          q.difficulty === 'EASY'
+                            ? 'text-emerald-600 border-emerald-300 dark:border-emerald-700'
+                            : q.difficulty === 'HARD'
+                            ? 'text-rose-600 border-rose-300 dark:border-rose-700'
+                            : 'text-amber-600 border-amber-300 dark:border-amber-700'
+                        }`}
+                      >
+                        {q.difficulty === 'EASY'
+                          ? 'Easy'
+                          : q.difficulty === 'HARD'
+                          ? 'Hard'
+                          : 'Medium'}
                       </Badge>
                       {q.isPrivate ? (
                         <Badge

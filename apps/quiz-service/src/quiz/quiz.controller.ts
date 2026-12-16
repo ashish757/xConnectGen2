@@ -39,6 +39,8 @@ import { CorrectKeyDto } from './dto/correct-key.dto';
 import { GetQuizResultsDto } from './dto/get-results.dto';
 import { GetTeacherStudentAttemptViewDto } from './dto/get-student-attempt-view.dto';
 import { GetStudentResultDto } from './dto/get-student-result.dto';
+import { UpdateQuizNormalizationDto } from './dto/update-normalization.dto';
+import { ReschedulePastQuizDto } from './dto/reschedule-past-quiz.dto';
 import { Actor, AllowedRoles } from '../common/decorators';
 
 @AllowedRoles(Role.TEACHER, Role.SUPER_ADMIN)
@@ -182,6 +184,14 @@ export class QuizController {
     return this.quizService.unschedule({ id: dto.id, actor });
   }
 
+  @MessagePattern(QUIZ_PATTERNS.RESCHEDULE_PAST)
+  async reschedulePast(
+    @Payload() dto: ReschedulePastQuizDto,
+    @Actor() actor: ActorContext,
+  ): Promise<QuizSummary> {
+    return this.quizService.reschedulePastQuiz({ ...dto, actor });
+  }
+
   @MessagePattern(QUIZ_PATTERNS.CANCEL)
   async cancel(
     @Payload() dto: CancelQuizDto,
@@ -204,6 +214,18 @@ export class QuizController {
     @Actor() actor: ActorContext,
   ): Promise<TeacherQuizResults> {
     return this.quizService.getTeacherQuizResults({ quizId: dto.quizId, actor });
+  }
+
+  @MessagePattern(QUIZ_PATTERNS.TEACHER.UPDATE_NORMALIZATION)
+  async updateNormalization(
+    @Payload() dto: UpdateQuizNormalizationDto,
+    @Actor() actor: ActorContext,
+  ): Promise<QuizSummary> {
+    return this.quizService.updateQuizNormalization({
+      quizId: dto.quizId,
+      normalizedMaxMarks: dto.normalizedMaxMarks,
+      actor,
+    });
   }
 
   @MessagePattern(QUIZ_PATTERNS.TEACHER.GET_STUDENT_ATTEMPT_VIEW)
