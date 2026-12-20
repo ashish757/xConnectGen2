@@ -1,7 +1,17 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+const ALLOWED_IMAGE_MIMES = new Set([
+  'image/jpeg',
+  'image/jpg',
+  'image/png',
+  'image/gif',
+  'image/webp',
+  'image/svg+xml',
+]);
 
 @Injectable()
 export class UploadService {
@@ -22,8 +32,18 @@ export class UploadService {
   async uploadImageBuffer(
     buffer: Buffer,
     mimeType: string,
-    originalName?: string,
+    _originalName?: string,
   ): Promise<string> {
+    const normalizedMime = (mimeType || '').toLowerCase().trim();
+    if (!ALLOWED_IMAGE_MIMES.has(normalizedMime)) {
+      throw new BadRequestException(
+        'Unsupported image format. Allowed types: JPEG, PNG, GIF, WebP, SVG',
+      );
+    }
+    if (!buffer || buffer.length === 0 || buffer.length > MAX_IMAGE_BYTES) {
+      throw new BadRequestException('Image file must be non-empty and at most 10MB');
+    }
+
     // 1. Try Cloudinary if environment variables are set
     const cloudName = process.env.CLOUDINARY_CLOUD_NAME;
     const apiKey = process.env.CLOUDINARY_API_KEY;
@@ -40,7 +60,7 @@ export class UploadService {
           .digest('hex');
 
         const base64Data = buffer.toString('base64');
-        const dataUri = `data:${mimeType};base64,${base64Data}`;
+        const dataUri = `data:${normalizedMime};base64,${base64Data}`;
 
         const formData = new URLSearchParams();
         formData.append('file', dataUri);
@@ -75,7 +95,7 @@ export class UploadService {
     }
 
     // 2. Fallback to local server disk storage
-    const ext = this.getExtensionFromMime(mimeType) || path.extname(originalName || '') || '.png';
+    const ext = this.getExtensionFromMime(normalizedMime);
     const filename = `${crypto.randomUUID()}${ext}`;
     const filePath = path.join(this.uploadDir, filename);
 

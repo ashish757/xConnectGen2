@@ -57,10 +57,17 @@ export class UploadController {
     @Param('filename') filename: string,
     @Res() res: Response,
   ): Promise<void> {
-    // Sanitize filename to prevent directory traversal
+    // Reject any traversal characters or non-filename input upfront
     const safeFilename = path.basename(filename);
-    const filePath = path.join(this.uploadService.getUploadDir(), safeFilename);
+    if (
+      !safeFilename ||
+      safeFilename !== filename ||
+      !/^[a-zA-Z0-9._-]+$/.test(safeFilename)
+    ) {
+      throw new NotFoundException('Image not found');
+    }
 
+    const filePath = path.join(this.uploadService.getUploadDir(), safeFilename);
     if (!fs.existsSync(filePath)) {
       throw new NotFoundException('Image not found');
     }
@@ -74,8 +81,21 @@ export class UploadController {
     else if (ext === '.svg') contentType = 'image/svg+xml';
 
     res.setHeader('Content-Type', contentType);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader(
+      'Content-Security-Policy',
+      "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox",
+    );
+    res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
     res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     const readStream = fs.createReadStream(filePath);
+    readStream.on('error', () => {
+      if (!res.headersSent) {
+        res.status(404).end();
+      } else {
+        res.destroy();
+      }
+    });
     readStream.pipe(res);
   }
 }

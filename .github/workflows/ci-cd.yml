@@ -6,6 +6,11 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  # Cancel superseded PR runs, but never cancel main pushes mid-build/deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
   actions: read
@@ -17,14 +22,27 @@ env:
 
 jobs:
   # -------------------------------------------------------------
-  # Job 1: Quality, Linting, Builds, and Unit Tests
+  # Job 1: Quality, Linting, Builds, Unit Tests & Infra Config Checks
   # -------------------------------------------------------------
   quality-and-tests:
-    name: Lint, Build & Test
+    name: Lint, Build, Test & Infra Config
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v5
+
+      - name: Validate Shell Scripts & Docker Compose Config
+        run: |
+          bash -n scripts/*.sh
+          touch .env.docker
+          DB_PASSWORD=ci-test-password docker compose config -q
+          rm -f .env.docker
+
+      - name: Validate Caddy & Nginx Reverse Proxy Configs
+        run: |
+          docker run --rm -v "$PWD/docker/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.9-alpine caddy validate --config /etc/caddy/Caddyfile
+          docker run --rm -e SITE_ADDRESS=portal.college.edu -e ADMIN_ALLOWED_CIDRS="203.0.113.10/32 10.0.0.0/8" -v "$PWD/docker/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.9-alpine caddy validate --config /etc/caddy/Caddyfile
+          docker run --rm -v "$PWD/docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro" nginxinc/nginx-unprivileged:alpine nginx -t
 
       - name: Setup Node.js 20
         uses: actions/setup-node@v5
@@ -80,7 +98,7 @@ jobs:
 
   # -------------------------------------------------------------
   # Job 3: Schema drift guard. Fails a PR that changes schema.prisma
-  # without a matching migration (the cause of the earlier P2022 outage).
+  # without a matching migration (prevents P2022 production outages).
   # -------------------------------------------------------------
   schema-drift:
     name: Migration Drift Check
@@ -124,8 +142,8 @@ jobs:
           done
 
   # -------------------------------------------------------------
-  # Job 4: Build every image once, scan locally BEFORE pushing, and
-  # on pushes to main publish immutable git-SHA tags to GHCR.
+  # Job 4: Build every image once with `turbo prune`, scan locally BEFORE
+  # pushing, and on pushes to main publish immutable git-SHA tags to GHCR.
   # -------------------------------------------------------------
   build-images:
     name: Build ${{ matrix.image }}
@@ -163,7 +181,9 @@ jobs:
           tags: |
             ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.sha }}
             ${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:latest
-          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-from: |
+            type=gha,scope=shared-base
+            type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
       - name: Smoke test built image
@@ -171,6 +191,7 @@ jobs:
           IMAGE="${{ env.IMAGE_PREFIX }}-${{ matrix.image }}:${{ github.sha }}"
           if [ "${{ matrix.image }}" = "nginx" ]; then
             docker run --rm "$IMAGE" nginx -t
+            docker run --rm --entrypoint /bin/sh "$IMAGE" -c "test -f /usr/share/nginx/html/web/index.html && grep -q '/admin/assets/' /usr/share/nginx/html/admin/index.html"
           elif [ "${{ matrix.image }}" = "migrations" ]; then
             docker run --rm --entrypoint /bin/sh "$IMAGE" -c "cd /migrate/auth && /migrate/node_modules/.bin/prisma --version"
           else
@@ -207,12 +228,12 @@ jobs:
           done
 
   # -------------------------------------------------------------
-  # Job 5: Deploy to the Azure VM (main only). The VM never compiles
-  # anything: it pulls the exact images built above, backs up the DB,
-  # migrates, replaces containers, verifies, and rolls back on failure.
+  # Job 5: Zero-Downtime Deploy to Azure VM (main only).
+  # Validates secrets, pulls verified images, backs up DB (+ offsite sync),
+  # migrates, rolls containers 1->2->1 without dropping traffic, and verifies.
   # -------------------------------------------------------------
   deploy:
-    name: Deploy to Azure VM
+    name: Deploy to Production (Azure VM)
     runs-on: ubuntu-latest
     needs: [security-scan, build-images]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
@@ -220,7 +241,7 @@ jobs:
       group: production-deploy
       cancel-in-progress: false
     steps:
-      - name: Trigger Remote Deployment over SSH
+      - name: Trigger Remote Zero-Downtime Deployment over SSH
         uses: appleboy/ssh-action@v1.0.3
         env:
           DEPLOY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -228,31 +249,56 @@ jobs:
           DEPLOY_TAG: ${{ github.sha }}
           IMAGE_PREFIX: ${{ env.IMAGE_PREFIX }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          ENV_DOCKER_B64: ${{ secrets.ENV_DOCKER_B64 }}
+          SITE_ADDRESS: ${{ secrets.SITE_ADDRESS }}
+          ADMIN_ALLOWED_CIDRS: ${{ secrets.ADMIN_ALLOWED_CIDRS }}
+          BACKUP_AZURE_SAS_URL: ${{ secrets.BACKUP_AZURE_SAS_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         with:
           host: ${{ secrets.AZURE_VM_HOST }}
           username: ${{ secrets.AZURE_VM_USER }}
           key: ${{ secrets.AZURE_SSH_PRIVATE_KEY }}
           timeout: 120s
           command_timeout: 20m
-          envs: DEPLOY_TOKEN,DEPLOY_ACTOR,DEPLOY_TAG,IMAGE_PREFIX,DB_PASSWORD
+          envs: DEPLOY_TOKEN,DEPLOY_ACTOR,DEPLOY_TAG,IMAGE_PREFIX,DB_PASSWORD,ENV_DOCKER_B64,SITE_ADDRESS,ADMIN_ALLOWED_CIDRS,BACKUP_AZURE_SAS_URL,BACKUP_PASSPHRASE
           script: |
             set -euo pipefail
             cd /home/azureuser/xconnect
 
-            echo "=== Sync compose file and scripts from main ==="
-            git fetch "https://x-access-token:${DEPLOY_TOKEN}@github.com/${{ github.repository }}.git" main
+            echo "=== Sync compose file, Caddyfile, and ops scripts from main ==="
+            AUTH_B64="$(printf 'x-access-token:%s' "${DEPLOY_TOKEN}" | base64 | tr -d '\n')"
+            git -c http.extraHeader="Authorization: Basic ${AUTH_B64}" fetch "https://github.com/${{ github.repository }}.git" main
             git reset --hard FETCH_HEAD
 
             echo "=== Registry login ==="
-            echo "${DEPLOY_TOKEN}" | sudo docker login ghcr.io -u "${DEPLOY_ACTOR}" --password-stdin
+            printf '%s\n' "${DEPLOY_TOKEN}" | sudo docker login ghcr.io -u "${DEPLOY_ACTOR}" --password-stdin
 
-            # Persist IMAGE_PREFIX and seed DB_PASSWORD on first hardened deploy if missing on the VM.
-            touch .env
-            grep -q '^IMAGE_PREFIX=' .env 2>/dev/null || echo "IMAGE_PREFIX=${IMAGE_PREFIX}" >> .env
-            if ! grep -q '^DB_PASSWORD=' .env 2>/dev/null && [ -n "${DB_PASSWORD:-}" ]; then
-              printf 'DB_PASSWORD=%s\n' "${DB_PASSWORD}" >> .env
+            # Sync optional managed .env.docker from GitHub Environment secret (base64-encoded) if provided.
+            if [ -n "${ENV_DOCKER_B64:-}" ]; then
+              printf '%s' "${ENV_DOCKER_B64}" | base64 -d > .env.docker.tmp
+              chmod 600 .env.docker.tmp
+              mv .env.docker.tmp .env.docker
             fi
+
+            # Seed/update VM .env values from GitHub Secrets without clobbering existing local values when unset.
+            touch .env
             chmod 600 .env
+            upsert_env() {
+              local key="$1" val="$2"
+              [ -n "$val" ] || return 0
+              grep -v "^${key}=" .env > .env.tmp || true
+              printf '%s=%s\n' "$key" "$val" >> .env.tmp
+              mv .env.tmp .env
+              chmod 600 .env
+            }
+            grep -q '^IMAGE_PREFIX=' .env 2>/dev/null || upsert_env "IMAGE_PREFIX" "${IMAGE_PREFIX}"
+            if ! grep -q '^DB_PASSWORD=' .env 2>/dev/null && [ -n "${DB_PASSWORD:-}" ]; then
+              upsert_env "DB_PASSWORD" "${DB_PASSWORD}"
+            fi
+            upsert_env "SITE_ADDRESS" "${SITE_ADDRESS:-}"
+            upsert_env "ADMIN_ALLOWED_CIDRS" "${ADMIN_ALLOWED_CIDRS:-}"
+            upsert_env "BACKUP_AZURE_SAS_URL" "${BACKUP_AZURE_SAS_URL:-}"
+            upsert_env "BACKUP_PASSPHRASE" "${BACKUP_PASSPHRASE:-}"
 
             chmod +x scripts/*.sh
             ./scripts/deploy.sh "${DEPLOY_TAG}"

@@ -9,5 +9,8 @@
 *.pem
 docs
 load-tests
+backups
+*.dump
+*.dump.enc
 *.md
 .DS_Store

@@ -10,21 +10,25 @@ xConnectGen2 enforces strict network segmentation. Internal microservices commun
 
 ```mermaid
 graph TD
-  UserBrowser[Student / Teacher Browser] -->|HTTPS| PublicGateway[Public Gateway :3000]
-  AdminBrowser[Super Admin Browser] -->|HTTPS / VPN| AdminGateway[Admin Gateway :3100]
+  UserBrowser["Student / Teacher Browser"] -->|HTTPS :443| CaddyEdge["Caddy TLS Edge (:80 / :443)"]
+  AdminBrowser["Super Admin Browser"] -->|HTTPS :443 + CIDR Lock| CaddyEdge
 
-  subgraph Private VPC / Internal Subnet
-    PublicGateway -->|TCP :4001| AuthService[Auth Service :4001]
-    PublicGateway -->|TCP :4002| UserService[User Service :4002]
-    PublicGateway -->|TCP :4003| QuizService[Quiz Service :4003]
-    PublicGateway -->|TCP :4004| AcademicService[Academic Service :4004]
+  subgraph "Docker Internal Network (xconnect-net)"
+    CaddyEdge -->|HTTP :8080| NginxRouter["Unprivileged Nginx (:8080)\nSPA Static + Rate Limits"]
+    NginxRouter -->|/api/* & /uploads/*| PublicGateway["Public Gateway :3000"]
+    NginxRouter -->|/admin-api/*| AdminGateway["Admin Gateway :3100"]
+
+    PublicGateway -->|TCP :4001| AuthService["Auth Service :4001"]
+    PublicGateway -->|TCP :4002| UserService["User Service :4002"]
+    PublicGateway -->|TCP :4003| QuizService["Quiz Service :4003"]
+    PublicGateway -->|TCP :4004| AcademicService["Academic Service :4004"]
 
     AdminGateway -->|TCP :4001| AuthService
     AdminGateway -->|TCP :4002| UserService
     AdminGateway -->|TCP :4003| QuizService
     AdminGateway -->|TCP :4004| AcademicService
 
-    AuthService -->|Schema: auth| PostgreSQL[(PostgreSQL 16+)]
+    AuthService -->|Schema: auth| PostgreSQL[("PostgreSQL 16+")]
     UserService -->|Schema: users| PostgreSQL
     QuizService -->|Schema: quiz| PostgreSQL
     AcademicService -->|Schema: academic| PostgreSQL
@@ -48,14 +52,20 @@ graph TD
 
 ## 2. Cloud Hosting Options
 
-### Option A: AWS Deployment (Recommended)
+### Option A: Zero-Downtime Docker Compose on Azure VM (Default Active Pipeline)
+1. **Edge & Automatic HTTPS (`docker/Caddyfile`)**: Unprivileged Caddy terminates TLS (`80`/`443`), auto-provisions & renews Let's Encrypt certificates when `SITE_ADDRESS=<your-domain>` is set in `.env`, sends HSTS, and enforces optional `ADMIN_ALLOWED_CIDRS` IP allowlisting across both `/admin/*` and `/admin-api/*`.
+2. **Internal Router & SPAs (`docker/Dockerfile.nginx`, `docker/nginx.conf`)**: Serves `apps/web` at `/` and `apps/admin-web` at `/admin/` (built with isolated `VITE_BASE_PATH=/admin/`), proxies `/api/`, `/admin-api/`, and `/uploads/quiz-images/`, unwraps real client IPs from Caddy for accurate per-IP rate limiting, and transparently retries upstream reads during rolling updates.
+3. **Zero-Downtime Deploys (`scripts/deploy.sh`)**: Pre-validates `.env` and `.env.docker` (`scripts/validate-env.sh`), takes a verified backup, runs Prisma migrations in an isolated container, and performs scale-up-then-drain (`1 -> 2 -> wait healthy -> SIGTERM drain -> 1`) across all stateless services so live quiz sessions are never interrupted.
+4. **Scheduled Encrypted Offsite Backups (`scripts/backup.sh`, `scripts/install-backup-cron.sh`)**: Installs `/etc/cron.d/xconnect-backup` (`02:00 AM IST` daily), verifies `pg_dump` archives with `pg_restore --list`, optionally encrypts with AES-256-CBC (PBKDF2 600k iterations via `BACKUP_PASSPHRASE`), and uploads directly to Azure Blob Storage (`BACKUP_AZURE_SAS_URL`) or S3/Cloudflare R2 (`BACKUP_S3_URI`).
+
+### Option B: AWS Managed Multi-Cluster Deployment
 1. **Compute**: AWS ECS Fargate with dual clusters (Public Ingress cluster for Gateways; Internal cluster for microservices).
 2. **Database**: Amazon RDS for PostgreSQL (Multi-AZ, db.t4g.medium or larger, automated backups enabled).
 3. **Frontend Hosting**: Amazon S3 + Amazon CloudFront (with Origin Access Control).
 4. **Secrets & Config**: AWS Secrets Manager (for `JWT_PRIVATE_KEY`, `DATABASE_URL`) + AWS Systems Manager Parameter Store.
 5. **Backups**: AWS Backup (automated daily snapshots with 35-day retention + S3 glacier vault).
 
-### Option B: Microsoft Azure Deployment
+### Option C: Microsoft Azure Container Apps Deployment
 1. **Compute**: Azure Container Apps (ACA) in an Internal Virtual Network environment.
 2. **Database**: Azure Database for PostgreSQL Flexible Server (Zone redundant, General Purpose D2ds_v5).
 3. **Frontend Hosting**: Azure Static Web Apps or Azure Blob Storage + Azure Front Door.

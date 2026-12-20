@@ -1,8 +1,9 @@
 # Production stack. Images are built once in CI and pulled on the VM:
-#   IMAGE_PREFIX=ghcr.io/ashish757/xconnectgen2  TAG=<git sha>   docker compose pull && docker compose up -d
-# For local development `docker compose build` also works (defaults: IMAGE_PREFIX=xconnect, TAG=latest).
+#   IMAGE_PREFIX=ghcr.io/ashish757/xconnectgen2  TAG=<git sha>   ./scripts/deploy.sh <git sha>
+# For local development `docker compose up --build` also works (defaults: IMAGE_PREFIX=xconnect, TAG=latest).
 #
-# Required in ./.env (never committed): DB_PASSWORD   Optional: DB_USER DB_NAME IMAGE_PREFIX TAG
+# Required in ./.env (never committed): DB_PASSWORD
+# Optional in ./.env: DB_USER DB_NAME IMAGE_PREFIX TAG SITE_ADDRESS ADMIN_ALLOWED_CIDRS HTTP_PORT HTTPS_PORT
 
 x-logging: &default-logging
   logging:
@@ -11,7 +12,8 @@ x-logging: &default-logging
       max-size: "10m"
       max-file: "3"
 
-# Least-privilege runtime shared by every application container.
+# Least-privilege runtime shared by every stateless application container.
+# Note: no hardcoded `container_name` so `scripts/deploy.sh` can scale 1->2->1 for zero-downtime rollouts.
 x-node-service: &node-service
   <<: *default-logging
   restart: unless-stopped
@@ -86,7 +88,6 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile.migrate
-    container_name: xconnect-migrations
     environment:
       DB_HOST: postgres
       DB_USER: ${DB_USER:-xconnect_user}
@@ -112,7 +113,6 @@ services:
       args:
         APP_NAME: auth-service
         <<: *build-args
-    container_name: xconnect-auth-service
     env_file:
       - .env.docker
     environment:
@@ -140,7 +140,6 @@ services:
       args:
         APP_NAME: user-service
         <<: *build-args
-    container_name: xconnect-user-service
     env_file:
       - .env.docker
     environment:
@@ -172,7 +171,6 @@ services:
       args:
         APP_NAME: quiz-service
         <<: *build-args
-    container_name: xconnect-quiz-service
     env_file:
       - .env.docker
     environment:
@@ -206,7 +204,6 @@ services:
       args:
         APP_NAME: academic-service
         <<: *build-args
-    container_name: xconnect-academic-service
     env_file:
       - .env.docker
     environment:
@@ -240,7 +237,6 @@ services:
       args:
         APP_NAME: gateway
         <<: *build-args
-    container_name: xconnect-gateway
     env_file:
       - .env.docker
     environment:
@@ -253,7 +249,7 @@ services:
       QUIZ_PORT: 4003
       ACADEMIC_HOST: academic-service
       ACADEMIC_PORT: 4004
-    # Quiz images uploaded by teachers; a volume so they survive redeploys.
+    # Quiz images uploaded by teachers; shared volume so rolling replicas and redeploys preserve uploads.
     volumes:
       - uploads_data:/app/apps/gateway/uploads
     healthcheck:
@@ -283,7 +279,6 @@ services:
       args:
         APP_NAME: admin-gateway
         <<: *build-args
-    container_name: xconnect-admin-gateway
     env_file:
       - .env.docker
     environment:
@@ -324,9 +319,8 @@ services:
       dockerfile: docker/Dockerfile.nginx
       args:
         <<: *build-args
-    container_name: xconnect-nginx
-    ports:
-      - "80:8080"
+    expose:
+      - "8080"
     # Unprivileged nginx needs writable cache/run dirs; everything else is read-only.
     read_only: true
     tmpfs:
@@ -348,6 +342,7 @@ services:
       admin-gateway:
         condition: service_healthy
     restart: unless-stopped
+    stop_grace_period: 15s
     deploy:
       resources:
         limits:
@@ -357,9 +352,55 @@ services:
     networks:
       - xconnect-net
 
+  caddy:
+    <<: *default-logging
+    image: caddy:2.9-alpine
+    container_name: xconnect-caddy
+    ports:
+      - "${HTTP_PORT:-80}:8080"
+      - "${HTTPS_PORT:-443}:8443"
+      - "${HTTPS_PORT:-443}:8443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-http://:8080}
+      ADMIN_ALLOWED_CIDRS: ${ADMIN_ALLOWED_CIDRS:-0.0.0.0/0 ::/0}
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O - http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
+    depends_on:
+      nginx:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 15s
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+        reservations:
+          memory: 32M
+    networks:
+      - xconnect-net
+
 volumes:
   postgres_data:
   uploads_data:
+  caddy_data:
+  caddy_config:
 
 networks:
   xconnect-net:

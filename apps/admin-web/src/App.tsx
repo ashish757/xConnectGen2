@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAppDispatch, useAppSelector } from './store/hooks';
 import { setCustomNavigate } from './api/navigationHelper';
 import { performTokenRefresh } from './api/sessionManager';
@@ -33,6 +33,7 @@ import { Role } from '@xconnect/contracts';
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const status = useAppSelector((state) => state.auth.status);
   const user = useAppSelector((state) => state.auth.user);
+  const location = useLocation();
 
   if (status === 'unknown') {
     return <LoadingState message="Verifying administrator session..." />;
@@ -48,7 +49,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
   }
 
   // Mandatory password reset guard
-  if (user.mustResetPassword && window.location.pathname !== '/change-password') {
+  if (user.mustResetPassword && location.pathname !== '/change-password') {
     return <Navigate to="/change-password" replace />;
   }
 

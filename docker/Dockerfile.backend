@@ -1,8 +1,19 @@
 # syntax=docker/dockerfile:1.7
 #
 # One Dockerfile for every NestJS service. Select the service with --build-arg APP_NAME.
-# Stages: build (full toolchain) -> proddeps (production deps only) -> runtime (small, non-root).
+# Uses `turbo prune --docker` so dependency installation (`npm ci`) is cached across source edits
+# and unrelated workspace changes do not invalidate service builds.
 ARG NODE_IMAGE=node:20-bookworm-slim
+
+# ---------------------------------------------------------------- pruner
+FROM ${NODE_IMAGE} AS pruner
+WORKDIR /app
+ARG APP_NAME
+RUN --mount=type=cache,target=/root/.npm npm install -g --no-audit --no-fund turbo@2.11.9
+COPY package.json package-lock.json turbo.json ./
+COPY packages/ ./packages/
+COPY apps/ ./apps/
+RUN turbo prune @xconnect/${APP_NAME} --docker
 
 # ---------------------------------------------------------------- build
 FROM ${NODE_IMAGE} AS build
@@ -12,14 +23,14 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends openssl ca-certificates python3 make g++ \
  && rm -rf /var/lib/apt/lists/*
 
-COPY package.json package-lock.json turbo.json ./
-COPY packages/ ./packages/
-COPY apps/ ./apps/
-
+# 1. Install dependencies strictly from pruned manifests & lockfile (maximizes layer cache hits)
+COPY --from=pruner /app/out/json/ ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
-# `npm run build` of each service already runs `prisma generate`; build only what this service needs.
+
+# 2. Copy pruned workspace sources and compile only what @xconnect/${APP_NAME} requires
+COPY --from=pruner /app/out/full/ ./
 RUN npx turbo run build --filter=@xconnect/${APP_NAME}... \
- && mkdir -p /app/packages/common/dist /app/packages/contracts/dist
+ && find /app/packages -mindepth 2 -maxdepth 2 ! -name 'dist' ! -name 'package.json' -exec rm -rf {} +
 
 # ---------------------------------------------------------------- proddeps
 FROM ${NODE_IMAGE} AS proddeps
@@ -29,14 +40,9 @@ RUN apt-get update \
  && apt-get install -y --no-install-recommends openssl ca-certificates python3 make g++ \
  && rm -rf /var/lib/apt/lists/*
 
-COPY package.json package-lock.json ./
-COPY packages/ ./packages/
-COPY apps/ ./apps/
-RUN --mount=type=cache,target=/root/.npm \
-    npm ci --omit=dev --no-audit --no-fund \
-      -w @xconnect/${APP_NAME} \
-      -w @xconnect/common \
-      -w @xconnect/contracts
+COPY --from=pruner /app/out/json/ ./
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev --no-audit --no-fund \
+ && mkdir -p /app/apps/${APP_NAME}/node_modules
 
 # ---------------------------------------------------------------- runtime
 FROM ${NODE_IMAGE} AS runtime
@@ -56,17 +62,15 @@ ENV NODE_ENV=production \
     APP_NAME=${APP_NAME}
 WORKDIR /app
 
-# Production dependencies, then only the compiled output needed at runtime.
+# Production dependencies + compiled internal workspace packages + compiled service output only.
 COPY --from=proddeps --chown=node:node /app/node_modules ./node_modules
-COPY --from=build --chown=node:node /app/packages/common/package.json ./packages/common/package.json
-COPY --from=build --chown=node:node /app/packages/common/dist ./packages/common/dist
-COPY --from=build --chown=node:node /app/packages/contracts/package.json ./packages/contracts/package.json
-COPY --from=build --chown=node:node /app/packages/contracts/dist ./packages/contracts/dist
+COPY --from=build --chown=node:node /app/packages ./packages
 COPY --from=build --chown=node:node /app/apps/${APP_NAME}/package.json ./apps/${APP_NAME}/package.json
+COPY --from=proddeps --chown=node:node /app/apps/${APP_NAME}/node_modules ./apps/${APP_NAME}/node_modules
 COPY --from=build --chown=node:node /app/apps/${APP_NAME}/dist ./apps/${APP_NAME}/dist
 
 # Writable dir for user uploads (only the gateway uses it). Mounted as a named volume in compose
-# so uploaded files survive redeploys; creating it here gives the volume node ownership.
+# so uploaded files survive rolling updates and redeploys; creating it here gives node ownership.
 RUN mkdir -p /app/apps/${APP_NAME}/uploads && chown node:node /app/apps/${APP_NAME}/uploads
 
 WORKDIR /app/apps/${APP_NAME}
