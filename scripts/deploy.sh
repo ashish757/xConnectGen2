@@ -198,7 +198,22 @@ rollback() {
 }
 
 echo "=== 1/7 Pull images (tag: $NEW_TAG) ==="
-dc --profile migrate pull --quiet
+if ! dc --profile migrate pull --quiet; then
+  # Allow manual VM rollbacks (`ops.sh rollback <sha>`) to proceed if all target images are already cached locally
+  ALL_CACHED="true"
+  for img_svc in auth-service user-service quiz-service academic-service gateway admin-gateway nginx migrations; do
+    if ! sudo docker image inspect "${IMAGE_PREFIX}-${img_svc}:${NEW_TAG}" >/dev/null 2>&1; then
+      ALL_CACHED="false"
+      break
+    fi
+  done
+  if [ "$ALL_CACHED" = "true" ]; then
+    echo "Registry pull skipped (expired CI token), using locally cached images for ${NEW_TAG}."
+  else
+    echo "ERROR: Failed to pull images for ${NEW_TAG} and images are not cached locally." >&2
+    exit 1
+  fi
+fi
 
 trap rollback ERR
 
